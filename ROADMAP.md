@@ -77,3 +77,6 @@ Verified real v0.3.209 PC recovery with unchanged locked EXE and changed PCK; so
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211 ears: Locally implemented six supplied ear pairs, per-style XYZ/size/separation, preserved original PBR textures, existing head attachment and skin-tone control. Pending visual seam QA on mobile; eventual skin-only material mask needed to avoid recoloring baked clothing. Publish signed Android/Windows and verify manifests.
+
+## v0.3.212 modular ear positioning and preview navigation
+Completed locally: obsolete bottom camera control removal; right-drag vertical preview pan (left drag rotates, wheel zoom preserved), per-style mirrored three-axis ear rotation and persistent settings, rotation about inner attachment edge instead of head origin, live ear XYZ reset fix. Acceptance: UI panel visible with all buttons in bounds, no bottom camera buttons, ear rotation never changes source mesh/bones, head attachment and PBR untouched; save/switch/reload and 16 game smokes pass. Pending: Android physical touch/desktop input QA, player-approved ear fitting, exact seam shading, signed release verification. User self-fixed updater; its implementation remains untouched.

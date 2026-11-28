@@ -18,6 +18,7 @@ func _run() -> void:
 	assert(ui.controls.get_node_or_null("EarStyle6") is Button)
 	assert(ui.controls.get_node_or_null("EarSliderear_scale") is HSlider)
 	assert(ui.controls.get_node_or_null("EarSliderear_spacing") is HSlider)
+	for axis in range(3):assert(ui.controls.get_node_or_null("EarRotation%d" % axis) is Label)
 	for index in range(1,AP.EARS.size()):
 		var thumb:=ui.controls.get_node_or_null("EarIcon%d" % index) as TextureRect
 		assert(thumb!=null and thumb.texture!=null)
@@ -49,6 +50,20 @@ func _run() -> void:
 		assert(ears.position.distance_to(Vector3(0.02,AP.EAR_HEAD_Y+0.01,AP.EAR_HEAD_Z-0.01))<0.001)
 		assert(left.position.x<0 and right.position.x>0)
 		assert(ears.scale.x>0)
+		# Zero rotation must preserve original source coordinates and spacing.
+		var spacing_shift:float=AP.EAR_BASE_WIDTH*1.35/ears.scale.x*(1.0-1.45)*0.5
+		assert((left.position+left_mesh.position).distance_to(Vector3(spacing_shift,0,0))<0.001)
+		assert((right.position+right_mesh.position).distance_to(Vector3(-spacing_shift,0,0))<0.001)
+		var left_pivot:Vector3=left.global_position
+		var right_pivot:Vector3=right.global_position
+		ui.appearance["ear_rotation"]=Vector3(15,30,-25)
+		AP.update_ear_placement(ui.model,ui.appearance)
+		assert(left.rotation_degrees.distance_to(Vector3(15,30,-25))<0.001)
+		assert(right.rotation_degrees.distance_to(Vector3(15,-30,25))<0.001)
+		assert(left.global_position.distance_to(left_pivot)<0.0001)
+		assert(right.global_position.distance_to(right_pivot)<0.0001)
+		ui.appearance["ear_rotation"]=Vector3.ZERO
+		AP.update_ear_placement(ui.model,ui.appearance)
 		var initial_left:Vector3=left.global_position
 		var skel:=AP._skeleton(ui.model)
 		skel.set_bone_pose_rotation(mount.bone_idx,Quaternion(Vector3.UP,0.25))
@@ -83,14 +98,17 @@ func _run() -> void:
 	ui.appearance["ear_offset"]=Vector3(-0.03,0.02,0.01)
 	ui.appearance["ear_scale"]=1.65
 	ui.appearance["ear_spacing"]=0.80
+	ui.appearance["ear_rotation"]=Vector3(-10,35,5)
 	AP.select_ears(ui.appearance,3)
 	ui.appearance["ear_offset"]=Vector3(0.04,-0.01,0.025)
 	ui.appearance["ear_scale"]=1.20
 	ui.appearance["ear_spacing"]=1.70
+	ui.appearance["ear_rotation"]=Vector3(20,-15,30)
 	AP.select_ears(ui.appearance,1)
 	assert(ui.appearance["ear_offset"].distance_to(Vector3(-0.03,0.02,0.01))<0.0001)
 	assert(absf(ui.appearance["ear_scale"]-1.65)<0.0001)
 	assert(absf(ui.appearance["ear_spacing"]-0.80)<0.0001)
+	assert(ui.appearance["ear_rotation"]==Vector3(-10,35,5))
 	AP.select_ears(ui.appearance,3)
 	assert(ui.appearance["ear_offset"].distance_to(Vector3(0.04,-0.01,0.025))<0.0001)
 	assert(absf(ui.appearance["ear_scale"]-1.20)<0.0001)
@@ -101,6 +119,8 @@ func _run() -> void:
 	assert((reloaded["ear_offsets"][3] as Vector3).distance_to(Vector3(0.04,-0.01,0.025))<0.0001)
 	assert(absf(reloaded["ear_scales"][1]-1.65)<0.0001)
 	assert(absf(reloaded["ear_spacings"][3]-1.70)<0.0001)
+	assert(reloaded["ear_rotations"][1]==Vector3(-10,35,5))
+	assert(reloaded["ear_rotations"][3]==Vector3(20,-15,30))
 	for i in skeleton.get_bone_count():assert(names[i]==skeleton.get_bone_name(i))
 	AP.save(original)
 	print("EAR_APPEARANCE_SMOKE_OK all six textured variants, 66 original bones, calibrated material, per-style XYZ scale spacing and persistence")

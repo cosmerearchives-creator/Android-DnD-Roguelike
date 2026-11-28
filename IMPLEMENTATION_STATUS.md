@@ -91,3 +91,9 @@ On Stormfather, recovered the v0.3.209 Windows installation without killing Syst
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211 local test: All six named textured ear pairs (plus None) in Ears panel with side thumbnails, per-style XYZ, scale, spacing saved/reloaded, skin tone picker shared with body, rigid head-bone follow. Source full fidelity verified, no new skeleton. 15 local tests exit 0 (12 clean), production publication pending.
+
+## v0.3.212 local tested, release verification pending
+- Removed all four bottom preview camera arrow/zoom controls; preserve left-drag/touch rotate and wheel zoom; right-drag vertically pans camera height, clamped.
+- Added per-ear-style persisted pitch/yaw/roll, mirrored side rotations with pivot at each inner attachment edge. Kept original 2048px texture quality, full source geometry and original 66-bone skeleton. Fixed live ear XYZ/reset buttons.
+- 1673x940 GPU Ears panel visuals reviewed, 16 Godot tests exit0; 11 clean, five legacy null-material/RID cleanup error emitters with success markers.
+- Updater untouched after user self-resolved it. No mobile physical verification or release verification as of authoring.

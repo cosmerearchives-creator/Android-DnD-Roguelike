@@ -24,6 +24,8 @@ func _run() -> void:
 		return
 	workshop.appearance["hair"]=1
 	workshop.appearance["beard"]=0
+	# Isolate the legacy hair-only regression from persisted modular ear choices.
+	workshop.appearance["ears"]=0
 	workshop.appearance["hair_scale"]=1.0
 	workshop._update_appearance()
 	await process_frame

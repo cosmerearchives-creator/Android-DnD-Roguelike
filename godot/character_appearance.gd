@@ -31,6 +31,8 @@ const EAR_SCALE_MIN := 0.35
 const EAR_SCALE_MAX := 2.5
 const EAR_SPACING_MIN := 0.55
 const EAR_SPACING_MAX := 1.8
+const EAR_ROTATION_LIMIT := 90.0
+const EAR_ROTATION_STEP := 5.0
 const EAR_BASE_WIDTH := 0.19
 const EAR_HEAD_Y := 0.025
 const EAR_HEAD_Z := 0.0
@@ -69,6 +71,9 @@ static func settings() -> Dictionary:
     var ear_offsets:Array=[]
     var ear_sizes:Array=[]
     var ear_spacings:Array=[]
+    var ear_rotations:Array=[]
+    var legacy_rotation:Variant=cfg.get_value("appearance","ear_rotation",Vector3.ZERO)
+    if not (legacy_rotation is Vector3):legacy_rotation=Vector3.ZERO
     for i in range(EARS.size()):
         var offset_key:="ear_offset_%d" % i
         var size_key:="ear_scale_%d" % i
@@ -76,6 +81,12 @@ static func settings() -> Dictionary:
         ear_offsets.append(_read_offset(cfg,offset_key) if cfg.has_section_key("appearance",offset_key) else (legacy_ear_offset if i==selected_ears else Vector3.ZERO))
         ear_sizes.append(clampf(float(cfg.get_value("appearance",size_key,legacy_ear_size if i==selected_ears else 1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
         ear_spacings.append(clampf(float(cfg.get_value("appearance",spacing_key,legacy_ear_spacing if i==selected_ears else 1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
+        var rotation_key:="ear_rotation_%d" % i
+        var default_rotation:Vector3=legacy_rotation if i==selected_ears else Vector3.ZERO
+        var rotation_value:Variant=cfg.get_value("appearance",rotation_key,default_rotation)
+        var rotation:Vector3=rotation_value if rotation_value is Vector3 else Vector3.ZERO
+        for axis in range(3):rotation[axis]=clampf(rotation[axis],-EAR_ROTATION_LIMIT,EAR_ROTATION_LIMIT)
+        ear_rotations.append(rotation)
     return {"hair":selected,
         "beard":clampi(int(cfg.get_value("appearance","beard",0)),0,BEARDS.size()-1),
         "height_scale":clampf(float(cfg.get_value("appearance","height_scale",1.0)),0.7,1.3),
@@ -94,6 +105,8 @@ static func settings() -> Dictionary:
         "ear_offsets":ear_offsets,
         "ear_scales":ear_sizes,
         "ear_spacings":ear_spacings,
+        "ear_rotation":ear_rotations[selected_ears],
+        "ear_rotations":ear_rotations,
         "skin_color":cfg.get_value("appearance","skin_color",DEFAULT_SKIN_COLOR)}
 
 static func _read_offset(cfg: ConfigFile,key: String) -> Vector3:
@@ -149,6 +162,15 @@ static func remember_current_ears(data: Dictionary) -> void:
     data["ear_offsets"]=offsets
     data["ear_scales"]=sizes
     data["ear_spacings"]=spacings
+    var rotations:Array=data.get("ear_rotations",[])
+    if rotations.size()!=EARS.size():
+        rotations=[]
+        for i in range(EARS.size()):rotations.append(Vector3.ZERO)
+    var raw_rotation:Variant=data.get("ear_rotation",Vector3.ZERO)
+    var rotation:Vector3=raw_rotation if raw_rotation is Vector3 else Vector3.ZERO
+    for axis in range(3):rotation[axis]=clampf(rotation[axis],-EAR_ROTATION_LIMIT,EAR_ROTATION_LIMIT)
+    rotations[selected]=rotation
+    data["ear_rotations"]=rotations
 
 static func select_ears(data: Dictionary,index: int) -> void:
     remember_current_ears(data)
@@ -157,6 +179,7 @@ static func select_ears(data: Dictionary,index: int) -> void:
     data["ear_offset"]=data["ear_offsets"][selected]
     data["ear_scale"]=data["ear_scales"][selected]
     data["ear_spacing"]=data["ear_spacings"][selected]
+    data["ear_rotation"]=data["ear_rotations"][selected]
 
 static func save(data: Dictionary) -> void:
     remember_current_hair(data)
@@ -169,10 +192,12 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
     cfg.set_value("appearance","skin_color",skin_color(data))
+    cfg.set_value("appearance","ear_rotation",data.get("ear_rotation",Vector3.ZERO))
     for i in range(EARS.size()):
         cfg.set_value("appearance","ear_offset_%d" % i,data["ear_offsets"][i])
         cfg.set_value("appearance","ear_scale_%d" % i,data["ear_scales"][i])
         cfg.set_value("appearance","ear_spacing_%d" % i,data["ear_spacings"][i])
+        cfg.set_value("appearance","ear_rotation_%d" % i,data["ear_rotations"][i])
     for i in range(HAIR.size()):
         cfg.set_value("appearance","hair_offset_%d" % i,data["hair_offsets"][i])
         cfg.set_value("appearance","hair_scale_%d" % i,data["hair_scales"][i])
@@ -312,8 +337,27 @@ static func _place_ears(ear_root: Node3D,data: Dictionary) -> void:
     # Move each complete ear mesh rigidly outward/inward relative to its
     # original source coordinates. No source geometry, UV or PBR map changes.
     var half_span:float=span*0.5
-    left.position.x=half_span*(1.0-spacing)
-    right.position.x=half_span*(spacing-1.0)
+    # Imported meshes have identity transforms and source-space coordinates.
+    # Position the pivot at each ear's *inner* edge (head attachment area),
+    # then counter-translate its mesh. With zero rotation this exactly
+    # preserves previous placements; with rotation the root stays anchored
+    # at the seam instead of orbiting the character's head center.
+    var left_bounds:AABB=lm.get_aabb()
+    var right_bounds:AABB=rm.get_aabb()
+    var left_pivot:=Vector3(left_bounds.end.x,left_bounds.get_center().y,left_bounds.get_center().z)
+    var right_pivot:=Vector3(right_bounds.position.x,right_bounds.get_center().y,right_bounds.get_center().z)
+    lm.position=-left_pivot
+    rm.position=-right_pivot
+    left.position=left_pivot+Vector3(half_span*(1.0-spacing),0,0)
+    right.position=right_pivot+Vector3(half_span*(spacing-1.0),0,0)
+    # Source meshes, UVs, PBR maps and the supplied skeleton are untouched.
+    var raw_rotation:Variant=data.get("ear_rotation",Vector3.ZERO)
+    var rotation:Vector3=raw_rotation if raw_rotation is Vector3 else Vector3.ZERO
+    for axis in range(3):rotation[axis]=clampf(rotation[axis],-EAR_ROTATION_LIMIT,EAR_ROTATION_LIMIT)
+    left.rotation_degrees=rotation
+    # Mirror yaw and roll so a symmetrical source pair folds inward/outward
+    # together. Pitch remains the same on both sides.
+    right.rotation_degrees=Vector3(rotation.x,-rotation.y,-rotation.z)
 
 static func update_ear_placement(character: Node3D,data: Dictionary) -> void:
     var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D

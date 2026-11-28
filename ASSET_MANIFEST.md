@@ -85,3 +85,6 @@ No source assets or texture/skeleton/animation changes. Actual Windows recovery 
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211 ears: Source originals in assets-source/ears are byte-identical to user-supplied Aquatic - Bovine - Human Textured.glb (9,368,292 bytes) and Standard Point - Elven - Goblinoid Textured.glb (7,884,284 bytes). Source 20,358 triangles all retained in 17,137,812-byte ear_collection.glb, 12 named mesh nodes, two PBR materials, six embedded 2048x2048 base-color/normal/metallic-roughness images SHA256-identical to originals. Godot import compress/mode=0 and size_limit=0. No skins/animations/new bones or changes to source character. Six 56px side-view thumbnails are UI only.
+
+## v0.3.212 asset impact
+No source or shipped GLB assets changed. All 20,358 supplied ear triangles, 12 named left/right meshes and six 2048x2048 PBR maps are preserved unchanged, with no new or altered skeletons, bone maps or animations. Ear adjustments are runtime Node3D transforms: symmetrical opposite yaw and roll, common pitch, inner-edge pivots with inverse child-mesh offset. Original full-resolution textures retain existing import settings. Preview control artwork reused; bottom buttons removed instead of replacing image assets.

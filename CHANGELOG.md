@@ -101,3 +101,6 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211: Added 6 selectable textured ear pairs with profile icons, saved XYZ/scale/spread per style, skin-tone picker and calibrated body/ear tint. Rigidly follows original head bone; originals and full PBR textures untouched. Local regression tested, release pending.
+
+## v0.3.212 — creator preview camera and ear rotation
+Removed four obsolete arrow/zoom buttons under character preview. Right mouse drag vertically moves preview camera height (left mouse drag still rotates; wheel still zooms). Added per-style saved mirrored ear Pitch/Yaw/Roll with manual +/- buttons and Reset Rotation. Rotates each ear at its inner attachment-edge pivot so default orientation still matches v0.3.211. Fixed Ear XYZ nudge/reset to apply live. The user-supplied extra ear/head geometry was retained, not generated. Updated tests/docs; no updater changes (user resolved separately). Local smokes 16/16 exit0, five preexisting dummy-renderer cleanup errors; live Android and release artifacts need independent QA.

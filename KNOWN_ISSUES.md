@@ -85,3 +85,9 @@ The locked executable did not need replacement: installed SHA256 matched the v0.
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211: Ear/body texture seam color is approximately balanced from sampled albedo, not guaranteed invisible on every skin tint. Body skin and underwear share one baked material: Skin Tone picker currently tints embedded undergarments too; needs separate user-supplied skin mask/material to avoid. Rigid ears have no independent deformation. Source group-to-name mapping inferred from spatial layout; device/side-view QA pending. Known dummy-renderer cleanup warnings on 3 headless tests.
+
+## v0.3.212 outstanding device/visual checks
+- Ear rotations use per-ear inner AABB edge for hinge approximation, not artist-authored custom connection pivot; hair/rig head attachment and all source faces remain. Exact final ear-to-head seam, direction of sign conventions and natural baseline fit require user/device approval and possible manual per-style adjustments.
+- Preview camera right-drag requires desktop secondary pointer input. The existing single-finger mobile drag still rotates the preview, and zoom remains wheel-controlled on desktop; mobile gesture redesign was not requested.
+- Existing shared body/undergarment albedo tint limitation and 5 older headless Godot dummy-renderer cleanup warnings persist.
+- User reports Windows updater fixed separately; this update made no modifications or claims about the fix. Physical Android navigation/fit and signed release/download/update manifests are pending verification.

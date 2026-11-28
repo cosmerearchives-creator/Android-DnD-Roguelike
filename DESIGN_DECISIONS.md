@@ -74,3 +74,6 @@ Avoid writing any installed Windows release file whose SHA256 already matches th
 
 ## Ears v0.3.211 — 2026-11-28
 v0.3.211 ears: Single shared ear_collection.glb with all six original left/right pairs, two 2048px PBR texture sets byte-identical to supplied originals. Use existing head bone index 5, no new rig. Each style saves XYZ, size, spread independently. Skin tint shared with body, per-ear source albedo color balance as runtime-only material overrides.
+
+## v0.3.212 ear fit rotation, UI, camera
+Allow users to adjust ear orientation instead of hardcoded guessed corrections. Both source ear halves rotate rigidly using three editable angles (X Pitch, Y Yaw, Z Roll, +/-5 degrees per click within +/-90), right side mirrors yaw and roll. Per-style ear_rotations are saved, with legacy saves defaulting to zero rotation. Per-side pivot is placed at its inner AABB edge; child mesh is counter-translated to maintain 100% original zero-angle position, skeleton and texture fidelity. Creator: omit four redundant bottom controls, left-drag rotates model, scroll zooms, right-drag moves camera/target vertically in lockstep (no tilt). User reports Windows updater resolved themselves; no changes authorized or performed to updater.

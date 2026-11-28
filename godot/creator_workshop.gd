@@ -22,6 +22,8 @@ var appearance: Dictionary={}
 var gender_selection: String="Female"
 var active_category: String="Body"
 var camera: Camera3D
+var _preview_camera_height:=1.08
+var _preview_camera_target_height:=1.08
 var model_root: Node3D
 var model_base_scale:=1.0
 var model_bottom:=0.0
@@ -227,22 +229,12 @@ func _build() -> void:
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=2.20
-	camera.position=Vector3(0,1.08,4.2)
+	camera.position=Vector3(0,_preview_camera_height,4.2)
 	model_root.add_child(camera)
 	camera.current=true
-	camera.look_at(Vector3(0,1.08,0))
+	camera.look_at(Vector3(0,_preview_camera_target_height,0))
 	_refresh_model()
 	_preview.gui_input.connect(_handle_preview)
-	for spec in [
-		["◀",472.0,func():_rotate(-PI/8.0)],
-		["−",578.0,func():_zoom(1.2)],
-		["+",687.0,func():_zoom(1.0/1.2)],
-		["▶",797.0,func():_rotate(PI/8.0)]
-	]:
-		var button:=_button(str(spec[0]),Vector2(float(spec[1]),841),Vector2(75,49),spec[2])
-		button.add_theme_stylebox_override("normal",_style(false,"arrow"))
-		button.add_theme_stylebox_override("hover",_style(true,"arrow"))
-		button.add_theme_stylebox_override("pressed",_style(true,"arrow"))
 	var back:=_button("Back",Vector2(1000,824),Vector2(233,64),func():cancelled.emit())
 	var next:=_button("Next",Vector2(1261,824),Vector2(353,64),_finish)
 	for action in [back,next]:
@@ -473,14 +465,18 @@ func _nudge_attachment(kind:String,axis:int,amount:float) -> void:
 	var value:Vector3=appearance.get(key,Vector3.ZERO)
 	value[axis]=clampf(value[axis]+amount,-APPEARANCE.OFFSET_LIMIT,APPEARANCE.OFFSET_LIMIT)
 	appearance[key]=value
-	if is_instance_valid(model):APPEARANCE.update_placement(model,appearance)
+	if is_instance_valid(model):
+		if kind=="ear":APPEARANCE.update_ear_placement(model,appearance)
+		else:APPEARANCE.update_placement(model,appearance)
 	var reading:=controls.get_node_or_null("%sAxis%d" % [kind,axis]) as Label
 	if reading!=null:reading.text="%+.2f m" % value[axis]
 	APPEARANCE.save(appearance)
 
 func _reset_attachment(kind:String) -> void:
 	appearance[kind+"_offset"]=Vector3.ZERO
-	if is_instance_valid(model):APPEARANCE.update_placement(model,appearance)
+	if is_instance_valid(model):
+		if kind=="ear":APPEARANCE.update_ear_placement(model,appearance)
+		else:APPEARANCE.update_placement(model,appearance)
 	for axis in range(3):
 		var reading:=controls.get_node_or_null("%sAxis%d" % [kind,axis]) as Label
 		if reading!=null:reading.text="+0.00 m"
@@ -565,11 +561,55 @@ func _ear_controls() -> void:
 			arrow.add_theme_stylebox_override("hover",_style(true,"arrow"))
 	var reset:=_control_button("Reset XYZ",Vector2(473,267),Vector2(148,36),func():_reset_attachment("ear"))
 	reset.add_theme_font_size_override("font_size",18)
-	_ear_setting("Ear Scale","ear_scale",478.0,APPEARANCE.EAR_SCALE_MIN,APPEARANCE.EAR_SCALE_MAX)
-	_ear_setting("Ear Spacing","ear_spacing",559.0,APPEARANCE.EAR_SPACING_MIN,APPEARANCE.EAR_SPACING_MAX)
+	_ear_rotation_controls(437.0)
+	_ear_setting("Ear Scale","ear_scale",546.0,APPEARANCE.EAR_SCALE_MIN,APPEARANCE.EAR_SCALE_MAX)
+	_ear_setting("Ear Spacing","ear_spacing",590.0,APPEARANCE.EAR_SPACING_MIN,APPEARANCE.EAR_SPACING_MAX)
+
+func _nudge_ear_rotation(axis:int,degrees:float) -> void:
+	var rotation:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
+	rotation[axis]=clampf(rotation[axis]+degrees,-APPEARANCE.EAR_ROTATION_LIMIT,APPEARANCE.EAR_ROTATION_LIMIT)
+	appearance["ear_rotation"]=rotation
+	if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
+	var label:=controls.get_node_or_null("EarRotation%d" % axis) as Label
+	if label!=null:label.text="%+.0f°" % rotation[axis]
+	APPEARANCE.save(appearance)
+
+func _reset_ear_rotation() -> void:
+	appearance["ear_rotation"]=Vector3.ZERO
+	if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
+	for axis in range(3):
+		var label:=controls.get_node_or_null("EarRotation%d" % axis) as Label
+		if label!=null:label.text="+0°"
+	APPEARANCE.save(appearance)
+
+func _ear_rotation_controls(at_y:float) -> void:
+	var title:=_control_label("Ear Rotation",at_y,20)
+	title.position.x=40
+	var axes:=["Pitch X","Yaw Y","Roll Z"]
+	var values:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
+	for axis in range(3):
+		var selected_axis:int=axis
+		var x:float=40.0+float(axis)*208.0
+		var heading:=_control_label(axes[axis],at_y+29.0,16)
+		heading.position.x=x
+		heading.size=Vector2(170,25)
+		var minus:=_control_button("-",Vector2(x,at_y+53.0),Vector2(43,30),func():_nudge_ear_rotation(selected_axis,-APPEARANCE.EAR_ROTATION_STEP))
+		var value:=_control_label("%+.0f°" % values[axis],at_y+53.0,17)
+		value.name="EarRotation%d" % axis
+		value.position.x=x+48.0
+		value.size=Vector2(73,31)
+		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var plus:=_control_button("+",Vector2(x+130.0,at_y+53.0),Vector2(43,30),func():_nudge_ear_rotation(selected_axis,APPEARANCE.EAR_ROTATION_STEP))
+		for button in [minus,plus]:
+			button.add_theme_font_size_override("font_size",17)
+			button.add_theme_stylebox_override("normal",_style(false,"arrow"))
+			button.add_theme_stylebox_override("hover",_style(true,"arrow"))
+			button.add_theme_stylebox_override("pressed",_style(true,"arrow"))
+	var reset:=_control_button("Reset Rotation",Vector2(416,at_y-3.0),Vector2(204,33),_reset_ear_rotation)
+	reset.add_theme_font_size_override("font_size",17)
 
 func _ear_setting(title:String,key:String,y:float,minimum:float,maximum:float) -> void:
-	var caption:=_control_label(title,y,24)
+	var caption:=_control_label(title,y,21)
 	caption.position.x=40
 	var value:=_control_label("",y,21)
 	value.position.x=491
@@ -729,11 +769,21 @@ func _rotate(amount:float) -> void:
 func _zoom(factor:float) -> void:
 	if is_instance_valid(camera):camera.size=clampf(camera.size*factor,0.48,4.0)
 
+func _adjust_camera_height(dy:float) -> void:
+	_preview_camera_height=clampf(_preview_camera_height+dy*0.008,0.35,2.8)
+	_preview_camera_target_height=clampf(_preview_camera_target_height+dy*0.008,0.35,2.8)
+	if is_instance_valid(camera):
+		camera.position.y=_preview_camera_height
+		camera.look_at(Vector3(0,_preview_camera_target_height,0))
+
 func _handle_preview(event:InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		_rotate(event.relative.x*0.012)
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		_rotate(event.relative.x*0.012)
+	elif event is InputEventMouseMotion:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			_adjust_camera_height(-event.relative.y)
+		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_rotate(event.relative.x*0.012)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP:_zoom(0.9)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:_zoom(1.1)
