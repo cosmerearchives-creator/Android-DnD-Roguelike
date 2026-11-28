@@ -10,18 +10,24 @@ func _run() -> void:
 	assert(ui.model!=null and ui.camera!=null)
 	var source_preview:Node=ui._ui_root
 	var preview_stone_count:=0
+	var psd_layers:=0
 	for child in source_preview.get_children():
 		if child is TextureRect and child.texture==ui.stone_tex:
 			preview_stone_count+=1
-			assert(child.position.y==699.0)
+			assert(child.position.y==719.0)
+		if child is NinePatchRect and child.texture!=null:
+			if child.texture.resource_path.contains("/psd_theme/"):psd_layers+=1
 	assert(preview_stone_count==1)
+	assert(psd_layers>=4)
 	var sliders:Array[HSlider]=[]
-	var rails:=0
 	for child in ui.controls.get_children():
 		if child is HSlider:sliders.append(child)
-		elif child is ColorRect:rails+=1
 	assert(sliders.size()==3)
-	assert(rails==9)
+	assert(ui.controls.get_node_or_null("GenderFemale") is Button)
+	assert(ui.controls.get_node_or_null("GenderMale") is Button)
+	assert(ui.controls.get_node_or_null("PSDHeightSlider") is HSlider)
+	assert(ui.controls.get_node_or_null("PSDFrameSlider") is HSlider)
+	assert(ui.controls.get_node_or_null("PSDWeightSlider") is HSlider)
 	var before:float=ui.camera.size
 	ui._zoom(0.9)
 	assert(ui.camera.size < before)
@@ -33,6 +39,6 @@ func _run() -> void:
 	ui._show_category("Hair")
 	ui._show_category("Beard")
 	ui._show_category("Body")
-	assert(ui.controls.get_child_count()>=30)
-	print("CREATOR_V205_VISUAL_AND_INTERACTION_SMOKE_OK","sliders",sliders.size(),"gold_rails",rails,"pedestal",preview_stone_count)
+	assert(ui.controls.get_child_count()>=20)
+	print("CREATOR_PSD_BODY_UI_OK","sliders",sliders.size(),"psd_panels",psd_layers,"pedestal",preview_stone_count)
 	quit(0)

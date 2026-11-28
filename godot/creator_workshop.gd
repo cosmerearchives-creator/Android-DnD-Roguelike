@@ -5,12 +5,21 @@ signal completed
 signal cancelled
 const APPEARANCE=preload("res://character_appearance.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
-const FONT: Font=preload("res://hud_serif.ttf")
-const GOLD:=Color("#ffbf55")
-const TEXT:=Color("#ffe5ac")
+const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
+const FONT:Font=FANTASY.LABEL_FONT
+const TITLE_FONT:Font=FANTASY.HEADING_FONT
+const PSD_ROOT:="res://creator_ui/psd_theme/"
+const GOLD:=Color("#ae7b3f")
+const TEXT:=Color("#d8ba87")
 const PAGES:=["Race","Subrace","Class","Background","Abilities","Appearance","Review"]
 const CATEGORIES:=["Body","Skin Tone","Makeup","Hair","Beard","Ears","Eye Color","Body Markings"]
 var tab_tex: Texture2D
+var title_tex:Texture2D
+var category_tex:Texture2D
+var category_header_tex:Texture2D
+var slider_art:Dictionary={}
+var gender_art:Dictionary={}
+var value_box_tex:Texture2D
 var panel_tex: Texture2D
 var button_tex: Texture2D
 var compact_tex: Texture2D
@@ -22,8 +31,8 @@ var appearance: Dictionary={}
 var gender_selection: String="Female"
 var active_category: String="Body"
 var camera: Camera3D
-var _preview_camera_height:=1.08
-var _preview_camera_target_height:=1.08
+var _preview_camera_height:=1.18
+var _preview_camera_target_height:=1.18
 var model_root: Node3D
 var model_base_scale:=1.0
 var model_bottom:=0.0
@@ -42,9 +51,19 @@ var _preview: SubViewportContainer
 var _hero_name: String=""
 var _profile: ConfigFile=ConfigFile.new()
 func _ready() -> void:
-	tab_tex=_load_image("res://creator_ui/creator_button_clean.png")
-	panel_tex=_load_image("res://creator_ui/creator_panel_clean.png")
-	button_tex=_load_image("res://creator_ui/creator_button_clean.png")
+	tab_tex=_load_image(PSD_ROOT+"top_button.png")
+	title_tex=_load_image(PSD_ROOT+"title_frame.png")
+	panel_tex=_load_image(PSD_ROOT+"right_panel.png")
+	button_tex=_load_image(PSD_ROOT+"next_button.png")
+	category_tex=_load_image(PSD_ROOT+"category_button_trim.png")
+	category_header_tex=_load_image(PSD_ROOT+"category_header_trim.png")
+	value_box_tex=_load_image(PSD_ROOT+"value_box.png")
+	slider_art={
+		"height":_load_image(PSD_ROOT+"height_slider.png"),
+		"frame":_load_image(PSD_ROOT+"frame_slider.png"),
+		"weight":_load_image(PSD_ROOT+"girth_slider.png")
+	}
+	gender_art={"Female":_load_image(PSD_ROOT+"female_icon.png"),"Male":_load_image(PSD_ROOT+"male_icon.png")}
 	stone_tex=_load_image("res://creator_ui/creator_stone_oval.png")
 	compact_tex=_load_image("res://creator_ui/creator_button_compact.png")
 	compact_active_tex=_load_image("res://creator_ui/creator_button_compact_active.png")
@@ -89,9 +108,7 @@ func _font_label(text:String,position:Vector2,extent:Vector2,px:int=25,centered:
 	label.size=extent
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font",FONT)
-	label.add_theme_font_size_override("font_size",px)
-	label.add_theme_color_override("font_color",TEXT)
+	FANTASY.label(label,px,"title" if px>=30 else "body")
 	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(label)
 	return label
@@ -99,10 +116,13 @@ func _font_label(text:String,position:Vector2,extent:Vector2,px:int=25,centered:
 func _tex(path:Texture2D,position:Vector2,extent:Vector2,under:Control=_ui_root) -> TextureRect:
 	var sprite:=TextureRect.new()
 	sprite.texture=path
-	sprite.position=position
-	sprite.size=extent
 	sprite.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode=TextureRect.STRETCH_SCALE
+	sprite.custom_minimum_size=Vector2.ZERO
+	sprite.position=position
+	# Set size after expand_mode: otherwise the imported texture dimensions
+	# can override the requested layout and overlap the model viewport.
+	sprite.size=extent
 	sprite.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	under.add_child(sprite)
 	return sprite
@@ -123,6 +143,18 @@ func _nine_slice(path:Texture2D,position:Vector2,extent:Vector2,margin:float=22.
 func _style(active:bool=false, family:String="compact") -> StyleBoxTexture:
 	var s:=StyleBoxTexture.new()
 	match family:
+		"tab":
+			s.texture=tab_tex
+			s.texture_margin_left=28
+			s.texture_margin_right=28
+			s.texture_margin_top=29
+			s.texture_margin_bottom=29
+		"category":
+			s.texture=category_tex
+			s.texture_margin_left=26
+			s.texture_margin_right=26
+			s.texture_margin_top=18
+			s.texture_margin_bottom=18
 		"action":
 			s.texture=button_tex
 			s.texture_margin_left=38
@@ -145,7 +177,7 @@ func _style(active:bool=false, family:String="compact") -> StyleBoxTexture:
 	s.content_margin_right=8
 	s.content_margin_top=4
 	s.content_margin_bottom=4
-	s.modulate_color=Color.WHITE
+	s.modulate_color=Color("#f3d2a4") if active else Color.WHITE
 	return s
 
 func _button(text:String,position:Vector2,extent:Vector2,pressed:Callable,active:bool=false) -> Button:
@@ -153,9 +185,7 @@ func _button(text:String,position:Vector2,extent:Vector2,pressed:Callable,active
 	b.position=position
 	b.size=extent
 	b.text=text
-	b.add_theme_font_override("font",FONT)
-	b.add_theme_font_size_override("font_size",25)
-	b.add_theme_color_override("font_color",TEXT)
+	FANTASY.button(b,23,active)
 	b.add_theme_stylebox_override("normal",_style(active))
 	b.add_theme_stylebox_override("hover",_style(true))
 	b.add_theme_stylebox_override("pressed",_style(true))
@@ -174,36 +204,43 @@ func _build() -> void:
 	dim.size=Vector2(1673,940)
 	dim.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(dim)
-	_nine_slice(panel_tex,Vector2(28,106),Vector2(382,689),42)
-	for pair in [[106.0,154.0],[274.0,148.0],[436.0,154.0],[610.0,154.0]]:
-		body_panels.append(_nine_slice(panel_tex,Vector2(926,float(pair[0])),Vector2(704,float(pair[1])),35))
-	category_panel=_nine_slice(panel_tex,Vector2(926,106),Vector2(704,671),35)
+	# These are original, independently editable PSD layers (not copied UI art).
+	_nine_slice(_load_image(PSD_ROOT+"left_panel.png"),Vector2(13,151),Vector2(396,618),39)
+	body_panels.append(_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41))
+	category_panel=_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41)
 	category_panel.visible=false
-	_tex(stone_tex,Vector2(485,699),Vector2(360,136))
-	_nine_slice(button_tex,Vector2(18,8),Vector2(377,82),34)
-	_font_label("FORESTS OF HELL",Vector2(52,8),Vector2(318,40),33,true)
-	_font_label("Character Creation",Vector2(63,47),Vector2(300,37),27,true)
-	_font_label("Appearance",Vector2(88,128),Vector2(258,56),31,true)
+	_tex(stone_tex,Vector2(516,719),Vector2(357,118))
+	_nine_slice(title_tex,Vector2(15,8),Vector2(345,168),31)
+	_font_label("Forests of Hell",Vector2(31,51),Vector2(315,51),31,true)
+	_font_label("Character Creation",Vector2(66,103),Vector2(245,29),20,true)
+	_tex(category_header_tex,Vector2(47,192),Vector2(335,83))
+	_font_label("Appearance",Vector2(72,208),Vector2(280,52),30,true)
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
-		var x:=424.0+i*172.0
-		var button:=_button(page,Vector2(x,29),Vector2(156,47),func():_select_page(page),page=="Appearance")
-		button.add_theme_font_size_override("font_size",21)
+		var x:=365.0+i*181.0
+		var button:=_button(page,Vector2(x,32),Vector2(169,87),func():_select_page(page),page=="Appearance")
+		button.add_theme_stylebox_override("normal",_style(page=="Appearance","tab"))
+		button.add_theme_stylebox_override("hover",_style(true,"tab"))
+		button.add_theme_stylebox_override("pressed",_style(true,"tab"))
+		button.add_theme_font_size_override("font_size",18)
 		page_controls[page]=button
 	for i in range(CATEGORIES.size()):
 		var category:String=CATEGORIES[i]
-		var b:=_button(category,Vector2(63,204+i*46),Vector2(315,46),func():_show_category(category),category=="Body")
-		b.add_theme_font_size_override("font_size",25)
+		var b:=_button(category,Vector2(56,282+i*55),Vector2(317,53),func():_show_category(category),category=="Body")
+		b.add_theme_stylebox_override("normal",_style(category=="Body","category"))
+		b.add_theme_stylebox_override("hover",_style(true,"category"))
+		b.add_theme_stylebox_override("pressed",_style(true,"category"))
+		b.add_theme_font_size_override("font_size",22)
 		category_controls[category]=b
 	_preview=SubViewportContainer.new()
 	_preview.name="CreatorModelPreview"
-	_preview.position=Vector2(435,97)
-	_preview.size=Vector2(458,645)
+	_preview.position=Vector2(421,141)
+	_preview.size=Vector2(545,635)
 	_preview.stretch=true
 	_preview.mouse_filter=Control.MOUSE_FILTER_STOP
 	_ui_root.add_child(_preview)
 	var viewport:=SubViewport.new()
-	viewport.size=Vector2i(458,645)
+	viewport.size=Vector2i(545,635)
 	viewport.transparent_bg=true
 	viewport.own_world_3d=true
 	viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
@@ -228,24 +265,24 @@ func _build() -> void:
 	model_root.add_child(env)
 	camera=Camera3D.new()
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.size=2.20
+	camera.size=2.48
 	camera.position=Vector3(0,_preview_camera_height,4.2)
 	model_root.add_child(camera)
 	camera.current=true
 	camera.look_at(Vector3(0,_preview_camera_target_height,0))
 	_refresh_model()
 	_preview.gui_input.connect(_handle_preview)
-	var back:=_button("Back",Vector2(1000,824),Vector2(233,64),func():cancelled.emit())
-	var next:=_button("Next",Vector2(1261,824),Vector2(353,64),_finish)
+	var back:=_button("Previous",Vector2(1011,832),Vector2(264,88),func():cancelled.emit())
+	var next:=_button("Next",Vector2(1346,832),Vector2(264,88),_finish)
 	for action in [back,next]:
 		action.add_theme_stylebox_override("normal",_style(false,"action"))
 		action.add_theme_stylebox_override("hover",_style(true,"action"))
 		action.add_theme_stylebox_override("pressed",_style(true,"action"))
 	controls=Control.new()
-	controls.position=Vector2(948,115)
+	controls.position=Vector2(985,141)
 	controls.size=Vector2(659,649)
 	_ui_root.add_child(controls)
-	_warning_label=_font_label("",Vector2(963,784),Vector2(625,33),16)
+	_warning_label=_font_label("",Vector2(1003,802),Vector2(630,31),15)
 	_warning_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func _clear_controls() -> void:
@@ -258,9 +295,7 @@ func _control_label(text:String,y:float,size:int=30) -> Label:
 	l.text=text
 	l.position=Vector2(45,y)
 	l.size=Vector2(575,47)
-	l.add_theme_font_override("font",FONT)
-	l.add_theme_font_size_override("font_size",size)
-	l.add_theme_color_override("font_color",TEXT)
+	FANTASY.label(l,size,"heading" if size>=28 else "body")
 	controls.add_child(l)
 	return l
 
@@ -269,9 +304,7 @@ func _control_button(title:String,pos:Vector2,extent:Vector2,callback:Callable,a
 	b.text=title
 	b.position=pos
 	b.size=extent
-	b.add_theme_font_override("font",FONT)
-	b.add_theme_font_size_override("font_size",27)
-	b.add_theme_color_override("font_color",TEXT)
+	FANTASY.button(b,24,active)
 	b.add_theme_stylebox_override("normal",_style(active))
 	b.add_theme_stylebox_override("hover",_style(true))
 	b.pressed.connect(callback)
@@ -666,16 +699,88 @@ func _skin_color_controls() -> void:
 		APPEARANCE.save(appearance))
 	controls.add_child(picker)
 
+func _body_psd_controls() -> void:
+	# The exact separate PSD icon/slider layers remain dynamic Godot controls.
+	# User-provided female rig is retained, even if Male display is selected.
+	for sex in ["Male","Female"]:
+		var x:float=220.0 if sex=="Male" else 365.0
+		var b:=_control_button("",Vector2(x,42),Vector2(92,95),func():
+			gender_selection=sex
+			_show_category("Body"),gender_selection==sex)
+		b.name="Gender"+sex
+		var glyph:=TextureRect.new()
+		glyph.texture=gender_art[sex]
+		glyph.position=Vector2(6,6)
+		glyph.size=Vector2(80,80)
+		glyph.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		glyph.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		glyph.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		b.add_child(glyph)
+	for i in range(3):
+		var key:String=["height","frame","weight"][i]
+		var caption:String=["Height","Frame","Weight"][i]
+		var low:float=[54.0,0.5,90.0][i]
+		var high:float=[84.0,1.6,260.0][i]
+		var current:float=[selected_height_inches,float(appearance.get("frame_scale",1.0)),selected_weight_lb][i]
+		var y:float=185.0+float(i)*151.0
+		var heading:=_control_label(caption,y,21)
+		heading.position.x=87
+		heading.size.x=370
+		var kind:String="girth" if i==2 else key
+		var icon_path:String=PSD_ROOT+kind+"_icon.png"
+		_tex(_load_image(icon_path),Vector2(43,y+38),Vector2(72,72),controls)
+		_tex(slider_art[key],Vector2(127,y+42),Vector2(358,66),controls)
+		_tex(value_box_tex,Vector2(517,y+34),Vector2(89,89),controls)
+		var value:=_control_label("",y+54,20)
+		value.name="PSD"+key.capitalize()+"Value"
+		value.position.x=516
+		value.size=Vector2(92,50)
+		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var slider:=HSlider.new()
+		slider.name="PSD"+key.capitalize()+"Slider"
+		slider.position=Vector2(158,y+47)
+		slider.size=Vector2(288,58)
+		slider.min_value=low
+		slider.max_value=high
+		slider.step=1.0 if i!=1 else 0.01
+		slider.value=current
+		for part in ["slider","grabber_area","grabber_area_highlight"]:
+			slider.add_theme_stylebox_override(part,StyleBoxEmpty.new())
+		slider.add_theme_icon_override("grabber",_load_image(PSD_ROOT+["height_marker.png","frame_marker.png","girth_marker.png"][i]))
+		slider.add_theme_icon_override("grabber_highlight",_load_image(PSD_ROOT+["height_marker.png","frame_marker.png","girth_marker.png"][i]))
+		controls.add_child(slider)
+		var update:Callable=func(v:float):
+			match key:
+				"height":
+					selected_height_inches=v
+					appearance["height_scale"]=clampf(v/68.0,0.7,1.3)
+					value.text="%d' %d\u2033" % [roundi(v)/12,roundi(v)%12]
+				"frame":
+					appearance["frame_scale"]=v
+					value.text="%.2f" % v
+				"weight":
+					selected_weight_lb=v
+					appearance["weight_scale"]=clampf(v/145.0,0.5,1.3)
+					value.text="%d lb" % roundi(v)
+			_update_model_scale()
+		slider.value_changed.connect(update)
+		update.call(current)
+		if i<2:
+			_tex(_load_image(PSD_ROOT+"header_emblem.png"),Vector2(245,y+121),Vector2(190,26),controls)
+	_warning_label.text="Body preview uses your supplied female skeleton; character fit persists."
+
 func _show_category(category:String) -> void:
 	active_category=category
 	for name in category_controls.keys():
-		category_controls[name].add_theme_stylebox_override("normal",_style(name==category))
+		category_controls[name].add_theme_stylebox_override("normal",_style(name==category,"category"))
 	_clear_controls()
 	_warning_label.text=""
 	for panel in body_panels:
 		panel.visible=category=="Body"
 	category_panel.visible=category!="Body"
 	if category=="Body":
+		_body_psd_controls()
+	elif category=="Legacy Body - hidden":
 		_control_label("Gender",13,30)
 		_control_button("♀   Female",Vector2(36,57),Vector2(270,57),func():gender_selection="Female";_show_category("Body"),gender_selection=="Female")
 		_control_button("♂   Male",Vector2(345,57),Vector2(268,57),func():gender_selection="Male";_show_category("Body"),gender_selection=="Male")
@@ -716,13 +821,16 @@ func _show_category(category:String) -> void:
 	else:
 		_control_label(category,28)
 		_warning_label.text=category+" controls need compatible supplied textures or morph targets; no unsupported changes are applied."
+	# Re-apply the reusable font styling to dynamically created sliders, popups,
+	# button labels and selection controls, without changing their signals.
+	FANTASY.style_tree(controls)
 
 func _select_page(page:String) -> void:
 	if page=="Appearance":_show_category("Body")
 	else:
 		_warning_label.text=page+" will be restored in a later character-creation pass."
 	for name in page_controls.keys():
-		page_controls[name].add_theme_stylebox_override("normal",_style(name==page))
+		page_controls[name].add_theme_stylebox_override("normal",_style(name==page,"tab"))
 
 func _bounds(node:Node3D,parent:Transform3D) -> Vector2:
 	var t:=parent*node.transform

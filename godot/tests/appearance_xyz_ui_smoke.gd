@@ -7,7 +7,7 @@ func _run():
 	root.add_child(screen)
 	await process_frame
 	await process_frame
-	assert(screen.body_panels.size()==4)
+	assert(screen.body_panels.size()==1)
 	screen._show_category("Body")
 	assert(not screen.category_panel.visible)
 	assert(screen.body_panels[0].visible)

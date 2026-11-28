@@ -17,7 +17,7 @@ func _run() -> void:
 	var canvas:Control=workshop._ui_root
 	var center:Rect2=display.get_global_rect()
 	var left:Rect2=workshop.category_controls["Body"].get_global_rect()
-	var right:Rect2=Rect2(canvas.global_position+Vector2(926,106)*canvas.scale,Vector2(704,671)*canvas.scale)
+	var right:Rect2=workshop.body_panels[0].get_global_rect()
 	if center.intersects(left) or center.intersects(right):
 		printerr("CREATOR_COLUMNS_OVERLAP")
 		quit(1)

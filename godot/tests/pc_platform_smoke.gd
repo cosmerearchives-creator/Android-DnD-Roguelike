@@ -1,5 +1,6 @@
 extends SceneTree
 const PLATFORM = preload("res://platform_layout.gd")
+const APPEARANCE = preload("res://character_appearance.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -64,7 +65,10 @@ func _run() -> void:
 		return
 	world.camera_pitch = deg_to_rad(65.0)
 	world._physics_process(0.016)
-	if world.camera.position.distance_to(world.player.position + Vector3.UP*1.57) > 0.38:
+	# Player eye height follows saved body height; no fixed 1.57m assumption.
+	var scale_vector:Vector3=APPEARANCE.body_scale(APPEARANCE.settings())
+	var expected_eye:Vector3=world.player.position + Vector3.UP*(1.57*scale_vector.y)
+	if world.camera.position.distance_to(expected_eye) > 0.38:
 		_fail("First-person camera is not at eye height")
 		return
 	world._unhandled_key(_key(KEY_V))

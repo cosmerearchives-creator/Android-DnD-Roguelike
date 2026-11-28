@@ -1,0 +1,244 @@
+{
+  "title_frame": {
+    "file": "title_frame.png",
+    "source_layer": "Frame - Game Name Character Creation",
+    "rect": [
+      17,
+      21,
+      449,
+      260
+    ],
+    "bytes": 200157
+  },
+  "header_emblem": {
+    "file": "header_emblem.png",
+    "source_layer": "Emblem",
+    "rect": [
+      144,
+      135,
+      196,
+      56
+    ],
+    "bytes": 16471
+  },
+  "top_button": {
+    "file": "top_button.png",
+    "source_layer": "Background Icon",
+    "rect": [
+      472,
+      65,
+      309,
+      165
+    ],
+    "bytes": 72128
+  },
+  "next_button": {
+    "file": "next_button.png",
+    "source_layer": "Next Button",
+    "rect": [
+      1066,
+      1028,
+      309,
+      165
+    ],
+    "bytes": 72128
+  },
+  "left_panel": {
+    "file": "left_panel.png",
+    "source_layer": "Layer 39",
+    "rect": [
+      9,
+      286,
+      616,
+      927
+    ],
+    "bytes": 815300
+  },
+  "right_panel": {
+    "file": "right_panel.png",
+    "source_layer": "Multi Purpose Square",
+    "rect": [
+      1032,
+      252,
+      754,
+      749
+    ],
+    "bytes": 853408
+  },
+  "value_box": {
+    "file": "value_box.png",
+    "source_layer": "Height Total Box",
+    "rect": [
+      1617,
+      520,
+      96,
+      95
+    ],
+    "bytes": 13596
+  },
+  "girth_icon": {
+    "file": "girth_icon.png",
+    "source_layer": "Girth Icon",
+    "rect": [
+      1126,
+      811,
+      88,
+      88
+    ],
+    "bytes": 16350
+  },
+  "male_icon": {
+    "file": "male_icon.png",
+    "source_layer": "Male Icon",
+    "rect": [
+      1269,
+      351,
+      99,
+      99
+    ],
+    "bytes": 21992
+  },
+  "female_icon": {
+    "file": "female_icon.png",
+    "source_layer": "Female Icon",
+    "rect": [
+      1434,
+      352,
+      99,
+      99
+    ],
+    "bytes": 21814
+  },
+  "height_icon": {
+    "file": "height_icon.png",
+    "source_layer": "Height Icon",
+    "rect": [
+      1126,
+      515,
+      99,
+      102
+    ],
+    "bytes": 21049
+  },
+  "frame_icon": {
+    "file": "frame_icon.png",
+    "source_layer": "Frame Icon",
+    "rect": [
+      1126,
+      674,
+      92,
+      92
+    ],
+    "bytes": 16383
+  },
+  "height_slider": {
+    "file": "height_slider.png",
+    "source_layer": "Height Bar",
+    "rect": [
+      1242,
+      521,
+      354,
+      72
+    ],
+    "bytes": 20560
+  },
+  "category_header": {
+    "file": "category_header.png",
+    "source_layer": "Appearance Left Bar Header",
+    "rect": [
+      77,
+      296,
+      1396,
+      398
+    ],
+    "bytes": 118798
+  },
+  "category_button": {
+    "file": "category_button.png",
+    "source_layer": "Body Bar",
+    "rect": [
+      85,
+      502,
+      957,
+      272
+    ],
+    "bytes": 57728
+  },
+  "category_skin_button": {
+    "file": "category_skin_button.png",
+    "source_layer": "Skin Tone Bar",
+    "rect": [
+      115,
+      542,
+      409,
+      149
+    ],
+    "bytes": 97210
+  },
+  "category_hair_button": {
+    "file": "category_hair_button.png",
+    "source_layer": "Hair Bar",
+    "rect": [
+      115,
+      764,
+      409,
+      74
+    ],
+    "bytes": 48743
+  },
+  "frame_slider": {
+    "file": "frame_slider.png",
+    "source_layer": "Frame Bar",
+    "rect": [
+      1240,
+      681,
+      354,
+      62
+    ],
+    "bytes": 20483
+  },
+  "girth_slider": {
+    "file": "girth_slider.png",
+    "source_layer": "Girth Bar",
+    "rect": [
+      1239,
+      816,
+      354,
+      62
+    ],
+    "bytes": 20483
+  },
+  "height_marker": {
+    "file": "height_marker.png",
+    "source_layer": "Height Slider",
+    "rect": [
+      1425,
+      532,
+      22,
+      74
+    ],
+    "bytes": 4525
+  },
+  "frame_marker": {
+    "file": "frame_marker.png",
+    "source_layer": "Frame Slider",
+    "rect": [
+      1509,
+      680,
+      22,
+      74
+    ],
+    "bytes": 4525
+  },
+  "girth_marker": {
+    "file": "girth_marker.png",
+    "source_layer": "Girth Slider",
+    "rect": [
+      1534,
+      817,
+      22,
+      74
+    ],
+    "bytes": 4525
+  }
+}
