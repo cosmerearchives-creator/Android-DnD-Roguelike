@@ -87,3 +87,7 @@ User screenshot and on-disk log confirmed Windows EXE sharing violation. Added e
 
 ## v0.3.210 real recovery completed — local install
 On Stormfather, recovered the v0.3.209 Windows installation without killing System PID4: executable was already identical to the published package, so updater left its locked bytes intact; PCK updated successfully and both installed hashes match downloaded verified release ZIP. Old backup files retained. Source extension in progress for future releases; CI and full application launch/device test separate gates.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211 local test: All six named textured ear pairs (plus None) in Ears panel with side thumbnails, per-style XYZ, scale, spacing saved/reloaded, skin tone picker shared with body, rigid head-bone follow. Source full fidelity verified, no new skeleton. 15 local tests exit 0 (12 clean), production publication pending.

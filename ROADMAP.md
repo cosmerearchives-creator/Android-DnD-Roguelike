@@ -73,3 +73,7 @@ Locally implemented/tested: improve existing Windows in-game updater to wait for
 
 ## v0.3.210 updater change-only verification
 Verified real v0.3.209 PC recovery with unchanged locked EXE and changed PCK; source installer now compares staged/installed SHA256 and skips equal files while re-verifying both at completion. Regression acceptance: even when EXE stays image-locked, a matching EXE must not block PCK update. Next verify CI and shipped installer on a future update.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211 ears: Locally implemented six supplied ear pairs, per-style XYZ/size/separation, preserved original PBR textures, existing head attachment and skin-tone control. Pending visual seam QA on mobile; eventual skin-only material mask needed to avoid recoloring baked clothing. Publish signed Android/Windows and verify manifests.

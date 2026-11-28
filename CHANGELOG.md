@@ -97,3 +97,7 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 
 ## v0.3.210 follow-up — changed-only installer
 - Skip overwriting byte-identical Windows EXEs, allowing changed PCK updates when Windows System still holds the original EXE image handle. Verified local v0.3.209 recovery and both package checksums.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211: Added 6 selectable textured ear pairs with profile icons, saved XYZ/scale/spread per style, skin-tone picker and calibrated body/ear tint. Rigidly follows original head bone; originals and full PBR textures untouched. Local regression tested, release pending.

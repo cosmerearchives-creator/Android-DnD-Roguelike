@@ -81,3 +81,7 @@ Actual installed G:/ChatGPT Projects/Forests of Hell/Forests-of-Hell-PC.exe is h
 
 ## v0.3.210 lock recovery status
 The locked executable did not need replacement: installed SHA256 matched the v0.3.209 archive. Changed-files installer updated the PCK in place, exit 0; both installed files now SHA256 match v0.3.209 ZIP and backups remain. The kernel EXE handle itself may persist; changes to EXE bytes in future releases will still require Windows to release the lock (potentially after reboot). Automated end-to-end production updater test pending.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211: Ear/body texture seam color is approximately balanced from sampled albedo, not guaranteed invisible on every skin tint. Body skin and underwear share one baked material: Skin Tone picker currently tints embedded undergarments too; needs separate user-supplied skin mask/material to avoid. Rigid ears have no independent deformation. Source group-to-name mapping inferred from spatial layout; device/side-view QA pending. Known dummy-renderer cleanup warnings on 3 headless tests.

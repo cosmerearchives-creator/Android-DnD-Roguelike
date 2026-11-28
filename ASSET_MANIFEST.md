@@ -81,3 +81,7 @@ No game/character assets, skeletons, bone maps, geometry, animations or texture 
 
 ## v0.3.210 recovery assets
 No source assets or texture/skeleton/animation changes. Actual Windows recovery replaced only the release PCK with exact published v0.3.209 bytes; EXE unchanged and byte-identical to the ZIP.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211 ears: Source originals in assets-source/ears are byte-identical to user-supplied Aquatic - Bovine - Human Textured.glb (9,368,292 bytes) and Standard Point - Elven - Goblinoid Textured.glb (7,884,284 bytes). Source 20,358 triangles all retained in 17,137,812-byte ear_collection.glb, 12 named mesh nodes, two PBR materials, six embedded 2048x2048 base-color/normal/metallic-roughness images SHA256-identical to originals. Godot import compress/mode=0 and size_limit=0. No skins/animations/new bones or changes to source character. Six 56px side-view thumbnails are UI only.

@@ -114,3 +114,7 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 - PASS: temporary Windows test of identical but OS-locked EXE plus different PCK, successful unchanged-EXE skip and PCK update; old backup preserved and final SHA256 for both files matches staged ZIP.
 - PASS: actual root EXE SHA256 matches official v0.3.209 ZIP; actual root PCK successfully installed; both installed hashes checked against ZIP, recovery exit 0, original update-backup files preserved.
 - PENDING: release CI v0.3.210 and standalone Godot update UI from a subsequent published release.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211: Verified exact six source PBR image hashes, 2048px resolution, 20,358 original triangles, 12 expected L/R meshes, no skeleton or animation changes (scripts/verify_ear_collection_v211.py). Ear smoke validates 6 swaps, head bone5 movement, color balance, offset/scale/spread per-style switching and disk persistence. 15 Godot tests exit0, 12 clean, three known dummy renderer cleanup errors. OpenGL 1673x940 Ears screenshot reviewed (Creator Review/ears_v211_elven.png). Android device and release manifest validation pending.

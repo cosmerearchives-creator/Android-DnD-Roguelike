@@ -92,3 +92,7 @@ The 0.3.209 user-visible Windows updater failure was reproduced from user://wind
 
 ## v0.3.210 follow-up — verified local v0.3.209 recovery
 Source commit 47c9d65 started CI run 46184479246. A key extension to its installer detected that the SHA256 of the installed Windows EXE exactly matched the checksum-verified v0.3.209 ZIP, while the PCK differed. Added hash-based changed-files-only updates: skip unchanged EXE even with a System PID4 image lock and update the PCK. Real 0.3.209 recovery using existing checksum-verified ZIP finished exit 0, both installed EXE/PCK SHA256 now match archive and prior .update-backup copies remain. No restart performed. Extended Python Windows integration regression passes locked-but-identical EXE skip + changed PCK replacement. Publish further fix commit and confirm v0.3.210+ release artifacts separately.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211: Six original textured ear styles, per-style saved XYZ/scale/spacing, shared body/ear skin tint. One shared 12-mesh ear collection retains all 20,358 source triangles and six original 2048px PBR images unchanged. Original 66-bone head attachment preserved. 15 regressions exit 0; 3 PC/inventory tests have existing dummy renderer cleanup errors. Physical Android and precise texture seams remain unverified.

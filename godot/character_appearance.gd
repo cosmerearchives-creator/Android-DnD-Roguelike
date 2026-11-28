@@ -2,6 +2,39 @@ extends RefCounted
 ## One persisted appearance for creator, world character and inventory viewport.
 const HAIR := ["None", "Wavy", "Short", "Braid"]
 const BEARDS := ["None", "Full Beard"]
+const EARS := ["None", "Human", "Standard Point", "Elven", "Goblinoid", "Aquatic", "Bovine"]
+const EAR_COLLECTION := "res://assets/appearance/ears/ear_collection.glb"
+const EAR_MESH_NAMES := ["", "Human", "StandardPoint", "Elven", "Goblinoid", "Aquatic", "Bovine"]
+const EAR_ICONS := [
+    "", "res://assets/appearance/ears/ears_human_side_thumbnail.png",
+    "res://assets/appearance/ears/ears_standard_point_side_thumbnail.png",
+    "res://assets/appearance/ears/ears_elven_side_thumbnail.png",
+    "res://assets/appearance/ears/ears_goblinoid_side_thumbnail.png",
+    "res://assets/appearance/ears/ears_aquatic_side_thumbnail.png",
+    "res://assets/appearance/ears/ears_bovine_side_thumbnail.png"
+]
+const DEFAULT_SKIN_COLOR := Color.WHITE
+## Sampled UV-albedo balance versus the existing female head's skin map.
+## Keeps both 2048px source materials byte-identical; only adjusts runtime
+## albedo factor so differently baked ear textures blend more closely.
+## Human, Standard Point, Elven, Goblinoid, Aquatic, Bovine.
+const EAR_SKIN_BALANCE := [
+    Color.WHITE,
+    Color(1.24,1.24,1.15),
+    Color(1.02,1.17,1.21),
+    Color(1.02,1.18,1.21),
+    Color(1.03,1.22,1.27),
+    Color(1.28,1.24,1.18),
+    Color(1.24,1.24,1.15)
+]
+const EAR_SCALE_MIN := 0.35
+const EAR_SCALE_MAX := 2.5
+const EAR_SPACING_MIN := 0.55
+const EAR_SPACING_MAX := 1.8
+const EAR_BASE_WIDTH := 0.19
+const EAR_HEAD_Y := 0.025
+const EAR_HEAD_Z := 0.0
+
 const FILES := {
     "hair": ["", "res://assets/appearance/hair_wavy.glb", "res://assets/appearance/hair_short.glb", "res://assets/appearance/hair_braid.glb"],
     "beard": ["", "res://assets/appearance/beard_full.glb"]
@@ -29,6 +62,20 @@ static func settings() -> Dictionary:
         var scale_key:="hair_scale_%d" % i
         offsets.append(_read_offset(cfg,offset_key) if cfg.has_section_key("appearance",offset_key) else (old_offset if i==selected else Vector3.ZERO))
         scales.append(clampf(float(cfg.get_value("appearance",scale_key,old_size if i==selected else 1.0)),0.5,3.0))
+    var selected_ears:=clampi(int(cfg.get_value("appearance","ears",0)),0,EARS.size()-1)
+    var legacy_ear_offset:=_read_offset(cfg,"ear_offset")
+    var legacy_ear_size:=clampf(float(cfg.get_value("appearance","ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX)
+    var legacy_ear_spacing:=clampf(float(cfg.get_value("appearance","ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX)
+    var ear_offsets:Array=[]
+    var ear_sizes:Array=[]
+    var ear_spacings:Array=[]
+    for i in range(EARS.size()):
+        var offset_key:="ear_offset_%d" % i
+        var size_key:="ear_scale_%d" % i
+        var spacing_key:="ear_spacing_%d" % i
+        ear_offsets.append(_read_offset(cfg,offset_key) if cfg.has_section_key("appearance",offset_key) else (legacy_ear_offset if i==selected_ears else Vector3.ZERO))
+        ear_sizes.append(clampf(float(cfg.get_value("appearance",size_key,legacy_ear_size if i==selected_ears else 1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
+        ear_spacings.append(clampf(float(cfg.get_value("appearance",spacing_key,legacy_ear_spacing if i==selected_ears else 1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
     return {"hair":selected,
         "beard":clampi(int(cfg.get_value("appearance","beard",0)),0,BEARDS.size()-1),
         "height_scale":clampf(float(cfg.get_value("appearance","height_scale",1.0)),0.7,1.3),
@@ -39,7 +86,15 @@ static func settings() -> Dictionary:
         "hair_offsets":offsets,
         "hair_scales":scales,
         "hair_color":cfg.get_value("appearance","hair_color",DEFAULT_HAIR_COLOR),
-        "beard_offset":_read_offset(cfg,"beard_offset")}
+        "beard_offset":_read_offset(cfg,"beard_offset"),
+        "ears":selected_ears,
+        "ear_offset":ear_offsets[selected_ears],
+        "ear_scale":ear_sizes[selected_ears],
+        "ear_spacing":ear_spacings[selected_ears],
+        "ear_offsets":ear_offsets,
+        "ear_scales":ear_sizes,
+        "ear_spacings":ear_spacings,
+        "skin_color":cfg.get_value("appearance","skin_color",DEFAULT_SKIN_COLOR)}
 
 static func _read_offset(cfg: ConfigFile,key: String) -> Vector3:
     var raw: Variant=cfg.get_value("appearance",key,Vector3.ZERO)
@@ -71,19 +126,63 @@ static func select_hair(data: Dictionary,index: int) -> void:
     data["hair_offset"]=data["hair_offsets"][next_index]
     data["hair_scale"]=data["hair_scales"][next_index]
 
+## Like hair, the currently selected ear style owns its manual trim.
+## Legacy singleton ear settings migrate only to the selected ear style.
+static func remember_current_ears(data: Dictionary) -> void:
+    var selected:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
+    var offsets:Array=data.get("ear_offsets",[])
+    if offsets.size()!=EARS.size():
+        offsets=[]
+        for i in range(EARS.size()):offsets.append(Vector3.ZERO)
+    var sizes:Array=data.get("ear_scales",[])
+    if sizes.size()!=EARS.size():
+        sizes=[]
+        for i in range(EARS.size()):sizes.append(1.0)
+    var spacings:Array=data.get("ear_spacings",[])
+    if spacings.size()!=EARS.size():
+        spacings=[]
+        for i in range(EARS.size()):spacings.append(1.0)
+    var offset:Variant=data.get("ear_offset",Vector3.ZERO)
+    offsets[selected]=offset if offset is Vector3 else Vector3.ZERO
+    sizes[selected]=clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX)
+    spacings[selected]=clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX)
+    data["ear_offsets"]=offsets
+    data["ear_scales"]=sizes
+    data["ear_spacings"]=spacings
+
+static func select_ears(data: Dictionary,index: int) -> void:
+    remember_current_ears(data)
+    var selected:=clampi(index,0,EARS.size()-1)
+    data["ears"]=selected
+    data["ear_offset"]=data["ear_offsets"][selected]
+    data["ear_scale"]=data["ear_scales"][selected]
+    data["ear_spacing"]=data["ear_spacings"][selected]
+
 static func save(data: Dictionary) -> void:
     remember_current_hair(data)
+    remember_current_ears(data)
     var cfg := ConfigFile.new()
-    for key in ["hair","beard","hair_offset","beard_offset"]:
+    for key in ["hair","beard","hair_offset","beard_offset","ears","ear_offset"]:
         cfg.set_value("appearance",key,data.get(key,Vector3.ZERO if key.ends_with("offset") else 0))
     cfg.set_value("appearance","hair_scale",data.get("hair_scale",1.0))
     cfg.set_value("appearance","hair_color",hair_color(data))
+    cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
+    cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
+    cfg.set_value("appearance","skin_color",skin_color(data))
+    for i in range(EARS.size()):
+        cfg.set_value("appearance","ear_offset_%d" % i,data["ear_offsets"][i])
+        cfg.set_value("appearance","ear_scale_%d" % i,data["ear_scales"][i])
+        cfg.set_value("appearance","ear_spacing_%d" % i,data["ear_spacings"][i])
     for i in range(HAIR.size()):
         cfg.set_value("appearance","hair_offset_%d" % i,data["hair_offsets"][i])
         cfg.set_value("appearance","hair_scale_%d" % i,data["hair_scales"][i])
     for key in ["height_scale","frame_scale","weight_scale"]:
         cfg.set_value("appearance",key,data.get(key,1.0))
     cfg.save(SAVE)
+static func skin_color(data: Dictionary) -> Color:
+    var candidate:Variant=data.get("skin_color",DEFAULT_SKIN_COLOR)
+    return candidate if candidate is Color else DEFAULT_SKIN_COLOR
+
 static func body_scale(data: Dictionary) -> Vector3:
     var height:=clampf(float(data.get("height_scale",1.0)),0.7,1.3)
     return Vector3(height*clampf(float(data.get("frame_scale",1.0)),0.5,1.6),height,height*clampf(float(data.get("weight_scale",1.0)),0.5,1.3))
@@ -142,6 +241,7 @@ static func mesh_factor(kind: String,index: int,data: Dictionary) -> float:
     return factor
 
 static func update_placement(character: Node3D,data: Dictionary) -> void:
+    update_ear_placement(character,data)
     var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
     if attach==null:return
     for kind in ["hair","beard"]:
@@ -184,6 +284,57 @@ static func update_hair_color(character: Node3D,data: Dictionary) -> void:
     var hair:=attach.get_node_or_null("Hair")
     if hair!=null:_tint_hair_meshes(hair,hair_color(data))
 
+## Ear geometry stays as a complete left/right pair. Attach the same pair to
+## the verified original head bone as hair; no new bone or skeleton is created.
+static func _ear_instance_mesh(node: Node) -> MeshInstance3D:
+    if node is MeshInstance3D:return node as MeshInstance3D
+    for child in node.get_children():
+        var found:=_ear_instance_mesh(child)
+        if found!=null:return found
+    return null
+
+static func _place_ears(ear_root: Node3D,data: Dictionary) -> void:
+    var left:=ear_root.get_node_or_null("Left") as Node3D
+    var right:=ear_root.get_node_or_null("Right") as Node3D
+    if left==null or right==null:return
+    var lm:=_ear_instance_mesh(left)
+    var rm:=_ear_instance_mesh(right)
+    if lm==null or rm==null or lm.mesh==null or rm.mesh==null:return
+    var span:float=maxf(maxf(lm.get_aabb().end.x,rm.get_aabb().end.x)-minf(lm.get_aabb().position.x,rm.get_aabb().position.x),0.001)
+    var factor:float=EAR_BASE_WIDTH/span*clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX)
+    var spacing:float=clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX)
+    var offset:Vector3=data.get("ear_offset",Vector3.ZERO)
+    offset.x=clampf(offset.x,-OFFSET_LIMIT,OFFSET_LIMIT)
+    offset.y=clampf(offset.y,-OFFSET_LIMIT,OFFSET_LIMIT)
+    offset.z=clampf(offset.z,-OFFSET_LIMIT,OFFSET_LIMIT)
+    ear_root.scale=Vector3.ONE*factor
+    ear_root.position=Vector3(0,EAR_HEAD_Y,EAR_HEAD_Z)+offset
+    # Move each complete ear mesh rigidly outward/inward relative to its
+    # original source coordinates. No source geometry, UV or PBR map changes.
+    var half_span:float=span*0.5
+    left.position.x=half_span*(1.0-spacing)
+    right.position.x=half_span*(spacing-1.0)
+
+static func update_ear_placement(character: Node3D,data: Dictionary) -> void:
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    if attach==null:return
+    var ear_root:=attach.get_node_or_null("Ears") as Node3D
+    if ear_root!=null:_place_ears(ear_root,data)
+
+static func update_skin_color(character: Node3D,data: Dictionary) -> void:
+    var tint:=skin_color(data)
+    var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
+    var balance:Color=EAR_SKIN_BALANCE[index]
+    var matched:=Color(tint.r*balance.r,tint.g*balance.g,tint.b*balance.b,tint.a)
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    if attach!=null:
+        var ear:=attach.get_node_or_null("Ears")
+        if ear!=null:_tint_hair_meshes(ear,matched)
+    # Only shade the user's body skin meshes. Imported source texture, normal,
+    # metallic and roughness maps remain intact via cloned surface overrides.
+    var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
+
 static func apply(character: Node3D,data: Dictionary={}) -> void:
     if data.is_empty():data=settings()
     var skeleton:=_skeleton(character)
@@ -216,5 +367,37 @@ static func apply(character: Node3D,data: Dictionary={}) -> void:
         instance.name=name
         instance.set_meta("appearance_asset_path",path)
         attachment.add_child(instance)
+    var ear_index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
+    var ear_path:String=EAR_COLLECTION
+    var old_ears:=attachment.get_node_or_null("Ears") as Node3D
+    if ear_index==0 or not ResourceLoader.exists(ear_path):
+        if old_ears!=null:
+            attachment.remove_child(old_ears)
+            old_ears.queue_free()
+    elif old_ears==null or int(old_ears.get_meta("ear_style_index",-1))!=ear_index:
+        if old_ears!=null:
+            attachment.remove_child(old_ears)
+            old_ears.queue_free()
+        var library:Node3D=(load(ear_path) as PackedScene).instantiate()
+        var ears:=Node3D.new()
+        ears.name="Ears"
+        ears.set_meta("ear_style_index",ear_index)
+        for side in ["Left","Right"]:
+            var node_name:String="Ears_%s_%s" % [EAR_MESH_NAMES[ear_index],side]
+            var source:=library.find_child(node_name,true,false) as MeshInstance3D
+            if source==null:continue
+            var pair:=Node3D.new()
+            pair.name=side
+            var mesh_instance:=MeshInstance3D.new()
+            mesh_instance.name="Mesh"
+            mesh_instance.mesh=source.mesh
+            mesh_instance.transform=source.transform
+            mesh_instance.material_override=source.material_override
+            pair.add_child(mesh_instance)
+            ears.add_child(pair)
+        library.free()
+        attachment.add_child(ears)
+    update_ear_placement(character,data)
     update_placement(character,data)
     update_hair_color(character,data)
+    update_skin_color(character,data)

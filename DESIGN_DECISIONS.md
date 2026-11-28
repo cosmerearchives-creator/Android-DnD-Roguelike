@@ -70,3 +70,7 @@ Do not kill Windows System (PID 4), reboot without user authorization, silently 
 
 ## v0.3.210 changed-only file replacement
 Avoid writing any installed Windows release file whose SHA256 already matches the staged verified artifact, even if the identical EXE remains locked by System PID4. Exclusive wait/rollback applies only to changed files. Final SHA256 must still agree for all release members. Preserve existing save location and backups.
+
+
+## Ears v0.3.211 — 2026-11-28
+v0.3.211 ears: Single shared ear_collection.glb with all six original left/right pairs, two 2048px PBR texture sets byte-identical to supplied originals. Use existing head bone index 5, no new rig. Each style saves XYZ, size, spread independently. Skin tint shared with body, per-ear source albedo color balance as runtime-only material overrides.

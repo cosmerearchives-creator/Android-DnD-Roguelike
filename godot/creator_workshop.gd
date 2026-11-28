@@ -516,6 +516,116 @@ func _select_hair_style(index:int) -> void:
 	APPEARANCE.save(appearance)
 	_show_category("Hair")
 
+func _ear_controls() -> void:
+	_control_label("Ear Style",17,28)
+	for i in range(APPEARANCE.EARS.size()):
+		var index:int=i
+		var label:String=APPEARANCE.EARS[i]
+		var x:float=24.0+float(i%4)*156.0
+		var y:float=67.0+float(int(i/4))*95.0
+		var button:=_control_button("",Vector2(x,y),Vector2(146,83),func():
+			APPEARANCE.select_ears(appearance,index)
+			_update_appearance()
+			APPEARANCE.save(appearance)
+			_show_category("Ears"),int(appearance.get("ears",0))==i)
+		button.name="EarStyle%d" % i
+		if i>0:
+			var picture:=TextureRect.new()
+			picture.name="EarIcon%d" % i
+			picture.texture=_load_image(APPEARANCE.EAR_ICONS[i])
+			picture.position=Vector2(x+46.0,y+5.0)
+			picture.size=Vector2(54,48)
+			picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode=TextureRect.STRETCH_SCALE
+			picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			controls.add_child(picture)
+		var caption:=_control_label(label,y+51.0,16)
+		caption.name="EarCaption%d" % i
+		caption.position.x=x+5.0
+		caption.size=Vector2(136,25)
+		caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_control_label("Ear Position",266,26)
+	var saved:Vector3=appearance.get("ear_offset",Vector3.ZERO)
+	for axis in range(3):
+		var axis_index:int=axis
+		var y:float=310.0+float(axis)*46.0
+		var axis_text:=_control_label(["X","Y","Z"][axis],y,22)
+		axis_text.position.x=61
+		axis_text.size.x=57
+		var value:=_control_label("%+.2f m" % saved[axis],y,22)
+		value.name="earAxis%d" % axis
+		value.position.x=249
+		value.size.x=141
+		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var minus:=_control_button("-",Vector2(145,y),Vector2(69,39),func():_nudge_attachment("ear",axis_index,-0.01))
+		var plus:=_control_button("+",Vector2(429,y),Vector2(69,39),func():_nudge_attachment("ear",axis_index,0.01))
+		for arrow in [minus,plus]:
+			arrow.add_theme_font_size_override("font_size",22)
+			arrow.add_theme_stylebox_override("normal",_style(false,"arrow"))
+			arrow.add_theme_stylebox_override("hover",_style(true,"arrow"))
+	var reset:=_control_button("Reset XYZ",Vector2(473,267),Vector2(148,36),func():_reset_attachment("ear"))
+	reset.add_theme_font_size_override("font_size",18)
+	_ear_setting("Ear Scale","ear_scale",478.0,APPEARANCE.EAR_SCALE_MIN,APPEARANCE.EAR_SCALE_MAX)
+	_ear_setting("Ear Spacing","ear_spacing",559.0,APPEARANCE.EAR_SPACING_MIN,APPEARANCE.EAR_SPACING_MAX)
+
+func _ear_setting(title:String,key:String,y:float,minimum:float,maximum:float) -> void:
+	var caption:=_control_label(title,y,24)
+	caption.position.x=40
+	var value:=_control_label("",y,21)
+	value.position.x=491
+	value.size.x=117
+	value.name="EarValue"+key
+	var slider:=HSlider.new()
+	slider.name="EarSlider"+key
+	slider.position=Vector2(190,y+14)
+	slider.size=Vector2(292,34)
+	slider.min_value=minimum
+	slider.max_value=maximum
+	slider.step=0.01
+	slider.value=clampf(float(appearance.get(key,1.0)),minimum,maximum)
+	var diamond:=_load_image("res://creator_ui/creator_slider_diamond_compact.png")
+	slider.add_theme_icon_override("grabber",diamond)
+	slider.add_theme_icon_override("grabber_highlight",diamond)
+	var clear:=StyleBoxEmpty.new()
+	for kind in ["slider","grabber_area","grabber_area_highlight"]:
+		slider.add_theme_stylebox_override(kind,clear)
+	var rail:=ColorRect.new()
+	rail.position=Vector2(195,y+30)
+	rail.size=Vector2(283,4)
+	rail.color=GOLD
+	rail.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	controls.add_child(rail)
+	controls.add_child(slider)
+	var change:Callable=func(v:float):
+		appearance[key]=v
+		value.text="%.2f" % v
+		if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
+		APPEARANCE.save(appearance)
+	slider.value_changed.connect(change)
+	value.text="%.2f" % slider.value
+
+func _skin_color_controls() -> void:
+	_control_label("Skin Tone",24,29)
+	_control_label("The same tint is applied to body skin and ears.",80,21)
+	var current:Color=APPEARANCE.skin_color(appearance)
+	var picker:=ColorPickerButton.new()
+	picker.name="SkinTonePicker"
+	picker.position=Vector2(97,173)
+	picker.size=Vector2(454,61)
+	picker.text="Choose Skin Tone"
+	picker.color=current
+	picker.edit_alpha=false
+	picker.add_theme_font_override("font",FONT)
+	picker.add_theme_font_size_override("font_size",23)
+	picker.add_theme_color_override("font_color",TEXT)
+	picker.add_theme_stylebox_override("normal",_style(false))
+	picker.add_theme_stylebox_override("hover",_style(true))
+	picker.color_changed.connect(func(color:Color):
+		appearance["skin_color"]=color
+		if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(picker)
+
 func _show_category(category:String) -> void:
 	active_category=category
 	for name in category_controls.keys():
@@ -533,6 +643,11 @@ func _show_category(category:String) -> void:
 		_slider("Frame","frame",338,0.5,1.6,float(appearance.get("frame_scale",1.0)),"Slender                       Large")
 		_slider("Weight","weight",510,90,260,selected_weight_lb,"Range: 90 – 260 lb")
 		_warning_label.text="Body changes use the existing model; only the provided female rig is available."
+	elif category=="Ears":
+		_ear_controls()
+		_warning_label.text="Each ear style saves its own position, scale and spacing."
+	elif category=="Skin Tone":
+		_skin_color_controls()
 	elif category=="Hair" or category=="Beard":
 		var kind:String=category.to_lower()
 		_control_label(category+" Style",20,31)

@@ -1,0 +1,152 @@
+{
+  "aquatic": {
+    "left_faces": 2325,
+    "right_faces": 2320,
+    "source": "Aquatic - Bovine - Human Textured.glb",
+    "faces": 4645,
+    "vertices": 3156,
+    "original_layout_z": -0.32192250341176987,
+    "bounds": [
+      [
+        -0.30384400486946106,
+        0.30012398958206177
+      ],
+      [
+        -0.14875200390815735,
+        0.12633000314235687
+      ],
+      [
+        -0.5,
+        -0.14384500682353973
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_Aquatic_Left",
+    "right_node": "Ears_Aquatic_Right"
+  },
+  "bovine": {
+    "left_faces": 1202,
+    "right_faces": 1221,
+    "source": "Aquatic - Bovine - Human Textured.glb",
+    "faces": 2423,
+    "vertices": 1743,
+    "original_layout_z": 0.003376998007297516,
+    "bounds": [
+      [
+        -0.5,
+        0.5
+      ],
+      [
+        -0.07367700338363647,
+        0.1524830013513565
+      ],
+      [
+        -0.12682700157165527,
+        0.1335809975862503
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_Bovine_Left",
+    "right_node": "Ears_Bovine_Right"
+  },
+  "human": {
+    "left_faces": 1626,
+    "right_faces": 1614,
+    "source": "Aquatic - Bovine - Human Textured.glb",
+    "faces": 3240,
+    "vertices": 2375,
+    "original_layout_z": 0.32799550145864487,
+    "bounds": [
+      [
+        -0.42667698860168457,
+        0.4232180118560791
+      ],
+      [
+        -0.06743799895048141,
+        0.14556999504566193
+      ],
+      [
+        0.15599100291728973,
+        0.5
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_Human_Left",
+    "right_node": "Ears_Human_Right"
+  },
+  "standard_point": {
+    "left_faces": 1734,
+    "right_faces": 1757,
+    "source": "Standard Point - Elven - Goblinoid Textured.glb",
+    "faces": 3491,
+    "vertices": 2366,
+    "original_layout_z": -0.3602219969034195,
+    "bounds": [
+      [
+        -0.48967498540878296,
+        0.4899289906024933
+      ],
+      [
+        -0.06437800079584122,
+        0.09609299898147583
+      ],
+      [
+        -0.5,
+        -0.220443993806839
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_StandardPoint_Left",
+    "right_node": "Ears_StandardPoint_Right"
+  },
+  "elven": {
+    "left_faces": 1603,
+    "right_faces": 1590,
+    "source": "Standard Point - Elven - Goblinoid Textured.glb",
+    "faces": 3193,
+    "vertices": 2147,
+    "original_layout_z": -5.5499374866485596e-05,
+    "bounds": [
+      [
+        -0.3773770034313202,
+        0.3754889965057373
+      ],
+      [
+        -0.05009499937295914,
+        0.09189499914646149
+      ],
+      [
+        -0.1546729952096939,
+        0.15456199645996094
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_Elven_Left",
+    "right_node": "Ears_Elven_Right"
+  },
+  "goblinoid": {
+    "left_faces": 1684,
+    "right_faces": 1682,
+    "source": "Standard Point - Elven - Goblinoid Textured.glb",
+    "faces": 3366,
+    "vertices": 2300,
+    "original_layout_z": 0.37194299697875977,
+    "bounds": [
+      [
+        -0.38767701387405396,
+        0.38544899225234985
+      ],
+      [
+        -0.09094599634408951,
+        0.08606500178575516
+      ],
+      [
+        0.24388599395751953,
+        0.5
+      ]
+    ],
+    "collection": "ear_collection.glb",
+    "left_node": "Ears_Goblinoid_Left",
+    "right_node": "Ears_Goblinoid_Right"
+  }
+}
