@@ -34,6 +34,10 @@ func _run() -> void:
 	if not installer.contains("Wait-Process") or not installer.contains("Expand-Archive") or not installer.contains("update-backup"):
 		_fail("Windows installer should wait, extract, and keep rollback backups")
 		return
+	for required in ["Wait-ForUnlock", "[System.IO.File]::Open", "Get-FileHash", "Local\\ForestsOfHellWindowsUpdater", "rollback incomplete", "restart Windows"]:
+		if not installer.contains(required):
+			_fail("Windows installer missing file-lock/rollback safeguard: " + required)
+			return
 	updater.free()
 	print("PC_UPDATE_AND_LOADING_SMOKE_OK")
 	quit(0)

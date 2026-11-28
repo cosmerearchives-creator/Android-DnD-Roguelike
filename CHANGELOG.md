@@ -92,3 +92,5 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 - Added 12 creator hair color presets, a custom hair color picker, immediate model tint and persistent color in world/inventory, while retaining exact hairstyle size/XYZ settings and original hair textures.
 
 ## v0.3.209 — 2026-11-28`n- Replaced overlapping Hair Color swatch grid with compact named presets and a custom color picker, preserving color persistence and per-style fit.`n
+## v0.3.210 — Windows updater file-lock repair
+- Wait for the game and all OS-level EXE/PCK file handles to release before replacing files. Preserve separate rollback backups, validate installed SHA256, and show accurate timeout/restart instructions. Old legacy backup files are not overwritten.
