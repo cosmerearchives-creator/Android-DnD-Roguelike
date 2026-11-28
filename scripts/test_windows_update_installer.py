@@ -66,6 +66,24 @@ with tempfile.TemporaryDirectory(prefix="FOH Windows Update Regression ") as td:
     assert stale.read_bytes() == b"original pre-existing backup"
     assert not (install / (".foh-update-backup-" + str(fake_pid))).exists()
     print("UNLOCKED_INSTALL_OK checksums verified, previous backup preserved")
+    # A locked but unchanged EXE must be skipped while the changed PCK updates.
+    pck.write_bytes(old_pck)
+    same_archive = home / "same-exe.zip"
+    with zipfile.ZipFile(same_archive, "w") as z:
+        z.writestr(exe.name, exe.read_bytes())
+        z.writestr(pck.name, b"newer pack" * 25)
+    same_args = list(args)
+    same_args[same_args.index(str(archive))] = str(same_archive)
+    handle = kernel32.CreateFileW(str(exe), 0x80000000, 0x00000001, None, 3, 0, None)
+    assert handle not in (None, 0, wintypes.HANDLE(-1).value), "Could not acquire shared-read image lock"
+    try:
+        same_result = subprocess.run(same_args, capture_output=True, text=True, timeout=30)
+        assert same_result.returncode == 0, ("Identical locked EXE must be skipped", same_result.stdout, same_result.stderr, (home / "windows-update-log.txt").read_text())
+        assert pck.read_bytes() == b"newer pack" * 25
+        assert stale.read_bytes() == b"original pre-existing backup"
+        print("UNCHANGED_LOCKED_EXE_SKIPPED_OK changed PCK installed")
+    finally:
+        kernel32.CloseHandle(handle)
     # Source audit: emitted exported GDScript must contain the current installer.
     gd = (ROOT / "godot/pc_release_updates.gd").read_text()
     script = SCRIPT.read_text()

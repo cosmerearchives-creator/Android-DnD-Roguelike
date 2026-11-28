@@ -109,3 +109,8 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 - PASS: scripts/test_windows_update_installer.py on Stormfather/Windows: use a real exclusive OS handle on a temporary fake Forests-of-Hell-PC.exe, assert timeout/nonzero, unchanged installed EXE+PCK, retained legacy backup; release handle and install test ZIP with verification of both byte contents, no leftover transaction backup, no automatic relaunch, and exact exported-script sync.
 - PASS: Godot 4.5.1 pc_update_smoke confirmed exported script, PID wait and rollback markers; creator/hair/appearance/layout/camera regressions pass. Existing headless RID cleanup errors in PC updater and PC platform tests remain, despite exit 0.
 - BLOCKED: end-to-end updater install into actual game root, because Restart Manager reports System PID4 file lock. No operating-system restart performed. Must verify subsequent real update and release manifests independently.
+
+## v0.3.210 follow-up recovery evidence
+- PASS: temporary Windows test of identical but OS-locked EXE plus different PCK, successful unchanged-EXE skip and PCK update; old backup preserved and final SHA256 for both files matches staged ZIP.
+- PASS: actual root EXE SHA256 matches official v0.3.209 ZIP; actual root PCK successfully installed; both installed hashes checked against ZIP, recovery exit 0, original update-backup files preserved.
+- PENDING: release CI v0.3.210 and standalone Godot update UI from a subsequent published release.

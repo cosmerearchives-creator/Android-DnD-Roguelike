@@ -70,3 +70,6 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 ## v0.3.209 hair color layout`nCurrent: named preset selector and full custom picker coexist in a single compact row below Reset Position; no swatch grid. Future: map allowed named hair-color presets to each race only after approved race palettes; keep custom picker until separate policy approved. Runtime hair model and material source unchanged.`n
 ## v0.3.210 Windows updater lock regression
 Locally implemented/tested: improve existing Windows in-game updater to wait for actual executable/PCK release, not only process exit, then stage/backup/replace/check hashes/relaunch with rollback and clear reboot guidance on persistent System file locks. Acceptance remaining: CI signed APK+Windows release, manifests, real Windows update following System PID4 lock release, auto-updater detection and clean rerun. Do not replace or delete pre-existing .update-backup files.
+
+## v0.3.210 updater change-only verification
+Verified real v0.3.209 PC recovery with unchanged locked EXE and changed PCK; source installer now compares staged/installed SHA256 and skips equal files while re-verifying both at completion. Regression acceptance: even when EXE stays image-locked, a matching EXE must not block PCK update. Next verify CI and shipped installer on a future update.

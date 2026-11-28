@@ -67,3 +67,6 @@ Color is shared across hairstyles (not per-style), persists in appearance.cfg, a
 ## v0.3.209 hair color UI`nUse a compact named preset dropdown plus an independent custom RGB color picker rather than a permanently visible swatch grid. Presets have stable names and colors for future race-specific selection; do not gate by race yet. Retain color in saved appearance independently of hairstyle.`n
 ## v0.3.210 Windows update atomicity and OS locks
 Do not kill Windows System (PID 4), reboot without user authorization, silently remove legacy .update-backup files, or overwrite a locked EXE. Wait on exclusive .NET file handles for EXE and PCK after the original game PID closes. Verify staged archive members and destination SHA256; use per-attempt separate backup directory and rollback on copy failure. For persistent system lock, fail non-destructively and explain that a Windows restart may be necessary. Preserve the existing app ID, signing and release manifests.
+
+## v0.3.210 changed-only file replacement
+Avoid writing any installed Windows release file whose SHA256 already matches the staged verified artifact, even if the identical EXE remains locked by System PID4. Exclusive wait/rollback applies only to changed files. Final SHA256 must still agree for all release members. Preserve existing save location and backups.

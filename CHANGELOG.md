@@ -94,3 +94,6 @@ GitHub Actions Godot Android and Windows workflow run 46169088954 completed SUCC
 ## v0.3.209 — 2026-11-28`n- Replaced overlapping Hair Color swatch grid with compact named presets and a custom color picker, preserving color persistence and per-style fit.`n
 ## v0.3.210 — Windows updater file-lock repair
 - Wait for the game and all OS-level EXE/PCK file handles to release before replacing files. Preserve separate rollback backups, validate installed SHA256, and show accurate timeout/restart instructions. Old legacy backup files are not overwritten.
+
+## v0.3.210 follow-up — changed-only installer
+- Skip overwriting byte-identical Windows EXEs, allowing changed PCK updates when Windows System still holds the original EXE image handle. Verified local v0.3.209 recovery and both package checksums.

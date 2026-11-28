@@ -202,34 +202,53 @@ try {
     if (!(Test-Path -LiteralPath (Join-Path $stage $name))) { throw ('Missing release file: ' + $name) }
   }
 
-  # Waiting for just the launcher's PID is not sufficient if a second game
-  # instance or an antivirus scan still holds the executable open.
   $running = Get-Process -Id $GamePid -ErrorAction SilentlyContinue
   if ($running) { $running | Wait-Process -Timeout $LockWaitSeconds -ErrorAction Stop }
+  # Many Godot releases change only the PCK. Avoid touching an unchanged
+  # executable even when the Windows kernel still holds its image handle.
+  $updateFiles = @()
+  $originallyMissing = @()
   foreach ($name in $files) {
+    $source = Join-Path $stage $name
+    $target = Join-Path $folder $name
+    $expected = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $actual = $null
+    if (Test-Path -LiteralPath $target) {
+      try { $actual = (Get-FileHash -LiteralPath $target -Algorithm SHA256 -ErrorAction Stop).Hash }
+      catch { $actual = $null } # A read lock means we cannot prove it is unchanged.
+    } else { $originallyMissing += $name }
+    if ($null -eq $actual -or $actual -ne $expected) { $updateFiles += $name }
+  }
+  # Check exclusive handles only for files that actually need replacement.
+  foreach ($name in $updateFiles) {
     Wait-ForUnlock (Join-Path $folder $name) $LockWaitSeconds
   }
-
-  New-Item -ItemType Directory -Path $backupDir | Out-Null
-  $hasBackup = $true
-  foreach ($name in $files) {
-    $target = Join-Path $folder $name
-    if (Test-Path -LiteralPath $target) {
-      Copy-Item -LiteralPath $target -Destination (Join-Path $backupDir $name) -ErrorAction Stop
+  if ($updateFiles.Count -gt 0) {
+    New-Item -ItemType Directory -Path $backupDir | Out-Null
+    $hasBackup = $true
+    foreach ($name in $updateFiles) {
+      $target = Join-Path $folder $name
+      if (Test-Path -LiteralPath $target) {
+        Copy-Item -LiteralPath $target -Destination (Join-Path $backupDir $name) -ErrorAction Stop
+      }
     }
   }
 
   try {
-    foreach ($name in $files) {
+    foreach ($name in $updateFiles) {
       $source = Join-Path $stage $name
       $target = Join-Path $folder $name
-      # Re-check immediately before each write; another instance can start
-      # after the original process exits.
+      # A second game instance can start after the original process exits.
       Wait-ForUnlock $target $LockWaitSeconds
       Copy-Item -LiteralPath $source -Destination $target -Force -ErrorAction Stop
       $expected = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
       $actual = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
       if ($actual -ne $expected) { throw ('Installed file checksum does not match release: ' + $name) }
+    }
+    foreach ($name in $files) {
+      $expected = (Get-FileHash -LiteralPath (Join-Path $stage $name) -Algorithm SHA256).Hash
+      $actual = (Get-FileHash -LiteralPath (Join-Path $folder $name) -Algorithm SHA256).Hash
+      if ($actual -ne $expected) { throw ('Final installed checksum does not match release: ' + $name) }
     }
   } catch {
     $reason = $_.Exception.Message

@@ -78,3 +78,6 @@ No new or modified skeleton, bone map, GLB, animation, source or imported textur
 ## v0.3.209 no asset changes`nOnly creator UI data/layout and test changes. Original character skeleton, every bone map, all animations, GLB geometry and original texture maps/resolutions untouched.`n
 ## v0.3.210 code-only Windows installer
 No game/character assets, skeletons, bone maps, geometry, animations or texture material channels were changed; only the Windows updater PowerShell embedded string, its test source and documentation.
+
+## v0.3.210 recovery assets
+No source assets or texture/skeleton/animation changes. Actual Windows recovery replaced only the release PCK with exact published v0.3.209 bytes; EXE unchanged and byte-identical to the ZIP.
