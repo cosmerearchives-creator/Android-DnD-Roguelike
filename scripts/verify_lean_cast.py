@@ -12,6 +12,7 @@ allowed = {
     "boulder.glb",
 }
 reviewed_players = {
+    "male_no_race_base.glb": "f2177fca8f04bf70b76dd1ac32c0e69a44052de454e9cf34eb67d8ef89c12bc0",
     "female_no_race_base.glb": "739554a67c1a3d7be2b591f965751b8a41ab8f29aa1fccdc5d13eef8b19655f8",
     "femalegobsimpleskel.glb": "80867782a2771d4317db9c34f43891fa6bfd1b3fa6a58965847b5c5a5700e903",
     "female_leather_trial.glb": "61563c7fc1015902b1935fdd21fd7d1c13c417183d5ca9a8b9dc93d64c68d613",
@@ -62,8 +63,9 @@ import hashlib
 for name, expected in reviewed_players.items():
     assert hashlib.sha256((assets/name).read_bytes()).hexdigest() == expected, name
     info = gltf_info(name)
-    if name in ("femalegobsimpleskel.glb", "female_no_race_base.glb"):
-        assert len(info["meshes"]) == 1 and len(info["skins"][0]["joints"]) == (28 if name == "femalegobsimpleskel.glb" else 66), name
+    if name in ("femalegobsimpleskel.glb", "female_no_race_base.glb", "male_no_race_base.glb"):
+        expected_bones = {"femalegobsimpleskel.glb": 28, "female_no_race_base.glb": 66, "male_no_race_base.glb": 82}[name]
+        assert len(info["meshes"]) == 1 and len(info["skins"][0]["joints"]) == expected_bones, name
     else:
         assert {"WearableLeather", "BootCoverage"} <= {n.get("name") for n in info["nodes"]}, name
 assert hashlib.sha256((assets/"human_adventurer.glb").read_bytes()).hexdigest() == "119496a7536e41fca167b8f1ce6162883cc37bf8d4db775b4322eb59362aac68"
