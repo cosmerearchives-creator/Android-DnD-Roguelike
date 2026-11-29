@@ -108,12 +108,12 @@ jobs:
           godot --headless --path godot --script res://tests/content_bootstrap_v218_smoke.gd
           # Extra gates require success markers: Godot script assertions can
           # return exit 0 even if a headless GDScript assertion failed.
-          for suite in fur_shell_v220_smoke fur_shell_creator_v220_smoke fitting_room_v220_smoke inventory_glow_v220_smoke weapon_grip_v222_smoke wrist_pan_skin_v223_smoke fitting_presets_ui_v224_smoke male_fullmap_v225_smoke grip_ear_uv_v225_smoke creator_gender_v225_smoke; do
+          for suite in fur_shell_v220_smoke fur_shell_creator_v220_smoke fitting_room_v220_smoke inventory_glow_v220_smoke weapon_grip_v222_smoke wrist_pan_skin_v223_smoke fitting_presets_ui_v224_smoke male_fullmap_v225_smoke grip_ear_uv_v225_smoke creator_gender_v225_smoke modular_heads_v226_smoke; do
             output="$(mktemp)"
             if ! FOH_TEST_PC=1 godot --headless --path godot --script "res://tests/$suite.gd" >"$output" 2>&1; then
               cat "$output"; exit 1
             fi
-            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q "$(echo "$suite" | sed -e 's/fur_shell_v220_smoke/FUR_SHELL_V220_OK/' -e 's/fur_shell_creator_v220_smoke/SHELL_FUR_CREATOR_V220_OK/' -e 's/fitting_room_v220_smoke/FITTING_ROOM_V220_OK/' -e 's/inventory_glow_v220_smoke/INVENTORY_GLOW_V220_OK/' -e 's/weapon_grip_v222_smoke/WEAPON_GRIP_V222_OK/' -e 's/wrist_pan_skin_v223_smoke/WRIST_PAN_SKIN_V223_OK/' -e 's/fitting_presets_ui_v224_smoke/FITTING_PRESETS_UI_V224_OK/' -e 's/male_fullmap_v225_smoke/MALE_FULLMAP_V225_OK/' -e 's/grip_ear_uv_v225_smoke/V225_GRIP_EAR_UV_OK/' -e 's/creator_gender_v225_smoke/CREATOR_GENDER_V225_OK/')" "$output"; then
+            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q "$(echo "$suite" | sed -e 's/fur_shell_v220_smoke/FUR_SHELL_V220_OK/' -e 's/fur_shell_creator_v220_smoke/SHELL_FUR_CREATOR_V220_OK/' -e 's/fitting_room_v220_smoke/FITTING_ROOM_V220_OK/' -e 's/inventory_glow_v220_smoke/INVENTORY_GLOW_V220_OK/' -e 's/weapon_grip_v222_smoke/WEAPON_GRIP_V222_OK/' -e 's/wrist_pan_skin_v223_smoke/WRIST_PAN_SKIN_V223_OK/' -e 's/fitting_presets_ui_v224_smoke/FITTING_PRESETS_UI_V224_OK/' -e 's/male_fullmap_v225_smoke/MALE_FULLMAP_V225_OK/' -e 's/grip_ear_uv_v225_smoke/V225_GRIP_EAR_UV_OK/' -e 's/creator_gender_v225_smoke/CREATOR_GENDER_V225_OK/' -e 's/modular_heads_v226_smoke/MODULAR_HEADS_V226_OK/')" "$output"; then
               cat "$output"; exit 1
             fi
             cat "$output"

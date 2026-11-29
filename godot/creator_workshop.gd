@@ -13,7 +13,7 @@ const PSD_ROOT:="res://creator_ui/psd_theme/"
 const GOLD:=Color("#ae7b3f")
 const TEXT:=Color("#d8ba87")
 const PAGES:=["Race","Subrace","Class","Background","Abilities","Appearance","Review"]
-const CATEGORIES:=["Body","Skin Tone","Makeup","Hair","Beard","Ears","Eye Color","Body Markings"]
+const CATEGORIES:=["Body","Skin Tone","Makeup","Heads","Hair","Beard","Ears","Eye Color","Body Markings"]
 var tab_tex: Texture2D
 var title_tex:Texture2D
 var category_tex:Texture2D
@@ -239,7 +239,7 @@ func _build() -> void:
 		page_controls[page]=button
 	for i in range(CATEGORIES.size()):
 		var category:String=CATEGORIES[i]
-		var b:=_button(category,Vector2(56,318+i*55),Vector2(317,53),func():_show_category(category),category=="Body")
+		var b:=_button(category,Vector2(56,318+i*51),Vector2(317,49),func():_show_category(category),category=="Body")
 		b.add_theme_stylebox_override("normal",_style(category=="Body","category"))
 		b.add_theme_stylebox_override("hover",_style(true,"category"))
 		b.add_theme_stylebox_override("pressed",_style(true,"category"))
@@ -713,6 +713,57 @@ func _select_hair_style(index:int) -> void:
 	APPEARANCE.save(appearance)
 	_show_category("Hair")
 
+func _head_controls() -> void:
+	_control_label("Head Style",48,26)
+	for i in range(APPEARANCE.HEADS.size()):
+		var index:int=i
+		var available:bool=i==0 or gender_selection=="Female"
+		var selected:bool=int(appearance.get("head",0))==i
+		var button:=_control_button(str(APPEARANCE.HEADS[i]),Vector2(44,112+i*69),Vector2(545,62),func():
+			APPEARANCE.select_head(appearance,index)
+			_update_appearance()
+			APPEARANCE.save(appearance)
+			_show_category("Heads"),selected)
+		button.name="HeadStyle%d" % i
+		button.disabled=not available
+	var change_scale:Callable=func(v:float):
+		appearance["head_scale"]=v
+		if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
+		APPEARANCE.save(appearance)
+	_psd_adjust_slider("Head Size","HeadSizeSlider",279,APPEARANCE.HEAD_SCALE_MIN,APPEARANCE.HEAD_SCALE_MAX,0.01,float(appearance.get("head_scale",1.0)),"",change_scale)
+	_control_label("Head Position",397,24)
+	var off:Vector3=appearance.get("head_offset",Vector3.ZERO)
+	for axis in range(3):
+		var slot:int=axis
+		var change:Callable=func(v:float):
+			var position:Vector3=appearance.get("head_offset",Vector3.ZERO)
+			position[slot]=v
+			appearance["head_offset"]=position
+			if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
+			APPEARANCE.save(appearance)
+		_psd_adjust_slider(["X","Y","Z"][axis],"HeadAxisSlider%d" % axis,449+axis*105,-APPEARANCE.HEAD_OFFSET_LIMIT,APPEARANCE.HEAD_OFFSET_LIMIT,0.005,off[axis]," m",change)
+	_control_label("Head Rotation",786,24)
+	var rotation:Vector3=appearance.get("head_rotation",Vector3.ZERO)
+	for axis in range(3):
+		var slot:int=axis
+		var change:Callable=func(v:float):
+			var angles:Vector3=appearance.get("head_rotation",Vector3.ZERO)
+			angles[slot]=v
+			appearance["head_rotation"]=angles
+			if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
+			APPEARANCE.save(appearance)
+		_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"HeadRotationSlider%d" % axis,836+axis*105,-APPEARANCE.HEAD_ROTATION_LIMIT,APPEARANCE.HEAD_ROTATION_LIMIT,1.0,rotation[axis]," deg",change)
+	var reset:=_control_button("Reset Head Fit",Vector2(327,1202),Vector2(272,47),func():
+		appearance["head_offset"]=Vector3.ZERO
+		appearance["head_rotation"]=Vector3.ZERO
+		appearance["head_scale"]=1.0
+		if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
+		APPEARANCE.save(appearance)
+		_show_category("Heads"))
+	reset.name="HeadResetFit"
+	controls.custom_minimum_size.y=1300
+	_warning_label.text="Live bone-anchor fitting. Original head remains selectable; test head uses female rig only."
+
 func _ear_controls() -> void:
 	var label:=_control_label("Ear Style",46,26)
 	label.position.x=40
@@ -1048,6 +1099,8 @@ func _show_category(category:String) -> void:
 			_body_psd_controls()
 		"Skin Tone":
 			_skin_color_controls()
+		"Heads":
+			_head_controls()
 		"Hair":
 			_hair_beard_controls("hair")
 		"Beard":

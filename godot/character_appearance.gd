@@ -3,6 +3,17 @@ extends RefCounted
 const HAIR := ["None", "Wavy", "Short", "Braid"]
 const BEARDS := ["None", "Full Beard"]
 const EARS := ["None", "Human", "Standard Point", "Elven", "Goblinoid", "Aquatic", "Bovine"]
+## A rigid mesh follows the user's original 66-bone female head joint; no rig is added.
+## The separate supplied mesh has no skin weights. Neck bending is NOT supported.
+const HEADS := ["Original", "Female Goblin (Test)"]
+const HEAD_FILES := ["", "res://assets/appearance/heads/female_goblin_face.glb"]
+const HEAD_SOURCE_SCALES := [1.0, 0.145]
+const HEAD_SCALE_MIN := 0.5
+const HEAD_SCALE_MAX := 2.5
+const HEAD_OFFSET_LIMIT := 0.45
+const HEAD_ROTATION_LIMIT := 180.0
+const HEAD_NECK_CUT_Y := 1.435
+static var _headless_mesh_cache:Dictionary = {}
 const EAR_COLLECTION := "res://assets/appearance/ears/ear_collection.glb"
 const EAR_MESH_NAMES := ["", "Aquatic", "StandardPoint", "Elven", "Goblinoid", "Human", "Bovine"]
 const EAR_ICONS := [
@@ -122,6 +133,16 @@ static func settings() -> Dictionary:
             var original:Variant=values[1]
             values[1]=values[5]
             values[5]=original
+    var selected_head:=clampi(int(cfg.get_value("appearance","head",0)),0,HEADS.size()-1)
+    var head_offsets:Array=[]
+    var head_rotations:Array=[]
+    var head_scales:Array=[]
+    for i in range(HEADS.size()):
+        var off:Variant=cfg.get_value("appearance","head_offset_%d" % i,Vector3.ZERO)
+        var rot:Variant=cfg.get_value("appearance","head_rotation_%d" % i,Vector3.ZERO)
+        head_offsets.append(off if off is Vector3 else Vector3.ZERO)
+        head_rotations.append(rot if rot is Vector3 else Vector3.ZERO)
+        head_scales.append(clampf(float(cfg.get_value("appearance","head_scale_%d" % i,1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
     var selected_beard:=clampi(int(cfg.get_value("appearance","beard",0)),0,BEARDS.size()-1)
     var beard_offsets:Array=[]
     var beard_scales:Array=[]
@@ -134,7 +155,14 @@ static func settings() -> Dictionary:
     for i in range(2):
         var original_color:Variant=cfg.get_value("appearance","custom_skin_%d" % i,cfg.get_value("appearance","skin_color",DEFAULT_CUSTOM_SKIN[i]) if i==0 else DEFAULT_CUSTOM_SKIN[i])
         custom_skin.append(original_color if original_color is Color else DEFAULT_CUSTOM_SKIN[i])
-    var loaded:Dictionary={"hair":selected,
+    var loaded:Dictionary={"head":selected_head,
+        "head_offset":head_offsets[selected_head],
+        "head_rotation":head_rotations[selected_head],
+        "head_scale":head_scales[selected_head],
+        "head_offsets":head_offsets,
+        "head_rotations":head_rotations,
+        "head_scales":head_scales,
+        "hair":selected,
         "beard":selected_beard,
         "beard_scale":beard_scales[selected_beard],
         "beard_scales":beard_scales,
@@ -188,11 +216,12 @@ static func settings() -> Dictionary:
 ## One independent fitting profile per model. For pre-v225 saves, the user's
 ## calibrated female XYZ/size/ear rotations seed BOTH profiles once, then diverge.
 ## Gender never alters or deletes the original authored hair/ear assets.
-const GENDER_POSITION_KEYS := ["hair_offsets","hair_scales","beard_offsets","beard_scales","ear_offsets","ear_scales","ear_spacings","ear_rotations"]
+const GENDER_POSITION_KEYS := ["hair_offsets","hair_scales","beard_offsets","beard_scales","ear_offsets","ear_scales","ear_spacings","ear_rotations","head_offsets","head_rotations","head_scales"]
 static func _position_snapshot(data:Dictionary)->Dictionary:
     remember_current_hair(data)
     remember_current_beard(data)
     remember_current_ears(data)
+    remember_current_head(data)
     var result:Dictionary={}
     for key in GENDER_POSITION_KEYS:
         var value:Variant=data.get(key,[])
@@ -202,7 +231,7 @@ static func _position_snapshot(data:Dictionary)->Dictionary:
 static func _apply_gender_positions(data:Dictionary,positions:Dictionary)->void:
     for key in GENDER_POSITION_KEYS:
         var source:Variant=positions.get(key,data.get(key,[]))
-        if source is Array and source.size()==(HAIR.size() if key.begins_with("hair_") else BEARDS.size() if key.begins_with("beard_") else EARS.size()):
+        if source is Array and source.size()==(HAIR.size() if key.begins_with("hair_") else BEARDS.size() if key.begins_with("beard_") else HEADS.size() if key.begins_with("head_") else EARS.size()):
             data[key]=source.duplicate(true)
     var hair:int=clampi(int(data.get("hair",0)),0,HAIR.size()-1)
     var beard:int=clampi(int(data.get("beard",0)),0,BEARDS.size()-1)
@@ -215,6 +244,10 @@ static func _apply_gender_positions(data:Dictionary,positions:Dictionary)->void:
     data["ear_scale"]=data["ear_scales"][ears]
     data["ear_spacing"]=data["ear_spacings"][ears]
     data["ear_rotation"]=data["ear_rotations"][ears]
+    var head:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
+    data["head_offset"]=data["head_offsets"][head]
+    data["head_rotation"]=data["head_rotations"][head]
+    data["head_scale"]=data["head_scales"][head]
 
 static func initialize_gender_profiles(data:Dictionary)->void:
     var stored:Variant=data.get("gender_positions",{})
@@ -295,6 +328,32 @@ static func select_beard(data: Dictionary,index:int) -> void:
     data["beard_offset"]=data["beard_offsets"][selected]
     data["beard_scale"]=data["beard_scales"][selected]
 
+## Head geometry presets own their trims. Gender profiles remain independent.
+static func remember_current_head(data:Dictionary)->void:
+    var index:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
+    var offsets:Array=data.get("head_offsets",[])
+    var rotations:Array=data.get("head_rotations",[])
+    var scales:Array=data.get("head_scales",[])
+    if offsets.size()!=HEADS.size():offsets=[Vector3.ZERO,Vector3.ZERO]
+    if rotations.size()!=HEADS.size():rotations=[Vector3.ZERO,Vector3.ZERO]
+    if scales.size()!=HEADS.size():scales=[1.0,1.0]
+    var off:Variant=data.get("head_offset",Vector3.ZERO)
+    var rot:Variant=data.get("head_rotation",Vector3.ZERO)
+    offsets[index]=off if off is Vector3 else Vector3.ZERO
+    rotations[index]=rot if rot is Vector3 else Vector3.ZERO
+    scales[index]=clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX)
+    data["head_offsets"]=offsets
+    data["head_rotations"]=rotations
+    data["head_scales"]=scales
+
+static func select_head(data:Dictionary,index:int)->void:
+    remember_current_head(data)
+    var selected:int=clampi(index,0,HEADS.size()-1)
+    data["head"]=selected
+    data["head_offset"]=data["head_offsets"][selected]
+    data["head_rotation"]=data["head_rotations"][selected]
+    data["head_scale"]=data["head_scales"][selected]
+
 static func select_skin(data:Dictionary,index:int) -> void:
     var selected:=clampi(index,0,7)
     data["skin_slot"]=selected
@@ -356,6 +415,7 @@ static func save(data: Dictionary) -> void:
     remember_current_hair(data)
     remember_current_beard(data)
     remember_current_ears(data)
+    remember_current_head(data)
     remember_gender_profile(data)
     var cfg := ConfigFile.new()
     for key in ["hair","beard","hair_offset","beard_offset","ears","ear_offset"]:
@@ -372,6 +432,11 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","skin_slot",clampi(int(data.get("skin_slot",6)),0,7))
     cfg.set_value("appearance","gender",str(data.get("gender","Female")))
     cfg.set_value("appearance","gender_positions",data.get("gender_positions",{}))
+    cfg.set_value("appearance","head",clampi(int(data.get("head",0)),0,HEADS.size()-1))
+    for i in range(HEADS.size()):
+        cfg.set_value("appearance","head_offset_%d" % i,data["head_offsets"][i])
+        cfg.set_value("appearance","head_rotation_%d" % i,data["head_rotations"][i])
+        cfg.set_value("appearance","head_scale_%d" % i,data["head_scales"][i])
     cfg.set_value("appearance","hair_color",hair_color(data))
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
@@ -425,6 +490,9 @@ static func _head_bone(skeleton: Skeleton3D) -> int:
     if skeleton.get_bone_count()==93:return skeleton.find_bone("Bone_011")
     return -1
 static func clear(character: Node3D) -> void:
+    var original_body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    if original_body!=null and original_body.has_meta("foh_original_body_mesh"):
+        original_body.mesh=original_body.get_meta("foh_original_body_mesh") as Mesh
     var existing:=character.find_child("ModularAppearance",true,false)
     if existing!=null:
         existing.get_parent().remove_child(existing)
@@ -469,6 +537,7 @@ static func mesh_factor(kind: String,index: int,data: Dictionary) -> float:
 
 static func update_placement(character: Node3D,data: Dictionary) -> void:
     update_ear_placement(character,data)
+    update_head_placement(character,data)
     var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
     if attach==null:return
     for kind in ["hair","beard"]:
@@ -567,6 +636,118 @@ static func update_ear_placement(character: Node3D,data: Dictionary) -> void:
     var ear_root:=attach.get_node_or_null("Ears") as Node3D
     if ear_root!=null:_place_ears(ear_root,data)
 
+static func update_head_placement(character:Node3D,data:Dictionary)->void:
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    if attach==null:return
+    var head:=attach.get_node_or_null("Head") as Node3D
+    if head==null:return
+    var i:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
+    if i==0:return
+    var off:Vector3=data.get("head_offset",Vector3.ZERO)
+    var rotation:Vector3=data.get("head_rotation",Vector3.ZERO)
+    for axis in range(3):
+        off[axis]=clampf(off[axis],-HEAD_OFFSET_LIMIT,HEAD_OFFSET_LIMIT)
+        rotation[axis]=clampf(rotation[axis],-HEAD_ROTATION_LIMIT,HEAD_ROTATION_LIMIT)
+    head.position=Vector3(0.0,0.045,0.0)+off
+    head.rotation_degrees=rotation
+    head.scale=Vector3.ONE*(HEAD_SOURCE_SCALES[i]*clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
+
+static func _head_meshes(character:Node3D)->Array[MeshInstance3D]:
+    var result:Array[MeshInstance3D]=[]
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    if attach!=null:
+        var head:=attach.get_node_or_null("Head")
+        if head!=null:_collect_ear_meshes(head,result)
+    return result
+
+## Keep every original vertex, bone index and weight. Only remove rendered
+## triangle indices above a neck plane in an in-memory optional mesh. This is
+## NOT a new skeleton and never edits the source GLB or its textures.
+const HEADLESS_FEMALE_RESOURCE := "res://assets/appearance/heads/female_body_without_head.res"
+
+static func _headless_body_mesh(original:Mesh)->Mesh:
+    if original==null or not ResourceLoader.exists(HEADLESS_FEMALE_RESOURCE):return null
+    var key:int=original.get_instance_id()
+    if _headless_mesh_cache.has(key):return _headless_mesh_cache[key]
+    var prepared:=load(HEADLESS_FEMALE_RESOURCE) as Mesh
+    if prepared==null or prepared.get_surface_count()!=original.get_surface_count():return null
+    for i in range(original.get_surface_count()):
+        var before:Array=original.surface_get_arrays(i)
+        var after:Array=prepared.surface_get_arrays(i)
+        var before_vertices:PackedVector3Array=before[Mesh.ARRAY_VERTEX]
+        var after_vertices:PackedVector3Array=after[Mesh.ARRAY_VERTEX]
+        if before_vertices!=after_vertices:return null
+        var before_joints:PackedInt32Array=before[Mesh.ARRAY_BONES]
+        var after_joints:PackedInt32Array=after[Mesh.ARRAY_BONES]
+        if before_joints!=after_joints:return null
+        var before_weights:PackedFloat32Array=before[Mesh.ARRAY_WEIGHTS]
+        var after_weights:PackedFloat32Array=after[Mesh.ARRAY_WEIGHTS]
+        if before_weights!=after_weights:return null
+        var old_indices:PackedInt32Array=before[Mesh.ARRAY_INDEX]
+        var new_indices:PackedInt32Array=after[Mesh.ARRAY_INDEX]
+        if new_indices.is_empty() or new_indices.size()>=old_indices.size():return null
+    _headless_mesh_cache[key]=prepared
+    return prepared
+
+static func _generate_headless_body_mesh_source(original:Mesh)->Mesh:
+    if original==null:return null
+    var key:int=original.get_instance_id()
+    if _headless_mesh_cache.has(key):return _headless_mesh_cache[key]
+    var trimmed:=ArrayMesh.new()
+    for surface_idx in range(original.get_surface_count()):
+        if original.surface_get_primitive_type(surface_idx)!=Mesh.PRIMITIVE_TRIANGLES:return null
+        var arrays:Array=original.surface_get_arrays(surface_idx)
+        var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+        var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+        if vertices.is_empty() or indices.is_empty() or indices.size()%3!=0:return null
+        var kept:=PackedInt32Array()
+        for t in range(0,indices.size(),3):
+            var a:int=indices[t]
+            var b:int=indices[t+1]
+            var c:int=indices[t+2]
+            if maxf(vertices[a].y,maxf(vertices[b].y,vertices[c].y))<HEAD_NECK_CUT_Y:
+                kept.append_array(PackedInt32Array([a,b,c]))
+        if kept.size()<=0 or kept.size()>=indices.size():return null
+        arrays[Mesh.ARRAY_INDEX]=kept
+        var flags:int=0
+        var bones:PackedInt32Array=arrays[Mesh.ARRAY_BONES]
+        if bones.size()==vertices.size()*8:flags=Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+        trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
+        trimmed.surface_set_material(surface_idx,original.surface_get_material(surface_idx))
+    _headless_mesh_cache[key]=trimmed
+    return trimmed
+
+static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Skeleton3D,bone:int,data:Dictionary)->void:
+    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    var selected:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
+    var valid:bool=selected>0 and str(data.get("gender","Female"))=="Female" and skeleton.get_bone_count()==66 and skeleton.get_bone_name(bone)=="mixamorig_Head" and ResourceLoader.exists(HEAD_FILES[selected])
+    if body==null:valid=false
+    if body!=null:
+        if not body.has_meta("foh_original_body_mesh"):
+            body.set_meta("foh_original_body_mesh",body.mesh)
+        var original:Mesh=body.get_meta("foh_original_body_mesh") as Mesh
+        if valid:
+            var replacement:Mesh=_headless_body_mesh(original)
+            if replacement==null:valid=false
+            else:body.mesh=replacement
+        if not valid:body.mesh=original
+    var old_head:=attachment.get_node_or_null("Head") as Node3D
+    if not valid:
+        if old_head!=null:
+            attachment.remove_child(old_head)
+            old_head.queue_free()
+        return
+    var path:String=HEAD_FILES[selected]
+    if old_head==null or str(old_head.get_meta("appearance_asset_path",""))!=path:
+        if old_head!=null:
+            attachment.remove_child(old_head)
+            old_head.queue_free()
+        var instance:Node3D=(load(path) as PackedScene).instantiate()
+        instance.name="Head"
+        instance.set_meta("appearance_asset_path",path)
+        attachment.add_child(instance)
+    update_head_placement(character,data)
+
 static func fur_color(data: Dictionary) -> Color:
     var candidate:Variant=data.get("fur_color",DEFAULT_FUR_COLOR)
     return candidate if candidate is Color else DEFAULT_FUR_COLOR
@@ -627,6 +808,8 @@ static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
     # use each ear's fixed UVs; they cannot slide while the head bone animates.
     for ear in _ear_meshes(character):
         _pattern_on_mesh(ear,data,true)
+    for head in _head_meshes(character):
+        _pattern_on_mesh(head,data,false)
 
 ## A second transparent draw pass blends the original textured 2048px fur tile
 ## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
@@ -666,6 +849,7 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
     # Fur is a real surface overlay + rigid shell geometry on both ear meshes.
     # The front-facing inner ear has 20% of the outer ear fur coverage.
     _update_ear_fur(character,data,detail,fur_normal)
+    _update_head_fur(character,data,detail,fur_normal)
 
 static func _update_ear_fur(character:Node3D,data:Dictionary,detail:Texture2D,fur_normal:Texture2D)->void:
     var enabled:bool=bool(data.get("fur_enabled",false))
@@ -700,6 +884,33 @@ static func _update_ear_fur(character:Node3D,data:Dictionary,detail:Texture2D,fu
                 ear_config["_is_ear"]=true
                 FUR_SHELLS.configure(ear,material,ear_config)
 
+static func _update_head_fur(character:Node3D,data:Dictionary,detail:Texture2D,fur_normal:Texture2D)->void:
+    var enabled:bool=bool(data.get("fur_enabled",false))
+    for head in _head_meshes(character):
+        for i in range(head.mesh.get_surface_count()):
+            var material:=head.get_surface_override_material(i) as BaseMaterial3D
+            if material==null or material.albedo_texture==null:continue
+            var top:=material.next_pass as ShaderMaterial
+            var owner:Material=top if top!=null and bool(top.get_meta("foh_skin_pattern",false)) else material
+            var previous:=owner.next_pass as ShaderMaterial
+            if not enabled or detail==null:
+                if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):owner.next_pass=null
+                FUR_SHELLS.clear(head)
+                continue
+            if previous==null or not bool(previous.get_meta("foh_fur_overlay",false)):
+                if owner.next_pass!=null:continue
+                previous=ShaderMaterial.new()
+                previous.shader=FUR_SHADER
+                previous.set_meta("foh_fur_overlay",true)
+                owner.next_pass=previous
+            previous.set_shader_parameter("fur_texture",detail)
+            if fur_normal!=null:previous.set_shader_parameter("fur_normal_texture",fur_normal)
+            previous.set_shader_parameter("fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
+            previous.set_shader_parameter("skin_texture",material.albedo_texture)
+            previous.set_shader_parameter("fur_color",fur_color(data))
+            previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
+            if i==0:FUR_SHELLS.configure(head,material,data)
+
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var tint:=skin_color(data)
     var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
@@ -709,6 +920,8 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     if attach!=null:
         var ear:=attach.get_node_or_null("Ears")
         if ear!=null:_tint_hair_meshes(ear,matched)
+        var head:=attach.get_node_or_null("Head")
+        if head!=null:_tint_hair_meshes(head,tint)
     # Only shade the user's body skin meshes. Imported source texture, normal,
     # metallic and roughness maps remain intact via cloned surface overrides.
     var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
@@ -729,6 +942,7 @@ static func apply(character: Node3D,data: Dictionary={}) -> void:
         attachment.name="ModularAppearance"
         skeleton.add_child(attachment)
         attachment.bone_idx=bone
+    _sync_head(character,attachment,skeleton,bone,data)
     for kind in ["hair","beard"]:
         var index:=clampi(int(data.get(kind,0)),0,FILES[kind].size()-1)
         var path:String=FILES[kind][index]
@@ -749,6 +963,7 @@ static func apply(character: Node3D,data: Dictionary={}) -> void:
         instance.set_meta("appearance_asset_path",path)
         attachment.add_child(instance)
     var ear_index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
+    if attachment.get_node_or_null("Head")!=null:ear_index=0
     var ear_path:String=EAR_COLLECTION
     var old_ears:=attachment.get_node_or_null("Ears") as Node3D
     if ear_index==0 or not ResourceLoader.exists(ear_path):
