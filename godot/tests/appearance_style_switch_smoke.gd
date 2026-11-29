@@ -3,11 +3,9 @@ const AP=preload("res://character_appearance.gd")
 func _initialize() -> void:call_deferred("_run")
 func _click_style(ui:Control,idx:int) -> void:
     var name:String=AP.HAIR[idx]
-    for child in ui.controls.get_children():
-        if child is Button and child.text==name:
-            child.pressed.emit()
-            return
-    assert(false,"Missing hairstyle button "+name)
+    var item:=ui.controls.find_child("HairStyle%d" % idx,true,false) as Button
+    assert(item!=null,"Missing hairstyle preview "+name)
+    item.pressed.emit()
 func _verify(ui:Control,idx:int,expected_offset:Vector3,expected_size:float,mount:BoneAttachment3D) -> void:
     assert(int(ui.appearance["hair"])==idx)
     assert((ui.appearance["hair_offset"] as Vector3).distance_to(expected_offset)<0.0001)
@@ -19,12 +17,10 @@ func _verify(ui:Control,idx:int,expected_offset:Vector3,expected_size:float,moun
     assert(hair.global_position.y>1.0,"Hair is back at pedestal rather than head")
     var baseline:Vector3=AP.base_position("hair",idx,AP.mesh_factor("hair",idx,ui.appearance))
     assert(hair.position.distance_to(baseline+expected_offset)<0.0001)
-    var label:Label=ui.controls.get_node("hairAxis0") as Label
-    assert(label.text=="%+.2f m" % expected_offset.x,"Displayed X differs from style-specific fit")
-    label=ui.controls.get_node("hairAxis1") as Label
-    assert(label.text=="%+.2f m" % expected_offset.y)
-    label=ui.controls.get_node("hairAxis2") as Label
-    assert(label.text=="%+.2f m" % expected_offset.z)
+    for axis in range(3):
+        var coordinate:=ui.controls.get_node("hairAxisSlider%d" % axis) as HSlider
+        assert(coordinate!=null)
+        assert(absf(coordinate.value-expected_offset[axis])<0.0001,"Displayed XYZ differs from style-specific fit")
     var slider:=ui.controls.get_node("HairSizeSlider") as HSlider
     assert(is_equal_approx(slider.value,expected_size))
     print("STYLE_SWITCH_OK ",AP.HAIR[idx]," offsets=",expected_offset," size=",expected_size," world_y=",hair.global_position.y)
@@ -61,7 +57,9 @@ func _run() -> void:
     # Short keeps its own manual offsets and independent size.
     _click_style(ui,2)
     await process_frame
-    ui._nudge_attachment("hair",0,0.02)
+    # Change the displayed slider, not the obsolete +/- nudge control.
+    var xslider:=ui.controls.get_node("hairAxisSlider0") as HSlider
+    xslider.value=0.02
     var hslider:=ui.controls.get_node("HairSizeSlider") as HSlider
     hslider.value=1.25
     await process_frame

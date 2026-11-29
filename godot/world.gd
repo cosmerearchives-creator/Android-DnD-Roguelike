@@ -184,6 +184,8 @@ func _ready():
 	# Tavern opens toward the spawn along the dirt approach; build it first
 	# while the existing loading overlay remains active.
 	scenery_jobs.insert(0, {"kind":"tavern","position":Vector3(21,0,0)})
+	# A single animated test campfire near the tavern side wall, outside the doorway.
+	scenery_jobs.insert(1, {"kind":"campfire","position":Vector3(19,0,11.4)})
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
@@ -295,6 +297,10 @@ func _place_scenery(job: Dictionary) -> void:
 		tavern.position = job.position
 		tavern.rotation.y = -PI / 2.0
 		add_child(tavern)
+	elif str(job.kind) == "campfire":
+		var campfire:=preload("res://campfire_site.gd").new() as StaticBody3D
+		campfire.position=job.position
+		add_child(campfire)
 	elif str(job.kind) == "tree":
 		var tree := StaticBody3D.new()
 		add_child(tree)

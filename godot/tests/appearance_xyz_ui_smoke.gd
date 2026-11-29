@@ -16,9 +16,9 @@ func _run():
 	assert(not screen.body_panels[0].visible)
 	var slider:=screen.controls.get_node_or_null("HairSizeSlider") as HSlider
 	assert(slider!=null)
-	assert(screen.controls.get_node_or_null("hairAxis0")!=null)
-	assert(screen.controls.get_node_or_null("hairAxis1")!=null)
-	assert(screen.controls.get_node_or_null("hairAxis2")!=null)
+	assert(screen.controls.get_node_or_null("hairAxisSlider0")!=null)
+	assert(screen.controls.get_node_or_null("hairAxisSlider1")!=null)
+	assert(screen.controls.get_node_or_null("hairAxisSlider2")!=null)
 	screen.appearance["hair"]=1
 	screen.appearance["beard"]=1
 	screen._update_appearance()
@@ -35,8 +35,8 @@ func _run():
 	assert(screen.appearance["hair_offset"]==Vector3.ZERO)
 	screen._show_category("Beard")
 	assert(screen.category_panel.visible)
-	assert(screen.controls.get_node_or_null("beardAxis0")!=null)
-	assert(screen.controls.get_node_or_null("beardAxis2")!=null)
+	assert(screen.controls.get_node_or_null("beardAxisSlider0")!=null)
+	assert(screen.controls.get_node_or_null("beardAxisSlider2")!=null)
 	var beard:=hair_mount.get_node("Beard") as Node3D
 	var old_z:float=beard.position.z
 	screen._nudge_attachment("beard",2,0.02)

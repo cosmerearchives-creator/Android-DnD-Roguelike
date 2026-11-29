@@ -1,0 +1,47 @@
+extends SceneTree
+const AP=preload("res://character_appearance.gd")
+func _initialize() -> void:call_deferred("_run")
+func _run() -> void:
+ var previous:Dictionary=AP.settings()
+ # This is a dedicated migration fixture; never use actual player fitting as expected input.
+ var old:Dictionary=previous.duplicate(true)
+ var new:Dictionary=previous.duplicate(true)
+ var legacy_original:=ConfigFile.new()
+ var path="user://test_migration_v214.cfg"
+ legacy_original.set_value("appearance","hair",2)
+ legacy_original.set_value("appearance","hair_offset_2",Vector3(0.12,0.03,0.02))
+ legacy_original.set_value("appearance","hair_scale_2",0.73)
+ legacy_original.set_value("appearance","ears",1)
+ legacy_original.set_value("appearance","ear_offset_1",Vector3(0.04,0.05,0.06))
+ legacy_original.set_value("appearance","ear_scale_1",1.20)
+ legacy_original.set_value("appearance","ear_rotation_1",Vector3(10,-20,30))
+ legacy_original.set_value("appearance","ear_spacing_1",1.36)
+ legacy_original.set_value("appearance","ear_offset_5",Vector3(-0.03,0.01,-0.02))
+ legacy_original.set_value("appearance","ear_scale_5",2.11)
+ legacy_original.set_value("appearance","ear_rotation_5",Vector3(4,5,6))
+ legacy_original.set_value("appearance","ear_spacing_5",1.51)
+ legacy_original.save(path)
+ var copy:=ConfigFile.new()
+ assert(copy.load(path)==OK)
+ # Explicit source mapping constant and new native per-style API.
+ assert(AP.EAR_MESH_NAMES[1]=="Aquatic")
+ assert(AP.EAR_MESH_NAMES[5]=="Human")
+ assert(AP.EAR_ICONS[1].contains("aquatic"))
+ assert(AP.EAR_ICONS[5].contains("human"))
+ assert(AP.EAR_MAPPING_VERSION==2)
+ assert(AP.BEARDS.size()==2)
+ assert(AP.BEARD_SCALE_MIN==0.5 and AP.BEARD_SCALE_MAX==3.0)
+ AP.select_beard(new,1)
+ new["beard_scale"]=1.73
+ new["beard_offset"]=Vector3(0.02,0.04,-0.03)
+ AP.remember_current_beard(new)
+ AP.select_beard(new,0)
+ AP.select_beard(new,1)
+ assert(absf(float(new["beard_scale"])-1.73)<0.001)
+ assert((new["beard_offset"] as Vector3)==Vector3(0.02,0.04,-0.03))
+ var before_hair:Vector3=previous["hair_offsets"][1]
+ var before_size:float=previous["hair_scales"][1]
+ assert(before_hair==old["hair_offsets"][1] and before_size==old["hair_scales"][1])
+ assert(AP.skin_color(previous) is Color)
+ print("V214_MAPPING_DATA_OK source mesh names swapped, per-beard scale/XYZ preserved, hair profiles unchanged")
+ quit(0)

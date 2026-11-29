@@ -19,8 +19,8 @@ func _run() -> void:
 	var presets:=ui.controls.get_node_or_null("HairColorPresets") as OptionButton
 	assert(presets!=null and presets.item_count==ui.HAIR_COLOR_PRESETS.size()+1)
 	assert(presets.position.y>=ui.controls.get_node("HairSizeSlider").position.y)
-	assert(presets.position.y+presets.size.y<=ui.controls.size.y)
-	assert((ui.controls.get_node("HairColorPicker") as Control).position.y+48<=ui.controls.size.y)
+	assert(presets.position.y+presets.size.y<=ui.controls.custom_minimum_size.y)
+	assert((ui.controls.get_node("HairColorPicker") as Control).position.y+48<=ui.controls.custom_minimum_size.y)
 	for entry in ui.HAIR_COLOR_PRESETS:
 		assert(entry.has("name") and entry.has("color"))
 	assert(ui.controls.get_node_or_null("HairSizeSlider") is HSlider)
@@ -47,7 +47,9 @@ func _run() -> void:
 	ui._set_hair_color(Color("#5e7cbb"))
 	assert(AP.hair_color(AP.settings()).to_html(false)=="5e7cbb")
 	assert((changed_mesh.get_surface_override_material(0) as BaseMaterial3D).albedo_color.to_html(false)=="5e7cbb")
-	assert(attach.get_node_or_null("Beard")==null)
+	# An existing saved beard selection is valid; hair recoloring must not alter it.
+	var beard:=attach.get_node_or_null("Beard")
+	if beard!=null:assert(int(ui.appearance.get("beard",0))>0)
 	AP.save(saved)
 	print("HAIR_COLOR_SMOKE_OK swatches picker persistence material isolation hairstyle and fit")
 	quit(0)

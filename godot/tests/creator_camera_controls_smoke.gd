@@ -35,9 +35,9 @@ func _run() -> void:
 	for axis in range(3):
 		var label:=ui.controls.get_node_or_null("EarRotation%d" % axis) as Label
 		assert(label!=null)
-		assert(label.position.y+label.size.y<=ui.controls.size.y)
+		assert(label.position.y+label.size.y<=ui.controls.custom_minimum_size.y)
 	var sl:=ui.controls.get_node_or_null("EarSliderear_spacing") as HSlider
-	assert(sl!=null and sl.position.y+sl.size.y<=ui.controls.size.y)
+	assert(sl!=null and sl.position.y+sl.size.y<=ui.controls.custom_minimum_size.y)
 	AP.select_ears(ui.appearance,2)
 	ui.appearance["ear_offset"]=Vector3.ZERO
 	ui.appearance["ear_rotation"]=Vector3.ZERO
@@ -52,7 +52,7 @@ func _run() -> void:
 	ui._reset_attachment("ear")
 	assert(ui.appearance["ear_offset"]==Vector3.ZERO)
 	assert(ears.position.distance_to(before_position)<0.0001)
-	ui._nudge_ear_rotation(1,5.0)
+	(ui.controls.get_node("EarRotationSlider1") as HSlider).value=5.0
 	assert(absf((ears.get_node("Left") as Node3D).rotation_degrees.y-5.0)<0.001)
 	assert(absf((ears.get_node("Right") as Node3D).rotation_degrees.y+5.0)<0.001)
 	assert((AP.settings()["ear_rotation"] as Vector3).y==5.0)

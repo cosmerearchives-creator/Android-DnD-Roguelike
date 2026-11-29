@@ -15,15 +15,18 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	ui._show_category("Ears")
-	assert(ui.controls.get_node_or_null("EarStyle6") is Button)
+	assert(ui.controls.find_child("EarStyle6",true,false) is Button)
 	assert(ui.controls.get_node_or_null("EarSliderear_scale") is HSlider)
 	assert(ui.controls.get_node_or_null("EarSliderear_spacing") is HSlider)
 	for axis in range(3):assert(ui.controls.get_node_or_null("EarRotation%d" % axis) is Label)
 	for index in range(1,AP.EARS.size()):
-		var thumb:=ui.controls.get_node_or_null("EarIcon%d" % index) as TextureRect
+		var button:=ui.controls.find_child("EarStyle%d" % index,true,false) as Button
+		var thumb:=button.get_node_or_null("StylePreview") as TextureRect
 		assert(thumb!=null and thumb.texture!=null)
-		assert(thumb.position.x>=0 and thumb.position.x+thumb.size.x<=ui.controls.size.x)
-		assert(thumb.position.y>=0 and thumb.position.y+thumb.size.y<=ui.controls.size.y)
+		assert(thumb.position.x>=0 and thumb.position.x+thumb.size.x<=button.size.x)
+		assert(thumb.position.y>=0 and thumb.position.y+thumb.size.y<=button.size.y)
+	assert(AP.EAR_MESH_NAMES[1]=="Aquatic" and AP.EAR_MESH_NAMES[5]=="Human")
+	assert(AP.EAR_ICONS[1].contains("aquatic") and AP.EAR_ICONS[5].contains("human"))
 	var skeleton:=AP._skeleton(ui.model)
 	assert(skeleton.get_bone_count()==66)
 	var names:=PackedStringArray()

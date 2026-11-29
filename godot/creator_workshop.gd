@@ -40,6 +40,8 @@ var selected_height_inches:=68.0
 var selected_weight_lb:=145.0
 var title_label: Label
 var controls: Control
+var control_scroll:ScrollContainer
+var _selection_scroll:Dictionary={}
 var page_controls: Dictionary={}
 var category_controls: Dictionary={}
 var selected_widget: Control
@@ -205,7 +207,7 @@ func _build() -> void:
 	dim.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(dim)
 	# These are original, independently editable PSD layers (not copied UI art).
-	_nine_slice(_load_image(PSD_ROOT+"left_panel.png"),Vector2(13,151),Vector2(396,618),39)
+	_nine_slice(_load_image(PSD_ROOT+"left_panel.png"),Vector2(13,189),Vector2(396,618),39)
 	body_panels.append(_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41))
 	category_panel=_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41)
 	category_panel.visible=false
@@ -213,8 +215,8 @@ func _build() -> void:
 	_nine_slice(title_tex,Vector2(15,8),Vector2(345,168),31)
 	_font_label("Forests of Hell",Vector2(31,51),Vector2(315,51),31,true)
 	_font_label("Character Creation",Vector2(66,103),Vector2(245,29),20,true)
-	_tex(category_header_tex,Vector2(47,192),Vector2(335,83))
-	_font_label("Appearance",Vector2(72,208),Vector2(280,52),30,true)
+	_tex(category_header_tex,Vector2(47,230),Vector2(335,83))
+	_font_label("Appearance",Vector2(72,246),Vector2(280,52),30,true)
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
 		var x:=365.0+i*181.0
@@ -226,7 +228,7 @@ func _build() -> void:
 		page_controls[page]=button
 	for i in range(CATEGORIES.size()):
 		var category:String=CATEGORIES[i]
-		var b:=_button(category,Vector2(56,282+i*55),Vector2(317,53),func():_show_category(category),category=="Body")
+		var b:=_button(category,Vector2(56,318+i*55),Vector2(317,53),func():_show_category(category),category=="Body")
 		b.add_theme_stylebox_override("normal",_style(category=="Body","category"))
 		b.add_theme_stylebox_override("hover",_style(true,"category"))
 		b.add_theme_stylebox_override("pressed",_style(true,"category"))
@@ -278,10 +280,20 @@ func _build() -> void:
 		action.add_theme_stylebox_override("normal",_style(false,"action"))
 		action.add_theme_stylebox_override("hover",_style(true,"action"))
 		action.add_theme_stylebox_override("pressed",_style(true,"action"))
+	control_scroll=ScrollContainer.new()
+	control_scroll.name="AppearanceScroll"
+	control_scroll.position=Vector2(992,166)
+	control_scroll.size=Vector2(640,618)
+	control_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	control_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	control_scroll.follow_focus=true
+	_ui_root.add_child(control_scroll)
+	_style_scrollbar(control_scroll.get_v_scroll_bar())
 	controls=Control.new()
-	controls.position=Vector2(985,141)
-	controls.size=Vector2(659,649)
-	_ui_root.add_child(controls)
+	controls.name="AppearanceControls"
+	controls.custom_minimum_size=Vector2(626,618)
+	controls.size=Vector2(626,618)
+	control_scroll.add_child(controls)
 	_warning_label=_font_label("",Vector2(1003,802),Vector2(630,31),15)
 	_warning_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
@@ -289,6 +301,8 @@ func _clear_controls() -> void:
 	for node in controls.get_children():
 		controls.remove_child(node)
 		node.queue_free()
+	controls.custom_minimum_size=Vector2(626,618)
+	control_scroll.scroll_vertical=0
 
 func _control_label(text:String,y:float,size:int=30) -> Label:
 	var l:=Label.new()
@@ -448,12 +462,12 @@ func _set_hair_color(color:Color) -> void:
 	if is_instance_valid(model):APPEARANCE.update_hair_color(model,appearance)
 	APPEARANCE.save(appearance)
 
-func _hair_color_controls() -> void:
-	_control_label("Hair Color",542,27)
+func _hair_color_controls(at_y:float=542.0) -> void:
+	_control_label("Hair Color",at_y,27)
 	var current:Color=APPEARANCE.hair_color(appearance)
 	var preset:=OptionButton.new()
 	preset.name="HairColorPresets"
-	preset.position=Vector2(32,587)
+	preset.position=Vector2(32,at_y+45)
 	preset.size=Vector2(305,48)
 	preset.add_theme_font_override("font",FONT)
 	preset.add_theme_font_size_override("font_size",22)
@@ -478,7 +492,7 @@ func _hair_color_controls() -> void:
 	controls.add_child(preset)
 	var picker:=ColorPickerButton.new()
 	picker.name="HairColorPicker"
-	picker.position=Vector2(363,587)
+	picker.position=Vector2(363,at_y+45)
 	picker.size=Vector2(253,48)
 	picker.text="Custom Color"
 	picker.color=current
@@ -515,29 +529,171 @@ func _reset_attachment(kind:String) -> void:
 		if reading!=null:reading.text="+0.00 m"
 	APPEARANCE.save(appearance)
 
-func _attachment_position_controls(kind:String,start_y:float) -> void:
-	_control_label(kind.capitalize()+" Position",start_y,27)
-	var stored:Vector3=appearance.get(kind+"_offset",Vector3.ZERO)
-	for axis in range(3):
-		var current_axis:int=axis
-		var y:float=start_y+44.0+float(axis)*53.0
-		var axis_name:String=["X","Y","Z"][axis]
-		var title:=_control_label(axis_name,y+2.0,24)
-		title.position.x=76
-		title.size.x=46
-		var left:=_control_button("−",Vector2(153,y),Vector2(61,44),func():_nudge_attachment(kind,current_axis,-0.01))
-		var right:=_control_button("+",Vector2(442,y),Vector2(61,44),func():_nudge_attachment(kind,current_axis,0.01))
-		for arrow in [left,right]:
-			for state in ["normal","hover","pressed"]:
-				arrow.add_theme_stylebox_override(state,_style(state!="normal","arrow"))
-		var readout:=_control_label("%+.2f m" % stored[axis],y+2.0,22)
-		readout.name="%sAxis%d" % [kind,axis]
-		readout.position.x=254
-		readout.size.x=138
-		readout.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var reset_y:float=start_y+210.0
-	var reset:=_control_button("Reset Position",Vector2(199,reset_y),Vector2(288,43),func():_reset_attachment(kind))
-	reset.add_theme_font_size_override("font_size",22)
+func _style_scrollbar(bar:ScrollBar) -> void:
+	var groove:=StyleBoxFlat.new()
+	groove.bg_color=Color("#271b12")
+	groove.border_color=Color("#735333")
+	groove.set_border_width_all(1)
+	groove.set_corner_radius_all(3)
+	var grip:=StyleBoxFlat.new()
+	grip.bg_color=Color("#a67b4e")
+	grip.border_color=Color("#d2ab73")
+	grip.set_border_width_all(1)
+	grip.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("scroll",groove)
+	bar.add_theme_stylebox_override("scroll_focus",groove)
+	bar.add_theme_stylebox_override("grabber",grip)
+	bar.add_theme_stylebox_override("grabber_highlight",grip)
+	bar.add_theme_stylebox_override("grabber_pressed",grip)
+
+func _psd_adjust_slider(label:String,name:String,y:float,lo:float,hi:float,step:float,value:float,units:String,callback:Callable) -> HSlider:
+	var heading:=_control_label(label,y,20)
+	heading.position.x=39
+	heading.size.x=380
+	var rail:=_tex(slider_art["frame"],Vector2(117,y+34),Vector2(360,62),controls)
+	rail.name=name+"Artwork"
+	_tex(value_box_tex,Vector2(504,y+22),Vector2(105,82),controls)
+	var readout:=_control_label("",y+48,18)
+	readout.name=name+"Value"
+	readout.position.x=505
+	readout.size=Vector2(103,40)
+	readout.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var slider:=HSlider.new()
+	slider.name=name
+	slider.position=Vector2(151,y+38)
+	slider.size=Vector2(291,52)
+	slider.min_value=lo
+	slider.max_value=hi
+	slider.step=step
+	slider.value=clampf(value,lo,hi)
+	var empty:=StyleBoxEmpty.new()
+	for key in ["slider","grabber_area","grabber_area_highlight","focus"]:
+		slider.add_theme_stylebox_override(key,empty)
+	var grip:=_load_image(PSD_ROOT+"frame_marker.png")
+	slider.add_theme_icon_override("grabber",grip)
+	slider.add_theme_icon_override("grabber_highlight",grip)
+	controls.add_child(slider)
+	var changed:Callable=func(v:float):
+		readout.text=("%+.2f" if lo<0.0 else "%.2f") % v
+		if units!="":readout.text+=units
+		callback.call(v)
+	slider.value_changed.connect(changed)
+	readout.text=("%+.2f" if lo<0.0 else "%.2f") % slider.value
+	if units!="":readout.text+=units
+	return slider
+
+func _psd_position_sliders(kind:String,start_y:float) -> void:
+	var heading:=_control_label(kind.capitalize()+" Position",start_y,24)
+	heading.position.x=39
+	var current:Vector3=appearance.get(kind+"_offset",Vector3.ZERO)
+	for i in range(3):
+		var axis_index:int=i
+		var y:float=start_y+41.0+float(i)*108.0
+		var change:Callable=func(v:float):
+			var coord:Vector3=appearance.get(kind+"_offset",Vector3.ZERO)
+			coord[axis_index]=v
+			appearance[kind+"_offset"]=coord
+			if is_instance_valid(model):
+				if kind=="ear":APPEARANCE.update_ear_placement(model,appearance)
+				else:APPEARANCE.update_placement(model,appearance)
+			APPEARANCE.save(appearance)
+		_psd_adjust_slider(["X","Y","Z"][i],"%sAxisSlider%d" % [kind,i],y,-APPEARANCE.OFFSET_LIMIT,APPEARANCE.OFFSET_LIMIT,0.01,current[i]," m",change)
+	var reset:=_control_button("Reset Position",Vector2(332,start_y+385),Vector2(273,41),func():
+		_reset_attachment(kind)
+		_show_category(active_category))
+	reset.name=kind.capitalize()+"ResetXYZ"
+	reset.add_theme_font_size_override("font_size",19)
+
+func _psd_size_slider(kind:String,y:float) -> void:
+	var key:String=kind+"_scale"
+	var upper:=3.0 if kind!="ear" else APPEARANCE.EAR_SCALE_MAX
+	var lower:=0.5 if kind!="ear" else APPEARANCE.EAR_SCALE_MIN
+	var label:=kind.capitalize()+" Scale"
+	var changed:Callable=func(v:float):
+		appearance[key]=v
+		if is_instance_valid(model):
+			if kind=="ear":APPEARANCE.update_ear_placement(model,appearance)
+			else:APPEARANCE.update_placement(model,appearance)
+		APPEARANCE.save(appearance)
+	var slider:=_psd_adjust_slider(label,kind.capitalize()+"SizeSlider",y,lower,upper,0.01,float(appearance.get(key,1.0)),"",changed)
+	if kind=="hair":slider.name="HairSizeSlider"
+	elif kind=="beard":slider.name="BeardScaleSlider"
+	else:slider.name="EarSliderear_scale"
+
+func _psd_style_row(kind:String,names:Array,y:float) -> void:
+	var row:=ScrollContainer.new()
+	row.name=kind.capitalize()+"StyleScroll"
+	row.position=Vector2(28,y)
+	row.size=Vector2(585,128)
+	row.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	row.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	controls.add_child(row)
+	_style_scrollbar(row.get_h_scroll_bar())
+	var tiles:=HBoxContainer.new()
+	tiles.name="StyleTiles"
+	tiles.add_theme_constant_override("separation",10)
+	tiles.custom_minimum_size=Vector2(float(names.size())*151.0,105)
+	row.add_child(tiles)
+	for i in range(names.size()):
+		var index:int=i
+		var style_name:String=names[i]
+		var btn:=Button.new()
+		btn.name=kind.capitalize()+"Style%d" % i
+		btn.custom_minimum_size=Vector2(141,102)
+		btn.clip_contents=true
+		var selected:bool=int(appearance.get(kind if kind!="ear" else "ears",0))==i
+		for state in ["normal","hover","pressed"]:
+			btn.add_theme_stylebox_override(state,_style(selected if state=="normal" else true))
+		tiles.add_child(btn)
+		var image_path:String=""
+		if kind=="ear":
+			if i>0:image_path=APPEARANCE.EAR_ICONS[i]
+		elif i>0:
+			image_path="res://creator_ui/model_thumbnails/%s.png" % ("beard_full" if kind=="beard" else "hair_"+style_name.to_lower())
+		if image_path!="":
+			var icon:=TextureRect.new()
+			icon.name="StylePreview"
+			icon.texture=_load_image(image_path)
+			icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size=Vector2.ZERO
+			icon.position=Vector2(36,4)
+			icon.size=Vector2(69,66)
+			icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			btn.add_child(icon)
+		var caption:=Label.new()
+		caption.name="StyleCaption"
+		caption.text=style_name
+		caption.position=Vector2(2,73)
+		caption.size=Vector2(137,24)
+		caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		caption.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		FANTASY.label(caption,15)
+		btn.add_child(caption)
+		btn.pressed.connect(func():
+			_selection_scroll[kind]=row.scroll_horizontal
+			if kind=="hair":APPEARANCE.select_hair(appearance,index)
+			elif kind=="beard":APPEARANCE.select_beard(appearance,index)
+			else:APPEARANCE.select_ears(appearance,index)
+			_update_appearance()
+			APPEARANCE.save(appearance)
+			_show_category("Ears" if kind=="ear" else kind.capitalize()))
+	if _selection_scroll.has(kind):row.set_deferred("scroll_horizontal",int(_selection_scroll[kind]))
+
+func _hair_beard_controls(kind:String) -> void:
+	var title:=_control_label(kind.capitalize()+" Style",46,26)
+	title.position.x=40
+	var names:Array=APPEARANCE.HAIR if kind=="hair" else APPEARANCE.BEARDS
+	_psd_style_row(kind,names,101)
+	_psd_size_slider(kind,251)
+	_psd_position_sliders(kind,353)
+	if kind=="hair":
+		_hair_color_controls(815)
+		controls.custom_minimum_size.y=970
+		_warning_label.text="Each hairstyle retains independent size and position."
+	else:
+		controls.custom_minimum_size.y=830
+		_warning_label.text="Beard scale and XYZ fit are saved for each beard."
 
 func _select_hair_style(index:int) -> void:
 	APPEARANCE.select_hair(appearance,index)
@@ -546,158 +702,99 @@ func _select_hair_style(index:int) -> void:
 	_show_category("Hair")
 
 func _ear_controls() -> void:
-	_control_label("Ear Style",17,28)
-	for i in range(APPEARANCE.EARS.size()):
-		var index:int=i
-		var label:String=APPEARANCE.EARS[i]
-		var x:float=24.0+float(i%4)*156.0
-		var y:float=67.0+float(int(i/4))*95.0
-		var button:=_control_button("",Vector2(x,y),Vector2(146,83),func():
-			APPEARANCE.select_ears(appearance,index)
-			_update_appearance()
-			APPEARANCE.save(appearance)
-			_show_category("Ears"),int(appearance.get("ears",0))==i)
-		button.name="EarStyle%d" % i
-		if i>0:
-			var picture:=TextureRect.new()
-			picture.name="EarIcon%d" % i
-			picture.texture=_load_image(APPEARANCE.EAR_ICONS[i])
-			picture.position=Vector2(x+46.0,y+5.0)
-			picture.size=Vector2(54,48)
-			picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			picture.stretch_mode=TextureRect.STRETCH_SCALE
-			picture.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			controls.add_child(picture)
-		var caption:=_control_label(label,y+51.0,16)
-		caption.name="EarCaption%d" % i
-		caption.position.x=x+5.0
-		caption.size=Vector2(136,25)
-		caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	_control_label("Ear Position",266,26)
-	var saved:Vector3=appearance.get("ear_offset",Vector3.ZERO)
+	var label:=_control_label("Ear Style",46,26)
+	label.position.x=40
+	_psd_style_row("ear",APPEARANCE.EARS,101)
+	_psd_position_sliders("ear",248)
+	_control_label("Ear Rotation",715,24)
+	var angles:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
 	for axis in range(3):
-		var axis_index:int=axis
-		var y:float=310.0+float(axis)*46.0
-		var axis_text:=_control_label(["X","Y","Z"][axis],y,22)
-		axis_text.position.x=61
-		axis_text.size.x=57
-		var value:=_control_label("%+.2f m" % saved[axis],y,22)
-		value.name="earAxis%d" % axis
-		value.position.x=249
-		value.size.x=141
-		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var minus:=_control_button("-",Vector2(145,y),Vector2(69,39),func():_nudge_attachment("ear",axis_index,-0.01))
-		var plus:=_control_button("+",Vector2(429,y),Vector2(69,39),func():_nudge_attachment("ear",axis_index,0.01))
-		for arrow in [minus,plus]:
-			arrow.add_theme_font_size_override("font_size",22)
-			arrow.add_theme_stylebox_override("normal",_style(false,"arrow"))
-			arrow.add_theme_stylebox_override("hover",_style(true,"arrow"))
-	var reset:=_control_button("Reset XYZ",Vector2(473,267),Vector2(148,36),func():_reset_attachment("ear"))
-	reset.add_theme_font_size_override("font_size",18)
-	_ear_rotation_controls(437.0)
-	_ear_setting("Ear Scale","ear_scale",546.0,APPEARANCE.EAR_SCALE_MIN,APPEARANCE.EAR_SCALE_MAX)
-	_ear_setting("Ear Spacing","ear_spacing",590.0,APPEARANCE.EAR_SPACING_MIN,APPEARANCE.EAR_SPACING_MAX)
-
-func _nudge_ear_rotation(axis:int,degrees:float) -> void:
-	var rotation:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
-	rotation[axis]=clampf(rotation[axis]+degrees,-APPEARANCE.EAR_ROTATION_LIMIT,APPEARANCE.EAR_ROTATION_LIMIT)
-	appearance["ear_rotation"]=rotation
-	if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
-	var label:=controls.get_node_or_null("EarRotation%d" % axis) as Label
-	if label!=null:label.text="%+.0f°" % rotation[axis]
-	APPEARANCE.save(appearance)
+		var idx:int=axis
+		var changed:Callable=func(v:float):
+			var rotation:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
+			rotation[idx]=v
+			appearance["ear_rotation"]=rotation
+			if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
+			APPEARANCE.save(appearance)
+		var slider:=_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"EarRotationSlider%d" % axis,765+float(axis)*108,-APPEARANCE.EAR_ROTATION_LIMIT,APPEARANCE.EAR_ROTATION_LIMIT,1.0,angles[axis],"°",changed)
+		var readout:=controls.get_node_or_null("EarRotationSlider%dValue" % axis)
+		if readout!=null:readout.name="EarRotation%d" % axis
+	var reset:=_control_button("Reset Rotation",Vector2(332,1100),Vector2(273,41),func():
+		_reset_ear_rotation()
+		_show_category("Ears"))
+	reset.name="EarResetRotation"
+	_psd_size_slider("ear",1160)
+	var change_spacing:Callable=func(v:float):
+		appearance["ear_spacing"]=v
+		if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
+		APPEARANCE.save(appearance)
+	var slider:=_psd_adjust_slider("Ear Spacing","EarSliderear_spacing",1265,APPEARANCE.EAR_SPACING_MIN,APPEARANCE.EAR_SPACING_MAX,0.01,float(appearance.get("ear_spacing",1.0)),"",change_spacing)
+	controls.custom_minimum_size.y=1410
+	_warning_label.text="Fit is saved independently for each ear style."
 
 func _reset_ear_rotation() -> void:
 	appearance["ear_rotation"]=Vector3.ZERO
 	if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
-	for axis in range(3):
-		var label:=controls.get_node_or_null("EarRotation%d" % axis) as Label
-		if label!=null:label.text="+0°"
 	APPEARANCE.save(appearance)
 
-func _ear_rotation_controls(at_y:float) -> void:
-	var title:=_control_label("Ear Rotation",at_y,20)
-	title.position.x=40
-	var axes:=["Pitch X","Yaw Y","Roll Z"]
-	var values:Vector3=appearance.get("ear_rotation",Vector3.ZERO)
-	for axis in range(3):
-		var selected_axis:int=axis
-		var x:float=40.0+float(axis)*208.0
-		var heading:=_control_label(axes[axis],at_y+29.0,16)
-		heading.position.x=x
-		heading.size=Vector2(170,25)
-		var minus:=_control_button("-",Vector2(x,at_y+53.0),Vector2(43,30),func():_nudge_ear_rotation(selected_axis,-APPEARANCE.EAR_ROTATION_STEP))
-		var value:=_control_label("%+.0f°" % values[axis],at_y+53.0,17)
-		value.name="EarRotation%d" % axis
-		value.position.x=x+48.0
-		value.size=Vector2(73,31)
-		value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		var plus:=_control_button("+",Vector2(x+130.0,at_y+53.0),Vector2(43,30),func():_nudge_ear_rotation(selected_axis,APPEARANCE.EAR_ROTATION_STEP))
-		for button in [minus,plus]:
-			button.add_theme_font_size_override("font_size",17)
-			button.add_theme_stylebox_override("normal",_style(false,"arrow"))
-			button.add_theme_stylebox_override("hover",_style(true,"arrow"))
-			button.add_theme_stylebox_override("pressed",_style(true,"arrow"))
-	var reset:=_control_button("Reset Rotation",Vector2(416,at_y-3.0),Vector2(204,33),_reset_ear_rotation)
-	reset.add_theme_font_size_override("font_size",17)
-
-func _ear_setting(title:String,key:String,y:float,minimum:float,maximum:float) -> void:
-	var caption:=_control_label(title,y,21)
-	caption.position.x=40
-	var value:=_control_label("",y,21)
-	value.position.x=491
-	value.size.x=117
-	value.name="EarValue"+key
-	var slider:=HSlider.new()
-	slider.name="EarSlider"+key
-	slider.position=Vector2(190,y+14)
-	slider.size=Vector2(292,34)
-	slider.min_value=minimum
-	slider.max_value=maximum
-	slider.step=0.01
-	slider.value=clampf(float(appearance.get(key,1.0)),minimum,maximum)
-	var diamond:=_load_image("res://creator_ui/creator_slider_diamond_compact.png")
-	slider.add_theme_icon_override("grabber",diamond)
-	slider.add_theme_icon_override("grabber_highlight",diamond)
-	var clear:=StyleBoxEmpty.new()
-	for kind in ["slider","grabber_area","grabber_area_highlight"]:
-		slider.add_theme_stylebox_override(kind,clear)
-	var rail:=ColorRect.new()
-	rail.position=Vector2(195,y+30)
-	rail.size=Vector2(283,4)
-	rail.color=GOLD
-	rail.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	controls.add_child(rail)
-	controls.add_child(slider)
-	var change:Callable=func(v:float):
-		appearance[key]=v
-		value.text="%.2f" % v
-		if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
-		APPEARANCE.save(appearance)
-	slider.value_changed.connect(change)
-	value.text="%.2f" % slider.value
-
 func _skin_color_controls() -> void:
-	_control_label("Skin Tone",24,29)
-	_control_label("The same tint is applied to body skin and ears.",80,21)
-	var current:Color=APPEARANCE.skin_color(appearance)
+	_control_label("Skin Tone",51,27)
+	var hint:=_control_label("Six future racial presets  •  Two custom colors",108,19)
+	hint.position.x=39
+	var active:int=clampi(int(appearance.get("skin_slot",6)),0,7)
+	var custom:Array=appearance.get("custom_skin",APPEARANCE.DEFAULT_CUSTOM_SKIN.duplicate())
+	for i in range(8):
+		var index:int=i
+		var x:float=34.0+float(i%4)*148.0
+		var y:float=170.0+float(int(i/4))*150.0
+		var is_custom:bool=i>=6
+		var tile:=_control_button("",Vector2(x,y),Vector2(135,130),func():
+			if index>=6:
+				APPEARANCE.select_skin(appearance,index)
+				if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
+				APPEARANCE.save(appearance)
+				_show_category("Skin Tone"),active==i)
+		tile.name="SkinSlot%d" % i
+		tile.add_theme_stylebox_override("disabled",_style(false))
+		tile.disabled=not is_custom
+		var color:Color=custom[i-6] if is_custom else APPEARANCE.PRESET_SKIN_COLORS[i]
+		var swatch:=ColorRect.new()
+		swatch.color=color
+		swatch.position=Vector2(25,12)
+		swatch.size=Vector2(86,69)
+		swatch.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		tile.add_child(swatch)
+		var desc:=Label.new()
+		desc.text=("Custom %d" % (i-5)) if is_custom else ("Race %d" % (i+1))
+		desc.position=Vector2(6,89)
+		desc.size=Vector2(123,30)
+		desc.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		desc.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		FANTASY.label(desc,17)
+		tile.add_child(desc)
+	_control_label("Edit Selected Custom Color",494,22)
 	var picker:=ColorPickerButton.new()
 	picker.name="SkinTonePicker"
-	picker.position=Vector2(97,173)
-	picker.size=Vector2(454,61)
-	picker.text="Choose Skin Tone"
-	picker.color=current
+	picker.position=Vector2(80,546)
+	picker.size=Vector2(483,65)
 	picker.edit_alpha=false
+	picker.text="Select Color"
+	picker.color=APPEARANCE.skin_color(appearance)
 	picker.add_theme_font_override("font",FONT)
 	picker.add_theme_font_size_override("font_size",23)
-	picker.add_theme_color_override("font_color",TEXT)
 	picker.add_theme_stylebox_override("normal",_style(false))
 	picker.add_theme_stylebox_override("hover",_style(true))
 	picker.color_changed.connect(func(color:Color):
-		appearance["skin_color"]=color
+		var slot:=maxi(6,int(appearance.get("skin_slot",6)))
+		APPEARANCE.update_custom_skin(appearance,slot-6,color)
 		if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
-		APPEARANCE.save(appearance))
+		APPEARANCE.save(appearance)
+		var swatch:Button=controls.get_node_or_null("SkinSlot%d" % slot)
+		if swatch!=null:
+			for ch in swatch.get_children():
+				if ch is ColorRect:ch.color=color)
 	controls.add_child(picker)
+	_warning_label.text="Race palettes are placeholders until race selection is implemented."
 
 func _body_psd_controls() -> void:
 	# The exact separate PSD icon/slider layers remain dynamic Godot controls.
@@ -708,13 +805,20 @@ func _body_psd_controls() -> void:
 			gender_selection=sex
 			_show_category("Body"),gender_selection==sex)
 		b.name="Gender"+sex
+		# The PSD icons already include complete decorative borders. Do not
+		# draw a second offset button frame around them.
+		for state in ["normal","hover","pressed","focus","disabled"]:
+			b.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 		var glyph:=TextureRect.new()
+		glyph.name="OriginalGenderArtwork"
 		glyph.texture=gender_art[sex]
-		glyph.position=Vector2(6,6)
-		glyph.size=Vector2(80,80)
 		glyph.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		glyph.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		glyph.custom_minimum_size=Vector2.ZERO
+		glyph.position=Vector2.ZERO
+		glyph.size=b.size
 		glyph.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		glyph.modulate=Color("#ffd08a") if gender_selection==sex else Color.WHITE
 		b.add_child(glyph)
 	for i in range(3):
 		var key:String=["height","frame","weight"][i]
@@ -775,54 +879,22 @@ func _show_category(category:String) -> void:
 		category_controls[name].add_theme_stylebox_override("normal",_style(name==category,"category"))
 	_clear_controls()
 	_warning_label.text=""
-	for panel in body_panels:
-		panel.visible=category=="Body"
+	for panel in body_panels:panel.visible=category=="Body"
 	category_panel.visible=category!="Body"
-	if category=="Body":
-		_body_psd_controls()
-	elif category=="Legacy Body - hidden":
-		_control_label("Gender",13,30)
-		_control_button("♀   Female",Vector2(36,57),Vector2(270,57),func():gender_selection="Female";_show_category("Body"),gender_selection=="Female")
-		_control_button("♂   Male",Vector2(345,57),Vector2(268,57),func():gender_selection="Male";_show_category("Body"),gender_selection=="Male")
-		_slider("Height","height",169,54,84,selected_height_inches,"Range: 4' 6\" — 7' 0\"")
-		_slider("Frame","frame",338,0.5,1.6,float(appearance.get("frame_scale",1.0)),"Slender                       Large")
-		_slider("Weight","weight",510,90,260,selected_weight_lb,"Range: 90 – 260 lb")
-		_warning_label.text="Body changes use the existing model; only the provided female rig is available."
-	elif category=="Ears":
-		_ear_controls()
-		_warning_label.text="Each ear style saves its own position, scale and spacing."
-	elif category=="Skin Tone":
-		_skin_color_controls()
-	elif category=="Hair" or category=="Beard":
-		var kind:String=category.to_lower()
-		_control_label(category+" Style",20,31)
-		var names:Array=APPEARANCE.HAIR if kind=="hair" else APPEARANCE.BEARDS
-		var row_y:float=77.0
-		for i in range(names.size()):
-			var idx:int=i
-			var label:String=names[i]
-			var button:=_control_button(label,Vector2(30+float(i%2)*299,row_y+float(int(i/2))*52.0),Vector2(286,45),func():
-				if kind=="hair":
-					_select_hair_style(idx)
-				else:
-					appearance[kind]=idx
-					_update_appearance()
-					APPEARANCE.save(appearance)
-					_show_category(category),int(appearance.get(kind,0))==i)
-			button.add_theme_font_size_override("font_size",24)
-		if kind=="hair":
-			_hair_size_slider()
-			_attachment_position_controls(kind,267.0)
-			_hair_color_controls()
-
-		else:
-			_attachment_position_controls(kind,259.0)
-		_warning_label.text="Each hairstyle saves its own size and X/Y/Z position." if kind=="hair" else "Beard position is saved independently of hair."
-	else:
-		_control_label(category,28)
-		_warning_label.text=category+" controls need compatible supplied textures or morph targets; no unsupported changes are applied."
-	# Re-apply the reusable font styling to dynamically created sliders, popups,
-	# button labels and selection controls, without changing their signals.
+	match category:
+		"Body":
+			_body_psd_controls()
+		"Skin Tone":
+			_skin_color_controls()
+		"Hair":
+			_hair_beard_controls("hair")
+		"Beard":
+			_hair_beard_controls("beard")
+		"Ears":
+			_ear_controls()
+		_:
+			_control_label(category,50,27)
+			_warning_label.text=category+" controls need compatible supplied textures or morph targets; no unsupported changes are applied."
 	FANTASY.style_tree(controls)
 
 func _select_page(page:String) -> void:
