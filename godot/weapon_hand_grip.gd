@@ -7,6 +7,7 @@ const NODE_NAME="WeaponHandGrip"
 var hand_side:String="Right"
 var grip:Dictionary={"enabled":false,"curl":[0.0,0.0,0.0,0.0,0.0],"spread":0.0,"thumb_opposition":0.0}
 var _joint_ids:Array=[]
+var _hand_bone:int=-1
 var _valid:bool=false
 
 func _ready()->void:
@@ -14,9 +15,12 @@ func _ready()->void:
 
 func _build_joint_map()->void:
 	_joint_ids.clear()
+	_hand_bone=-1
 	var skeleton:=get_parent() as Skeleton3D
 	_valid=false
 	if skeleton==null or skeleton.get_bone_count()!=66:return
+	_hand_bone=skeleton.find_bone("mixamorig_%sHand" % hand_side)
+	if _hand_bone<0:return
 	for digit in FINGERS:
 		var indices:Array=[]
 		for segment in range(1,4):
@@ -34,12 +38,22 @@ func load_profile(item:String,variant:int,hand:String,clip:String="")->void:
 func set_grip(value:Dictionary)->void:
 	var normalized:=FIT.normalize_grip(value)
 	grip=normalized
-	active=bool(normalized.get("enabled",false)) and _valid
+	active=(bool(normalized.get("enabled",false)) or bool(normalized.get("wrist_enabled",false))) and _valid
 
 func _process_modification()->void:
 	if not active or not _valid:return
 	var skeleton:=get_skeleton()
 	if skeleton==null:return
+	if bool(grip.get("wrist_enabled",false)):
+		var angles:Array=grip.get("wrist_rotation",[0.0,0.0,0.0])
+		if angles.size()==3:
+			# Per-frame local correction on the original animated wrist bone.
+			# Parent/hand space follows the authored swing; no track is rewritten.
+			var rotation:=Quaternion(Vector3.RIGHT,deg_to_rad(float(angles[0])))
+			rotation=rotation*Quaternion(Vector3.UP,deg_to_rad(float(angles[1])))
+			rotation=rotation*Quaternion(Vector3.FORWARD,deg_to_rad(float(angles[2])))
+			skeleton.set_bone_pose_rotation(_hand_bone,skeleton.get_bone_pose_rotation(_hand_bone)*rotation)
+	if not bool(grip.get("enabled",false)):return
 	var curls:Array=grip.get("curl",[])
 	if curls.size()!=5:return
 	for digit in range(5):

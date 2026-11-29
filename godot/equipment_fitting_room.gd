@@ -26,6 +26,8 @@ var override_clip:CheckBox
 var controls:Dictionary={}
 var grip_controls:Dictionary={}
 var grip_enabled:CheckBox
+var wrist_enabled:CheckBox
+var wrist_controls:Dictionary={}
 var grip_modified:bool=false
 var weapon_keys:Array=[]
 var edited_weapon:String=""
@@ -38,6 +40,8 @@ var race_picker:OptionButton
 var body_sliders:Dictionary={}
 var _restoring:bool=false
 var _dragging:bool=false
+var _panning:bool=false
+var pan_mode:CheckBox
 var _paused:bool=false
 
 func _style()->StyleBoxFlat:
@@ -157,6 +161,10 @@ func _ready()->void:
 	hand_select.item_selected.connect(_hand_changed)
 	animation_select=_selector(v,"Available supplied animation")
 	animation_select.item_selected.connect(_clip_changed)
+	pan_mode=CheckBox.new()
+	pan_mode.name="FitLeftDragPanMode"
+	pan_mode.text="Left-drag pans (uncheck to rotate)"
+	v.add_child(pan_mode)
 	var playback:=HBoxContainer.new()
 	v.add_child(playback)
 	var play_button:=_button("Play / Pause",_toggle_pause)
@@ -238,7 +246,28 @@ func _ready()->void:
 		var grip_button:=_button(preset+" grip",func():_grip_preset(preset))
 		grip_button.custom_minimum_size.x=120
 		grip_presets.add_child(grip_button)
-	v.add_child(_button("Save hand grip",_save_grip))
+	v.add_child(_label("Wrist orientation — follows the source swing",22))
+	wrist_enabled=CheckBox.new()
+	wrist_enabled.name="WristRotationEnabled"
+	wrist_enabled.text="Enable animated wrist rotation"
+	wrist_enabled.toggled.connect(func(_enabled:bool):_pause_during_fitting();_live_grip())
+	v.add_child(wrist_enabled)
+	for axis in ["Pitch","Yaw","Roll"]:
+		var line:=HBoxContainer.new()
+		v.add_child(line)
+		var caption:=_label("Wrist "+axis,19)
+		caption.custom_minimum_size.x=125
+		line.add_child(caption)
+		var spin:=SpinBox.new()
+		spin.name="Wrist"+axis
+		spin.min_value=-90.0
+		spin.max_value=90.0
+		spin.step=1.0
+		spin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		spin.value_changed.connect(func(_angle:float):_pause_during_fitting();_live_grip())
+		line.add_child(spin)
+		wrist_controls[axis]=spin
+	v.add_child(_button("Save hand and wrist grip",_save_grip))
 	var buttons:=HBoxContainer.new()
 	v.add_child(buttons)
 	buttons.add_child(_button("Save fitting",_save_transform))
@@ -270,7 +299,7 @@ func _ready()->void:
 		slider.value_changed.connect(func(value:float):_set_preview_body(key,value))
 		v.add_child(slider)
 		body_sliders[key]=slider
-	status=_label("Select a weapon to begin. Drag preview to rotate; scroll to zoom.",17)
+	status=_label("Left-drag rotates; right/middle/Shift+left pans; scroll zooms.",17)
 	v.add_child(status)
 	set_process(true)
 	if not _load_rig():
@@ -362,6 +391,10 @@ func _restore_profile()->void:
 		(grip_controls[["Thumb","Index","Middle","Ring","Pinky"][i]] as HSlider).set_value_no_signal(float(curls[i])*100.0)
 	(grip_controls["Spread"] as HSlider).set_value_no_signal(float(grip.get("spread",0.0))*100.0)
 	(grip_controls["Thumb opposition"] as HSlider).set_value_no_signal(float(grip.get("thumb_opposition",0.0))*100.0)
+	wrist_enabled.set_pressed_no_signal(bool(grip.get("wrist_enabled",false)))
+	var wrist:Array=grip.get("wrist_rotation",[0.0,0.0,0.0])
+	for i in range(3):
+		(wrist_controls[["Pitch","Yaw","Roll"][i]] as SpinBox).set_value_no_signal(float(wrist[i]))
 	_restoring=false
 	_live_fit()
 	_live_grip()
@@ -372,7 +405,9 @@ func _current_grip()->Dictionary:
 		curls.append(float((grip_controls[finger] as HSlider).value)/100.0)
 	return {"enabled":grip_enabled.button_pressed,"curl":curls,
 		"spread":float((grip_controls["Spread"] as HSlider).value)/100.0,
-		"thumb_opposition":float((grip_controls["Thumb opposition"] as HSlider).value)/100.0}
+		"thumb_opposition":float((grip_controls["Thumb opposition"] as HSlider).value)/100.0,
+		"wrist_enabled":wrist_enabled.button_pressed,
+		"wrist_rotation":[float(wrist_controls["Pitch"].value),float(wrist_controls["Yaw"].value),float(wrist_controls["Roll"].value)]}
 
 func _grip_modifier()->SkeletonModifier3D:
 	if not is_instance_valid(model):return null
@@ -408,7 +443,7 @@ func _save_grip()->void:
 	if _grip_modifier()==null:return
 	var clip:String=edited_clip if override_clip.button_pressed else ""
 	var ok:bool=FIT.store_grip(edited_weapon,edited_variant,edited_hand,_current_grip(),clip)
-	status.text="Saved grip for %s %s %s" % [edited_weapon,edited_hand,clip if not clip.is_empty() else "(all animations)"] if ok else "ERROR: hand grip could not be saved"
+	status.text="Saved hand and wrist grip for %s %s %s" % [edited_weapon,edited_hand,clip if not clip.is_empty() else "(all animations)"] if ok else "ERROR: hand grip could not be saved"
 
 func _pause_during_fitting()->void:
 	if _restoring or not is_instance_valid(animator):return
@@ -513,7 +548,10 @@ func _mirror_to_other_hand()->void:
 	rotation.y=-rotation.y
 	rotation.z=-rotation.z
 	var ok:=FIT.store_transform(edited_weapon,edited_variant,target,offset,rotation,mount.scale.x)
-	if ok:ok=FIT.store_grip(edited_weapon,edited_variant,target,_current_grip())
+	var mirrored_grip:=_current_grip()
+	var wrist:Array=mirrored_grip["wrist_rotation"]
+	mirrored_grip["wrist_rotation"]=[wrist[0],-wrist[1],-wrist[2]]
+	if ok:ok=FIT.store_grip(edited_weapon,edited_variant,target,mirrored_grip)
 	status.text="Mirrored fit saved for %s; inspect the opposite hand manually." % target if ok else "Unable to save mirrored fitting."
 
 func _copy_to_next_variant()->void:
@@ -542,12 +580,26 @@ func _process(_delta:float)->void:
 		_restoring=false
 	if time_label!=null:time_label.text="%.2f / %.2f s" % [animator.current_animation_position,duration]
 
+func _pan_camera(motion:Vector2)->void:
+	if camera==null:return
+	var pixels:float=maxf(float(viewer.size.y),1.0)
+	var factor:float=camera.size/pixels
+	camera.position+=(-camera.transform.basis.x*motion.x+camera.transform.basis.y*motion.y)*factor
+
 func _camera_input(event:InputEvent)->void:
 	if event is InputEventMouseButton:
-		if event.button_index==MOUSE_BUTTON_LEFT:_dragging=event.pressed
+		if event.button_index==MOUSE_BUTTON_LEFT:
+			_dragging=event.pressed and not event.shift_pressed and not pan_mode.button_pressed
+			if event.shift_pressed or pan_mode.button_pressed:_panning=event.pressed
+			elif not event.pressed:_panning=false
+		if event.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
+			_panning=event.pressed
 		if event.pressed and event.button_index==MOUSE_BUTTON_WHEEL_UP:
 			camera.size=maxf(camera.size*0.89,0.5)
 		if event.pressed and event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
 			camera.size=minf(camera.size*1.11,6.0)
-	if event is InputEventMouseMotion and _dragging:
-		turntable.rotation.y+=event.relative.x*0.012
+	if event is InputEventMouseMotion:
+		if _panning or (event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.shift_pressed):
+			_pan_camera(event.relative)
+		elif _dragging:
+			turntable.rotation.y+=event.relative.x*0.012

@@ -66,6 +66,8 @@ const FUR_MAP := "res://assets/appearance/bugbear_fur_tile.png"
 const FUR_NORMAL_MAP := "res://assets/appearance/bugbear_fur_normal.png"
 const DEFAULT_FUR_DEPTH := 0.45
 const FUR_SHADER := preload("res://fur_skin_overlay.gdshader")
+const SKIN_PATTERN_SHADER := preload("res://skin_pattern_overlay.gdshader")
+const SKIN_PATTERN_NAMES := ["None","Bovine","Striped","Spotted","Mottled","Depigmented","Freckled"]
 const FUR_SHELLS := preload("res://fur_shell_renderer.gd")
 const DEFAULT_FUR_COLOR := Color("#9d8066")
 const DEFAULT_FUR_TILING := 18.0
@@ -140,6 +142,13 @@ static func settings() -> Dictionary:
         "beard_offsets":beard_offsets,
         "skin_slot":clampi(int(cfg.get_value("appearance","skin_slot",6)),0,7),
         "custom_skin":custom_skin,
+        "skin_pattern":clampi(int(cfg.get_value("appearance","skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1),
+        "skin_pattern_color":cfg.get_value("appearance","skin_pattern_color",Color("#2e241e")),
+        "skin_pattern_scale":clampf(float(cfg.get_value("appearance","skin_pattern_scale",3.0)),0.25,15.0),
+        "skin_pattern_coverage":clampf(float(cfg.get_value("appearance","skin_pattern_coverage",0.45)),0.0,1.0),
+        "skin_pattern_softness":clampf(float(cfg.get_value("appearance","skin_pattern_softness",0.08)),0.005,0.35),
+        "skin_pattern_intensity":clampf(float(cfg.get_value("appearance","skin_pattern_intensity",1.0)),0.0,1.0),
+        "skin_pattern_seed":clampf(float(cfg.get_value("appearance","skin_pattern_seed",0.0)),0.0,999.0),
         "fur_enabled":bool(cfg.get_value("appearance","fur_enabled",false)),
         "fur_color":cfg.get_value("appearance","fur_color",DEFAULT_FUR_COLOR),
         "fur_tiling":clampf(float(cfg.get_value("appearance","fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0),
@@ -303,6 +312,11 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
     cfg.set_value("appearance","skin_color",skin_color(data))
+    cfg.set_value("appearance","skin_pattern",clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1))
+    var pattern_color:Variant=data.get("skin_pattern_color",Color("#2e241e"))
+    cfg.set_value("appearance","skin_pattern_color",pattern_color if pattern_color is Color else Color("#2e241e"))
+    for entry in [["skin_pattern_scale",3.0,0.25,15.0],["skin_pattern_coverage",0.45,0.0,1.0],["skin_pattern_softness",0.08,0.005,0.35],["skin_pattern_intensity",1.0,0.0,1.0],["skin_pattern_seed",0.0,0.0,999.0]]:
+        cfg.set_value("appearance",str(entry[0]),clampf(float(data.get(entry[0],entry[1])),float(entry[2]),float(entry[3])))
     cfg.set_value("appearance","fur_enabled",bool(data.get("fur_enabled",false)))
     cfg.set_value("appearance","fur_color",fur_color(data))
     cfg.set_value("appearance","fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
@@ -493,6 +507,41 @@ static func fur_color(data: Dictionary) -> Color:
     var candidate:Variant=data.get("fur_color",DEFAULT_FUR_COLOR)
     return candidate if candidate is Color else DEFAULT_FUR_COLOR
 
+## The original PBR material remains untouched: pattern color uses a transparent
+## extra pass over the original skinned body and retains source skin albedo/normal.
+## No extra bones, per-variant meshes, or resampled texture files are required.
+static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
+    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    if body==null or body.mesh==null:return
+    var kind:=clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1)
+    for i in range(body.mesh.get_surface_count()):
+        var material:=body.get_surface_override_material(i) as BaseMaterial3D
+        if material==null:continue
+        var top:=material.next_pass as ShaderMaterial
+        var has_pattern:=top!=null and bool(top.get_meta("foh_skin_pattern",false))
+        if kind==0 or material.albedo_texture==null:
+            if has_pattern:material.next_pass=top.next_pass
+            continue
+        if not has_pattern:
+            if material.next_pass!=null and not (top!=null and bool(top.get_meta("foh_fur_overlay",false))):
+                continue # Never overwrite someone else's material/next pass.
+            var overlay:=ShaderMaterial.new()
+            overlay.shader=SKIN_PATTERN_SHADER
+            overlay.set_meta("foh_skin_pattern",true)
+            overlay.next_pass=material.next_pass
+            material.next_pass=overlay
+            top=overlay
+        top.set_shader_parameter("skin_texture",material.albedo_texture)
+        top.set_shader_parameter("source_normal",material.normal_texture)
+        top.set_shader_parameter("use_source_normal",material.normal_enabled and material.normal_texture!=null)
+        top.set_shader_parameter("pattern_type",kind)
+        top.set_shader_parameter("pattern_color",data.get("skin_pattern_color",Color("#2e241e")))
+        top.set_shader_parameter("pattern_scale",clampf(float(data.get("skin_pattern_scale",3.0)),0.25,15.0))
+        top.set_shader_parameter("pattern_coverage",clampf(float(data.get("skin_pattern_coverage",0.45)),0.0,1.0))
+        top.set_shader_parameter("pattern_softness",clampf(float(data.get("skin_pattern_softness",0.08)),0.005,0.35))
+        top.set_shader_parameter("pattern_intensity",clampf(float(data.get("skin_pattern_intensity",1.0)),0.0,1.0))
+        top.set_shader_parameter("pattern_seed",clampf(float(data.get("skin_pattern_seed",0.0)),0.0,999.0))
+
 ## A second transparent draw pass blends the original textured 2048px fur tile
 ## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
 ## image is replaced. The mask uses the provided base skin atlas pigmentation
@@ -506,19 +555,21 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
     for i in range(main_mesh.mesh.get_surface_count()):
         var material:=main_mesh.get_surface_override_material(i) as BaseMaterial3D
         if material==null:continue
-        var previous:=material.next_pass as ShaderMaterial
+        var top:=material.next_pass as ShaderMaterial
+        var owner:Material=top if top!=null and bool(top.get_meta("foh_skin_pattern",false)) else material
+        var previous:=owner.next_pass as ShaderMaterial
         if not enabled or detail==null:
             if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):
-                material.next_pass=null
+                owner.next_pass=null
             FUR_SHELLS.clear(main_mesh)
             continue
         if previous==null or not bool(previous.get_meta("foh_fur_overlay",false)):
             # Never overwrite an unrelated authored next_pass material.
-            if material.next_pass!=null:continue
+            if owner.next_pass!=null:continue
             previous=ShaderMaterial.new()
             previous.shader=FUR_SHADER
             previous.set_meta("foh_fur_overlay",true)
-            material.next_pass=previous
+            owner.next_pass=previous
         previous.set_shader_parameter("fur_texture",detail)
         if fur_normal!=null:previous.set_shader_parameter("fur_normal_texture",fur_normal)
         previous.set_shader_parameter("fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
@@ -540,6 +591,7 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     # metallic and roughness maps remain intact via cloned surface overrides.
     var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
     if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
+    update_skin_pattern(character,data)
     update_fur(character,data)
 
 static func apply(character: Node3D,data: Dictionary={}) -> void:

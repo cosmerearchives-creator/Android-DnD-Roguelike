@@ -889,8 +889,60 @@ func _skin_color_controls() -> void:
 			if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
 			APPEARANCE.save(appearance))
 		controls.add_child(slider)
-	controls.custom_minimum_size.y=1620
-	_warning_label.text="3D undercoat and guard hairs use the original supplied masks, with independent length and density."
+	# Pattern overlays are a separate skinned PBR draw pass; fur and its original
+	# source masks remain independent and unmodified.
+	_control_label("Skin Pattern",1650,26)
+	var pattern_select:=OptionButton.new()
+	pattern_select.name="SkinPatternPicker"
+	pattern_select.position=Vector2(80,1708)
+	pattern_select.size=Vector2(483,57)
+	for name in APPEARANCE.SKIN_PATTERN_NAMES:pattern_select.add_item(name)
+	pattern_select.select(clampi(int(appearance.get("skin_pattern",0)),0,APPEARANCE.SKIN_PATTERN_NAMES.size()-1))
+	pattern_select.item_selected.connect(func(i:int):
+		appearance["skin_pattern"]=i
+		if is_instance_valid(model):APPEARANCE.update_skin_pattern(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(pattern_select)
+	_control_label("Secondary Pattern Color",1783,21)
+	var pattern_color:=ColorPickerButton.new()
+	pattern_color.name="SkinPatternColorPicker"
+	pattern_color.position=Vector2(80,1834)
+	pattern_color.size=Vector2(483,56)
+	pattern_color.edit_alpha=false
+	pattern_color.text="Choose Pattern Color"
+	pattern_color.color=appearance.get("skin_pattern_color",Color("#2e241e"))
+	pattern_color.add_theme_font_override("font",FONT)
+	pattern_color.add_theme_font_size_override("font_size",22)
+	pattern_color.add_theme_stylebox_override("normal",_style(false))
+	pattern_color.color_changed.connect(func(value:Color):
+		appearance["skin_pattern_color"]=value
+		if is_instance_valid(model):APPEARANCE.update_skin_pattern(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(pattern_color)
+	var specs=[
+		["skin_pattern_scale","Pattern Size / Frequency",1930,0.25,15.0,0.05],
+		["skin_pattern_coverage","Pattern Coverage",2045,0.0,1.0,0.01],
+		["skin_pattern_softness","Edge Softness",2160,0.005,0.35,0.005],
+		["skin_pattern_intensity","Pattern Intensity",2275,0.0,1.0,0.01],
+		["skin_pattern_seed","Pattern Placement Seed",2390,0.0,999.0,1.0]]
+	for spec in specs:
+		var key:String=spec[0]
+		_control_label(str(spec[1]),int(spec[2]),19)
+		var slider:=HSlider.new()
+		slider.name="Skin"+key.to_pascal_case()+"Slider"
+		slider.position=Vector2(90,float(spec[2])+54.0)
+		slider.size=Vector2(460,38)
+		slider.min_value=float(spec[3])
+		slider.max_value=float(spec[4])
+		slider.step=float(spec[5])
+		slider.value=float(appearance.get(key,0.0))
+		slider.value_changed.connect(func(value:float):
+			appearance[key]=value
+			if is_instance_valid(model):APPEARANCE.update_skin_pattern(model,appearance)
+			APPEARANCE.save(appearance))
+		controls.add_child(slider)
+	controls.custom_minimum_size.y=2535
+	_warning_label.text="Patterns follow the original skinned mesh; fur remains independent."
 
 
 

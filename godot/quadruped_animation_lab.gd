@@ -16,7 +16,9 @@ var imported_player: AnimationPlayer
 var model_picker: OptionButton
 var clip_picker: OptionButton
 var status: Label
+var pan_mode: CheckButton
 var dragging := false
+var panning := false
 var touch_positions := {}
 
 func _panel() -> StyleBoxFlat:
@@ -131,10 +133,15 @@ func _ready() -> void:
     )
     stop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     actions.add_child(stop)
+    pan_mode = CheckButton.new()
+    pan_mode.name = "LabLeftDragPanMode"
+    pan_mode.text = "Left-drag pans (uncheck to rotate)"
+    pan_mode.custom_minimum_size.y = 34
+    layout.add_child(pan_mode)
     status = _text("Loading shared library…", 20)
     status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(status)
-    layout.add_child(_text("Drag to rotate • Scroll or pinch to zoom • Wolf uses original unmodified animation tracks", 18))
+    layout.add_child(_text("Left-drag rotate • Right/middle/Shift+left pan • Wheel/pinch zoom", 18))
     _load_target(0)
     if clip_picker.item_count > 0:
         var initial := _index_of_clip("Idle_Standing_01_Standard")
@@ -206,16 +213,29 @@ func _bounds_for(node: Node3D, parent_transform: Transform3D) -> AABB:
                 present = true
     return bounds
 
+func _pan_camera(motion: Vector2) -> void:
+    if camera == null: return
+    var height: float = 2.0 * tan(deg_to_rad(camera.fov) * 0.5) * maxf(camera.position.z, 0.4)
+    var pixels: float = maxf(float(viewport.size.y), 1.0)
+    camera.position += (-camera.transform.basis.x * motion.x + camera.transform.basis.y * motion.y) * height / pixels
+
 func _preview_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_LEFT:
-            dragging = event.pressed
+            dragging = event.pressed and not event.shift_pressed and not pan_mode.button_pressed
+            if event.shift_pressed or pan_mode.button_pressed: panning = event.pressed
+            elif not event.pressed: panning = false
+        if event.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+            panning = event.pressed
         if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
             camera.position.z = maxf(camera.position.z * 0.9, 0.4)
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             camera.position.z = minf(camera.position.z * 1.1, 40.0)
-    elif event is InputEventMouseMotion and dragging:
-        model_root.rotation.y += event.relative.x * 0.012
+    elif event is InputEventMouseMotion:
+        if panning or (event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.shift_pressed):
+            _pan_camera(event.relative)
+        elif dragging:
+            model_root.rotation.y += event.relative.x * 0.012
     elif event is InputEventScreenTouch:
         if event.pressed: touch_positions[event.index] = event.position
         else: touch_positions.erase(event.index)
@@ -226,8 +246,10 @@ func _preview_input(event: InputEvent) -> void:
             touch_positions[event.index] = event.position
             var after: Array = touch_positions.values()
             var new_distance: float = after[0].distance_to(after[1])
+            _pan_camera(event.relative)
             if old_distance > 1 and new_distance > 1:
                 camera.position.z = clampf(camera.position.z * old_distance / new_distance, 0.4, 40.0)
         else:
             touch_positions[event.index] = event.position
-            model_root.rotation.y += event.relative.x * 0.012
+            if pan_mode.button_pressed: _pan_camera(event.relative)
+            else: model_root.rotation.y += event.relative.x * 0.012

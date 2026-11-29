@@ -47,6 +47,14 @@ static func normalize_grip(value:Variant)->Dictionary:
 		result["curl"]=clean
 	result["spread"]=clampf(float(value.get("spread",0.0)),-1.0,1.0)
 	result["thumb_opposition"]=clampf(float(value.get("thumb_opposition",0.0)),0.0,1.0)
+	result["wrist_enabled"]=bool(value.get("wrist_enabled",false))
+	var source:Variant=value.get("wrist_rotation",[0.0,0.0,0.0])
+	var angles:Array=[0.0,0.0,0.0]
+	if source is Vector3:source=[source.x,source.y,source.z]
+	if source is Array and source.size()==3:
+		for axis in range(3):
+			angles[axis]=clampf(float(source[axis]),-90.0,90.0)
+	result["wrist_rotation"]=angles
 	return result
 
 static func effective_grip(item:String,variant:int,hand:String,clip:String="")->Dictionary:
