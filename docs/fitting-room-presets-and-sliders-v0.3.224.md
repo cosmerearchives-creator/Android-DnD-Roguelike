@@ -1,0 +1,25 @@
+# v0.3.224 — equipment fitting room readability and preview presets
+
+Date: 2026-11-29. Candidate versionName=0.3.224, versionCode=245. Original v0.3.223 published release remains the previous production baseline until GitHub verifies a new tag.
+
+## Requested and implemented
+
+The Equipment Fitting Room's existing scroll panel now uses larger native controls, more room between options, taller selectors and buttons, and substantially larger text and numeric readouts. Original seven position/rotation/scale SpinBoxes are replaced by continuous HSlider bars with independent editable LineEdit values (X, Y, Z, Pitch, Yaw, Roll, Scale). Three new wrist Pitch/Yaw/Roll adjustments are also sliders with editable numeric values. No SpinBox arrow controls remain in these adjustment groups. Position range -3 to +3 meters step 0.005; weapon angle -180 to +180 degrees step 1; Scale 0.05–5 step 0.01; wrist angle -90 to +90 step 1. Existing finger-grip curl, spread, thumb sliders, animation speed, animation timeline and preview body sliders stay working. Typing values into each LineEdit supports precise editing and applies on Enter/focus loss. UI-only changes do not modify original textures, rigs or animation clips.
+
+A new **Saved fitting presets** section supports 1–64 character names, dropdown load (selection applies immediately), Save New (duplicate-safe), Update Selected, Delete Selected, and Restore Working. Presets are persistent in a separate `user://equipment_fitting_presets.cfg` and never update `user://weapon_fits.cfg` (approved gameplay fitting) unless the user separately selects the original Save fitting, Save animation speed or Save hand/wrist grip commands. Saving a preset captures exact selected weapon family, original asset variant, hand, supplied animation clip, animation-specific override flag, weapon XYZ/rotation/scale, finger curls/spread/opposition, wrist rotation and toggles, speed, scrub timeline position, paused state, preview race/body scale, camera position/rotation/orthographic size, turntable orientation and pan mode. When first trying a saved preset, the current *unsaved working configuration* is snapshotted; trying additional saved presets retains that original working snapshot. Restore Working returns to it and clears the temporary comparison snapshot. Preset files are local, not automatically exported as release fitting defaults.
+
+## What is not changed
+
+The original user-provided 66-bone/40-finger source `res://assets/female_no_race_base.glb`, original authored weapon animation package `res://assets/weapon_animations/animation_package.glb`, source PBR maps, fur shader/masks, grip modifier, character/monster rules, gameplay inventory, approved fitting profiles, and updater are not altered. This does not author keyframes or implement missing hand IK. Other animation labs retain their existing camera controls and playback features. Preview races continue to use the original supplied player skeleton; experimental alternative skeletons were not integrated or substituted.
+
+## Acceptance and verification
+
+- Godot 4.5.1 local project import runs (the known missing local Android SDK build-tools warning is nonfatal to editor import; CI remains the production Android build).
+- `res://tests/fitting_presets_ui_v224_smoke.gd` checks all ten replacement sliders, numeric entry readouts, named preset persistence, duplicate safety, loading A/B, wrist/finger/speed/weapon/camera restoration, preserving unsaved state, overwriting only chosen preset, and deleting the test-only keys. It does not mutate any real preset keys.
+- Existing `res://tests/wrist_pan_skin_v223_smoke.gd` now casts wrist controls as the common `Range` interface (compatible with HSlider), retaining all its 66 original bone and fur checks.
+- Real Windows 1600×900 NVIDIA OpenGL3 fitting-room captures: `G:/ChatGPT Projects/Forests of Hell/Workflow Pipeline QA/v224_large_sliders.png` and `v224_saved_presets.png`, plus later refresh if the final button sizes change.
+- Existing regression gate covers v0.3.222 grip, v0.3.220 fitting/axe roll, v0.3.223 wrist/pan/skin, fur, character creator, inventory and updater. CI adds `fitting_presets_ui_v224_smoke` as strict marker `FITTING_PRESETS_UI_V224_OK`.
+- Local `appearance.cfg`, `weapon_fits.cfg`, `hero.cfg` were backed up before regression; the preset config was initially absent and is deleted after test as part of restoring original user state. No experiment changes are exported as fitting defaults.
+- Pending until actually confirmed: GitHub Actions Android/Windows release tag, signed APK ZIP checksums, live latest/version-scoped update manifests, reused full-resolution content packs, and user-on-device visual/functional verification.
+
+Known limitations: very long UI strings may wrap at narrow portrait widths, but the right-side fitting panel remains scrollable. Loading a saved preset requires its supplied weapon variant and animation to be available. Releasing an update does not transfer developer-local presets to a different device; presets remain in `user://` on the machine where they were saved.

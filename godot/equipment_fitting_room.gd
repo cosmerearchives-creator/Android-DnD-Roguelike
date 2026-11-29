@@ -3,6 +3,7 @@ extends Control
 ## All changes are relative to hand bone, never alter source skeleton geometry.
 const WEAPON=preload("res://weapon_catalog.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
+const PRESETS=preload("res://equipment_fitting_presets.gd")
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const APPEARANCE=preload("res://character_appearance.gd")
 const RACES=preload("res://race_catalog.gd")
@@ -42,6 +43,10 @@ var _restoring:bool=false
 var _dragging:bool=false
 var _panning:bool=false
 var pan_mode:CheckBox
+var preset_picker:OptionButton
+var preset_name:LineEdit
+var _working_snapshot:Dictionary={}
+var _previewing_preset:bool=false
 var _paused:bool=false
 
 func _style()->StyleBoxFlat:
@@ -49,11 +54,11 @@ func _style()->StyleBoxFlat:
 	style.bg_color=Color("#211c17")
 	style.border_color=Color("#756149")
 	style.set_border_width_all(1)
-	style.set_content_margin_all(10)
+	style.set_content_margin_all(15)
 	style.set_corner_radius_all(5)
 	return style
 
-func _label(label:String,size:int=21)->Label:
+func _label(label:String,size:int=24)->Label:
 	var l:=Label.new()
 	l.text=label
 	l.add_theme_font_override("font",FACE)
@@ -65,23 +70,80 @@ func _label(label:String,size:int=21)->Label:
 func _button(label:String,fn:Callable)->Button:
 	var b:=Button.new()
 	b.text=label
-	b.custom_minimum_size=Vector2(180,48)
+	b.custom_minimum_size=Vector2(195,58)
 	b.add_theme_stylebox_override("normal",_style())
 	b.add_theme_stylebox_override("hover",_style())
 	b.add_theme_stylebox_override("pressed",_style())
 	b.add_theme_font_override("font",FACE)
-	b.add_theme_font_size_override("font_size",20)
+	b.add_theme_font_size_override("font_size",25)
 	b.pressed.connect(fn)
 	return b
 
 func _selector(container:VBoxContainer,name:String)->OptionButton:
-	container.add_child(_label(name,20))
+	container.add_child(_label(name,25))
 	var result:=OptionButton.new()
-	result.custom_minimum_size.y=45
+	result.custom_minimum_size.y=58
 	result.add_theme_stylebox_override("normal",_style())
 	result.add_theme_font_override("font",FACE)
+	result.add_theme_font_size_override("font_size",25)
+	result.get_popup().add_theme_font_override("font",FACE)
+	result.get_popup().add_theme_font_size_override("font_size",24)
 	container.add_child(result)
 	return result
+
+func _adjustment_slider(parent:VBoxContainer,title:String,node_name:String,lower:float,upper:float,increment:float,initial:float,changed:Callable)->HSlider:
+	var group:=VBoxContainer.new()
+	group.add_theme_constant_override("separation",8)
+	parent.add_child(group)
+	var header:=HBoxContainer.new()
+	group.add_child(header)
+	var name_label:=_label(title,27)
+	name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(name_label)
+	var entry:=LineEdit.new()
+	entry.name=node_name+"Value"
+	entry.custom_minimum_size=Vector2(110,47)
+	entry.add_theme_stylebox_override("normal",_style())
+	entry.add_theme_font_override("font",FACE)
+	entry.add_theme_font_size_override("font_size",23)
+	entry.tooltip_text="Type a precise value or drag the slider below."
+	header.add_child(entry)
+	var slider:=HSlider.new()
+	slider.name=node_name
+	slider.min_value=lower
+	slider.max_value=upper
+	slider.step=increment
+	slider.value=initial
+	slider.custom_minimum_size.y=48
+	slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	group.add_child(slider)
+	slider.set_meta("foh_numeric_readout",entry)
+	slider.set_meta("foh_decimal_places",3 if increment<0.01 else 2 if increment<1.0 else 0)
+	var update_text:Callable=func(value:float):
+		var places:int=int(slider.get_meta("foh_decimal_places",2))
+		entry.text=("%."+str(places)+"f") % value
+	slider.value_changed.connect(func(value:float):update_text.call(value);changed.call(value))
+	entry.text_submitted.connect(func(raw:String):
+		if raw.is_valid_float():
+			slider.value=clampf(float(raw),lower,upper)
+		update_text.call(slider.value)
+		entry.release_focus())
+	entry.focus_exited.connect(func():
+		var raw:=entry.text.strip_edges()
+		if raw.is_valid_float():slider.value=clampf(float(raw),lower,upper)
+		update_text.call(slider.value))
+	update_text.call(initial)
+	return slider
+
+func _refresh_all_adjustment_readouts()->void:
+	for collection in [controls,wrist_controls]:
+		for slider in collection.values():
+			var knob:=slider as HSlider
+			if knob==null:continue
+			var field:=knob.get_meta("foh_numeric_readout",null) as LineEdit
+			if field!=null:
+				var decimals:int=int(knob.get_meta("foh_decimal_places",2))
+				field.text=("%."+str(decimals)+"f") % knob.value
 
 func _ready()->void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -91,7 +153,7 @@ func _ready()->void:
 	background.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var layout:=VBoxContainer.new()
 	layout.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	layout.add_theme_constant_override("separation",7)
+	layout.add_theme_constant_override("separation",11)
 	add_child(layout)
 	var top:=HBoxContainer.new()
 	layout.add_child(top)
@@ -138,15 +200,15 @@ func _ready()->void:
 	camera.look_at(Vector3(0,1.05,0))
 	holder.gui_input.connect(_camera_input)
 	var scroll:=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(485,390)
+	scroll.custom_minimum_size=Vector2(550,390)
 	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	middle.add_child(scroll)
 	var v:=VBoxContainer.new()
-	v.custom_minimum_size.x=445
+	v.custom_minimum_size.x=530
 	v.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation",9)
+	v.add_theme_constant_override("separation",18)
 	scroll.add_child(v)
 	weapon_select=_selector(v,"Weapon category")
 	var catalog:Dictionary=WEAPON.catalog()
@@ -179,7 +241,7 @@ func _ready()->void:
 	var next_frame:=_button("+1 frame",func():_step_frame(1.0/30.0))
 	next_frame.custom_minimum_size.x=85
 	playback.add_child(next_frame)
-	time_label=_label("0.00 / 0.00",16)
+	time_label=_label("0.00 / 0.00",23)
 	v.add_child(time_label)
 	timeline=HSlider.new()
 	timeline.min_value=0.0
@@ -187,7 +249,7 @@ func _ready()->void:
 	timeline.step=0.005
 	timeline.value_changed.connect(_seek)
 	v.add_child(timeline)
-	var title_speed:=_label("Animation speed (per weapon / clip)",20)
+	var title_speed:=_label("Animation speed (per weapon / clip)",25)
 	v.add_child(title_speed)
 	speed=HSlider.new()
 	speed.min_value=0.1
@@ -195,7 +257,7 @@ func _ready()->void:
 	speed.step=0.05
 	speed.value_changed.connect(_set_speed)
 	v.add_child(speed)
-	speed_label=_label("1.00x",18)
+	speed_label=_label("1.00x",23)
 	v.add_child(speed_label)
 	v.add_child(_button("Save animation speed",_save_speed))
 	override_clip=CheckBox.new()
@@ -204,22 +266,12 @@ func _ready()->void:
 	override_clip.toggled.connect(func(_on:bool):_restore_profile())
 	v.add_child(override_clip)
 	for key in ["X","Y","Z","Pitch","Yaw","Roll","Scale"]:
-		var line:=HBoxContainer.new()
-		v.add_child(line)
-		var caption:=_label(key,19)
-		caption.custom_minimum_size.x=82
-		line.add_child(caption)
-		var spin:=SpinBox.new()
-		spin.name="Fit"+key
-		spin.min_value=-3.0 if key in ["X","Y","Z"] else -180.0 if key!="Scale" else 0.05
-		spin.max_value=3.0 if key in ["X","Y","Z"] else 180.0 if key!="Scale" else 5.0
-		spin.step=0.005 if key in ["X","Y","Z"] else 1.0 if key!="Scale" else 0.01
-		spin.value=1.0 if key=="Scale" else 0.0
-		spin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		spin.value_changed.connect(func(_value:float):_pause_during_fitting();_live_fit())
-		line.add_child(spin)
-		controls[key]=spin
-	v.add_child(_label("Hand grip — original finger joints",22))
+		var low:float=-3.0 if key in ["X","Y","Z"] else -180.0 if key!="Scale" else 0.05
+		var high:float=3.0 if key in ["X","Y","Z"] else 180.0 if key!="Scale" else 5.0
+		var increment:float=0.005 if key in ["X","Y","Z"] else 1.0 if key!="Scale" else 0.01
+		var slider:=_adjustment_slider(v,key,"Fit"+key,low,high,increment,1.0 if key=="Scale" else 0.0,func(_amount:float):_pause_during_fitting();_live_fit())
+		controls[key]=slider
+	v.add_child(_label("Hand grip — original finger joints",27))
 	grip_enabled=CheckBox.new()
 	grip_enabled.name="GripOverrideEnabled"
 	grip_enabled.text="Apply saved finger grip"
@@ -228,8 +280,8 @@ func _ready()->void:
 	for finger in ["Thumb","Index","Middle","Ring","Pinky","Spread","Thumb opposition"]:
 		var line:=HBoxContainer.new()
 		v.add_child(line)
-		var caption:=_label(finger,18)
-		caption.custom_minimum_size.x=125
+		var caption:=_label(finger,23)
+		caption.custom_minimum_size.x=170
 		line.add_child(caption)
 		var slider:=HSlider.new()
 		slider.name="Grip"+finger.replace(" ","")
@@ -237,6 +289,7 @@ func _ready()->void:
 		slider.max_value=100.0
 		slider.step=1.0
 		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slider.custom_minimum_size.y=40
 		slider.value_changed.connect(func(_value:float):_pause_during_fitting();_live_grip())
 		line.add_child(slider)
 		grip_controls[finger]=slider
@@ -246,27 +299,15 @@ func _ready()->void:
 		var grip_button:=_button(preset+" grip",func():_grip_preset(preset))
 		grip_button.custom_minimum_size.x=120
 		grip_presets.add_child(grip_button)
-	v.add_child(_label("Wrist orientation — follows the source swing",22))
+	v.add_child(_label("Wrist orientation — follows the source swing",27))
 	wrist_enabled=CheckBox.new()
 	wrist_enabled.name="WristRotationEnabled"
 	wrist_enabled.text="Enable animated wrist rotation"
 	wrist_enabled.toggled.connect(func(_enabled:bool):_pause_during_fitting();_live_grip())
 	v.add_child(wrist_enabled)
 	for axis in ["Pitch","Yaw","Roll"]:
-		var line:=HBoxContainer.new()
-		v.add_child(line)
-		var caption:=_label("Wrist "+axis,19)
-		caption.custom_minimum_size.x=125
-		line.add_child(caption)
-		var spin:=SpinBox.new()
-		spin.name="Wrist"+axis
-		spin.min_value=-90.0
-		spin.max_value=90.0
-		spin.step=1.0
-		spin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		spin.value_changed.connect(func(_angle:float):_pause_during_fitting();_live_grip())
-		line.add_child(spin)
-		wrist_controls[axis]=spin
+		var slider:=_adjustment_slider(v,"Wrist "+axis,"Wrist"+axis,-90.0,90.0,1.0,0.0,func(_angle:float):_pause_during_fitting();_live_grip())
+		wrist_controls[axis]=slider
 	v.add_child(_button("Save hand and wrist grip",_save_grip))
 	var buttons:=HBoxContainer.new()
 	v.add_child(buttons)
@@ -281,7 +322,8 @@ func _ready()->void:
 	right.custom_minimum_size.x=200
 	copier.add_child(right)
 	v.add_child(_button("Export fitting profiles for next release",_export))
-	v.add_child(_label("Character preview — no changes to saved hero",20))
+	_build_preset_controls(v)
+	v.add_child(_label("Character preview — no changes to saved hero",25))
 	race_picker=_selector(v,"Preview race")
 	race_picker.name="FitPreviewRace"
 	race_picker.add_item("Current Character")
@@ -289,7 +331,7 @@ func _ready()->void:
 	race_picker.item_selected.connect(_set_preview_race)
 	for config in [["height_scale","Height",0.45,1.77],["frame_scale","Frame",0.25,2.0],["weight_scale","Weight",0.27,2.1]]:
 		var key:String=config[0]
-		v.add_child(_label(str(config[1]),18))
+		v.add_child(_label(str(config[1]),23))
 		var slider:=HSlider.new()
 		slider.name="FitPreview"+str(config[1])+"Slider"
 		slider.min_value=float(config[2])
@@ -299,7 +341,7 @@ func _ready()->void:
 		slider.value_changed.connect(func(value:float):_set_preview_body(key,value))
 		v.add_child(slider)
 		body_sliders[key]=slider
-	status=_label("Left-drag rotates; right/middle/Shift+left pans; scroll zooms.",17)
+	status=_label("Left-drag rotates; right/middle/Shift+left pans; scroll zooms.",22)
 	v.add_child(status)
 	set_process(true)
 	if not _load_rig():
@@ -308,6 +350,214 @@ func _ready()->void:
 			ctrl.disabled=true
 		return
 	if not weapon_keys.is_empty():_weapon_changed(0)
+
+func _build_preset_controls(parent:VBoxContainer)->void:
+	parent.add_child(HSeparator.new())
+	parent.add_child(_label("Saved fitting presets — compare without overwriting",27))
+	parent.add_child(_label("Save weapon position, wrist and grip, animation frame, preview character and camera.",21))
+	preset_picker=_selector(parent,"Select a saved preset")
+	preset_picker.name="FitSavedPresetPicker"
+	preset_picker.item_selected.connect(func(index:int):
+		if index>0:_load_selected_preset())
+	preset_name=LineEdit.new()
+	preset_name.name="FitSavedPresetName"
+	preset_name.placeholder_text="Name this configuration (for example: Axe Grip B)"
+	preset_name.custom_minimum_size.y=54
+	preset_name.add_theme_stylebox_override("normal",_style())
+	preset_name.add_theme_font_override("font",FACE)
+	preset_name.add_theme_font_size_override("font_size",23)
+	parent.add_child(preset_name)
+	var commands:=HFlowContainer.new()
+	commands.add_theme_constant_override("h_separation",10)
+	commands.add_theme_constant_override("v_separation",10)
+	parent.add_child(commands)
+	for config in [
+		["Load selected",_load_selected_preset],
+		["Save new preset",_save_new_preset],
+		["Update selected",_update_selected_preset],
+		["Delete selected",_delete_selected_preset],
+		["Restore working",_restore_working_preset]]:
+		var button:=_button(str(config[0]),config[1])
+		button.custom_minimum_size=Vector2(245,68)
+		commands.add_child(button)
+	_refresh_preset_picker()
+
+func _refresh_preset_picker(preferred:String="")->void:
+	if preset_picker==null:return
+	preset_picker.clear()
+	preset_picker.add_item("Choose saved configuration…")
+	preset_picker.set_item_metadata(0,"")
+	var selected:=0
+	for name in PRESETS.names():
+		preset_picker.add_item(name)
+		var index:=preset_picker.item_count-1
+		preset_picker.set_item_metadata(index,name)
+		if name==preferred:selected=index
+	preset_picker.select(selected)
+
+func _selected_preset_name()->String:
+	if preset_picker==null or preset_picker.selected<=0:return ""
+	return str(preset_picker.get_item_metadata(preset_picker.selected))
+
+func _capture_preview_snapshot()->Dictionary:
+	if not is_instance_valid(model) or not is_instance_valid(animator):return {}
+	var transform:=_fit_pivot()
+	if transform==null:return {}
+	var playback_time:float=animator.current_animation_position
+	return {
+		"weapon":edited_weapon,
+		"variant":edited_variant,
+		"hand":edited_hand,
+		"clip":edited_clip,
+		"override_clip":override_clip.button_pressed,
+		"position":transform.position,
+		"rotation":transform.rotation_degrees,
+		"scale":transform.scale.x,
+		"grip":_current_grip().duplicate(true),
+		"speed":speed.value,
+		"time":playback_time,
+		"paused":_paused,
+		"camera_position":camera.position,
+		"camera_rotation":camera.rotation,
+		"camera_size":camera.size,
+		"turntable_rotation":turntable.rotation,
+		"pan_mode":pan_mode.button_pressed,
+		"race_index":race_picker.selected,
+		"preview_body":{
+			"height_scale":body_sliders["height_scale"].value,
+			"frame_scale":body_sliders["frame_scale"].value,
+			"weight_scale":body_sliders["weight_scale"].value,
+		}
+	}
+
+func _apply_preview_snapshot(value:Dictionary)->bool:
+	if not is_instance_valid(model) or not is_instance_valid(animator):return false
+	var weapon:String=str(value.get("weapon",""))
+	var weapon_index:int=weapon_keys.find(weapon)
+	if weapon_index<0:return false
+	var variant:int=clampi(int(value.get("variant",0)),0,WEAPON.variants(weapon).size()-1)
+	var hand:String=str(value.get("hand","Main Hand"))
+	var hand_index:int=FIT.HANDS.find(hand)
+	if hand_index<0:return false
+	var clip:String=str(value.get("clip",""))
+	# Use the existing equip/animation path: no source rigs or clips are edited.
+	_weapon_changed(weapon_index)
+	_variant_changed(variant)
+	hand_select.select(hand_index)
+	_hand_changed(hand_index)
+	var clip_index:int=-1
+	for i in range(animation_select.item_count):
+		if str(animation_select.get_item_metadata(i))==clip:clip_index=i
+	if clip_index<0:return false
+	_clip_changed(clip_index)
+	var race_index:int=clampi(int(value.get("race_index",0)),0,race_picker.item_count-1)
+	race_picker.select(race_index)
+	_set_preview_race(race_index)
+	var body:Variant=value.get("preview_body",{})
+	if body is Dictionary:
+		for key in body_sliders:
+			if body.has(key):
+				var knob:=body_sliders[key] as HSlider
+				var amount:=clampf(float(body[key]),knob.min_value,knob.max_value)
+				knob.set_value_no_signal(amount)
+				_set_preview_body(key,amount)
+	override_clip.set_pressed_no_signal(bool(value.get("override_clip",false)))
+	var fit_pos:Variant=value.get("position",Vector3.ZERO)
+	var fit_rot:Variant=value.get("rotation",Vector3.ZERO)
+	if not fit_pos is Vector3 or not fit_rot is Vector3:return false
+	_restoring=true
+	for axis in range(3):
+		(controls[["X","Y","Z"][axis]] as HSlider).set_value_no_signal(fit_pos[axis])
+		(controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(fit_rot[axis])
+	(controls["Scale"] as HSlider).set_value_no_signal(float(value.get("scale",1.0)))
+	var grip:Dictionary=FIT.normalize_grip(value.get("grip",{}))
+	grip_enabled.set_pressed_no_signal(bool(grip["enabled"]))
+	for digit in range(5):
+		(grip_controls[["Thumb","Index","Middle","Ring","Pinky"][digit]] as HSlider).set_value_no_signal(float(grip["curl"][digit])*100.0)
+	(grip_controls["Spread"] as HSlider).set_value_no_signal(float(grip["spread"])*100.0)
+	(grip_controls["Thumb opposition"] as HSlider).set_value_no_signal(float(grip["thumb_opposition"])*100.0)
+	wrist_enabled.set_pressed_no_signal(bool(grip["wrist_enabled"]))
+	for axis in range(3):
+		(wrist_controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(float(grip["wrist_rotation"][axis]))
+	_refresh_all_adjustment_readouts()
+	_restoring=false
+	_live_fit()
+	_live_grip()
+	var saved_speed:float=clampf(float(value.get("speed",1.0)),0.1,3.0)
+	speed.set_value_no_signal(saved_speed)
+	_set_speed(saved_speed)
+	var duration:float=animator.get_animation(edited_clip).length
+	var point:float=clampf(float(value.get("time",0.0)),0.0,duration)
+	animator.seek(point,true)
+	timeline.set_value_no_signal(point)
+	if bool(value.get("paused",true)):
+		animator.pause()
+		_paused=true
+	else:
+		_paused=false
+	var position:Variant=value.get("camera_position",camera.position)
+	var rotation:Variant=value.get("camera_rotation",camera.rotation)
+	if position is Vector3:camera.position=position
+	if rotation is Vector3:camera.rotation=rotation
+	camera.size=clampf(float(value.get("camera_size",camera.size)),0.5,6.0)
+	var turn:Variant=value.get("turntable_rotation",turntable.rotation)
+	if turn is Vector3:turntable.rotation=turn
+	pan_mode.set_pressed_no_signal(bool(value.get("pan_mode",false)))
+	return true
+
+func _load_selected_preset()->void:
+	var name:=_selected_preset_name()
+	if name.is_empty():
+		status.text="Select a preset before loading."
+		return
+	var saved:Dictionary=PRESETS.load_preset(name)
+	if saved.is_empty():
+		status.text="Preset missing or unreadable: "+name
+		return
+	if _working_snapshot.is_empty():_working_snapshot=_capture_preview_snapshot()
+	_previewing_preset=true
+	var success:=_apply_preview_snapshot(saved)
+	_previewing_preset=false
+	preset_name.text=name
+	status.text="Loaded preview preset: "+name+" (approved fitting is unchanged)" if success else "Preset contains unavailable weapon, hand, or animation."
+
+func _save_new_preset()->void:
+	var snapshot:=_capture_preview_snapshot()
+	if snapshot.is_empty():
+		status.text="No complete fitting configuration is ready."
+		return
+	var name:=preset_name.text.strip_edges()
+	var err:=PRESETS.save_new(name,snapshot)
+	if err.is_empty():
+		_refresh_preset_picker(name)
+		status.text="Saved new preview preset: "+name
+	else:status.text=err
+
+func _update_selected_preset()->void:
+	var name:=_selected_preset_name()
+	var snapshot:=_capture_preview_snapshot()
+	var err:=PRESETS.update_preset(name,snapshot)
+	status.text="Updated preview preset: "+name if err.is_empty() else err
+
+func _delete_selected_preset()->void:
+	var name:=_selected_preset_name()
+	var err:=PRESETS.delete_preset(name)
+	if err.is_empty():
+		_refresh_preset_picker()
+		preset_name.clear()
+		status.text="Deleted preview preset: "+name
+	else:status.text=err
+
+func _restore_working_preset()->void:
+	if _working_snapshot.is_empty():
+		status.text="No working configuration has been captured yet."
+		return
+	var copied:=_working_snapshot.duplicate(true)
+	var success:=_apply_preview_snapshot(copied)
+	if success:
+		_working_snapshot.clear()
+		_refresh_preset_picker()
+	status.text="Restored the original unsaved working configuration." if success else "Could not restore the working configuration."
 
 func _load_rig()->bool:
 	var path:="res://assets/female_no_race_base.glb"
@@ -380,9 +630,10 @@ func _restore_profile()->void:
 	var rot:Vector3=row.get("rotation",Vector3.ZERO)
 	_restoring=true
 	for i in range(3):
-		(controls[["X","Y","Z"][i]] as SpinBox).value=p[i]
-		(controls[["Pitch","Yaw","Roll"][i]] as SpinBox).value=rot[i]
-	(controls["Scale"] as SpinBox).value=float(row.get("scale",1.0))
+		(controls[["X","Y","Z"][i]] as HSlider).set_value_no_signal(p[i])
+		(controls[["Pitch","Yaw","Roll"][i]] as HSlider).set_value_no_signal(rot[i])
+	(controls["Scale"] as HSlider).set_value_no_signal(float(row.get("scale",1.0)))
+	_refresh_all_adjustment_readouts()
 	speed.value=FIT.speed(edited_weapon,edited_variant,edited_hand,edited_clip)
 	var grip:Dictionary=FIT.effective_grip(edited_weapon,edited_variant,edited_hand,edited_clip if override_clip.button_pressed else "")
 	grip_enabled.set_pressed_no_signal(bool(grip.get("enabled",false)))
@@ -394,7 +645,8 @@ func _restore_profile()->void:
 	wrist_enabled.set_pressed_no_signal(bool(grip.get("wrist_enabled",false)))
 	var wrist:Array=grip.get("wrist_rotation",[0.0,0.0,0.0])
 	for i in range(3):
-		(wrist_controls[["Pitch","Yaw","Roll"][i]] as SpinBox).set_value_no_signal(float(wrist[i]))
+		(wrist_controls[["Pitch","Yaw","Roll"][i]] as HSlider).set_value_no_signal(float(wrist[i]))
+	_refresh_all_adjustment_readouts()
 	_restoring=false
 	_live_fit()
 	_live_grip()

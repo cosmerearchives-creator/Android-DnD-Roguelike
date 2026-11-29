@@ -129,7 +129,7 @@ func _run()->void:
 	assert(fit_room.camera.position.x<before_fit_pan.x and fit_room.camera.position.y>before_fit_pan.y)
 	assert(is_equal_approx(fit_room.turntable.rotation.y,pre_rotation))
 	fit_room.wrist_enabled.button_pressed=true
-	(fit_room.wrist_controls["Pitch"] as SpinBox).value=27.0
+	(fit_room.wrist_controls["Pitch"] as Range).value=27.0
 	assert(fit_room._current_grip()["wrist_enabled"])
 	assert(is_equal_approx(float(fit_room._current_grip()["wrist_rotation"][0]),27.0))
 	fit_room.queue_free()
