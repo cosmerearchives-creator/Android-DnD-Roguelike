@@ -4,6 +4,7 @@ extends Node3D
 const FOOT := 0.3048
 const GOBLINS = preload("res://goblin_variants.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
+const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
@@ -201,13 +202,17 @@ func _spawn(path: String, kind: String) -> void:
 		tag.position.y = desired_height + 0.22
 		body.add_child(tag)
 	var animator: AnimationPlayer = _animator(mesh) if kind == "Fire Beetle" else SHARED.attach(mesh)
+	var layered:AnimationTree=null
+	if kind=="Goblin Warrior" and is_instance_valid(animator):
+		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard","Axe_Spin_Attack")
+		if layered==null:push_error("Goblin Warrior's original supplied skeleton/clip is incompatible with layered attack")
 	var stats: Dictionary = COMBAT.get_monster(kind)
 	if stats.is_empty():
 		push_error("Unregistered enemy combat stats: " + kind)
 		body.queue_free()
 		return
 	mobs.append({
-		"body":body, "animator":animator, "kind":kind,
+		"body":body, "animator":animator, "layered":layered, "kind":kind,
 		"spawntest":kind in SPAWNTEST_KINDS,
 		"stats":stats, "hp":int(stats.hp), "max_hp":int(stats.hp),
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
@@ -242,6 +247,15 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 				wanted = clip
 				break
 	if not anim.has_animation(wanted): return
+	var layered:AnimationTree=mob.get("layered",null) as AnimationTree
+	if is_instance_valid(layered):
+		if state=="attack":
+			var interval:float=maxf(0.1,float((mob.get("stats",{}) as Dictionary).get("attack_interval",1.5)))
+			var playback_rate:float=maxf(1.0,anim.get_animation(wanted).length/interval)
+			LAYERED.attack(layered,wanted,playback_rate)
+		else:
+			LAYERED.locomote(layered,wanted)
+		return
 	if anim.current_animation != wanted or not anim.is_playing():
 		var resource := anim.get_animation(wanted)
 		resource.loop_mode = Animation.LOOP_NONE if state == "attack" and kind != "Fire Beetle" else Animation.LOOP_LINEAR
@@ -256,6 +270,8 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 		anim.play(wanted,-1.0,playback_rate)
 
 func _is_visual_attack_playing(mob:Dictionary) -> bool:
+	var layered:AnimationTree=mob.get("layered",null) as AnimationTree
+	if is_instance_valid(layered):return LAYERED.is_attacking(layered)
 	if str(mob.kind)=="Fire Beetle":
 		return float(mob.attack_anim)>0.0
 	var anim:AnimationPlayer=mob.animator
@@ -336,8 +352,9 @@ func _enemy_attack(mob: Dictionary) -> void:
 	var animator:AnimationPlayer=mob.animator
 	# Reserve 0.48 s solely for the Beetle's authored physical lunge.
 	# Every other creature plays its complete imported attack clip.
-	mob.attack_anim=0.48 if str(mob.kind)=="Fire Beetle" else 0.0
-	if str(mob.kind)!="Fire Beetle" and is_instance_valid(animator):
+	var layered:AnimationTree=mob.get("layered",null) as AnimationTree
+	mob.attack_anim=float(stats.attack_interval) if is_instance_valid(layered) else 0.48 if str(mob.kind)=="Fire Beetle" else 0.0
+	if not is_instance_valid(layered) and str(mob.kind)!="Fire Beetle" and is_instance_valid(animator):
 		var clip_name:String=animator.current_animation
 		if animator.has_animation(clip_name):
 			# The clip is sped up to fit the original attack interval; use its
@@ -389,6 +406,10 @@ func _physics_process(delta: float) -> void:
 			continue
 		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-delta)
 		mob.attack_anim = maxf(0.0, float(mob.attack_anim)-delta)
+		# Keep the upper-body strike's visual lifetime synchronized with the
+		# existing combat interval; lower-body locomotion never stops.
+		var motion_layer:AnimationTree=mob.get("layered",null) as AnimationTree
+		if is_instance_valid(motion_layer):LAYERED.step(motion_layer,delta)
 		mob.timer = float(mob.timer)-delta
 		if float(mob.timer)<=0.0:
 			mob.timer = rng.randf_range(1.5,4.0)
@@ -429,7 +450,10 @@ func _physics_process(delta: float) -> void:
 				var phase := (0.48-float(mob.attack_anim))/0.48
 				var distance_lunge := 0.15*sin(clampf(phase,0.0,1.0)*PI) if float(mob.attack_anim)>0.0 else 0.0
 				beetle_visual.position = mob.visual_rest_position + Vector3(0,0,-distance_lunge)
-		if float(mob.attack_anim)<=0.0 and not _is_visual_attack_playing(mob):
+		# Layered humanoids always update locomotion, including while their
+		# upper-body one-shot is active; other enemies retain the old rule.
+		var layered:AnimationTree=mob.get("layered",null) as AnimationTree
+		if is_instance_valid(layered) or (float(mob.attack_anim)<=0.0 and not _is_visual_attack_playing(mob)):
 			_set_anim(mob,"walk" if direction.length_squared()>0.05 else "idle")
 
 # Backward-compatible manual attack entrypoint, now doing real hit and damage

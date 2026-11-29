@@ -2,6 +2,7 @@ extends Node3D
 const FOOT = 0.3048
 const GOBLINS = preload("res://goblin_variants.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
+const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
 const PLATFORM = preload("res://platform_layout.gd")
 const INVENTORY = preload("res://inventory_data.gd")
@@ -125,7 +126,14 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		if not is_goblin:
 			APPEARANCE.apply(model)
 			WEARABLE.apply(model,INVENTORY.new().equipped_id("Body")=="leather_armor")
-			SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
+			var animator:AnimationPlayer=SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
+			if animator!=null:
+				var movement_clip:String=SHARED.gameplay_walk_clip(MODELS[model_index])
+				var attack_clip:String="Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
+				if LAYERED.attach(model,animator,movement_clip,attack_clip)==null:
+					push_error("Compatible supplied character rig rejected for layered animation")
+			else:
+				push_error("Missing compatible supplied character animation library")
 	else:
 		var mesh := CapsuleMesh.new()
 		mesh.radius = 0.3
@@ -560,7 +568,15 @@ func play_imported_animation(state: String) -> void:
 	var clip := "Running" if state == "run" else SHARED.gameplay_walk_clip(MODELS[model_index]) if state == "walk" else "Movement_Sneak_01_Standard" if state == "sneak" else "Movement_Jump_01_Standard" if state == "jump" else ("Attack_MeleeOneHanded_01_Standard" if MODELS[model_index] == "female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash") if state == "attack" else "Idle"
 	if not animator.has_animation(clip): return
 	var resource := animator.get_animation(clip)
-	animator.speed_scale = resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0
+	var speed:float=resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0
+	var layered:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
+	if layered!=null:
+		if state=="attack":
+			LAYERED.attack(layered,clip,speed)
+		else:
+			LAYERED.locomote(layered,clip,speed)
+		return
+	animator.speed_scale=speed
 	if animator.assigned_animation == clip and animator.is_playing(): return
 	animator.play(clip)
 func toggle_angle():
@@ -615,6 +631,9 @@ func _attack_once() -> void:
 	if attack > 0.0 or player_hp <= 0: return
 	attack = TEST_ATTACK_COOLDOWN_SECONDS
 	punch_left = 1.0 if MODELS[model_index] == "female_goblin" else 0.5
+	# Fire the upper-body one-shot once; locomotion continues in _physics_process.
+	# Retain identical cooldown, hit and damage calculations.
+	if jump_animation_left<=0.0:play_imported_animation("attack")
 	if not is_instance_valid(enemies): return
 	var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else null
 	if target == null:
@@ -681,11 +700,18 @@ func _physics_process(dt):
 	if jump_animation_left > 0.0:
 		play_imported_animation("jump")
 		jump_animation_left = maxf(0.0, jump_animation_left - dt)
-	elif punch_left > 0.0:
-		play_imported_animation("attack")
-		punch_left = maxf(0.0, punch_left - dt)
 	else:
+		# The Attack OneShot is filtered to the upper bones; legs continue
+		# the current walk/run/sneak/idle animation without interruption.
 		play_imported_animation("sneak" if sneaking else "run" if is_running and direction.length() > 0.1 else "walk" if direction.length() > 0.1 else "idle")
+	if punch_left>0.0:
+		punch_left=maxf(0.0,punch_left-dt)
+	# Advance only the attack-overlay lifetime; the AnimationTree itself
+	# continues the full locomotion clip on the lower-body bones.
+	var visual:Node=player.get_node_or_null("CharacterVisual")
+	if visual!=null:
+		var layered:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
+		if layered!=null:LAYERED.step(layered,dt)
 	if pc_mode:
 		camera.v_offset = 0.0
 		camera.h_offset = 0.0
