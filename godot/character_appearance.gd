@@ -6,8 +6,8 @@ const EARS := ["None", "Human", "Standard Point", "Elven", "Goblinoid", "Aquatic
 ## A rigid mesh follows the user's original 66-bone female head joint; no rig is added.
 ## The separate supplied mesh has no skin weights. Neck bending is NOT supported.
 const HEADS := ["Original", "Female Goblin (Test)"]
-const HEAD_FILES := ["", "res://assets/appearance/heads/female_goblin_face.glb"]
-const HEAD_SOURCE_SCALES := [1.0, 0.145]
+const HEAD_FILES := ["", "res://assets/appearance/heads/female_goblin_head_only.glb"]
+const HEAD_SOURCE_SCALES := [1.0, 0.85]
 const HEAD_SCALE_MIN := 0.5
 const HEAD_SCALE_MAX := 2.5
 const HEAD_OFFSET_LIMIT := 0.45
@@ -648,7 +648,7 @@ static func update_head_placement(character:Node3D,data:Dictionary)->void:
     for axis in range(3):
         off[axis]=clampf(off[axis],-HEAD_OFFSET_LIMIT,HEAD_OFFSET_LIMIT)
         rotation[axis]=clampf(rotation[axis],-HEAD_ROTATION_LIMIT,HEAD_ROTATION_LIMIT)
-    head.position=Vector3(0.0,0.045,0.0)+off
+    head.position=off
     head.rotation_degrees=rotation
     head.scale=Vector3.ONE*(HEAD_SOURCE_SCALES[i]*clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
 

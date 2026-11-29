@@ -55,12 +55,15 @@ func _test()->void:
     var head_node:=APPEARANCE._ear_instance_mesh(head)
     assert(head_node!=null and head_node.mesh!=null and head_node.mesh.get_surface_count()>0)
     assert(head_node.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size()>0)
+    var head_bounds:=head_node.mesh.get_aabb()
+    assert(head_bounds.size.x<0.65 and head_bounds.size.y<0.35,"Test head must contain only face, ears and neck—not the source torso or arms")
+    assert(head_node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()<6000,"Full-body replacement was mistakenly imported")
     replacement_mesh.free()
     appearance["head_offset"]=Vector3(0.03,-0.02,0.04)
     appearance["head_rotation"]=Vector3(10,20,30)
     appearance["head_scale"]=1.25
     APPEARANCE.update_head_placement(character,appearance)
-    assert(head.position.distance_to(Vector3(0.03,0.025,0.04))<0.0001)
+    assert(head.position.distance_to(Vector3(0.03,-0.02,0.04))<0.0001)
     assert(head.rotation_degrees.distance_to(Vector3(10,20,30))<0.0001)
     assert(absf(head.scale.x-APPEARANCE.HEAD_SOURCE_SCALES[1]*1.25)<0.0001)
     var old_position:Vector3=head.global_position
