@@ -56,10 +56,14 @@ static func configure(body:MeshInstance3D,source_material:BaseMaterial3D,appeara
 				instance.name=node_name
 				root.add_child(instance)
 			instance.mesh=body.mesh
-			instance.skin=body.skin
-			# Preserve the parent body's skinned mesh bone mappings and bind
-			# to the SAME original skeleton; no duplicate Skeleton3D.
-			instance.skeleton=instance.get_path_to(body.get_node(body.skeleton))
+			# Skinned body shells keep the original rig/weights. Rigid ear shells
+			# instead follow their already-attached head-bone parent transform.
+			if body.skin!=null and not body.skeleton.is_empty():
+				instance.skin=body.skin
+				instance.skeleton=instance.get_path_to(body.get_node(body.skeleton))
+			else:
+				instance.skin=null
+				instance.skeleton=NodePath("")
 			var shader:=instance.material_override as ShaderMaterial
 			if shader==null:
 				shader=ShaderMaterial.new()
@@ -69,6 +73,8 @@ static func configure(body:MeshInstance3D,source_material:BaseMaterial3D,appeara
 			shader.set_shader_parameter("fur_color_texture",color_texture)
 			shader.set_shader_parameter("skin_texture",source_material.albedo_texture)
 			shader.set_shader_parameter("fur_color",appearance.get("fur_color",Color("#9d8066")))
+			shader.set_shader_parameter("ear_surface",bool(appearance.get("_is_ear",false)))
+			shader.set_shader_parameter("inner_ear_fur_multiplier",0.2)
 			shader.set_shader_parameter("fur_tiling",float(appearance.get("fur_tiling",18.0)))
 			shader.set_shader_parameter("fur_length",spec.length)
 			shader.set_shader_parameter("fur_density",spec.density)

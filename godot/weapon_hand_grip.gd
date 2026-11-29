@@ -1,5 +1,5 @@
 extends SkeletonModifier3D
-## Non-destructive post-animation finger posing on the original supplied 66-bone rig.
+## Non-destructive finger posing on both original 66- and verified 82-bone Mixamo rigs.
 ## Never creates bones or modifies original GLB weights, tracks, or rest transforms.
 const FIT=preload("res://weapon_fit_profiles.gd")
 const FINGERS=["Thumb","Index","Middle","Ring","Pinky"]
@@ -18,7 +18,13 @@ func _build_joint_map()->void:
 	_hand_bone=-1
 	var skeleton:=get_parent() as Skeleton3D
 	_valid=false
-	if skeleton==null or skeleton.get_bone_count()!=66:return
+	if skeleton==null or skeleton.get_bone_count() not in [66,82]:return
+	if skeleton.get_bone_count()==82:
+		# Validate the entire original 40-finger source bone map, not just a count.
+		for side in ["Left","Right"]:
+			for finger in FINGERS:
+				for segment in range(1,5):
+					if skeleton.find_bone("mixamorig_%sHand%s%d" % [side,finger,segment])<0:return
 	_hand_bone=skeleton.find_bone("mixamorig_%sHand" % hand_side)
 	if _hand_bone<0:return
 	for digit in FINGERS:

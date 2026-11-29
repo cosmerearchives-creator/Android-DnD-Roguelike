@@ -4,12 +4,22 @@ extends Control
 const WEAPON=preload("res://weapon_catalog.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
 const PRESETS=preload("res://equipment_fitting_presets.gd")
+const ANCHORS=preload("res://weapon_grip_anchors.gd")
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const APPEARANCE=preload("res://character_appearance.gd")
 const RACES=preload("res://race_catalog.gd")
 const ART=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FACE=preload("res://hud_serif.ttf")
 var viewer:SubViewport
+var grip_holder:SubViewportContainer
+var grip_canvas_mode:bool=false
+var hand_grip_marker:MeshInstance3D
+var weapon_grip_marker:MeshInstance3D
+var selected_grip_marker:MeshInstance3D
+var grip_dragging:bool=false
+var grip_drag_origin:Vector3=Vector3.ZERO
+var body_picker:OptionButton
+var preview_gender:String="Female"
 var turntable:Node3D
 var camera:Camera3D
 var model:Node3D
@@ -172,9 +182,34 @@ func _ready()->void:
 	viewport_panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	middle.add_child(viewport_panel)
 	var holder:=SubViewportContainer.new()
+	grip_holder=holder
 	holder.stretch=true
 	holder.mouse_filter=Control.MOUSE_FILTER_STOP
 	viewport_panel.add_child(holder)
+	# Only two grip buttons belong to the text interface; the actual movable
+	# grip handles live in the 3D viewport and follow their source objects.
+	var grip_overlay:=Control.new()
+	grip_overlay.name="GripCanvasOverlay"
+	grip_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	viewport_panel.add_child(grip_overlay)
+	grip_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var grip_actions:=HBoxContainer.new()
+	grip_actions.name="GripCanvasActions"
+	grip_actions.anchor_left=0.02
+	grip_actions.anchor_right=0.98
+	grip_actions.anchor_top=0.92
+	grip_actions.anchor_bottom=0.99
+	grip_actions.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	grip_actions.add_theme_constant_override("separation",8)
+	grip_overlay.add_child(grip_actions)
+	var edit_grip:=_button("Edit Grip Points",_toggle_grip_points)
+	edit_grip.name="EditGripOnCanvas"
+	edit_grip.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grip_actions.add_child(edit_grip)
+	var attach_grip:=_button("Attach Grip",_attach_grip_points)
+	attach_grip.name="AttachGripOnCanvas"
+	attach_grip.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	grip_actions.add_child(attach_grip)
 	viewer=SubViewport.new()
 	viewer.size=Vector2i(660,720)
 	viewer.transparent_bg=true
@@ -210,6 +245,11 @@ func _ready()->void:
 	v.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation",18)
 	scroll.add_child(v)
+	body_picker=_selector(v,"Character body for fitting")
+	body_picker.add_item("Female")
+	body_picker.add_item("Male")
+	body_picker.select(0)
+	body_picker.item_selected.connect(_change_body_preview)
 	weapon_select=_selector(v,"Weapon category")
 	var catalog:Dictionary=WEAPON.catalog()
 	weapon_keys=catalog.keys()
@@ -345,7 +385,7 @@ func _ready()->void:
 	v.add_child(status)
 	set_process(true)
 	if not _load_rig():
-		status.text="BLOCKED: supplied original 66-bone model or weapon animation mapping is incompatible."
+		status.text="BLOCKED: supplied character or weapon animation bone map incompatible."
 		for ctrl in [weapon_select,variant_select,hand_select,animation_select,speed,timeline]:
 			ctrl.disabled=true
 		return
@@ -354,14 +394,14 @@ func _ready()->void:
 func _build_preset_controls(parent:VBoxContainer)->void:
 	parent.add_child(HSeparator.new())
 	parent.add_child(_label("Saved fitting presets — compare without overwriting",27))
-	parent.add_child(_label("Save weapon position, wrist and grip, animation frame, preview character and camera.",21))
+	parent.add_child(_label("Position only: transferable XYZ, pitch, yaw, roll and scale. Weapon, hand, grip and camera are unchanged.",21))
 	preset_picker=_selector(parent,"Select a saved preset")
 	preset_picker.name="FitSavedPresetPicker"
 	preset_picker.item_selected.connect(func(index:int):
 		if index>0:_load_selected_preset())
 	preset_name=LineEdit.new()
 	preset_name.name="FitSavedPresetName"
-	preset_name.placeholder_text="Name this configuration (for example: Axe Grip B)"
+	preset_name.placeholder_text="Name this reusable position (for example: Palm Center A)"
 	preset_name.custom_minimum_size.y=54
 	preset_name.add_theme_stylebox_override("normal",_style())
 	preset_name.add_theme_font_override("font",FACE)
@@ -400,109 +440,30 @@ func _selected_preset_name()->String:
 	return str(preset_picker.get_item_metadata(preset_picker.selected))
 
 func _capture_preview_snapshot()->Dictionary:
-	if not is_instance_valid(model) or not is_instance_valid(animator):return {}
-	var transform:=_fit_pivot()
-	if transform==null:return {}
-	var playback_time:float=animator.current_animation_position
+	var fitting:=_fit_pivot()
+	if fitting==null:return {}
+	# A preset is reusable across ALL weapons, hands, variants and clips.
+	# No weapon identity, animation, fingers, camera or preview model included.
 	return {
-		"weapon":edited_weapon,
-		"variant":edited_variant,
-		"hand":edited_hand,
-		"clip":edited_clip,
-		"override_clip":override_clip.button_pressed,
-		"position":transform.position,
-		"rotation":transform.rotation_degrees,
-		"scale":transform.scale.x,
-		"grip":_current_grip().duplicate(true),
-		"speed":speed.value,
-		"time":playback_time,
-		"paused":_paused,
-		"camera_position":camera.position,
-		"camera_rotation":camera.rotation,
-		"camera_size":camera.size,
-		"turntable_rotation":turntable.rotation,
-		"pan_mode":pan_mode.button_pressed,
-		"race_index":race_picker.selected,
-		"preview_body":{
-			"height_scale":body_sliders["height_scale"].value,
-			"frame_scale":body_sliders["frame_scale"].value,
-			"weight_scale":body_sliders["weight_scale"].value,
-		}
+		"position":fitting.position,
+		"rotation":fitting.rotation_degrees,
+		"scale":fitting.scale.x,
 	}
 
 func _apply_preview_snapshot(value:Dictionary)->bool:
-	if not is_instance_valid(model) or not is_instance_valid(animator):return false
-	var weapon:String=str(value.get("weapon",""))
-	var weapon_index:int=weapon_keys.find(weapon)
-	if weapon_index<0:return false
-	var variant:int=clampi(int(value.get("variant",0)),0,WEAPON.variants(weapon).size()-1)
-	var hand:String=str(value.get("hand","Main Hand"))
-	var hand_index:int=FIT.HANDS.find(hand)
-	if hand_index<0:return false
-	var clip:String=str(value.get("clip",""))
-	# Use the existing equip/animation path: no source rigs or clips are edited.
-	_weapon_changed(weapon_index)
-	_variant_changed(variant)
-	hand_select.select(hand_index)
-	_hand_changed(hand_index)
-	var clip_index:int=-1
-	for i in range(animation_select.item_count):
-		if str(animation_select.get_item_metadata(i))==clip:clip_index=i
-	if clip_index<0:return false
-	_clip_changed(clip_index)
-	var race_index:int=clampi(int(value.get("race_index",0)),0,race_picker.item_count-1)
-	race_picker.select(race_index)
-	_set_preview_race(race_index)
-	var body:Variant=value.get("preview_body",{})
-	if body is Dictionary:
-		for key in body_sliders:
-			if body.has(key):
-				var knob:=body_sliders[key] as HSlider
-				var amount:=clampf(float(body[key]),knob.min_value,knob.max_value)
-				knob.set_value_no_signal(amount)
-				_set_preview_body(key,amount)
-	override_clip.set_pressed_no_signal(bool(value.get("override_clip",false)))
-	var fit_pos:Variant=value.get("position",Vector3.ZERO)
-	var fit_rot:Variant=value.get("rotation",Vector3.ZERO)
-	if not fit_pos is Vector3 or not fit_rot is Vector3:return false
+	if not value.has("position") or not value.has("rotation"):return false
+	var position:Variant=value.get("position")
+	var rotation:Variant=value.get("rotation")
+	if not position is Vector3 or not rotation is Vector3:return false
 	_restoring=true
 	for axis in range(3):
-		(controls[["X","Y","Z"][axis]] as HSlider).set_value_no_signal(fit_pos[axis])
-		(controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(fit_rot[axis])
-	(controls["Scale"] as HSlider).set_value_no_signal(float(value.get("scale",1.0)))
-	var grip:Dictionary=FIT.normalize_grip(value.get("grip",{}))
-	grip_enabled.set_pressed_no_signal(bool(grip["enabled"]))
-	for digit in range(5):
-		(grip_controls[["Thumb","Index","Middle","Ring","Pinky"][digit]] as HSlider).set_value_no_signal(float(grip["curl"][digit])*100.0)
-	(grip_controls["Spread"] as HSlider).set_value_no_signal(float(grip["spread"])*100.0)
-	(grip_controls["Thumb opposition"] as HSlider).set_value_no_signal(float(grip["thumb_opposition"])*100.0)
-	wrist_enabled.set_pressed_no_signal(bool(grip["wrist_enabled"]))
-	for axis in range(3):
-		(wrist_controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(float(grip["wrist_rotation"][axis]))
+		(controls[["X","Y","Z"][axis]] as HSlider).set_value_no_signal(position[axis])
+		(controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(rotation[axis])
+	(controls["Scale"] as HSlider).set_value_no_signal(clampf(float(value.get("scale",1.0)),0.05,5.0))
 	_refresh_all_adjustment_readouts()
 	_restoring=false
+	_pause_during_fitting()
 	_live_fit()
-	_live_grip()
-	var saved_speed:float=clampf(float(value.get("speed",1.0)),0.1,3.0)
-	speed.set_value_no_signal(saved_speed)
-	_set_speed(saved_speed)
-	var duration:float=animator.get_animation(edited_clip).length
-	var point:float=clampf(float(value.get("time",0.0)),0.0,duration)
-	animator.seek(point,true)
-	timeline.set_value_no_signal(point)
-	if bool(value.get("paused",true)):
-		animator.pause()
-		_paused=true
-	else:
-		_paused=false
-	var position:Variant=value.get("camera_position",camera.position)
-	var rotation:Variant=value.get("camera_rotation",camera.rotation)
-	if position is Vector3:camera.position=position
-	if rotation is Vector3:camera.rotation=rotation
-	camera.size=clampf(float(value.get("camera_size",camera.size)),0.5,6.0)
-	var turn:Variant=value.get("turntable_rotation",turntable.rotation)
-	if turn is Vector3:turntable.rotation=turn
-	pan_mode.set_pressed_no_signal(bool(value.get("pan_mode",false)))
 	return true
 
 func _load_selected_preset()->void:
@@ -519,7 +480,7 @@ func _load_selected_preset()->void:
 	var success:=_apply_preview_snapshot(saved)
 	_previewing_preset=false
 	preset_name.text=name
-	status.text="Loaded preview preset: "+name+" (approved fitting is unchanged)" if success else "Preset contains unavailable weapon, hand, or animation."
+	status.text="Loaded transferable position: "+name+" (weapon, clip, hand, grip and camera unchanged)" if success else "Preset has no valid fitting position."
 
 func _save_new_preset()->void:
 	var snapshot:=_capture_preview_snapshot()
@@ -530,14 +491,14 @@ func _save_new_preset()->void:
 	var err:=PRESETS.save_new(name,snapshot)
 	if err.is_empty():
 		_refresh_preset_picker(name)
-		status.text="Saved new preview preset: "+name
+		status.text="Saved new reusable position preset: "+name
 	else:status.text=err
 
 func _update_selected_preset()->void:
 	var name:=_selected_preset_name()
 	var snapshot:=_capture_preview_snapshot()
 	var err:=PRESETS.update_preset(name,snapshot)
-	status.text="Updated preview preset: "+name if err.is_empty() else err
+	status.text="Updated reusable position preset: "+name if err.is_empty() else err
 
 func _delete_selected_preset()->void:
 	var name:=_selected_preset_name()
@@ -557,22 +518,50 @@ func _restore_working_preset()->void:
 	if success:
 		_working_snapshot.clear()
 		_refresh_preset_picker()
-	status.text="Restored the original unsaved working configuration." if success else "Could not restore the working configuration."
+	status.text="Restored unsaved XYZ/rotation/scale." if success else "Could not restore the working position."
 
 func _load_rig()->bool:
-	var path:="res://assets/female_no_race_base.glb"
+	var path:="res://assets/male_no_race_base.glb" if preview_gender=="Male" else "res://assets/female_no_race_base.glb"
 	var scene:=load(path) as PackedScene
 	if scene==null:return false
 	model=scene.instantiate() as Node3D
 	if model==null:return false
 	turntable.add_child(model)
 	preview_appearance=APPEARANCE.settings()
+	APPEARANCE.switch_gender(preview_appearance,preview_gender)
 	APPEARANCE.apply(model,preview_appearance)
 	var skeleton:=SHARED.find_skeleton(model)
-	if skeleton==null or skeleton.get_bone_count()!=66:return false
+	if skeleton==null or skeleton.get_bone_count()!=(82 if preview_gender=="Male" else 66):return false
 	animator=SHARED.attach(model,true,true)
 	if animator==null or not WEAPON.attach_animations(model,animator):return false
 	return true
+
+func _change_body_preview(index:int)->void:
+	var gender:String="Male" if index==1 else "Female"
+	if gender==preview_gender:return
+	preview_gender=gender
+	var selected_weapon:String=edited_weapon
+	var selected_variant:int=edited_variant
+	var selected_hand:String=edited_hand
+	var selected_clip:String=edited_clip
+	var old_model:Node3D=model
+	model=null
+	if is_instance_valid(old_model):
+		old_model.get_parent().remove_child(old_model)
+		old_model.queue_free()
+	if not _load_rig():
+		status.text="BLOCKED: selected original %s rig failed its complete animation bone map." % gender
+		return
+	if not selected_weapon.is_empty():
+		edited_weapon=selected_weapon
+		edited_variant=selected_variant
+		edited_hand=selected_hand
+		_load_selected_weapon()
+		for i in range(animation_select.item_count):
+			if str(animation_select.get_item_metadata(i))==selected_clip:
+				_clip_changed(i)
+				break
+	status.text="Original %s rig active; hand anchor fitting is independent." % gender
 
 func _weapon_changed(index:int)->void:
 	if index<0 or index>=weapon_keys.size():return
@@ -603,6 +592,7 @@ func _load_selected_weapon()->void:
 	if not WEAPON.attach_visual(model,edited_weapon,edited_variant,edited_hand):
 		status.text="Cannot mount this source model; verify original asset and hand skeleton."
 		return
+	_refresh_grip_markers()
 	animation_select.clear()
 	for clip in animator.get_animation_list():
 		if clip=="RESET":continue
@@ -778,7 +768,7 @@ func _set_preview_race(index:int)->void:
 	model.scale=APPEARANCE.body_scale(preview_appearance)
 	for key in body_sliders:
 		(body_sliders[key] as HSlider).set_value_no_signal(clampf(float(preview_appearance.get(key,1.0)),(body_sliders[key] as HSlider).min_value,(body_sliders[key] as HSlider).max_value))
-	status.text="Previewing %s on the existing supplied 66-bone model (no new skeleton)" % ("current character" if index==0 else RACES.races()[index-1])
+	status.text="Previewing %s on original supplied %s skeleton" % ["current character" if index==0 else RACES.races()[index-1],preview_gender]
 
 func _toggle_pause()->void:
 	if not is_instance_valid(animator):return
@@ -838,7 +828,157 @@ func _pan_camera(motion:Vector2)->void:
 	var factor:float=camera.size/pixels
 	camera.position+=(-camera.transform.basis.x*motion.x+camera.transform.basis.y*motion.y)*factor
 
+func _grip_visual(label:String,color:Color,parent:Node3D,offset:Vector3)->MeshInstance3D:
+	var marker:=MeshInstance3D.new()
+	marker.name=label+"GripPoint"
+	var mesh:=SphereMesh.new()
+	mesh.radius=0.032
+	mesh.height=0.064
+	marker.mesh=mesh
+	var material:=StandardMaterial3D.new()
+	material.albedo_color=color
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.no_depth_test=true
+	marker.material_override=material
+	marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(marker)
+	marker.position=offset
+	marker.visible=grip_canvas_mode
+	var word:=Label3D.new()
+	word.text=label
+	word.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	word.no_depth_test=true
+	word.font_size=19
+	word.pixel_size=0.002
+	word.position.y=0.053
+	marker.add_child(word)
+	return marker
+
+func _refresh_grip_markers()->void:
+	hand_grip_marker=null
+	weapon_grip_marker=null
+	selected_grip_marker=null
+	grip_dragging=false
+	var fitting:=_fit_pivot()
+	if fitting==null:return
+	var attach:=fitting.get_parent() as BoneAttachment3D
+	var weapon:=fitting.get_node_or_null("SourceWeapon") as Node3D
+	if attach==null or weapon==null:return
+	hand_grip_marker=_grip_visual("HAND",Color("#ffda6c"),attach,ANCHORS.load_hand(preview_gender,edited_hand))
+	weapon_grip_marker=_grip_visual("HILT",Color("#57d8ff"),weapon,ANCHORS.load_weapon(edited_weapon,edited_variant))
+
+func _toggle_grip_points()->void:
+	grip_canvas_mode=not grip_canvas_mode
+	if is_instance_valid(hand_grip_marker):hand_grip_marker.visible=grip_canvas_mode
+	if is_instance_valid(weapon_grip_marker):weapon_grip_marker.visible=grip_canvas_mode
+	selected_grip_marker=null
+	grip_dragging=false
+	status.text="Drag gold HAND or blue HILT point in the 3D canvas, then Attach Grip." if grip_canvas_mode else "Grip point editing disabled."
+
+func _grip_mouse_viewport(local:Vector2)->Vector2:
+	if grip_holder==null:return local
+	var display:Vector2=grip_holder.size
+	if display.x<1.0 or display.y<1.0:return local
+	return Vector2(local.x*viewer.size.x/display.x,local.y*viewer.size.y/display.y)
+
+func _pick_grip_marker(local:Vector2)->MeshInstance3D:
+	if camera==null:return null
+	var click:Vector2=_grip_mouse_viewport(local)
+	var best:MeshInstance3D=null
+	var threshold:float=34.0
+	for candidate in [hand_grip_marker,weapon_grip_marker]:
+		if not is_instance_valid(candidate) or not candidate.visible:continue
+		var screen:Vector2=camera.unproject_position(candidate.global_position)
+		var distance:float=click.distance_to(screen)
+		if distance<threshold:
+			best=candidate
+			threshold=distance
+	return best
+
+func _drag_grip_marker(local:Vector2)->void:
+	if not is_instance_valid(selected_grip_marker):return
+	var local_screen:=_grip_mouse_viewport(local)
+	var origin:Vector3=camera.project_ray_origin(local_screen)
+	var direction:Vector3=camera.project_ray_normal(local_screen)
+	var plane_normal:Vector3=camera.global_transform.basis.z.normalized()
+	var denom:float=direction.dot(plane_normal)
+	if absf(denom)<0.0001:return
+	var distance:float=(grip_drag_origin-origin).dot(plane_normal)/denom
+	if distance<=0.0:return
+	var parent:=selected_grip_marker.get_parent() as Node3D
+	var position:Vector3=parent.to_local(origin+direction*distance)
+	var max_distance:float=2.0 if selected_grip_marker==hand_grip_marker else 5.0
+	if not position.is_finite() or position.length()>max_distance:return
+	selected_grip_marker.position=position
+
+func _save_grip_anchor_positions()->void:
+	var hand_ok:=is_instance_valid(hand_grip_marker) and ANCHORS.save_hand(preview_gender,edited_hand,hand_grip_marker.position)
+	var weapon_ok:=is_instance_valid(weapon_grip_marker) and ANCHORS.save_weapon(edited_weapon,edited_variant,weapon_grip_marker.position)
+	status.text="Grip anchors saved separately; press Attach Grip to auto-align, then Save fitting." if hand_ok and weapon_ok else "Grip anchor could not be saved."
+
+func _attach_grip_points()->void:
+	var fitting:=_fit_pivot()
+	if fitting==null or not is_instance_valid(hand_grip_marker) or not is_instance_valid(weapon_grip_marker):
+		status.text="Select a compatible weapon and visible hand before attaching grip."
+		return
+	var original_weapon:=fitting.get_node_or_null("SourceWeapon") as Node3D
+	if original_weapon==null:return
+	_pause_during_fitting()
+	# Both anchors already belong to the original animated hand/source GLB.
+	# Inverse grip orientation aligns the full hilt frame to palm/hand space,
+	# then the position correction accounts for existing normalize-to-AABB
+	# visual origin stabilization. No mesh, skeleton or authored clip is edited.
+	var rotation:Quaternion=original_weapon.transform.basis.orthonormalized().get_rotation_quaternion().inverse()
+	var scalar:float=fitting.scale.x
+	var baseline:Vector3=original_weapon.get_meta("foh_unrotated_visual_origin",original_weapon.position)
+	var weapon_point:Vector3=original_weapon.transform.basis*weapon_grip_marker.position
+	var target:Vector3=hand_grip_marker.position-scalar*(baseline+rotation*weapon_point)
+	_restoring=true
+	for axis in range(3):
+		(controls[["X","Y","Z"][axis]] as HSlider).set_value_no_signal(clampf(target[axis],-3.0,3.0))
+	var angles:Vector3=rotation.get_euler()*180.0/PI
+	for axis in range(3):
+		(controls[["Pitch","Yaw","Roll"][axis]] as HSlider).set_value_no_signal(clampf(angles[axis],-180.0,180.0))
+	_refresh_all_adjustment_readouts()
+	_restoring=false
+	_live_fit()
+	_save_grip_anchor_positions()
+	status.text="Grip aligned in source hand coordinates. Inspect the pose, fine-tune, then Save fitting."
+
 func _camera_input(event:InputEvent)->void:
+	if grip_canvas_mode:
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				var chosen:=_pick_grip_marker(event.position)
+				if chosen!=null:
+					selected_grip_marker=chosen
+					grip_drag_origin=chosen.global_position
+					grip_dragging=true
+					_dragging=false
+					_panning=false
+					return
+			elif grip_dragging:
+				grip_dragging=false
+				_save_grip_anchor_positions()
+				return
+		if event is InputEventMouseMotion and grip_dragging:
+			_drag_grip_marker(event.position)
+			return
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				var selected:=_pick_grip_marker(event.position)
+				if selected!=null:
+					selected_grip_marker=selected
+					grip_drag_origin=selected.global_position
+					grip_dragging=true
+					return
+			elif grip_dragging:
+				grip_dragging=false
+				_save_grip_anchor_positions()
+				return
+		if event is InputEventScreenDrag and grip_dragging:
+			_drag_grip_marker(event.position)
+			return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			_dragging=event.pressed and not event.shift_pressed and not pan_mode.button_pressed

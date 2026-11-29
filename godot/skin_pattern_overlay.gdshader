@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 
-// A *transparent extra pass* over the original unmodified skinned source.
-// Three-dimensional bind-pose coordinates avoid UV-atlas pattern seams.
-// Source albedo and normal maps are sampled at original full resolution.
+// A transparent extra pass over the original, unmodified skinned source.
+// Markings are tied to authored surface UVs (not skinned/world-space VERTEX),
+// so each skin point retains its exact pattern when every bone animates.
+// Original full-resolution skin albedo and normal maps remain untouched.
 uniform sampler2D skin_texture : source_color, filter_linear_mipmap;
 uniform sampler2D source_normal : hint_normal, filter_linear_mipmap;
 uniform bool use_source_normal = false;
@@ -14,12 +15,8 @@ uniform float pattern_coverage : hint_range(0.0, 1.0) = 0.45;
 uniform float pattern_softness : hint_range(0.005, 0.35) = 0.08;
 uniform float pattern_intensity : hint_range(0.0, 1.0) = 1.0;
 uniform float pattern_seed : hint_range(0.0, 999.0) = 0.0;
-varying vec3 bind_position;
+uniform bool ear_surface = false;
 
-void vertex() {
-    // Same original authored mesh/skin, *before* animation bends triangles.
-    bind_position = VERTEX;
-}
 
 float hash31(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -61,8 +58,14 @@ void fragment() {
         vec3 source_pixel = texture(skin_texture, UV).rgb;
         float skin_mask = smoothstep(0.32, 0.41, source_pixel.r - source_pixel.b);
         skin_mask *= smoothstep(0.58, 0.78, source_pixel.r);
+        if (ear_surface) skin_mask = 1.0; // Ear meshes have their own original UV atlases.
         float amount = 0.0;
-        vec3 point = bind_position * pattern_scale + vec3(pattern_seed * 0.117, pattern_seed * 0.419, pattern_seed * 0.271);
+        // UVs are attached to original vertices even when a skinned mesh
+        // bends. No camera/world/object-space projection may affect markings.
+        // Extruded 2D atlas coordinates give organic fields without UV seams
+        // migrating over the skin while the character walks or attacks.
+        vec3 surface_point = vec3(UV.x,UV.y,UV.x*0.43 + UV.y*0.61);
+        vec3 point = surface_point * (pattern_scale * 2.5) + vec3(pattern_seed * 0.117, pattern_seed * 0.419, pattern_seed * 0.271);
         if (pattern_type == 1) { // Bovine / irregular Holstein-like patches
             amount = blob_mask(point * 1.45, pattern_coverage, pattern_softness * 0.35);
         } else if (pattern_type == 2) { // Stripes on the body in three dimensions

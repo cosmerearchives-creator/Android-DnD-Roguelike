@@ -11,7 +11,11 @@ uniform float shell_fraction : hint_range(0.0,1.0) = 0.5;
 uniform float shell_count : hint_range(1.0,12.0) = 5.0;
 uniform float shell_compaction : hint_range(0.0,1.0) = 0.0;
 uniform float shell_tip_fade : hint_range(0.0,1.0) = 0.0;
+uniform bool ear_surface = false;
+uniform float inner_ear_fur_multiplier : hint_range(0.0, 1.0) = 0.2;
+varying vec3 original_local_normal;
 void vertex() {
+    original_local_normal = normalize(NORMAL);
     // Compact undercoat shells closer to skin instead of sparse outer bands.
     float displacement_fraction = mix(shell_fraction, pow(shell_fraction, 1.85), shell_compaction);
     VERTEX += NORMAL * fur_length * displacement_fraction;
@@ -19,6 +23,10 @@ void vertex() {
 void fragment() {
     vec3 skin = texture(skin_texture,UV).rgb;
     float skin_mask = smoothstep(0.32,0.41,skin.r-skin.b) * smoothstep(0.58,0.78,skin.r);
+    if (ear_surface) {
+        float inside = smoothstep(0.10,0.65,original_local_normal.z);
+        skin_mask = mix(1.0,inner_ear_fur_multiplier,inside);
+    }
     // Original artist masks have nonmatching border pixels. Mirror wrapping
     // closes all tile joins without modifying or resampling their originals.
     vec2 tile_uv = 1.0 - abs(fract(UV * fur_tiling)*2.0 - 1.0);

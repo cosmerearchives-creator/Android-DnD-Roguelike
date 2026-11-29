@@ -4,6 +4,7 @@ extends RefCounted
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
 const GRIP=preload("res://weapon_hand_grip.gd")
+const RETARGET=preload("res://weapon_animation_retarget.gd")
 const ANIMATION_SOURCE="res://assets/weapon_animations/animation_package.glb"
 const FIT_OFFSET_NAME="WeaponFitOffset"
 const ATTACHMENT_NAME="EquippedWeapon"
@@ -70,10 +71,21 @@ static func attach_animations(model:Node3D, animator:AnimationPlayer)->bool:
     var original:Node3D=(load(ANIMATION_SOURCE) as PackedScene).instantiate()
     var source:=SHARED.find_skeleton(original)
     var original_player:=SHARED.find_animator(original)
-    if original_player==null or not _rig_compatible(source,target):
+    if original_player==null or source==null:
         original.free()
-        push_error("STOP: supplied weapon animation skeleton/bone map mismatch; no substitute skeleton")
+        push_error("STOP: supplied weapon animation skeleton or clips missing")
         return false
+    if not _rig_compatible(source,target):
+        # Only the exactly verified 82-bone user-supplied male is allowed here.
+        # All 66 original bone tracks (including 40 fingers) are retargeted;
+        # all 16 additional user-supplied male bones remain unchanged.
+        var mapped_library:AnimationLibrary=RETARGET.retarget_all(source,target,original_player,model)
+        original.free()
+        if mapped_library==null:
+            push_error("STOP: supplied male weapon-clip bone/rest map incomplete or incompatible")
+            return false
+        animator.add_animation_library(ANIMATION_LIBRARY_NAME,mapped_library)
+        return true
     var origin_root:Node=original_player.get_node(original_player.root_node)
     var target_root:Node=animator.get_node(animator.root_node)
     if origin_root==null or target_root==null:

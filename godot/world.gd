@@ -54,6 +54,10 @@ const WEARABLE = preload("res://player_equipment_visual.gd")
 const MODELS = WEARABLE.MODELS
 const MODEL_NAMES = WEARABLE.NAMES
 func _player_asset() -> String:
+	if model_index==0:
+		var profile:=ConfigFile.new()
+		if profile.load("user://hero.cfg")==OK and str(profile.get_value("hero","gender_display","Female"))=="Male":
+			return WEARABLE.asset("male_no_race")
 	return WEARABLE.asset(MODELS[model_index])
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:

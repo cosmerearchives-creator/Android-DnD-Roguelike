@@ -82,6 +82,9 @@ func _ready() -> void:
 	_profile.load("user://hero.cfg")
 	_hero_name=str(_profile.get_value("hero","name","Avatar"))
 	appearance=APPEARANCE.settings()
+	gender_selection=str(_profile.get_value("hero","gender_display",appearance.get("gender","Female")))
+	if gender_selection not in ["Male","Female"]:gender_selection="Female"
+	APPEARANCE.switch_gender(appearance,gender_selection)
 	selected_height_inches=clampf(68.0*float(appearance.get("height_scale",1.0)),30.0,120.0)
 	selected_weight_lb=clampf(145.0*float(appearance.get("weight_scale",1.0)),40.0,300.0)
 	_ui_root=Control.new()
@@ -948,11 +951,14 @@ func _skin_color_controls() -> void:
 
 func _body_psd_controls() -> void:
 	# The exact separate PSD icon/slider layers remain dynamic Godot controls.
-	# User-provided female rig is retained, even if Male display is selected.
+	# All user-supplied source bones remain intact when switching model gender.
 	for sex in ["Male","Female"]:
 		var x:float=220.0 if sex=="Male" else 365.0
 		var b:=_control_button("",Vector2(x,42),Vector2(92,95),func():
+			APPEARANCE.switch_gender(appearance,sex)
 			gender_selection=sex
+			APPEARANCE.save(appearance)
+			_refresh_model()
 			_show_category("Body"),gender_selection==sex)
 		b.name="Gender"+sex
 		# The PSD icons already include complete decorative borders. Do not
@@ -1022,7 +1028,7 @@ func _body_psd_controls() -> void:
 		update.call(current)
 		if i<2:
 			_tex(_load_image(PSD_ROOT+"header_emblem.png"),Vector2(245,y+121),Vector2(190,26),controls)
-	_warning_label.text="Body preview uses your supplied female skeleton; character fit persists."
+	_warning_label.text="Your supplied male or female model; hair, beard and ear fits save separately."
 
 ## The same fixed ornate frame serves Race and Appearance pages.
 func _show_category(category:String) -> void:
@@ -1240,7 +1246,7 @@ func _bounds(node:Node3D,parent:Transform3D) -> Vector2:
 
 func _refresh_model() -> void:
 	if is_instance_valid(model): model.queue_free()
-	var path:=WEARABLE.asset(WEARABLE.MODELS[0])
+	var path:=WEARABLE.asset("male_no_race" if gender_selection=="Male" else WEARABLE.MODELS[0])
 	if not ResourceLoader.exists(path):return
 	model=(load(path) as PackedScene).instantiate()
 	model_root.add_child(model)

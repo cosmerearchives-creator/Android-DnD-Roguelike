@@ -7,11 +7,24 @@ uniform sampler2D skin_texture : repeat_disable, filter_linear_mipmap;
 uniform vec4 fur_color : source_color = vec4(0.52, 0.36, 0.25, 1.0);
 uniform float fur_tiling : hint_range(2.0, 40.0) = 18.0;
 uniform float fur_opacity : hint_range(0.0, 1.0) = 0.88;
+uniform bool ear_surface = false;
+uniform float inner_ear_fur_multiplier : hint_range(0.0, 1.0) = 0.2;
+varying vec3 original_local_normal;
+void vertex() {
+    original_local_normal = normalize(NORMAL);
+}
 void fragment() {
     vec3 skin_sample = texture(skin_texture, UV).rgb;
     // Exclude background/eye-white regions of the supplied skin atlas.
     float skin_mask = smoothstep(0.32, 0.41, skin_sample.r - skin_sample.b);
     skin_mask *= smoothstep(0.58, 0.78, skin_sample.r);
+    if (ear_surface) {
+        // Original ear mesh faces forward (+Z) on the interior. Smooth normal
+        // falloff gives ~80% less coat on the inner surface without editing
+        // user-provided ear topology, UVs, PBR textures or skeleton.
+        float inside = smoothstep(0.10, 0.65, original_local_normal.z);
+        skin_mask = mix(1.0, inner_ear_fur_multiplier, inside);
+    }
     // The user's source PNG is a baked fur atlas with large black UV gaps,
     // NOT a seamless texture. Repeat one original-resolution clean fur island
     // using mirrored UVs: no black areas, no scaling or image recompression.

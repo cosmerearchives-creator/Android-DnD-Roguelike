@@ -134,7 +134,7 @@ static func settings() -> Dictionary:
     for i in range(2):
         var original_color:Variant=cfg.get_value("appearance","custom_skin_%d" % i,cfg.get_value("appearance","skin_color",DEFAULT_CUSTOM_SKIN[i]) if i==0 else DEFAULT_CUSTOM_SKIN[i])
         custom_skin.append(original_color if original_color is Color else DEFAULT_CUSTOM_SKIN[i])
-    return {"hair":selected,
+    var loaded:Dictionary={"hair":selected,
         "beard":selected_beard,
         "beard_scale":beard_scales[selected_beard],
         "beard_scales":beard_scales,
@@ -179,7 +179,68 @@ static func settings() -> Dictionary:
         "ear_spacings":ear_spacings,
         "ear_rotation":ear_rotations[selected_ears],
         "ear_rotations":ear_rotations,
-        "skin_color":cfg.get_value("appearance","skin_color",DEFAULT_SKIN_COLOR)}
+        "skin_color":cfg.get_value("appearance","skin_color",DEFAULT_SKIN_COLOR),
+        "gender":str(cfg.get_value("appearance","gender","Female")),
+        "gender_positions":cfg.get_value("appearance","gender_positions",{})}
+    initialize_gender_profiles(loaded)
+    return loaded
+
+## One independent fitting profile per model. For pre-v225 saves, the user's
+## calibrated female XYZ/size/ear rotations seed BOTH profiles once, then diverge.
+## Gender never alters or deletes the original authored hair/ear assets.
+const GENDER_POSITION_KEYS := ["hair_offsets","hair_scales","beard_offsets","beard_scales","ear_offsets","ear_scales","ear_spacings","ear_rotations"]
+static func _position_snapshot(data:Dictionary)->Dictionary:
+    remember_current_hair(data)
+    remember_current_beard(data)
+    remember_current_ears(data)
+    var result:Dictionary={}
+    for key in GENDER_POSITION_KEYS:
+        var value:Variant=data.get(key,[])
+        result[key]=value.duplicate(true) if value is Array else []
+    return result
+
+static func _apply_gender_positions(data:Dictionary,positions:Dictionary)->void:
+    for key in GENDER_POSITION_KEYS:
+        var source:Variant=positions.get(key,data.get(key,[]))
+        if source is Array and source.size()==(HAIR.size() if key.begins_with("hair_") else BEARDS.size() if key.begins_with("beard_") else EARS.size()):
+            data[key]=source.duplicate(true)
+    var hair:int=clampi(int(data.get("hair",0)),0,HAIR.size()-1)
+    var beard:int=clampi(int(data.get("beard",0)),0,BEARDS.size()-1)
+    var ears:int=clampi(int(data.get("ears",0)),0,EARS.size()-1)
+    data["hair_offset"]=data["hair_offsets"][hair]
+    data["hair_scale"]=data["hair_scales"][hair]
+    data["beard_offset"]=data["beard_offsets"][beard]
+    data["beard_scale"]=data["beard_scales"][beard]
+    data["ear_offset"]=data["ear_offsets"][ears]
+    data["ear_scale"]=data["ear_scales"][ears]
+    data["ear_spacing"]=data["ear_spacings"][ears]
+    data["ear_rotation"]=data["ear_rotations"][ears]
+
+static func initialize_gender_profiles(data:Dictionary)->void:
+    var stored:Variant=data.get("gender_positions",{})
+    var profiles:Dictionary=stored if stored is Dictionary else {}
+    if not profiles.has("Female"):
+        profiles["Female"]=_position_snapshot(data)
+    if not profiles.has("Male"):
+        profiles["Male"]=(profiles["Female"] as Dictionary).duplicate(true)
+    data["gender_positions"]=profiles
+    var gender:String=str(data.get("gender","Female"))
+    if gender not in ["Male","Female"]:gender="Female"
+    data["gender"]=gender
+    _apply_gender_positions(data,profiles[gender])
+
+static func remember_gender_profile(data:Dictionary)->void:
+    if not data.has("gender_positions"):initialize_gender_profiles(data)
+    var profiles:Dictionary=data["gender_positions"]
+    profiles[str(data.get("gender","Female"))]=_position_snapshot(data)
+    data["gender_positions"]=profiles
+
+static func switch_gender(data:Dictionary,new_gender:String)->void:
+    if new_gender not in ["Male","Female"]:return
+    if not data.has("gender_positions"):initialize_gender_profiles(data)
+    remember_gender_profile(data)
+    data["gender"]=new_gender
+    _apply_gender_positions(data,data["gender_positions"][new_gender])
 
 static func _read_offset(cfg: ConfigFile,key: String) -> Vector3:
     var raw: Variant=cfg.get_value("appearance",key,Vector3.ZERO)
@@ -295,6 +356,7 @@ static func save(data: Dictionary) -> void:
     remember_current_hair(data)
     remember_current_beard(data)
     remember_current_ears(data)
+    remember_gender_profile(data)
     var cfg := ConfigFile.new()
     for key in ["hair","beard","hair_offset","beard_offset","ears","ear_offset"]:
         cfg.set_value("appearance",key,data.get(key,Vector3.ZERO if key.ends_with("offset") else 0))
@@ -308,6 +370,8 @@ static func save(data: Dictionary) -> void:
     if custom.size()!=2:custom=DEFAULT_CUSTOM_SKIN.duplicate()
     for i in range(2):cfg.set_value("appearance","custom_skin_%d" % i,custom[i])
     cfg.set_value("appearance","skin_slot",clampi(int(data.get("skin_slot",6)),0,7))
+    cfg.set_value("appearance","gender",str(data.get("gender","Female")))
+    cfg.set_value("appearance","gender_positions",data.get("gender_positions",{}))
     cfg.set_value("appearance","hair_color",hair_color(data))
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
@@ -510,12 +574,25 @@ static func fur_color(data: Dictionary) -> Color:
 ## The original PBR material remains untouched: pattern color uses a transparent
 ## extra pass over the original skinned body and retains source skin albedo/normal.
 ## No extra bones, per-variant meshes, or resampled texture files are required.
-static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
-    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
-    if body==null or body.mesh==null:return
-    var kind:=clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1)
-    for i in range(body.mesh.get_surface_count()):
-        var material:=body.get_surface_override_material(i) as BaseMaterial3D
+static func _collect_ear_meshes(node:Node,result:Array[MeshInstance3D])->void:
+    if node is MeshInstance3D:result.append(node as MeshInstance3D)
+    for child in node.get_children():
+        if not String(child.name).begins_with("FurShellLayers"):
+            _collect_ear_meshes(child,result)
+
+static func _ear_meshes(character:Node3D)->Array[MeshInstance3D]:
+    var result:Array[MeshInstance3D]=[]
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    if attach==null:return result
+    var ears:=attach.get_node_or_null("Ears")
+    if ears!=null:_collect_ear_meshes(ears,result)
+    return result
+
+static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->void:
+    if mesh==null or mesh.mesh==null:return
+    var kind:int=clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1)
+    for i in range(mesh.mesh.get_surface_count()):
+        var material:=mesh.get_surface_override_material(i) as BaseMaterial3D
         if material==null:continue
         var top:=material.next_pass as ShaderMaterial
         var has_pattern:=top!=null and bool(top.get_meta("foh_skin_pattern",false))
@@ -524,7 +601,7 @@ static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
             continue
         if not has_pattern:
             if material.next_pass!=null and not (top!=null and bool(top.get_meta("foh_fur_overlay",false))):
-                continue # Never overwrite someone else's material/next pass.
+                continue
             var overlay:=ShaderMaterial.new()
             overlay.shader=SKIN_PATTERN_SHADER
             overlay.set_meta("foh_skin_pattern",true)
@@ -535,12 +612,21 @@ static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
         top.set_shader_parameter("source_normal",material.normal_texture)
         top.set_shader_parameter("use_source_normal",material.normal_enabled and material.normal_texture!=null)
         top.set_shader_parameter("pattern_type",kind)
+        top.set_shader_parameter("ear_surface",is_ear)
         top.set_shader_parameter("pattern_color",data.get("skin_pattern_color",Color("#2e241e")))
         top.set_shader_parameter("pattern_scale",clampf(float(data.get("skin_pattern_scale",3.0)),0.25,15.0))
         top.set_shader_parameter("pattern_coverage",clampf(float(data.get("skin_pattern_coverage",0.45)),0.0,1.0))
         top.set_shader_parameter("pattern_softness",clampf(float(data.get("skin_pattern_softness",0.08)),0.005,0.35))
         top.set_shader_parameter("pattern_intensity",clampf(float(data.get("skin_pattern_intensity",1.0)),0.0,1.0))
         top.set_shader_parameter("pattern_seed",clampf(float(data.get("skin_pattern_seed",0.0)),0.0,999.0))
+
+static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
+    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    if body!=null:_pattern_on_mesh(body,data,false)
+    # Ears have independent supplied geometry/PBR UV atlases. Pattern fields
+    # use each ear's fixed UVs; they cannot slide while the head bone animates.
+    for ear in _ear_meshes(character):
+        _pattern_on_mesh(ear,data,true)
 
 ## A second transparent draw pass blends the original textured 2048px fur tile
 ## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
@@ -577,6 +663,42 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
         previous.set_shader_parameter("fur_color",fur_color(data))
         previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
         if i==0:FUR_SHELLS.configure(main_mesh,material,data)
+    # Fur is a real surface overlay + rigid shell geometry on both ear meshes.
+    # The front-facing inner ear has 20% of the outer ear fur coverage.
+    _update_ear_fur(character,data,detail,fur_normal)
+
+static func _update_ear_fur(character:Node3D,data:Dictionary,detail:Texture2D,fur_normal:Texture2D)->void:
+    var enabled:bool=bool(data.get("fur_enabled",false))
+    for ear in _ear_meshes(character):
+        for i in range(ear.mesh.get_surface_count()):
+            var material:=ear.get_surface_override_material(i) as BaseMaterial3D
+            if material==null or material.albedo_texture==null:continue
+            var top:=material.next_pass as ShaderMaterial
+            var owner:Material=top if top!=null and bool(top.get_meta("foh_skin_pattern",false)) else material
+            var previous:=owner.next_pass as ShaderMaterial
+            if not enabled or detail==null:
+                if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):
+                    owner.next_pass=null
+                FUR_SHELLS.clear(ear)
+                continue
+            if previous==null or not bool(previous.get_meta("foh_fur_overlay",false)):
+                if owner.next_pass!=null:continue
+                previous=ShaderMaterial.new()
+                previous.shader=FUR_SHADER
+                previous.set_meta("foh_fur_overlay",true)
+                owner.next_pass=previous
+            previous.set_shader_parameter("fur_texture",detail)
+            if fur_normal!=null:previous.set_shader_parameter("fur_normal_texture",fur_normal)
+            previous.set_shader_parameter("fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
+            previous.set_shader_parameter("skin_texture",material.albedo_texture)
+            previous.set_shader_parameter("fur_color",fur_color(data))
+            previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
+            previous.set_shader_parameter("ear_surface",true)
+            previous.set_shader_parameter("inner_ear_fur_multiplier",0.2)
+            if i==0:
+                var ear_config:Dictionary=data.duplicate()
+                ear_config["_is_ear"]=true
+                FUR_SHELLS.configure(ear,material,ear_config)
 
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var tint:=skin_color(data)
