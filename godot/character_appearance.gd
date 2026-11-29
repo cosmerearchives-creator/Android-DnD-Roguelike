@@ -62,6 +62,10 @@ const PRESET_SKIN_COLORS := [
     Color("#845c4b"),Color("#b7a18a"),Color("#e2cbb5")
 ]
 const DEFAULT_CUSTOM_SKIN := [Color.WHITE,Color("#c4a185")]
+const FUR_MAP := "res://assets/appearance/bugbear_fur_tile.png"
+const FUR_SHADER := preload("res://fur_skin_overlay.gdshader")
+const DEFAULT_FUR_COLOR := Color("#9d8066")
+const DEFAULT_FUR_TILING := 18.0
 static func hair_color(data: Dictionary) -> Color:
     var value:Variant=data.get("hair_color",DEFAULT_HAIR_COLOR)
     return value if value is Color else DEFAULT_HAIR_COLOR
@@ -133,6 +137,9 @@ static func settings() -> Dictionary:
         "beard_offsets":beard_offsets,
         "skin_slot":clampi(int(cfg.get_value("appearance","skin_slot",6)),0,7),
         "custom_skin":custom_skin,
+        "fur_enabled":bool(cfg.get_value("appearance","fur_enabled",false)),
+        "fur_color":cfg.get_value("appearance","fur_color",DEFAULT_FUR_COLOR),
+        "fur_tiling":clampf(float(cfg.get_value("appearance","fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0),
         "ear_mapping_version":EAR_MAPPING_VERSION,
         "race":str(cfg.get_value("appearance","race","")),
         "subrace":str(cfg.get_value("appearance","subrace","")),
@@ -288,6 +295,9 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
     cfg.set_value("appearance","skin_color",skin_color(data))
+    cfg.set_value("appearance","fur_enabled",bool(data.get("fur_enabled",false)))
+    cfg.set_value("appearance","fur_color",fur_color(data))
+    cfg.set_value("appearance","fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
     cfg.set_value("appearance","ear_rotation",data.get("ear_rotation",Vector3.ZERO))
     for i in range(EARS.size()):
         cfg.set_value("appearance","ear_offset_%d" % i,data["ear_offsets"][i])
@@ -468,6 +478,39 @@ static func update_ear_placement(character: Node3D,data: Dictionary) -> void:
     var ear_root:=attach.get_node_or_null("Ears") as Node3D
     if ear_root!=null:_place_ears(ear_root,data)
 
+static func fur_color(data: Dictionary) -> Color:
+    var candidate:Variant=data.get("fur_color",DEFAULT_FUR_COLOR)
+    return candidate if candidate is Color else DEFAULT_FUR_COLOR
+
+## A second transparent draw pass blends the original textured 2048px fur tile
+## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
+## image is replaced. The mask uses the provided base skin atlas pigmentation
+## so its black/background and eye-white regions do not receive fur.
+static func update_fur(character: Node3D,data: Dictionary) -> void:
+    var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    if main_mesh==null or main_mesh.mesh==null:return
+    var enabled:bool=bool(data.get("fur_enabled",false))
+    var detail:Texture2D=load(FUR_MAP) as Texture2D if enabled else null
+    for i in range(main_mesh.mesh.get_surface_count()):
+        var material:=main_mesh.get_surface_override_material(i) as BaseMaterial3D
+        if material==null:continue
+        var previous:=material.next_pass as ShaderMaterial
+        if not enabled or detail==null:
+            if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):
+                material.next_pass=null
+            continue
+        if previous==null or not bool(previous.get_meta("foh_fur_overlay",false)):
+            # Never overwrite an unrelated authored next_pass material.
+            if material.next_pass!=null:continue
+            previous=ShaderMaterial.new()
+            previous.shader=FUR_SHADER
+            previous.set_meta("foh_fur_overlay",true)
+            material.next_pass=previous
+        previous.set_shader_parameter("fur_texture",detail)
+        previous.set_shader_parameter("skin_texture",material.albedo_texture)
+        previous.set_shader_parameter("fur_color",fur_color(data))
+        previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
+
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var tint:=skin_color(data)
     var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
@@ -481,6 +524,7 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     # metallic and roughness maps remain intact via cloned surface overrides.
     var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
     if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
+    update_fur(character,data)
 
 static func apply(character: Node3D,data: Dictionary={}) -> void:
     if data.is_empty():data=settings()

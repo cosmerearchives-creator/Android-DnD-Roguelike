@@ -64,9 +64,18 @@ func _ready():
 	theme_ui.default_font_size = 32
 	content.theme = theme_ui
 	profile.load("user://hero.cfg")
+	# The slim Android/Windows installers contain only the starter UI. Do not
+	# load world/creator assets until all verified downloadable packs are mounted.
+	if FileAccess.file_exists("res://content-manifest.json"):
+		var installer:=preload("res://asset_pack_installer.gd").new()
+		installer.name="RequiredGameContent"
+		add_child(installer)
+		installer.setup(_content_ready)
+	else:
+		_content_ready()
+
+func _content_ready() -> void:
 	main_menu()
-	# Prepare the heavy world scene in the background while the user is in
-	# the menu instead of blocking the first Continue/New Game transition.
 	if DisplayServer.get_name() != "headless":
 		call_deferred("_begin_world_prefetch")
 func clear():

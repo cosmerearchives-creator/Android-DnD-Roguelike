@@ -1,0 +1,25 @@
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D fur_texture : repeat_enable, filter_linear_mipmap;
+uniform sampler2D skin_texture : repeat_disable, filter_linear_mipmap;
+uniform vec4 fur_color : source_color = vec4(0.52, 0.36, 0.25, 1.0);
+uniform float fur_tiling : hint_range(2.0, 40.0) = 18.0;
+uniform float fur_opacity : hint_range(0.0, 1.0) = 0.88;
+void fragment() {
+    vec3 skin_sample = texture(skin_texture, UV).rgb;
+    // Exclude background/eye-white regions of the supplied skin atlas.
+    float skin_mask = smoothstep(0.32, 0.41, skin_sample.r - skin_sample.b);
+    skin_mask *= smoothstep(0.58, 0.78, skin_sample.r);
+    // The user's source PNG is a baked fur atlas with large black UV gaps,
+    // NOT a seamless texture. Repeat one original-resolution clean fur island
+    // using mirrored UVs: no black areas, no scaling or image recompression.
+    vec2 mirrored = 1.0 - abs(fract(UV * fur_tiling) * 2.0 - 1.0);
+    vec2 clean_uv = vec2(0.36, 0.74) + mirrored * vec2(0.17, 0.22);
+    vec3 fur_sample = texture(fur_texture, clean_uv).rgb;
+    float lightness = dot(fur_sample, vec3(0.2126,0.7152,0.0722));
+    // Preserve the source fur micro-contrast while allowing independent tint.
+    float relief = clamp(lightness / 0.23, 0.28, 1.8);
+    ALBEDO = clamp(fur_color.rgb * relief, vec3(0.0), vec3(1.0));
+    ROUGHNESS = 0.95;
+    ALPHA = fur_opacity * skin_mask;
+}

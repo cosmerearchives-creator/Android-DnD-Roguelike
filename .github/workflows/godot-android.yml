@@ -97,11 +97,32 @@ jobs:
           godot --headless --path godot --script res://tests/terrain_tavern_physics.gd
           FOH_TEST_PC=1 godot --headless --path godot --script res://tests/pc_platform_smoke.gd
           godot --headless --path godot --script res://tests/pc_update_smoke.gd
+          godot --headless --path godot --script res://tests/fur_v218_smoke.gd
+          godot --headless --path godot --script res://tests/fur_creator_v218_smoke.gd
+          godot --headless --path godot --script res://tests/content_bootstrap_v218_smoke.gd
           godot --headless --path godot --quit-after 10
+      - name: Export downloadable content packs and compact installers
+        run: |
+          python3 scripts/prepare_content_packs_v218.py
+          python3 - <<'PYTHON'
+          import json, subprocess
+          with open('dist/content-layout.json', encoding='utf-8') as f:
+              layout=json.load(f)
+          for platform in ('android', 'windows'):
+              for item in layout[platform+'_packs']:
+                  cmd=['godot','--headless','--path','godot','--export-pack',item['preset'],'../dist/'+item['file']]
+                  print('EXPORT_CONTENT_PACK',item['id'],platform,flush=True)
+                  subprocess.run(cmd,check=True)
+          PYTHON
+          python3 scripts/finalize_content_manifest_v218.py android
           godot --headless --path godot --export-release Android ../dist/unsigned.apk
           test -s dist/unsigned.apk
+          test $(stat -c%s dist/unsigned.apk) -lt 350000000
+          python3 scripts/finalize_content_manifest_v218.py windows
           godot --headless --path godot --export-release "Windows Desktop" ../dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.exe
+          test -s dist/Forests-of-Hell-PC.pck
+          FOH_PACK_DIST="$PWD/dist" godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/asset_content_mount_v218_smoke.gd
       - name: Package Windows x64
         run: |
           python3 - <<'PYTHON'
@@ -150,6 +171,8 @@ jobs:
             dist/Forests-of-Hell-Windows-x64.zip
             dist/windows-update.json
             dist/update.json
+            dist/content-android.json
+            dist/content-windows.json
       - name: Publish stable release
         if: github.event_name == 'push' || inputs.publish
         env:
@@ -161,4 +184,4 @@ jobs:
             echo "Release $tag already exists."
             exit 0
           fi
-          gh release create "$tag" dist/Android-DnD-Roguelike.apk dist/Forests-of-Hell-Windows-x64.zip dist/update.json dist/windows-update.json --target "$GITHUB_SHA" --title "Forests of Hell $tag" --notes "Android: install the signed APK. Windows x64: extract the ZIP and launch Forests-of-Hell-PC.exe. Both share gameplay and assets; Windows uses landscape keyboard/mouse controls and a switchable first-person view." --latest
+          gh release create "$tag" dist/Android-DnD-Roguelike.apk dist/Forests-of-Hell-Windows-x64.zip dist/update.json dist/windows-update.json dist/content-android.json dist/content-windows.json dist/*.pck --target "$GITHUB_SHA" --title "Forests of Hell $tag" --notes "Install the compact signed Android APK or Windows ZIP; on first launch download the original-quality content packs with built-in resume, SHA256 verification and on-device cache. Subsequent updates reuse unchanged packs. Android signing/package ID and Windows updater remain unchanged." --latest

@@ -810,7 +810,52 @@ func _skin_color_controls() -> void:
 			for ch in swatch.get_children():
 				if ch is ColorRect:ch.color=color)
 	controls.add_child(picker)
-	_warning_label.text="Select a race to activate its six skin presets; custom colors remain editable."
+	# Texture mode is independent of the original tone presets and saved per player.
+	var fur_toggle:=CheckBox.new()
+	fur_toggle.name="SkinFurToggle"
+	fur_toggle.text="Use Fur Texture"
+	fur_toggle.position=Vector2(61,660)
+	fur_toggle.size=Vector2(522,56)
+	fur_toggle.button_pressed=bool(appearance.get("fur_enabled",false))
+	fur_toggle.toggled.connect(func(enabled:bool):
+		appearance["fur_enabled"]=enabled
+		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(fur_toggle)
+	_control_label("Fur Color",731,22)
+	var fur_picker:=ColorPickerButton.new()
+	fur_picker.name="SkinFurColorPicker"
+	fur_picker.position=Vector2(80,785)
+	fur_picker.size=Vector2(483,61)
+	fur_picker.edit_alpha=false
+	fur_picker.text="Choose Fur Color"
+	fur_picker.color=APPEARANCE.fur_color(appearance)
+	fur_picker.add_theme_font_override("font",FONT)
+	fur_picker.add_theme_font_size_override("font_size",23)
+	fur_picker.add_theme_stylebox_override("normal",_style(false))
+	fur_picker.add_theme_stylebox_override("hover",_style(true))
+	fur_picker.color_changed.connect(func(color:Color):
+		appearance["fur_color"]=color
+		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(fur_picker)
+	var fur_density:=_control_label("Fur Detail Scale",868,20)
+	fur_density.position.x=73
+	var fur_slider:=HSlider.new()
+	fur_slider.name="SkinFurTilingSlider"
+	fur_slider.position=Vector2(90,925)
+	fur_slider.size=Vector2(460,38)
+	fur_slider.min_value=2
+	fur_slider.max_value=40
+	fur_slider.step=1
+	fur_slider.value=float(appearance.get("fur_tiling",APPEARANCE.DEFAULT_FUR_TILING))
+	fur_slider.value_changed.connect(func(value:float):
+		appearance["fur_tiling"]=value
+		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(fur_slider)
+	controls.custom_minimum_size.y=1020
+	_warning_label.text="Fur repeats from the original full-resolution texture, separately tintable from skin."
 
 func _body_psd_controls() -> void:
 	# The exact separate PSD icon/slider layers remain dynamic Godot controls.
