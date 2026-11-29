@@ -2,7 +2,9 @@ name: Godot Android and Windows
 on:
   push:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/godot-android.yml', 'blender/create_character.py', 'version.properties', 'scripts/prepare-release.py', 'scripts/prepare-windows-release.py', 'scripts/verify_lean_cast.py', 'scripts/verify_terrain_import.py', 'scripts/verify_ground_cover_import.py', 'scripts/plan_content_reuse_v221.py', 'scripts/finalize_stable_content_v221.py', 'scripts/prune_reused_pack_exports_v221.py', 'scripts/test_stable_content_v221.py']
+    # Infrastructure-only workflow/script changes use content-pipeline-checks.yml.
+    # A game binary release requires an actual game-source/version change.
+    paths: ['godot/**', 'blender/create_character.py', 'version.properties']
   workflow_dispatch:
     inputs:
       publish:
@@ -133,16 +135,8 @@ jobs:
           # Compare original source fingerprints and verify old hosted digests.
           python3 scripts/plan_content_reuse_v221.py
           python3 scripts/test_stable_content_v221.py
-          python3 - <<'PYTHON'
-          import json, subprocess
-          with open('dist/content-layout.json', encoding='utf-8') as f:
-              layout=json.load(f)
-          for platform in ('android', 'windows'):
-              for item in layout[platform+'_packs']:
-                  cmd=['godot','--headless','--path','godot','--export-pack',item['preset'],'../dist/'+item['file']]
-                  print('EXPORT_CONTENT_PACK',item['id'],platform,flush=True)
-                  subprocess.run(cmd,check=True)
-          PYTHON
+          # The validated reuse plan is authoritative: never export unchanged PCKs.
+          python3 scripts/export_changed_content_packs_v223.py
           python3 scripts/finalize_stable_content_v221.py android
           godot --headless --path godot --export-release Android ../dist/unsigned.apk
           test -s dist/unsigned.apk
@@ -151,9 +145,27 @@ jobs:
           godot --headless --path godot --export-release "Windows Desktop" ../dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.pck
-          FOH_PACK_DIST="$PWD/dist" godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/asset_content_mount_v218_smoke.gd
-          # The smoke mounts local exports. Keep only genuinely changed packs.
-          python3 scripts/prune_reused_pack_exports_v221.py
+          # Verify every changed PCK against the manifest; historical packs were
+          # checked against GitHub release SHA/size by the reuse planner.
+          python3 scripts/verify_incremental_content_v223.py
+          # Mount every newly exported Windows pack without downloading unchanged
+          # 2GB content. The source rig/import tests already ran above.
+          output="$(mktemp)"
+          if ! FOH_PACK_DIST="$PWD/dist" godot --headless --path godot --script "$PWD/scripts/ci_incremental_pack_mount_v223.gd" >"$output" 2>&1; then
+            cat "$output"; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'INCREMENTAL_PACK_MOUNT_OK' "$output"; then
+            cat "$output"; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          # Retain the original full exported-pack mount regression whenever
+          # all six packs are genuinely changed (and exist locally).
+          if python3 -c "import json,sys; x=json.load(open('dist/content-reuse-plan.json')); sys.exit(0 if not x['windows'] else 1)"; then
+            FOH_PACK_DIST="$PWD/dist" godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/asset_content_mount_v218_smoke.gd
+          else
+            echo 'UNCHANGED_PACKS_SHA_VERIFIED: full mount of historical packs deferred to normal runtime cache; no historical 2GB download in CI'
+          fi
       - name: Package Windows x64
         run: |
           python3 - <<'PYTHON'

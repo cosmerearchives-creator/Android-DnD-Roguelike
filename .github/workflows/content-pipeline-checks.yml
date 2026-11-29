@@ -1,0 +1,51 @@
+name: Content pipeline checks (no game release)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/godot-android.yml'
+      - '.github/workflows/content-pipeline-checks.yml'
+      - 'scripts/export_changed_content_packs_v223.py'
+      - 'scripts/verify_incremental_content_v223.py'
+      - 'scripts/test_incremental_pack_export_v223.py'
+      - 'scripts/ci_incremental_pack_mount_v223.gd'
+      - 'scripts/plan_content_reuse_v221.py'
+      - 'scripts/finalize_stable_content_v221.py'
+      - 'scripts/test_stable_content_v221.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Partial clone + sparse checkout avoid downloading multi-GB source assets.
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            .github/workflows
+            version.properties
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify no large game asset checkout
+        run: |
+          test ! -d godot/assets
+          test -s scripts/export_changed_content_packs_v223.py
+          test -s .github/workflows/godot-android.yml
+      - name: Test incremental export and manifest integrity
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_incremental_pack_export_v223.py
+      - name: Check release workflow keeps pipeline-only changes independent
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text=Path('.github/workflows/godot-android.yml').read_text()
+          assert "paths: ['godot/**', 'blender/create_character.py', 'version.properties']" in text
+          assert 'python3 scripts/export_changed_content_packs_v223.py' in text
+          assert 'python3 scripts/verify_incremental_content_v223.py' in text
+          assert 'ci_incremental_pack_mount_v223.gd' in text
+          assert 'scripts/prune_reused_pack_exports_v221.py' not in text
+          print('PIPELINE_ONLY_NO_BINARY_RELEASE_GATE_OK')
+          PY
