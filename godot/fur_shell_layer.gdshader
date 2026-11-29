@@ -9,8 +9,12 @@ uniform float fur_length : hint_range(0.0,0.14) = 0.025;
 uniform float fur_density : hint_range(0.0,1.0) = 0.65;
 uniform float shell_fraction : hint_range(0.0,1.0) = 0.5;
 uniform float shell_count : hint_range(1.0,12.0) = 5.0;
+uniform float shell_compaction : hint_range(0.0,1.0) = 0.0;
+uniform float shell_tip_fade : hint_range(0.0,1.0) = 0.0;
 void vertex() {
-    VERTEX += NORMAL * fur_length * shell_fraction;
+    // Compact undercoat shells closer to skin instead of sparse outer bands.
+    float displacement_fraction = mix(shell_fraction, pow(shell_fraction, 1.85), shell_compaction);
+    VERTEX += NORMAL * fur_length * displacement_fraction;
 }
 void fragment() {
     vec3 skin = texture(skin_texture,UV).rgb;
@@ -24,7 +28,12 @@ void fragment() {
     float cutoff = mix(0.96,0.08,fur_density);
     float coverage = smoothstep(cutoff, min(1.0,cutoff+0.18), root_density);
     // Higher shells are thinner; lower shells preserve a dense undercoat.
-    coverage *= 1.0 - shell_fraction * 0.67;
+    // Outer shells need stronger clipping for disconnected grayscale flecks.
+    // Keep artist pixels untouched; increase alpha coverage threshold outward.
+    float tip = shell_fraction * shell_fraction;
+    float tip_threshold = mix(0.0,0.45 * tip,shell_tip_fade);
+    coverage = smoothstep(tip_threshold, max(0.001,tip_threshold+0.18),coverage);
+    coverage *= mix(1.0-shell_fraction*0.67,pow(1.0-shell_fraction,1.65),shell_tip_fade);
     ALPHA = coverage * skin_mask;
     ALPHA_SCISSOR_THRESHOLD = 0.16;
     vec2 mirrored = 1.0 - abs(fract(UV*fur_tiling)*2.0-1.0);

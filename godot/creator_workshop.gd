@@ -869,7 +869,7 @@ func _skin_color_controls() -> void:
 		APPEARANCE.save(appearance))
 	controls.add_child(depth_slider)
 	var layer_configs=[
-		["fur_under_length","Undercoat Length",1120,0.09,0.001],
+		["fur_under_length","Undercoat Length",1120,0.015,0.00025],
 		["fur_under_density","Undercoat Density",1237,1.0,0.02],
 		["fur_guard_length","Guard-Hair Length",1354,0.14,0.001],
 		["fur_guard_density","Guard-Hair Density",1471,1.0,0.02]]

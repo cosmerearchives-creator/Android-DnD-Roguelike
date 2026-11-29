@@ -119,8 +119,13 @@ jobs:
           done
           godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/prepare_content_packs_v218.py
+          # Compare original source fingerprints and verify old hosted digests.
+          python3 scripts/plan_content_reuse_v221.py
+          python3 scripts/test_stable_content_v221.py
           python3 - <<'PYTHON'
           import json, subprocess
           with open('dist/content-layout.json', encoding='utf-8') as f:
@@ -131,15 +136,17 @@ jobs:
                   print('EXPORT_CONTENT_PACK',item['id'],platform,flush=True)
                   subprocess.run(cmd,check=True)
           PYTHON
-          python3 scripts/finalize_content_manifest_v218.py android
+          python3 scripts/finalize_stable_content_v221.py android
           godot --headless --path godot --export-release Android ../dist/unsigned.apk
           test -s dist/unsigned.apk
           test $(stat -c%s dist/unsigned.apk) -lt 350000000
-          python3 scripts/finalize_content_manifest_v218.py windows
+          python3 scripts/finalize_stable_content_v221.py windows
           godot --headless --path godot --export-release "Windows Desktop" ../dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.pck
           FOH_PACK_DIST="$PWD/dist" godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/asset_content_mount_v218_smoke.gd
+          # The smoke mounts local exports. Keep only genuinely changed packs.
+          python3 scripts/prune_reused_pack_exports_v221.py
       - name: Package Windows x64
         run: |
           python3 - <<'PYTHON'
@@ -190,6 +197,7 @@ jobs:
             dist/update.json
             dist/content-android.json
             dist/content-windows.json
+            dist/content-source-fingerprints.json
       - name: Publish stable release
         if: github.event_name == 'push' || inputs.publish
         env:
@@ -201,4 +209,8 @@ jobs:
             echo "Release $tag already exists."
             exit 0
           fi
-          gh release create "$tag" dist/Android-DnD-Roguelike.apk dist/Forests-of-Hell-Windows-x64.zip dist/update.json dist/windows-update.json dist/content-android.json dist/content-windows.json dist/*.pck --target "$GITHUB_SHA" --title "Forests of Hell $tag" --notes "Install the compact signed Android APK or Windows ZIP; on first launch download the original-quality content packs with built-in resume, SHA256 verification and on-device cache. Subsequent updates reuse unchanged packs. Android signing/package ID and Windows updater remain unchanged." --latest
+          assets=(dist/Android-DnD-Roguelike.apk dist/Forests-of-Hell-Windows-x64.zip dist/update.json dist/windows-update.json dist/content-android.json dist/content-windows.json dist/content-source-fingerprints.json)
+          for pack in dist/foh-*.pck; do
+            if [ -f "$pack" ]; then assets+=("$pack"); fi
+          done
+          gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --title "Forests of Hell $tag" --notes "Compact signed APK/Windows; verified unchanged content packs preserve their original release URLs and hashes. Reuse cached originals instead of redownloading. Original source meshes, texture quality, rig and full bone maps remain unchanged." --latest

@@ -24,6 +24,18 @@ func _run()->void:
 	var root_layers:=mesh.get_node_or_null(SHELL.ROOT_NAME)
 	assert(root_layers!=null, "Source body shell root missing")
 	assert(root_layers.get_child_count()==SHELL.MAX_UNDER+SHELL.MAX_GUARD)
+	# Extreme old saved values must be hard-clamped to the new compact
+	# maximum, with dense outer shell speck fading in the shader.
+	data["fur_under_length"]=0.09
+	data["fur_under_density"]=1.0
+	AP.update_fur(actor,data)
+	var under:=root_layers.get_node("Undercoat_04") as MeshInstance3D
+	assert(under!=null)
+	var mat:=under.material_override as ShaderMaterial
+	assert(is_equal_approx(float(mat.get_shader_parameter("fur_length")),0.015))
+	assert(is_equal_approx(float(mat.get_shader_parameter("shell_tip_fade")),1.0))
+	assert(is_equal_approx(float(mat.get_shader_parameter("shell_compaction")),1.0))
+
 	for child in root_layers.get_children():
 		var layer:=child as MeshInstance3D
 		assert(layer!=null and layer.mesh==mesh.mesh)

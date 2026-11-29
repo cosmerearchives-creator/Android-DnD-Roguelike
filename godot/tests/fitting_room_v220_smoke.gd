@@ -17,13 +17,15 @@ func _run()->void:
 	assert(attachment.get_meta("weapon_hand")=="Off Hand")
 	assert(FIT.store_transform("dagger",0,"Off Hand",Vector3(0.018,0.012,-0.02),Vector3(6,10,-15),1.11))
 	W.apply_fit(model)
-	assert(attachment.position.is_equal_approx(Vector3(0.018,0.012,-0.02)))
-	assert(attachment.rotation_degrees.is_equal_approx(Vector3(6,10,-15)))
+	var fitting:=attachment.get_node_or_null(W.FIT_OFFSET_NAME) as Node3D
+	assert(fitting!=null)
+	assert(fitting.position.is_equal_approx(Vector3(0.018,0.012,-0.02)))
+	assert(fitting.rotation_degrees.is_equal_approx(Vector3(6,10,-15)))
 	assert(FIT.store_speed("dagger",0,"Off Hand","Weapon/Dagger_Stab",1.35))
 	assert(is_equal_approx(W.animation_rate(model,"dagger","Weapon/Dagger_Stab"),1.35))
 	assert(FIT.store_clip_transform("dagger",0,"Off Hand","Weapon/Dagger_Stab",Vector3(0.07,0,0),Vector3(0,15,0),1.0))
 	W.apply_fit(model,"Weapon/Dagger_Stab")
-	assert(is_equal_approx(attachment.position.x,0.07))
+	assert(is_equal_approx(fitting.position.x,0.07))
 	assert(FIT.export_defaults()!="")
 	var room:PackedScene=load("res://equipment_fitting_room.tscn")
 	assert(room!=null)
@@ -49,6 +51,24 @@ func _run()->void:
 	ui.speed.value=1.50
 	ui._restart()
 	assert(is_equal_approx(ui.animator.get_playing_speed(),1.50),"Fitting-room animation rate doubled")
+	# Roll must rotate the asset, not orbit its arbitrary Meshy source offset
+	# around the hand bone (the problem reproduced for an axe).
+	assert(W.attach_visual(ui.model,"greataxe",0,"Two Handed"))
+	var axe_mount:=ui.model.find_child(W.ATTACHMENT_NAME,true,false) as BoneAttachment3D
+	assert(axe_mount!=null)
+	var axe_fit:=axe_mount.get_node_or_null(W.FIT_OFFSET_NAME) as Node3D
+	assert(axe_fit!=null)
+	var axe_source:=axe_fit.get_node_or_null("SourceWeapon") as Node3D
+	assert(axe_source!=null)
+	var before_roll:=axe_fit.to_global(axe_source.position)
+	axe_fit.rotation_degrees=Vector3(25,10,87)
+	W.stabilize_visual_origin(axe_mount)
+	var after_roll:=axe_fit.to_global(axe_source.position)
+	assert(before_roll.distance_to(after_roll)<0.0001,"Changing Roll moved the axe anchor")
+	W.apply_fit(ui.model)
+	assert(axe_fit.to_global(axe_source.position).distance_to(before_roll)<0.0001)
+	assert(axe_source.has_meta("foh_unrotated_visual_origin"))
+
 	print("FITTING_ROOM_V220_OK main/off/two hand, source bone rig, XYZ/PitchYawRoll/scale, clip speed overrides, 37 categories")
 	ui.queue_free()
 	model.queue_free()

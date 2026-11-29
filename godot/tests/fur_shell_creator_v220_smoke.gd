@@ -11,6 +11,7 @@ func _run()->void:
 		var slider:=ui.controls.get_node_or_null("Skin"+key+"Slider") as HSlider
 		assert(slider!=null,"Missing shell fur slider: "+key)
 		assert(slider.max_value>slider.min_value)
+		if key=="FurUnderLength":assert(is_equal_approx(slider.max_value,0.015))
 	assert(ui.controls.custom_minimum_size.y>=1600)
 	assert(ui.controls.get_node_or_null("SkinFurColorPicker")!=null)
 	assert(ui.controls.get_node_or_null("SkinFurDepthSlider")!=null)

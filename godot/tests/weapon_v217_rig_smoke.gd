@@ -31,7 +31,9 @@ func _run()->void:
     var mount:BoneAttachment3D=hero.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
     assert(mount!=null and mount.bone_idx==skeleton.find_bone("mixamorig_RightHand"))
     assert(mount.get_meta("weapon_item_id")=="dagger")
-    var visual:Node3D=mount.get_node("SourceWeapon")
+    var fit:Node3D=mount.get_node(WEAPON.FIT_OFFSET_NAME)
+    assert(fit!=null and fit is Node3D)
+    var visual:Node3D=fit.get_node("SourceWeapon")
     assert(visual.scale.length()>0.0)
     assert(WEAPON.attach_visual(hero,"longsword"))
     var swapped:=hero.find_child(WEAPON.ATTACHMENT_NAME,true,false)

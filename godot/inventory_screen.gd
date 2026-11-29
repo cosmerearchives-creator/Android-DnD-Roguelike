@@ -114,10 +114,10 @@ func _frame_type(kind: String = "panel", active: bool = false) -> StyleBoxTextur
 		var style:=StyleBoxTexture.new()
 		var prefix:="res://creator_ui/psd_theme/"
 		var path:=prefix+("next_button.png" if kind=="button" else "category_button_trim.png" if kind in ["tab","header"] else "right_panel.png" if kind=="panel" else "res://creator_ui/creator_button_compact.png")
-		if kind=="slot":path="res://creator_ui/creator_button_compact.png"
+		if kind=="slot":path="res://creator_ui/psd_theme/value_box.png"
 		if not ResourceLoader.exists(path):path="res://ui_skin/"+kind+".png"
 		style.texture=load(path)
-		var edge:=36 if kind=="panel" else 21
+		var edge:=36 if kind=="panel" else 15 if kind=="slot" else 21
 		style.texture_margin_left=edge
 		style.texture_margin_right=edge
 		style.texture_margin_top=edge
@@ -125,7 +125,7 @@ func _frame_type(kind: String = "panel", active: bool = false) -> StyleBoxTextur
 		style.content_margin_left=5
 		style.content_margin_right=5
 		# Both states are muted bronze; never use the orange-glow active sprite.
-		style.modulate_color=Color(0.91,0.86,0.78,1.0) if active else Color(0.76,0.73,0.69,1.0)
+		style.modulate_color=Color(0.91,0.88,0.79,1.0) if active else Color(0.80,0.77,0.73,1.0)
 		return style
 	var key := kind + ("_active" if active else "")
 	if _frames.has(key): return _frames[key]
@@ -716,7 +716,7 @@ func _render_items() -> void:
 		var id:=str(stack.id)
 		var item:Dictionary=data.detail(id)
 		var cell:=_button("",func():_select_item(id),18)
-		cell.custom_minimum_size=Vector2(92,79) if desktop_layout else Vector2(98,88)
+		cell.custom_minimum_size=Vector2(88,88) if desktop_layout else Vector2(90,90)
 		cell.add_theme_stylebox_override("normal",_compact_frame(selection==id) if use_new_design else _approved_highlight() if desktop_layout and selection==id else _approved_empty_style() if desktop_layout else _compact_frame(selection==id))
 		if desktop_layout:
 			cell.add_theme_stylebox_override("hover",_approved_highlight())
@@ -744,7 +744,7 @@ func _render_items() -> void:
 	for i in range(maxi(0,(30 if desktop_layout else 24)-count)):
 		var blank:=PanelContainer.new()
 		blank.add_theme_stylebox_override("panel",_compact_frame())
-		blank.custom_minimum_size=Vector2(92,79) if desktop_layout else Vector2(98,88)
+		blank.custom_minimum_size=Vector2(88,88) if desktop_layout else Vector2(90,90)
 		item_grid.add_child(blank)
 
 func _render_details() -> void:
@@ -987,10 +987,12 @@ func _construct_desktop() -> void:
 	# Stone platform is embedded in the character stage artwork, no duplicate ellipse.
 	var left_slots := ["Head","Eyes","Main Hand","Off Hand","Secondary","Hands","Wrists"]
 	var right_slots := ["Body","Neck","Cloak","Left Ring","Right Ring","Accessory","Waist","Feet"]
+	# Square equipment cells: the saved portrait stage remains unobstructed.
+	# Same 76x76 art on both sides, unlike the old 132x77/137x75 buttons.
 	for row in range(left_slots.size()):
-		_desktop_slot(character_panel,left_slots[row],Vector2(35,34+row*85),Vector2(132,77))
+		_desktop_slot(character_panel,left_slots[row],Vector2(40,45+row*83),Vector2(76,76))
 	for row in range(right_slots.size()):
-		_desktop_slot(character_panel,right_slots[row],Vector2(459,30+row*76),Vector2(137,75))
+		_desktop_slot(character_panel,right_slots[row],Vector2(506,28+row*78),Vector2(76,76))
 	var turn_left := _button("◀",_turn_preview.bind(-1),16)
 	turn_left.position = Vector2(188,619)
 	turn_left.size = Vector2(46,31)
@@ -1102,7 +1104,7 @@ func _desktop_slot(parent: Control, slot: String, location: Vector2, extent: Vec
 	filled_back.name = "OccupiedBacking"
 	filled_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	filled_back.stretch_mode = TextureRect.STRETCH_SCALE
-	filled_back.texture = preload("res://creator_ui/creator_button_compact.png")
+	filled_back.texture = preload("res://creator_ui/psd_theme/value_box.png")
 	filled_back.custom_minimum_size=Vector2.ZERO
 	filled_back.size = extent
 	filled_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1110,8 +1112,8 @@ func _desktop_slot(parent: Control, slot: String, location: Vector2, extent: Vec
 	button.add_child(filled_back)
 	var icon := TextureRect.new()
 	icon.name="SlotIcon"
-	icon.position=Vector2((extent.x-54.0)*.5,22)
-	icon.size=Vector2(54,extent.y-26)
+	icon.position=Vector2(9,7)
+	icon.size=extent-Vector2(18,14)
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -1325,7 +1327,7 @@ func _refresh_desktop_list() -> void:
 				data.select(id)
 				_refresh_desktop_list()
 				_render_desktop_list_details(),17)
-			cell.custom_minimum_size = Vector2(102,112) if active_tab=="Materials" else Vector2(79,84)
+			cell.custom_minimum_size = Vector2(100,100) if active_tab=="Materials" else Vector2(84,84)
 			cell.clip_contents = true
 			cell.tooltip_text = str(entry.name)
 			cell.add_theme_stylebox_override("normal",_compact_frame(selection==id))
@@ -1350,7 +1352,7 @@ func _refresh_desktop_list() -> void:
 			var columns: int = desktop_item_grid.columns
 			for i in range(maxi(0,columns*4-rows.size())):
 				var slot := PanelContainer.new()
-				slot.custom_minimum_size = Vector2(102,112) if active_tab=="Materials" else Vector2(79,84)
+				slot.custom_minimum_size = Vector2(100,100) if active_tab=="Materials" else Vector2(84,84)
 				slot.add_theme_stylebox_override("panel",_compact_frame())
 				desktop_item_grid.add_child(slot)
 

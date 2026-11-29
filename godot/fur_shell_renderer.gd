@@ -41,10 +41,12 @@ static func configure(body:MeshInstance3D,source_material:BaseMaterial3D,appeara
 	# As children of the original MeshInstance3D, each shell inherits the
 	# model's original Skeleton3D and current visual transform; no new bones.
 	for spec in [{"name":"Undercoat","mask":under_texture,"layers":MAX_UNDER,
-					"length":clampf(float(appearance.get("fur_under_length",0.014)),0.0,0.09),
+					"length":clampf(float(appearance.get("fur_under_length",0.005)),0.0,0.015),
+					"compact":1.0,"fade":1.0,
 					"density":clampf(float(appearance.get("fur_under_density",0.65)),0.0,1.0)},
 				 {"name":"GuardHair","mask":guard_texture,"layers":MAX_GUARD,
 					"length":clampf(float(appearance.get("fur_guard_length",0.035)),0.0,0.14),
+					"compact":0.0,"fade":0.25,
 					"density":clampf(float(appearance.get("fur_guard_density",0.5)),0.0,1.0)}]:
 		for layer in range(int(spec.layers)):
 			var node_name:String="%s_%02d" % [spec.name,layer]
@@ -72,4 +74,6 @@ static func configure(body:MeshInstance3D,source_material:BaseMaterial3D,appeara
 			shader.set_shader_parameter("fur_density",spec.density)
 			shader.set_shader_parameter("shell_fraction",float(layer+1)/float(spec.layers))
 			shader.set_shader_parameter("shell_count",float(spec.layers))
+			shader.set_shader_parameter("shell_compaction",float(spec.compact))
+			shader.set_shader_parameter("shell_tip_fade",float(spec.fade))
 			instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

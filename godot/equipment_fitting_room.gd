@@ -205,7 +205,7 @@ func _ready()->void:
 		spin.step=0.005 if key in ["X","Y","Z"] else 1.0 if key!="Scale" else 0.01
 		spin.value=1.0 if key=="Scale" else 0.0
 		spin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		spin.value_changed.connect(func(_value:float):_live_fit())
+		spin.value_changed.connect(func(_value:float):_pause_during_fitting();_live_fit())
 		line.add_child(spin)
 		controls[key]=spin
 	var buttons:=HBoxContainer.new()
@@ -327,16 +327,32 @@ func _restore_profile()->void:
 	_restoring=false
 	_live_fit()
 
+func _pause_during_fitting()->void:
+	if _restoring or not is_instance_valid(animator):return
+	# Keep the hand still while changing its grip so animation does not move
+	# between successive SpinBox ticks and appear as a position jump.
+	if not _paused:
+		animator.pause()
+		_paused=true
+
+func _fit_pivot()->Node3D:
+	if not is_instance_valid(model):return null
+	var attachment:=model.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
+	if attachment==null:return null
+	return attachment.get_node_or_null(WEAPON.FIT_OFFSET_NAME) as Node3D
+
 func _live_fit()->void:
 	if _restoring or not is_instance_valid(model):return
-	var mount:=model.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
-	if mount==null:return
-	mount.position=Vector3(controls["X"].value,controls["Y"].value,controls["Z"].value)
-	mount.rotation_degrees=Vector3(controls["Pitch"].value,controls["Yaw"].value,controls["Roll"].value)
-	mount.scale=Vector3.ONE*float(controls["Scale"].value)
+	var fitting:=_fit_pivot()
+	if fitting==null:return
+	fitting.position=Vector3(controls["X"].value,controls["Y"].value,controls["Z"].value)
+	fitting.rotation_degrees=Vector3(controls["Pitch"].value,controls["Yaw"].value,controls["Roll"].value)
+	fitting.scale=Vector3.ONE*float(controls["Scale"].value)
+	var attachment:=fitting.get_parent() as BoneAttachment3D
+	WEAPON.stabilize_visual_origin(attachment)
 
 func _save_transform()->void:
-	var mount:=model.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
+	var mount:=_fit_pivot()
 	if mount==null:return
 	var ok:=FIT.store_clip_transform(edited_weapon,edited_variant,edited_hand,edited_clip,mount.position,mount.rotation_degrees,mount.scale.x) if override_clip.button_pressed else FIT.store_transform(edited_weapon,edited_variant,edited_hand,mount.position,mount.rotation_degrees,mount.scale.x)
 	status.text="Saved fitting for %s %s %s" % [edited_weapon,edited_hand,edited_clip if override_clip.button_pressed else "(all animations)"] if ok else "ERROR: fitting could not be saved"
@@ -405,7 +421,7 @@ func _seek(value:float)->void:
 	animator.seek(value,true)
 
 func _mirror_to_other_hand()->void:
-	var mount:=model.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
+	var mount:=_fit_pivot()
 	if mount==null:return
 	var target:String="Main Hand" if edited_hand=="Off Hand" else "Off Hand"
 	var offset:=mount.position
@@ -422,7 +438,7 @@ func _copy_to_next_variant()->void:
 		status.text="No other supplied asset variant to copy to."
 		return
 	var next_variant:int=(edited_variant+1)%count
-	var mount:=model.find_child(WEAPON.ATTACHMENT_NAME,true,false) as BoneAttachment3D
+	var mount:=_fit_pivot()
 	if mount==null:return
 	var ok:=FIT.store_transform(edited_weapon,next_variant,edited_hand,mount.position,mount.rotation_degrees,mount.scale.x)
 	status.text="Copied fit to variant %d; inspect separately." % (next_variant+1) if ok else "Could not save next-variant fitting."

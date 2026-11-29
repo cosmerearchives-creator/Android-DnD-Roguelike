@@ -144,7 +144,7 @@ static func settings() -> Dictionary:
         "fur_color":cfg.get_value("appearance","fur_color",DEFAULT_FUR_COLOR),
         "fur_tiling":clampf(float(cfg.get_value("appearance","fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0),
         "fur_depth":clampf(float(cfg.get_value("appearance","fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0),
-        "fur_under_length":clampf(float(cfg.get_value("appearance","fur_under_length",0.014)),0.0,0.09),
+        "fur_under_length":clampf(float(cfg.get_value("appearance","fur_under_length",0.005)),0.0,0.015),
         "fur_under_density":clampf(float(cfg.get_value("appearance","fur_under_density",0.65)),0.0,1.0),
         "fur_guard_length":clampf(float(cfg.get_value("appearance","fur_guard_length",0.035)),0.0,0.14),
         "fur_guard_density":clampf(float(cfg.get_value("appearance","fur_guard_density",0.50)),0.0,1.0),
@@ -307,7 +307,7 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","fur_color",fur_color(data))
     cfg.set_value("appearance","fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
     cfg.set_value("appearance","fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
-    for pair in [["fur_under_length",0.014,0.09],["fur_under_density",0.65,1.0],["fur_guard_length",0.035,0.14],["fur_guard_density",0.50,1.0]]:
+    for pair in [["fur_under_length",0.005,0.015],["fur_under_density",0.65,1.0],["fur_guard_length",0.035,0.14],["fur_guard_density",0.50,1.0]]:
         cfg.set_value("appearance",pair[0],clampf(float(data.get(pair[0],pair[1])),0.0,pair[2]))
     cfg.set_value("appearance","ear_rotation",data.get("ear_rotation",Vector3.ZERO))
     for i in range(EARS.size()):

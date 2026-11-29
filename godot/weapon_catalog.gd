@@ -4,6 +4,7 @@ extends RefCounted
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
 const ANIMATION_SOURCE="res://assets/weapon_animations/animation_package.glb"
+const FIT_OFFSET_NAME="WeaponFitOffset"
 const ATTACHMENT_NAME="EquippedWeapon"
 const ANIMATION_LIBRARY_NAME="Weapon"
 const ATTACK_CLIPS={
@@ -158,9 +159,14 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:Stri
     attachment.name=ATTACHMENT_NAME
     attachment.bone_idx=hand
     skeleton.add_child(attachment)
+    # BoneAttachment3D follows the user-authored hand bone; never edit its
+    # own transform. Fit offsets belong to a stable child Node3D pivot.
+    var fitting:=Node3D.new()
+    fitting.name=FIT_OFFSET_NAME
+    attachment.add_child(fitting)
     var weapon:Node3D=scene.instantiate()
     weapon.name="SourceWeapon"
-    attachment.add_child(weapon)
+    fitting.add_child(weapon)
     var raw:=_bounds(weapon,Transform3D.IDENTITY)
     var size:=raw.size
     var max_dimension:=maxf(size.x,maxf(size.y,size.z))
@@ -182,6 +188,11 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:Stri
     weapon.transform.basis=rotation.scaled(Vector3.ONE*scale_factor)
     var center:Vector3=(low+high)*0.5
     weapon.position=Vector3(-center.x,-low.y,-center.z)*scale_factor
+    # The normalized GLB is deliberately offset within the original hand
+    # attachment. Preserve its visual anchor when the mount rolls/pitches/yaws:
+    # without this, the offset itself orbits around the hand and looks like
+    # changing rotation also changes XYZ position.
+    weapon.set_meta("foh_unrotated_visual_origin",weapon.position)
     attachment.set_meta("weapon_hand",hand_name)
     attachment.set_meta("weapon_item_id",item_id)
     attachment.set_meta("weapon_variant",index)
@@ -197,9 +208,23 @@ static func apply_fit(model:Node3D,clip:String="")->void:
     var index:int=int(attachment.get_meta("weapon_variant",0))
     var hand:String=str(attachment.get_meta("weapon_hand","Main Hand"))
     var p:Dictionary=FIT.effective(item,index,hand,clip)
-    attachment.position=p.get("position",Vector3.ZERO)
-    attachment.rotation_degrees=p.get("rotation",Vector3.ZERO)
-    attachment.scale=Vector3.ONE*clampf(float(p.get("scale",1.0)),0.05,5.0)
+    var fitting:=attachment.get_node_or_null(FIT_OFFSET_NAME) as Node3D
+    if fitting==null:return
+    fitting.position=p.get("position",Vector3.ZERO)
+    fitting.rotation_degrees=p.get("rotation",Vector3.ZERO)
+    fitting.scale=Vector3.ONE*clampf(float(p.get("scale",1.0)),0.05,5.0)
+    stabilize_visual_origin(attachment)
+
+static func stabilize_visual_origin(attachment:BoneAttachment3D)->void:
+    if attachment==null:return
+    var fitting:=attachment.get_node_or_null(FIT_OFFSET_NAME) as Node3D
+    if fitting==null:return
+    var weapon:=fitting.get_node_or_null("SourceWeapon") as Node3D
+    if weapon==null or not weapon.has_meta("foh_unrotated_visual_origin"):return
+    var baseline:Vector3=weapon.get_meta("foh_unrotated_visual_origin")
+    # Keep the original GLB anchor fixed as the independent fitting pivot
+    # rotates; this prevents the visible axe from orbiting around the hand.
+    weapon.position=fitting.quaternion.inverse()*baseline
 
 static func animation_rate(model:Node3D,item:String,clip:String)->float:
     var attachment:=model.find_child(ATTACHMENT_NAME,true,false) as BoneAttachment3D
