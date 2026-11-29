@@ -298,9 +298,11 @@ func _construct() -> void:
 		for row in range(columns[col].size()):
 			var slot:String=columns[col][row]
 			var cell:=_button(SIGNS[SLOTS.find(slot)],_select_slot.bind(slot),24)
-			var sw:float=100.0 if col==1 else 82.0
+			# Portrait equipment slots must also be square (not the older
+			# 82x58/100x58 button rectangles). Scale by available row height.
+			var sw:float=maxf(64.0,minf(82.0,step-1.0))
 			cell.position=Vector2(342+col*132-sw/2,14+row*step)
-			cell.size=Vector2(sw,step-7)
+			cell.size=Vector2(sw,sw)
 			cell.tooltip_text=slot
 			cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 			primary.add_child(cell)

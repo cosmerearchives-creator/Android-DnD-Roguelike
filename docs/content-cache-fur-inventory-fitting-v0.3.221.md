@@ -29,3 +29,7 @@ Before this fix the fitting-room modified the BoneAttachment3D transform directl
 
 ## Acceptance criteria
 No repeat ~2 GB download for intact previously cached v0.3.220 packs; preserve all original model/texture/skeleton quality; undercoat max stays visually attached; ornate 76px-square equipment layout and square item grids; Roll stays anchored to authored hand pivot; all existing game UI and combat functions preserved; signed public updater release required before declaring published.
+
+
+## Portrait equipment square support
+The existing mobile portrait layout also uses an adaptive size equal on X/Y: max(64, min(82, row spacing minus 1)) model screen points. All 15 portrait equipment slots stay square on 720×1280 and taller screens while retaining their original layout, item icons and touch buttons. The new inventory_square_mobile_v221_smoke.gd checks all 15, minimum touch target size and four tabs without the PC override. CI runs it as a separate mobile test gate.

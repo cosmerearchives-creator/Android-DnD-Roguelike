@@ -117,6 +117,13 @@ jobs:
             cat "$output"
             rm -f "$output"
           done
+          # The above desktop creator/inventory checks run under FOH_TEST_PC=1.
+          # Keep a separate strict mobile geometry gate without that override.
+          output="$(mktemp)"
+          if ! godot --headless --path godot --script res://tests/inventory_square_mobile_v221_smoke.gd >"$output" 2>&1; then cat "$output"; exit 1; fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'INVENTORY_MOBILE_SQUARE_V221_OK' "$output"; then cat "$output"; exit 1; fi
+          cat "$output"
+          rm -f "$output"
           godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:
