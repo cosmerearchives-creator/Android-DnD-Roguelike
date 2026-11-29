@@ -1,0 +1,60 @@
+extends SkeletonModifier3D
+## Non-destructive post-animation finger posing on the original supplied 66-bone rig.
+## Never creates bones or modifies original GLB weights, tracks, or rest transforms.
+const FIT=preload("res://weapon_fit_profiles.gd")
+const FINGERS=["Thumb","Index","Middle","Ring","Pinky"]
+const NODE_NAME="WeaponHandGrip"
+var hand_side:String="Right"
+var grip:Dictionary={"enabled":false,"curl":[0.0,0.0,0.0,0.0,0.0],"spread":0.0,"thumb_opposition":0.0}
+var _joint_ids:Array=[]
+var _valid:bool=false
+
+func _ready()->void:
+	_build_joint_map()
+
+func _build_joint_map()->void:
+	_joint_ids.clear()
+	var skeleton:=get_parent() as Skeleton3D
+	_valid=false
+	if skeleton==null or skeleton.get_bone_count()!=66:return
+	for digit in FINGERS:
+		var indices:Array=[]
+		for segment in range(1,4):
+			var idx:=skeleton.find_bone("mixamorig_%sHand%s%d" % [hand_side,digit,segment])
+			if idx<0:return
+			indices.append(idx)
+		_joint_ids.append(indices)
+	_valid=_joint_ids.size()==5
+
+func load_profile(item:String,variant:int,hand:String,clip:String="")->void:
+	hand_side="Left" if hand=="Off Hand" else "Right"
+	_build_joint_map()
+	set_grip(FIT.effective_grip(item,variant,hand,clip))
+
+func set_grip(value:Dictionary)->void:
+	var normalized:=FIT.normalize_grip(value)
+	grip=normalized
+	active=bool(normalized.get("enabled",false)) and _valid
+
+func _process_modification()->void:
+	if not active or not _valid:return
+	var skeleton:=get_skeleton()
+	if skeleton==null:return
+	var curls:Array=grip.get("curl",[])
+	if curls.size()!=5:return
+	for digit in range(5):
+		var strength:float=clampf(float(curls[digit]),0.0,1.0)
+		# Four authored joints per digit; the fourth is a zero-weight end bone.
+		# Curl the three skin-weighted joints, retaining the animated base pose.
+		for segment in range(3):
+			var index:int=_joint_ids[digit][segment]
+			var degrees:float=(34.0 if segment==0 else 42.0 if segment==1 else 34.0)*strength
+			var axis:=Vector3(0.0,0.0,1.0)
+			var correction:=Quaternion(axis,deg_to_rad(degrees))
+			if segment==0 and digit==0:
+				correction=correction*Quaternion(Vector3.UP,deg_to_rad(float(grip.get("thumb_opposition",0.0))*30.0))
+			if segment==0 and digit>0:
+				var spread_factor:float=[0.0,-1.0,-0.35,0.35,1.0][digit]
+				correction=correction*Quaternion(Vector3.UP,deg_to_rad(float(grip.get("spread",0.0))*spread_factor*15.0))
+			var source_pose:=skeleton.get_bone_pose_rotation(index)
+			skeleton.set_bone_pose_rotation(index,source_pose*correction)

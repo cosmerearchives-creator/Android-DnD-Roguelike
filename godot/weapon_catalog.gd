@@ -3,6 +3,7 @@ extends RefCounted
 ## GLB meshes/materials are loaded only for the selected equipped weapon.
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
+const GRIP=preload("res://weapon_hand_grip.gd")
 const ANIMATION_SOURCE="res://assets/weapon_animations/animation_package.glb"
 const FIT_OFFSET_NAME="WeaponFitOffset"
 const ATTACHMENT_NAME="EquippedWeapon"
@@ -214,6 +215,14 @@ static func apply_fit(model:Node3D,clip:String="")->void:
     fitting.rotation_degrees=p.get("rotation",Vector3.ZERO)
     fitting.scale=Vector3.ONE*clampf(float(p.get("scale",1.0)),0.05,5.0)
     stabilize_visual_origin(attachment)
+    var skeleton:=attachment.get_parent() as Skeleton3D
+    if skeleton!=null:
+        var modifier:=skeleton.get_node_or_null(GRIP.NODE_NAME) as SkeletonModifier3D
+        if modifier==null:
+            modifier=GRIP.new()
+            modifier.name=GRIP.NODE_NAME
+            skeleton.add_child(modifier)
+        modifier.load_profile(item,index,hand,clip)
 
 static func stabilize_visual_origin(attachment:BoneAttachment3D)->void:
     if attachment==null:return

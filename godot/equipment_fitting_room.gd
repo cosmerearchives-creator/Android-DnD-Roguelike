@@ -24,6 +24,9 @@ var time_label:Label
 var status:Label
 var override_clip:CheckBox
 var controls:Dictionary={}
+var grip_controls:Dictionary={}
+var grip_enabled:CheckBox
+var grip_modified:bool=false
 var weapon_keys:Array=[]
 var edited_weapon:String=""
 var edited_variant:int=0
@@ -208,6 +211,34 @@ func _ready()->void:
 		spin.value_changed.connect(func(_value:float):_pause_during_fitting();_live_fit())
 		line.add_child(spin)
 		controls[key]=spin
+	v.add_child(_label("Hand grip — original finger joints",22))
+	grip_enabled=CheckBox.new()
+	grip_enabled.name="GripOverrideEnabled"
+	grip_enabled.text="Apply saved finger grip"
+	grip_enabled.toggled.connect(func(_enabled:bool):_live_grip())
+	v.add_child(grip_enabled)
+	for finger in ["Thumb","Index","Middle","Ring","Pinky","Spread","Thumb opposition"]:
+		var line:=HBoxContainer.new()
+		v.add_child(line)
+		var caption:=_label(finger,18)
+		caption.custom_minimum_size.x=125
+		line.add_child(caption)
+		var slider:=HSlider.new()
+		slider.name="Grip"+finger.replace(" ","")
+		slider.min_value=-100.0 if finger=="Spread" else 0.0
+		slider.max_value=100.0
+		slider.step=1.0
+		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(func(_value:float):_pause_during_fitting();_live_grip())
+		line.add_child(slider)
+		grip_controls[finger]=slider
+	var grip_presets:=HBoxContainer.new()
+	v.add_child(grip_presets)
+	for preset in ["Open","Standard","Tight"]:
+		var grip_button:=_button(preset+" grip",func():_grip_preset(preset))
+		grip_button.custom_minimum_size.x=120
+		grip_presets.add_child(grip_button)
+	v.add_child(_button("Save hand grip",_save_grip))
 	var buttons:=HBoxContainer.new()
 	v.add_child(buttons)
 	buttons.add_child(_button("Save fitting",_save_transform))
@@ -324,8 +355,60 @@ func _restore_profile()->void:
 		(controls[["Pitch","Yaw","Roll"][i]] as SpinBox).value=rot[i]
 	(controls["Scale"] as SpinBox).value=float(row.get("scale",1.0))
 	speed.value=FIT.speed(edited_weapon,edited_variant,edited_hand,edited_clip)
+	var grip:Dictionary=FIT.effective_grip(edited_weapon,edited_variant,edited_hand,edited_clip if override_clip.button_pressed else "")
+	grip_enabled.set_pressed_no_signal(bool(grip.get("enabled",false)))
+	var curls:Array=grip.get("curl",[0.0,0.0,0.0,0.0,0.0])
+	for i in range(5):
+		(grip_controls[["Thumb","Index","Middle","Ring","Pinky"][i]] as HSlider).set_value_no_signal(float(curls[i])*100.0)
+	(grip_controls["Spread"] as HSlider).set_value_no_signal(float(grip.get("spread",0.0))*100.0)
+	(grip_controls["Thumb opposition"] as HSlider).set_value_no_signal(float(grip.get("thumb_opposition",0.0))*100.0)
 	_restoring=false
 	_live_fit()
+	_live_grip()
+
+func _current_grip()->Dictionary:
+	var curls:Array=[]
+	for finger in ["Thumb","Index","Middle","Ring","Pinky"]:
+		curls.append(float((grip_controls[finger] as HSlider).value)/100.0)
+	return {"enabled":grip_enabled.button_pressed,"curl":curls,
+		"spread":float((grip_controls["Spread"] as HSlider).value)/100.0,
+		"thumb_opposition":float((grip_controls["Thumb opposition"] as HSlider).value)/100.0}
+
+func _grip_modifier()->SkeletonModifier3D:
+	if not is_instance_valid(model):return null
+	var skeleton:=SHARED.find_skeleton(model)
+	return skeleton.get_node_or_null("WeaponHandGrip") as SkeletonModifier3D if skeleton!=null else null
+
+func _live_grip()->void:
+	if _restoring or grip_controls.size()!=7:return
+	var modifier:=_grip_modifier()
+	if modifier!=null:modifier.set_grip(_current_grip())
+
+func _grip_preset(preset:String)->void:
+	_pause_during_fitting()
+	var curls:Array=[0,0,0,0,0]
+	var thumb:float=0.0
+	match preset:
+		"Standard":
+			curls=[75,85,90,90,95]
+			thumb=75.0
+		"Tight":
+			curls=[100,100,100,100,100]
+			thumb=100.0
+	_restoring=true
+	for i in range(5):
+		(grip_controls[["Thumb","Index","Middle","Ring","Pinky"][i]] as HSlider).set_value_no_signal(float(curls[i]))
+	(grip_controls["Thumb opposition"] as HSlider).set_value_no_signal(thumb)
+	(grip_controls["Spread"] as HSlider).set_value_no_signal(0.0)
+	grip_enabled.set_pressed_no_signal(true)
+	_restoring=false
+	_live_grip()
+
+func _save_grip()->void:
+	if _grip_modifier()==null:return
+	var clip:String=edited_clip if override_clip.button_pressed else ""
+	var ok:bool=FIT.store_grip(edited_weapon,edited_variant,edited_hand,_current_grip(),clip)
+	status.text="Saved grip for %s %s %s" % [edited_weapon,edited_hand,clip if not clip.is_empty() else "(all animations)"] if ok else "ERROR: hand grip could not be saved"
 
 func _pause_during_fitting()->void:
 	if _restoring or not is_instance_valid(animator):return
@@ -430,6 +513,7 @@ func _mirror_to_other_hand()->void:
 	rotation.y=-rotation.y
 	rotation.z=-rotation.z
 	var ok:=FIT.store_transform(edited_weapon,edited_variant,target,offset,rotation,mount.scale.x)
+	if ok:ok=FIT.store_grip(edited_weapon,edited_variant,target,_current_grip())
 	status.text="Mirrored fit saved for %s; inspect the opposite hand manually." % target if ok else "Unable to save mirrored fitting."
 
 func _copy_to_next_variant()->void:
@@ -441,6 +525,7 @@ func _copy_to_next_variant()->void:
 	var mount:=_fit_pivot()
 	if mount==null:return
 	var ok:=FIT.store_transform(edited_weapon,next_variant,edited_hand,mount.position,mount.rotation_degrees,mount.scale.x)
+	if ok:ok=FIT.store_grip(edited_weapon,next_variant,edited_hand,_current_grip())
 	status.text="Copied fit to variant %d; inspect separately." % (next_variant+1) if ok else "Could not save next-variant fitting."
 
 func _export()->void:
