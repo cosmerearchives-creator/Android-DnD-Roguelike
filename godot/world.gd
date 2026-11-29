@@ -604,6 +604,9 @@ func play_imported_animation(state: String) -> void:
 	if not animator.has_animation(clip): return
 	var resource := animator.get_animation(clip)
 	var speed:float=resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0
+	# A fitted animation playback rate changes animation only, not 5e attack/cooldown rules.
+	speed*=WEAPONS.animation_rate(visual,player_weapon_item,clip)
+	WEAPONS.apply_fit(visual,clip)
 	var layered:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
 	if layered!=null:
 		if state=="attack":

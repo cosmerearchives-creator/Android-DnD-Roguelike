@@ -113,8 +113,8 @@ func _frame_type(kind: String = "panel", active: bool = false) -> StyleBoxTextur
 	if use_new_design:
 		var style:=StyleBoxTexture.new()
 		var prefix:="res://creator_ui/psd_theme/"
-		var path:=prefix+("next_button.png" if kind=="button" else "category_button_trim.png" if kind in ["tab","header"] else "right_panel.png" if kind=="panel" else "res://creator_ui/creator_button_compact_active.png" if active else "res://creator_ui/creator_button_compact.png")
-		if kind=="slot":path="res://creator_ui/creator_button_compact_active.png" if active else "res://creator_ui/creator_button_compact.png"
+		var path:=prefix+("next_button.png" if kind=="button" else "category_button_trim.png" if kind in ["tab","header"] else "right_panel.png" if kind=="panel" else "res://creator_ui/creator_button_compact.png")
+		if kind=="slot":path="res://creator_ui/creator_button_compact.png"
 		if not ResourceLoader.exists(path):path="res://ui_skin/"+kind+".png"
 		style.texture=load(path)
 		var edge:=36 if kind=="panel" else 21
@@ -124,6 +124,8 @@ func _frame_type(kind: String = "panel", active: bool = false) -> StyleBoxTextur
 		style.texture_margin_bottom=edge
 		style.content_margin_left=5
 		style.content_margin_right=5
+		# Both states are muted bronze; never use the orange-glow active sprite.
+		style.modulate_color=Color(0.91,0.86,0.78,1.0) if active else Color(0.76,0.73,0.69,1.0)
 		return style
 	var key := kind + ("_active" if active else "")
 	if _frames.has(key): return _frames[key]
@@ -155,8 +157,8 @@ func _button(txt: String, callback: Callable, px: int = 22) -> Button:
 	b.add_theme_font_override("font",FONT)
 	b.add_theme_font_size_override("font_size",px)
 	b.add_theme_color_override("font_color",PALE)
-	b.add_theme_color_override("font_hover_color",Color("#ffdc8d"))
-	b.add_theme_color_override("font_pressed_color",Color("#ffd17e"))
+	b.add_theme_color_override("font_hover_color",Color("#d2bd98"))
+	b.add_theme_color_override("font_pressed_color",Color("#c5ae8a"))
 	b.add_theme_color_override("font_disabled_color",Color("#9f8e73"))
 	if use_new_design:FANTASY.button(b,px)
 	b.add_theme_stylebox_override("normal",_frame_type("button"))
@@ -815,7 +817,7 @@ func _approved_empty_style() -> StyleBoxEmpty:
 func _approved_highlight() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(0,0,0,0)
-	s.border_color = Color(1.0,.62,.12,.98)
+	s.border_color = Color("#99846b")
 	s.set_border_width_all(3)
 	s.set_corner_radius_all(6)
 	return s
@@ -1100,7 +1102,7 @@ func _desktop_slot(parent: Control, slot: String, location: Vector2, extent: Vec
 	filled_back.name = "OccupiedBacking"
 	filled_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	filled_back.stretch_mode = TextureRect.STRETCH_SCALE
-	filled_back.texture = preload("res://creator_ui/creator_button_compact_active.png")
+	filled_back.texture = preload("res://creator_ui/creator_button_compact.png")
 	filled_back.custom_minimum_size=Vector2.ZERO
 	filled_back.size = extent
 	filled_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1251,7 +1253,7 @@ func _refresh_desktop() -> void:
 				if ch.name=="InventoryItemVisual":ch.queue_free()
 			if id!="":_item_visual(icon,id,Vector2.ZERO,icon.size)
 		var filled_back := button.get_node_or_null("OccupiedBacking") as TextureRect
-		if filled_back != null: filled_back.visible = id != ""
+		if filled_back != null: filled_back.visible = id != "" and not use_new_design
 		button.text=""
 		button.add_theme_stylebox_override("normal",_compact_frame(slot==current_slot) if use_new_design else _approved_highlight() if slot==current_slot else _approved_empty_style())
 			# Only actual owned 3D source assets render; other owned items use the missing-image marker.

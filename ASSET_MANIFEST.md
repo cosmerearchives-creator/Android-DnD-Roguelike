@@ -125,3 +125,7 @@ v0.3.218 source fur: assets-source/fur/bugbear fur textured.glb SHA256 e8bd1d146
 
 ## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
 New source: user-supplied Bugbear normal map at G:/ChatGPT Projects/Forests of Hell/Body Parts/Fur Textures/bugbear-fur-normal.png; exact bytes copied to godot/assets/appearance/bugbear_fur_normal.png, 2048x2048 RGB, 8398964 bytes, SHA256 e7e7ad497b26a96d5e887d3a72c0c9628054076f02529452a64a2922188ccec6. Import compress/mode=0, size_limit=0, OpenGL +Y. No new mesh, bones or bone mappings. Inventory uses existing complete original weapon GLBs (source paths per weapon_manifest.json); all other owned items show missing icon, not fake materials. PSD UI sources already present under creator_ui/psd_theme.
+
+
+## v0.3.220 — Fur shells, fitting room and inventory styling (2026-11-29)
+v0.3.220 originals in assets-source/fur and godot/assets/appearance are 1254x1254 RGBA, no compression/downscale: Bugbear_Fur_Shell_Mask.png 4027504 bytes SHA d8272b789abfca9d83d3669eeea3e18b8cb2ca3aed42a892d03f1d7bc2e1ec80; Bugbear_Fur_Undercoat_Mask.png 3974265 bytes SHA cf288f4fbb598c8ac2d3fcb672fa034f3c482c6242255f075d83f85401c933da. CI quality script verify_shell_masks_v220.py, mode0 size_limit0. Original rig 66 bones/complete maps/Skin reused by generated shell layers; all original weapon GLBs untouched.

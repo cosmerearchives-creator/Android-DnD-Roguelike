@@ -114,3 +114,7 @@ Confirmed v0.3.218 choice: small initial installer plus original-resolution down
 
 ## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
 Approved v0.3.219: no fabricated item sprites; use original 3D GLBs for weapon thumbnails where they exist, broken-image glyph only for an owned item without matching supplied model. All unoccupied inventory/equipment frames remain blank. Reuse approved creator PSD art for inventory; no skeleton changes. Supplied Bugbear OpenGL +Y normal PNG remains original quality and controls a separate tint-independent Fur Depth value.
+
+
+## v0.3.220 — Fur shells, fitting room and inventory styling (2026-11-29)
+v0.3.220 uses original supplied 66-bone body Mesh/Skin to render 5 undercoat +3 guard shells, not new rig. 1254px RGBA user masks preserve exact bytes and mirror UV to suppress nonidentical source edges. Manual fitting per source variant, original hand bone, optional clip-specific transform and speed; 2H uses primary hand only pending IK. Combat timing unchanged. Inventory uses muted bronze state rather than glowing orange.

@@ -868,8 +868,30 @@ func _skin_color_controls() -> void:
 		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
 		APPEARANCE.save(appearance))
 	controls.add_child(depth_slider)
-	controls.custom_minimum_size.y=1160
-	_warning_label.text="Original 2048px fur color and normal maps; independent color, scale and depth."
+	var layer_configs=[
+		["fur_under_length","Undercoat Length",1120,0.09,0.001],
+		["fur_under_density","Undercoat Density",1237,1.0,0.02],
+		["fur_guard_length","Guard-Hair Length",1354,0.14,0.001],
+		["fur_guard_density","Guard-Hair Density",1471,1.0,0.02]]
+	for config in layer_configs:
+		var key:String=config[0]
+		_control_label(config[1],config[2],20)
+		var slider:=HSlider.new()
+		slider.name="Skin"+key.to_pascal_case()+"Slider"
+		slider.position=Vector2(90,float(config[2])+58.0)
+		slider.size=Vector2(460,36)
+		slider.min_value=0.0
+		slider.max_value=float(config[3])
+		slider.step=float(config[4])
+		slider.value=float(appearance.get(key,0.5))
+		slider.value_changed.connect(func(value:float):
+			appearance[key]=value
+			if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
+			APPEARANCE.save(appearance))
+		controls.add_child(slider)
+	controls.custom_minimum_size.y=1620
+	_warning_label.text="3D undercoat and guard hairs use the original supplied masks, with independent length and density."
+
 
 
 func _body_psd_controls() -> void:

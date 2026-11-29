@@ -2,6 +2,7 @@ extends RefCounted
 ## Exact unmodified source GLB variants; 2014 weapon families from supplied Sheet1.
 ## GLB meshes/materials are loaded only for the selected equipped weapon.
 const SHARED=preload("res://humanoid_shared_animations.gd")
+const FIT=preload("res://weapon_fit_profiles.gd")
 const ANIMATION_SOURCE="res://assets/weapon_animations/animation_package.glb"
 const ATTACHMENT_NAME="EquippedWeapon"
 const ANIMATION_LIBRARY_NAME="Weapon"
@@ -132,7 +133,12 @@ static func _length_for(family_name:String)->float:
         "flexible":return 1.0
         _:return 0.42
 
-static func attach_visual(model:Node3D,item_id:String,index:int=0)->bool:
+static func default_hand(item_id:String)->String:
+    var selected_family:=family(item_id)
+    return "Two Handed" if selected_family in ["two_handed_slash","two_handed_blunt","polearm_thrust","polearm_sweep","bow","crossbow_two"] else "Main Hand"
+
+static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:String="Auto")->bool:
+    if hand_name=="Auto":hand_name=default_hand(item_id)
     var old:=model.find_child(ATTACHMENT_NAME,true,false)
     if old!=null:
         old.get_parent().remove_child(old)
@@ -141,7 +147,8 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0)->bool:
     if info.is_empty():return true
     var skeleton:=SHARED.find_skeleton(model)
     if skeleton==null:return false
-    var hand:=skeleton.find_bone("mixamorig_RightHand")
+    var bone_name:="mixamorig_LeftHand" if hand_name=="Off Hand" else "mixamorig_RightHand"
+    var hand:=skeleton.find_bone(bone_name)
     if hand<0:return false
     var path:String=str(info.get("path",""))
     if not ResourceLoader.exists(path):return false
@@ -175,7 +182,27 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0)->bool:
     weapon.transform.basis=rotation.scaled(Vector3.ONE*scale_factor)
     var center:Vector3=(low+high)*0.5
     weapon.position=Vector3(-center.x,-low.y,-center.z)*scale_factor
+    attachment.set_meta("weapon_hand",hand_name)
     attachment.set_meta("weapon_item_id",item_id)
     attachment.set_meta("weapon_variant",index)
     attachment.set_meta("source_sha256",str(info.get("sha256","")))
+    apply_fit(model)
     return true
+
+
+static func apply_fit(model:Node3D,clip:String="")->void:
+    var attachment:=model.find_child(ATTACHMENT_NAME,true,false) as BoneAttachment3D
+    if attachment==null:return
+    var item:String=str(attachment.get_meta("weapon_item_id",""))
+    var index:int=int(attachment.get_meta("weapon_variant",0))
+    var hand:String=str(attachment.get_meta("weapon_hand","Main Hand"))
+    var p:Dictionary=FIT.effective(item,index,hand,clip)
+    attachment.position=p.get("position",Vector3.ZERO)
+    attachment.rotation_degrees=p.get("rotation",Vector3.ZERO)
+    attachment.scale=Vector3.ONE*clampf(float(p.get("scale",1.0)),0.05,5.0)
+
+static func animation_rate(model:Node3D,item:String,clip:String)->float:
+    var attachment:=model.find_child(ATTACHMENT_NAME,true,false) as BoneAttachment3D
+    var index:=int(attachment.get_meta("weapon_variant",0)) if attachment!=null else 0
+    var hand:=str(attachment.get_meta("weapon_hand","Main Hand")) if attachment!=null else "Main Hand"
+    return FIT.speed(item,index,hand,clip)

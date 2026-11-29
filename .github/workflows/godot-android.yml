@@ -81,6 +81,7 @@ jobs:
         run: |
           godot --headless --path godot --editor --import
           python3 scripts/verify_fur_normal_v219.py
+          python3 scripts/verify_shell_masks_v220.py
           godot --headless --path godot --script res://tests/lean_cast_smoke.gd
           godot --headless --path godot --script res://tests/enemy_spawn_smoke.gd
           godot --headless --path godot --script res://tests/weapon_v217_rig_smoke.gd
@@ -103,6 +104,19 @@ jobs:
           godot --headless --path godot --script res://tests/fur_normal_v219_smoke.gd
           FOH_TEST_PC=1 godot --headless --path godot --script res://tests/inventory_v219_smoke.gd
           godot --headless --path godot --script res://tests/content_bootstrap_v218_smoke.gd
+          # Extra gates require success markers: Godot script assertions can
+          # return exit 0 even if a headless GDScript assertion failed.
+          for suite in fur_shell_v220_smoke fur_shell_creator_v220_smoke fitting_room_v220_smoke inventory_glow_v220_smoke; do
+            output="$(mktemp)"
+            if ! FOH_TEST_PC=1 godot --headless --path godot --script "res://tests/$suite.gd" >"$output" 2>&1; then
+              cat "$output"; exit 1
+            fi
+            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q "$(echo "$suite" | sed -e 's/fur_shell_v220_smoke/FUR_SHELL_V220_OK/' -e 's/fur_shell_creator_v220_smoke/SHELL_FUR_CREATOR_V220_OK/' -e 's/fitting_room_v220_smoke/FITTING_ROOM_V220_OK/' -e 's/inventory_glow_v220_smoke/INVENTORY_GLOW_V220_OK/')" "$output"; then
+              cat "$output"; exit 1
+            fi
+            cat "$output"
+            rm -f "$output"
+          done
           godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         run: |

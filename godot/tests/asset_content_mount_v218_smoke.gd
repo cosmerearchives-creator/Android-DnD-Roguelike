@@ -18,7 +18,7 @@ func _run()->void:
         assert(FileAccess.file_exists(path))
         assert(FileAccess.get_sha256(path)==str(entry.get("sha256","")))
         assert(ProjectSettings.load_resource_pack(path,false))
-    for asset in ["res://assets/female_no_race_base.glb","res://assets/weapons/dagger_1.glb","res://assets/appearance/bugbear_fur_tile.png"]:
+    for asset in ["res://assets/female_no_race_base.glb","res://assets/weapons/dagger_1.glb","res://assets/appearance/bugbear_fur_tile.png","res://assets/appearance/Bugbear_Fur_Shell_Mask.png","res://assets/appearance/Bugbear_Fur_Undercoat_Mask.png"]:
         assert(ResourceLoader.exists(asset),"Asset pack failed to mount: "+asset)
     var scene:=load("res://assets/female_no_race_base.glb") as PackedScene
     assert(scene!=null)

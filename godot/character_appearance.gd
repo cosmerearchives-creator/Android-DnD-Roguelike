@@ -66,6 +66,7 @@ const FUR_MAP := "res://assets/appearance/bugbear_fur_tile.png"
 const FUR_NORMAL_MAP := "res://assets/appearance/bugbear_fur_normal.png"
 const DEFAULT_FUR_DEPTH := 0.45
 const FUR_SHADER := preload("res://fur_skin_overlay.gdshader")
+const FUR_SHELLS := preload("res://fur_shell_renderer.gd")
 const DEFAULT_FUR_COLOR := Color("#9d8066")
 const DEFAULT_FUR_TILING := 18.0
 static func hair_color(data: Dictionary) -> Color:
@@ -143,6 +144,10 @@ static func settings() -> Dictionary:
         "fur_color":cfg.get_value("appearance","fur_color",DEFAULT_FUR_COLOR),
         "fur_tiling":clampf(float(cfg.get_value("appearance","fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0),
         "fur_depth":clampf(float(cfg.get_value("appearance","fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0),
+        "fur_under_length":clampf(float(cfg.get_value("appearance","fur_under_length",0.014)),0.0,0.09),
+        "fur_under_density":clampf(float(cfg.get_value("appearance","fur_under_density",0.65)),0.0,1.0),
+        "fur_guard_length":clampf(float(cfg.get_value("appearance","fur_guard_length",0.035)),0.0,0.14),
+        "fur_guard_density":clampf(float(cfg.get_value("appearance","fur_guard_density",0.50)),0.0,1.0),
         "ear_mapping_version":EAR_MAPPING_VERSION,
         "race":str(cfg.get_value("appearance","race","")),
         "subrace":str(cfg.get_value("appearance","subrace","")),
@@ -302,6 +307,8 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","fur_color",fur_color(data))
     cfg.set_value("appearance","fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
     cfg.set_value("appearance","fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
+    for pair in [["fur_under_length",0.014,0.09],["fur_under_density",0.65,1.0],["fur_guard_length",0.035,0.14],["fur_guard_density",0.50,1.0]]:
+        cfg.set_value("appearance",pair[0],clampf(float(data.get(pair[0],pair[1])),0.0,pair[2]))
     cfg.set_value("appearance","ear_rotation",data.get("ear_rotation",Vector3.ZERO))
     for i in range(EARS.size()):
         cfg.set_value("appearance","ear_offset_%d" % i,data["ear_offsets"][i])
@@ -503,6 +510,7 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
         if not enabled or detail==null:
             if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):
                 material.next_pass=null
+            FUR_SHELLS.clear(main_mesh)
             continue
         if previous==null or not bool(previous.get_meta("foh_fur_overlay",false)):
             # Never overwrite an unrelated authored next_pass material.
@@ -517,6 +525,7 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
         previous.set_shader_parameter("skin_texture",material.albedo_texture)
         previous.set_shader_parameter("fur_color",fur_color(data))
         previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
+        if i==0:FUR_SHELLS.configure(main_mesh,material,data)
 
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var tint:=skin_color(data)

@@ -295,14 +295,20 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 				wanted = clip
 				break
 	if not anim.has_animation(wanted): return
+	# Per-variant fitting and clip speed applies to hostile player-model NPCs.
+	# Only the authored playback changes; attack timers and 2014 rules remain intact.
+	var fit_rate:float=1.0
+	if kind==HOSTILE_KIND:
+		WEAPONS.apply_fit(mob.body,wanted)
+		fit_rate=WEAPONS.animation_rate(mob.body,str(mob.get("weapon",HOSTILE_WEAPON)),wanted)
 	var layered:AnimationTree=mob.get("layered",null) as AnimationTree
 	if is_instance_valid(layered):
 		if state=="attack":
 			var interval:float=maxf(0.1,float((mob.get("stats",{}) as Dictionary).get("attack_interval",1.5)))
 			var playback_rate:float=maxf(1.0,anim.get_animation(wanted).length/interval)
-			LAYERED.attack(layered,wanted,playback_rate)
+			LAYERED.attack(layered,wanted,playback_rate*fit_rate)
 		else:
-			LAYERED.locomote(layered,wanted)
+			LAYERED.locomote(layered,wanted,fit_rate)
 		return
 	if anim.current_animation != wanted or not anim.is_playing():
 		var resource := anim.get_animation(wanted)
@@ -315,7 +321,7 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 			var stats:Dictionary=mob.get("stats",{})
 			var interval:float=maxf(0.1,float(stats.get("attack_interval",1.5)))
 			playback_rate=maxf(1.0,resource.length/interval)
-		anim.play(wanted,-1.0,playback_rate)
+		anim.play(wanted,-1.0,playback_rate*fit_rate)
 
 func _is_visual_attack_playing(mob:Dictionary) -> bool:
 	var layered:AnimationTree=mob.get("layered",null) as AnimationTree
