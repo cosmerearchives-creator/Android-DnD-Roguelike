@@ -2,7 +2,7 @@ name: Godot Android and Windows
 on:
   push:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/godot-android.yml', 'blender/create_character.py', 'version.properties', 'scripts/prepare-release.py', 'scripts/prepare-windows-release.py', 'scripts/verify_lean_cast.py', 'scripts/verify_terrain_import.py', 'scripts/verify_ground_cover_import.py']
+    paths: ['godot/**', '.github/workflows/godot-android.yml', 'blender/create_character.py', 'version.properties', 'scripts/prepare-release.py', 'scripts/prepare-windows-release.py', 'scripts/verify_lean_cast.py', 'scripts/verify_terrain_import.py', 'scripts/verify_ground_cover_import.py', 'scripts/plan_content_reuse_v221.py', 'scripts/finalize_stable_content_v221.py', 'scripts/prune_reused_pack_exports_v221.py', 'scripts/test_stable_content_v221.py']
   workflow_dispatch:
     inputs:
       publish:
