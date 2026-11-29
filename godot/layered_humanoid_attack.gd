@@ -131,7 +131,7 @@ static func locomote(tree:AnimationTree, clip:String, rate:float=1.0) -> void:
     # Keep the original full-body attack when standing; apply the upper-body
     # mask only during actual locomotion so both legs remain animated.
     var blend:=graph.get_node(STRIKE) as AnimationNodeBlend2
-    var move_mask:bool=clip!="Idle"
+    var move_mask:bool=clip!="Idle" and not clip.ends_with("/Idle_5") and not clip.ends_with("/Idle_8") and not clip.ends_with("/Idle_10")
     if blend.filter_enabled!=move_mask:blend.filter_enabled=move_mask
     var move_rate:float=maxf(0.05,rate)
     tree.set_meta("move_rate",move_rate)

@@ -17,12 +17,11 @@ func _run() -> void:
 	var spawner=load("res://enemy_spawner.gd").new()
 	root.add_child(spawner)
 	spawner.set_physics_process(false)
-	var list: Array=load("res://goblin_variants.gd").ENTRIES
 	if not is_equal_approx(float(spawner.VISUAL_FORWARD_OFFSETS.get("Twig Blight", 0.0)), PI):
 		printerr("Twig Blight must face its movement direction using its visual forward offset")
 		quit(6);return
-	for entry in list:
-		spawner.scenes[str(entry.asset)]=packed
+	# Real provided skeleton is mandatory for randomized hostile adventurers.
+	spawner.scenes[spawner.HOSTILE_MODEL]=load(spawner.HOSTILE_MODEL)
 	spawner.scenes[spawner.BEETLE]=packed
 	spawner.scenes[spawner.TWIG_BLIGHT]=packed
 	spawner.setup(hero)
@@ -41,6 +40,7 @@ func _run() -> void:
 		if spawner.mobs.size() > previous:
 			spawn_points.append(spawner.mobs.back().body.global_position)
 		previous=spawner.mobs.size()
+	assert(not spawner.mobs.any(func(mob:Dictionary)->bool:return str(mob.kind)=="Goblin Warrior"))
 	if spawner.initial_remaining!=0 or spawner.mobs.size()<5:
 		printerr("Startup queue did not finish",spawner.initial_remaining,spawner.mobs.size())
 		quit(3);return

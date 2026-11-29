@@ -10,6 +10,15 @@ const MONSTERS := {
         "reach_ft": 5, "aggressive": true, "notice_m": 9.0,
         "attack_interval": 1.5, "xp": 50
     },
+    # 2014 5e Bandit stat block for randomly generated playable-race hostiles;
+    # the historical 1.5s prototype interval is preserved until true 5e turns.
+    "Hostile Adventurer": {
+        "ac": 12, "hp": 11, "speed_ft": 30,
+        "attack_bonus": 3, "damage_dice": 1, "damage_sides": 6,
+        "damage_bonus": 1, "attack_type": "slashing", "attack_label": "Scimitar",
+        "reach_ft": 5, "aggressive": true, "notice_m": 9.0,
+        "attack_interval": 1.5, "xp": 25
+    },
     "Twig Blight": {
         "ac": 13, "hp": 4, "speed_ft": 20,
         "attack_bonus": 3, "damage_dice": 1, "damage_sides": 4,

@@ -447,7 +447,7 @@ func _refresh_list() -> void:
 	_replace_children(list_container)
 	var rows:Array[Dictionary]=[]
 	if active_tab=="Quest":
-		var goblin:Dictionary={"id":"goblins","name":"Goblin Menace","group":"Side Quests","icon":"goblin_warrior"}
+		var goblin:Dictionary={"id":"goblins","name":"Forest Raiders","group":"Side Quests","icon":"goblin_warrior"}
 		rows.append(goblin)
 		if section_filter not in ["All Quests","Side Quests","Completed"]:rows.clear()
 		if section_filter=="Completed" and quest_kills<10:rows.clear()
@@ -519,7 +519,7 @@ func _render_list_details() -> void:
 			none.size=Vector2(605,70)
 			detail_panel.add_child(none)
 			return
-		var name:=_label("Goblin Menace",32)
+		var name:=_label("Forest Raiders",32)
 		name.position=Vector2(145,14)
 		name.size=Vector2(480,47)
 		detail_panel.add_child(name)
@@ -527,11 +527,11 @@ func _render_list_details() -> void:
 		sub.position=Vector2(145,63)
 		sub.size=Vector2(440,28)
 		detail_panel.add_child(sub)
-		var text:=_label("Objectives: Defeat Goblins (%d / 10)" % mini(quest_kills,10),24)
+		var text:=_label("Objectives: Defeat Forest Raiders (%d / 10)" % mini(quest_kills,10),24)
 		text.position=Vector2(25,108)
 		text.size=Vector2(600,43)
 		detail_panel.add_child(text)
-		var description:=_label("The town has been plagued by goblin attacks. Defeat ten goblins to make the roads safer.",19)
+		var description:=_label("Hostile bandits from different races threaten the nearby roads. Defeat ten raiders.",19)
 		description.position=Vector2(25,160)
 		description.size=Vector2(610,75)
 		detail_panel.add_child(description)
@@ -1233,7 +1233,7 @@ func _refresh_desktop_list() -> void:
 	if quest_mode:
 		var finished := quest_kills>=10
 		if section_filter in ["All Quests","Completed" if finished else "Side Quests"]:
-			rows.append({"id":"goblins","name":"Goblin Menace","count":quest_kills})
+			rows.append({"id":"goblins","name":"Forest Raiders","count":quest_kills})
 		content_header.text = "Quests (%d)" % rows.size()
 	else:
 		for stack in data.items:
@@ -1456,11 +1456,11 @@ func _render_desktop_list_details() -> void:
 		if not visible_quest:
 			_desktop_detail_label("No quests in this category.",Vector2(22,28),Vector2(408,92),23)
 			return
-		_desktop_detail_label("⚔  Goblin Menace",Vector2(28,18),Vector2(400,62),30)
+		_desktop_detail_label("⚔  Forest Raiders",Vector2(28,18),Vector2(400,62),30)
 		_desktop_detail_label("Side Quest  —  "+("Completed" if quest_kills>=10 else "Active"),Vector2(28,79),Vector2(399,45),20)
-		_desktop_detail_label("The roads near town are threatened by goblins. Defeat ten goblins.",Vector2(28,142),Vector2(395,102),20)
+		_desktop_detail_label("Hostile bandits from many races threaten the roads. Defeat ten raiders.",Vector2(28,142),Vector2(395,102),20)
 		_desktop_detail_label("OBJECTIVES",Vector2(28,266),Vector2(395,40),24)
-		_desktop_detail_label("Defeat 10 goblins   (%d / 10)" % mini(quest_kills,10),Vector2(28,319),Vector2(392,40),20)
+		_desktop_detail_label("Defeat 10 raiders   (%d / 10)" % mini(quest_kills,10),Vector2(28,319),Vector2(392,40),20)
 		var progress := ProgressBar.new()
 		progress.name="QuestProgressBar"
 		progress.position = Vector2(28,366)

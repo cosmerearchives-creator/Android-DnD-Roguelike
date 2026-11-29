@@ -6,6 +6,7 @@ const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
 const PLATFORM = preload("res://platform_layout.gd")
 const INVENTORY = preload("res://inventory_data.gd")
+const WEAPONS = preload("res://weapon_catalog.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var player: CharacterBody3D
 var enemies
@@ -47,6 +48,7 @@ var yaw := 0.0
 var camera_angle := 60.0
 var angle_button: Button
 var model_index := 0
+var player_weapon_item := ""
 var punch_left := 0.0
 const WEARABLE = preload("res://player_equipment_visual.gd")
 const MODELS = WEARABLE.MODELS
@@ -55,8 +57,23 @@ func _player_asset() -> String:
 	return WEARABLE.asset(MODELS[model_index])
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:
+	if not is_instance_valid(player):return
+	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
+	if visual==null:return
 	if slot=="Body":
-		WEARABLE.apply(player.get_node("CharacterVisual"),item_id=="leather_armor")
+		WEARABLE.apply(visual,item_id=="leather_armor")
+	elif slot=="Main Hand":
+		player_weapon_item=item_id
+		if not WEAPONS.attach_visual(visual,item_id):
+			push_error("Equipped weapon visual missing or incompatible")
+		# Preserve the AnimationTree source and immediately select the appropriate
+		# original authored clip for the newly equipped weapon.
+		var animator:=visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
+		var layer:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
+		if is_instance_valid(animator) and is_instance_valid(layer):
+			var selected_clip:=WEAPONS.idle_clip(item_id)
+			if not animator.has_animation(selected_clip):selected_clip="Idle"
+			LAYERED.locomote(layer,selected_clip)
 
 var status: Label
 var hud: Control
@@ -128,10 +145,15 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 			WEARABLE.apply(model,INVENTORY.new().equipped_id("Body")=="leather_armor")
 			var animator:AnimationPlayer=SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
 			if animator!=null:
+				if not WEAPONS.attach_animations(model,animator):
+					push_error("STOP: supplied weapon animation rig/track map rejected")
 				var movement_clip:String=SHARED.gameplay_walk_clip(MODELS[model_index])
-				var attack_clip:String="Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
+				var weapon_attack:String=WEAPONS.attack_clip(player_weapon_item)
+				var attack_clip:String=weapon_attack if animator.has_animation(weapon_attack) else "Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
 				if LAYERED.attach(model,animator,movement_clip,attack_clip)==null:
 					push_error("Compatible supplied character rig rejected for layered animation")
+				if not WEAPONS.attach_visual(model,player_weapon_item):
+					push_error("Supplied equipped weapon visual could not attach")
 			else:
 				push_error("Missing compatible supplied character animation library")
 	else:
@@ -141,6 +163,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		mesh_at(b,mesh,Vector3(0,0.85,0),color)
 	return b
 func _ready():
+	ForestLoading.play_world_music()
 	PLATFORM.configure_window()
 	pc_mode = PLATFORM.is_pc()
 	var preferences := get_node_or_null("/root/DesktopFullscreen")
@@ -197,6 +220,7 @@ func _ready():
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
+	player_weapon_item=INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset := _player_asset()
 	if not ResourceLoader.exists(hero_asset): push_error("Human model is missing")
 	player = body(Vector3.ZERO,hero_asset,Color.BEIGE)
@@ -565,7 +589,18 @@ func play_imported_animation(state: String) -> void:
 	var animator := visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
 	if animator == null: animator = SHARED.attach(visual)
 	if animator == null: return
-	var clip := "Running" if state == "run" else SHARED.gameplay_walk_clip(MODELS[model_index]) if state == "walk" else "Movement_Sneak_01_Standard" if state == "sneak" else "Movement_Jump_01_Standard" if state == "jump" else ("Attack_MeleeOneHanded_01_Standard" if MODELS[model_index] == "female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash") if state == "attack" else "Idle"
+	var clip:String=""
+	match state:
+		"run":clip="Running"
+		"walk":clip=SHARED.gameplay_walk_clip(MODELS[model_index])
+		"sneak":clip="Movement_Sneak_01_Standard"
+		"jump":clip="Movement_Jump_01_Standard"
+		"attack":
+			clip=WEAPONS.attack_clip(player_weapon_item)
+			if clip=="" or not animator.has_animation(clip):
+				clip="Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
+		_:clip=WEAPONS.idle_clip(player_weapon_item)
+	if not animator.has_animation(clip) and state=="idle":clip="Idle"
 	if not animator.has_animation(clip): return
 	var resource := animator.get_animation(clip)
 	var speed:float=resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0

@@ -1,0 +1,891 @@
+{
+  "animation_package_sha256": "6e89ff3eb2093a8444b507b19eae0103ea756db3e47de47b3f1ad62255402266",
+  "animation_package_path": "res://assets/weapon_animations/animation_package.glb",
+  "source_file_count": 72,
+  "unique_file_count": 70,
+  "items": {
+    "battleaxe": [
+      {
+        "name": "Battle Axe 1",
+        "source_filename": "Battle Axe 1.glb",
+        "sha256": "880fb3a4ece88fc27b8352da3d47c13778893d4b14d06101dbca37fd26a17fe4",
+        "size_bytes": 3357116,
+        "path": "res://assets/weapons/battle_axe_1.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "Battle Axe 2",
+        "source_filename": "Battle Axe 2.glb",
+        "sha256": "72005527e13d6be073591c1c75f460fbb0bec66a30c8e145ee0b969b5c1575bf",
+        "size_bytes": 2569888,
+        "path": "res://assets/weapons/battle_axe_2.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "Battle Axe 3",
+        "source_filename": "Battle Axe 3.glb",
+        "sha256": "dd7aeb1163f429ab2b66f8a780118cf56e3d3d1bd4c301a2bb86c300d25fca78",
+        "size_bytes": 1642980,
+        "path": "res://assets/weapons/battle_axe_3.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "dart": [
+      {
+        "name": "Blowgun Dart",
+        "source_filename": "Blowgun Dart.glb",
+        "sha256": "2318be7bbedb4fa73ae3fecf436ba4abe94ce466007a460a8b431b764b271a0c",
+        "size_bytes": 14763436,
+        "path": "res://assets/weapons/blowgun_dart.glb",
+        "families": [
+          "thrown",
+          "specialized"
+        ],
+        "family": "thrown"
+      }
+    ],
+    "blowgun": [
+      {
+        "name": "blowgun",
+        "source_filename": "blowgun.glb",
+        "sha256": "a7fa42c62e66803d58df388aa259393b5aa17251c695efb49cd56c24597e11b2",
+        "size_bytes": 12638476,
+        "path": "res://assets/weapons/blowgun.glb",
+        "families": [
+          "specialized"
+        ],
+        "family": "specialized"
+      }
+    ],
+    "club": [
+      {
+        "name": "Club 1",
+        "source_filename": "Club 1.glb",
+        "sha256": "f954a401a466390fc28a729e66cb00292a467e99188fcfd1f44f8e8c1c6a1c25",
+        "size_bytes": 3414776,
+        "path": "res://assets/weapons/club_1.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      },
+      {
+        "name": "Club 2",
+        "source_filename": "Club 2.glb",
+        "sha256": "1597e2af3580ad9f88560a44f553c0777352b92c16371e0741e3580131b6e05f",
+        "size_bytes": 3485672,
+        "path": "res://assets/weapons/club_2.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      },
+      {
+        "name": "Club 3",
+        "source_filename": "Club 3.glb",
+        "sha256": "e3cf7e1303b2c0b73c89b4e4d843f5b0b755e895dad07f0affbeb9071f4a8d3f",
+        "size_bytes": 10154828,
+        "path": "res://assets/weapons/club_3.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "dagger": [
+      {
+        "name": "dagger 1",
+        "source_filename": "dagger 1.glb",
+        "sha256": "4a9a30b5b1c1b89cf7047b7735fe0b82161cc23b62d89ac25fabd35394f4c367",
+        "size_bytes": 9378500,
+        "path": "res://assets/weapons/dagger_1.glb",
+        "families": [
+          "one_handed_thrust",
+          "thrown"
+        ],
+        "family": "one_handed_thrust"
+      },
+      {
+        "name": "dagger 2",
+        "source_filename": "dagger 2.glb",
+        "sha256": "bfa92381079fc49f87896fae6e9007d124e424cbc4d5fcae4190e3690088ce04",
+        "size_bytes": 39538232,
+        "path": "res://assets/weapons/dagger_2.glb",
+        "families": [
+          "one_handed_thrust",
+          "thrown"
+        ],
+        "family": "one_handed_thrust"
+      },
+      {
+        "name": "dagger 3",
+        "source_filename": "dagger 3.glb",
+        "sha256": "dfea789ba00dd93c3a08808ea9d8462c54c1967971d8ae205b9e9fb246752e9b",
+        "size_bytes": 8293592,
+        "path": "res://assets/weapons/dagger_3.glb",
+        "families": [
+          "one_handed_thrust",
+          "thrown"
+        ],
+        "family": "one_handed_thrust"
+      }
+    ],
+    "flail": [
+      {
+        "name": "Flail",
+        "source_filename": "Flail.glb",
+        "sha256": "53a9c06f4fb091aff9ca162d1f5cb96a466bce34f042e242f256335fd3603f15",
+        "size_bytes": 6177960,
+        "path": "res://assets/weapons/flail.glb",
+        "families": [
+          "flexible"
+        ],
+        "family": "flexible"
+      }
+    ],
+    "glaive": [
+      {
+        "name": "glaive 1",
+        "source_filename": "glaive 1.glb",
+        "sha256": "9e5f514d2405b184484f0423ce80fad986211f19bfcdf898fef61084663503d0",
+        "size_bytes": 16160432,
+        "path": "res://assets/weapons/glaive_1.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      },
+      {
+        "name": "glaive 2",
+        "source_filename": "glaive 2.glb",
+        "sha256": "31eb79caecec7d1c5775a47f188262dd5b2571d16443f20e6708638b38087bba",
+        "size_bytes": 12254868,
+        "path": "res://assets/weapons/glaive_2.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      }
+    ],
+    "greataxe": [
+      {
+        "name": "greataxe 1",
+        "source_filename": "greataxe 1.glb",
+        "sha256": "d15ec2c5ba1aa31225d5b2529a2dce2c06199696370da8ecfe31de8dc1e30ea3",
+        "size_bytes": 5287976,
+        "path": "res://assets/weapons/greataxe_1.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      },
+      {
+        "name": "greataxe 2",
+        "source_filename": "greataxe 2.glb",
+        "sha256": "b484c8897e46298d419554d01db83c50986d242a63fa246b5f7ec98d2b7b2ee8",
+        "size_bytes": 2456432,
+        "path": "res://assets/weapons/greataxe_2.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      },
+      {
+        "name": "greataxe 3",
+        "source_filename": "greataxe 3.glb",
+        "sha256": "5637a40a79bc19dde3729c4270242a01dbf55a8e4a1f5d9e118f5fa16b32efac",
+        "size_bytes": 48164936,
+        "path": "res://assets/weapons/greataxe_3.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      }
+    ],
+    "greatclub": [
+      {
+        "name": "greatclub 1",
+        "source_filename": "greatclub 1.glb",
+        "sha256": "92d11b911e4d4ffb2dd75ba35d4db863beaf8c2a7d3eebb47fa4a9f36f6d484e",
+        "size_bytes": 44661160,
+        "path": "res://assets/weapons/greatclub_1.glb",
+        "families": [
+          "two_handed_blunt"
+        ],
+        "family": "two_handed_blunt"
+      },
+      {
+        "name": "greatclub 2",
+        "source_filename": "greatclub 2.glb",
+        "sha256": "d409653e8c0d4441b758265516e523f0d84890211a72debce539d8e499fd093a",
+        "size_bytes": 5365420,
+        "path": "res://assets/weapons/greatclub_2.glb",
+        "families": [
+          "two_handed_blunt"
+        ],
+        "family": "two_handed_blunt"
+      },
+      {
+        "name": "greatclub 3",
+        "source_filename": "greatclub 3.glb",
+        "sha256": "f6e15a006a4dfb796cb13024232849f297594161e3a1ac850afe61cab114db5e",
+        "size_bytes": 44229156,
+        "path": "res://assets/weapons/greatclub_3.glb",
+        "families": [
+          "two_handed_blunt"
+        ],
+        "family": "two_handed_blunt"
+      }
+    ],
+    "greatsword": [
+      {
+        "name": "greatsword 1",
+        "source_filename": "greatsword 1.glb",
+        "sha256": "baedd192cebbfd5b463418824e7be8088533d6edada243949a744a535f628e9e",
+        "size_bytes": 1508052,
+        "path": "res://assets/weapons/greatsword_1.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      },
+      {
+        "name": "greatsword 2",
+        "source_filename": "greatsword 2.glb",
+        "sha256": "c1c73944d48beb0110c8aa40d1ed6dc181d2204bbae9d09def6439e54cc6fa66",
+        "size_bytes": 1016988,
+        "path": "res://assets/weapons/greatsword_2.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      },
+      {
+        "name": "greatsword 3",
+        "source_filename": "greatsword 3.glb",
+        "sha256": "81325596da6879c1e39e0ea420b25331e5e952451b5095290febc3a439bd7a47",
+        "size_bytes": 7104820,
+        "path": "res://assets/weapons/greatsword_3.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      }
+    ],
+    "halberd": [
+      {
+        "name": "halberd 1",
+        "source_filename": "halberd 1.glb",
+        "sha256": "9283a8e124bdd2e37400608971c791ee0c27b8f409b2cd1eb18509a1d5e266af",
+        "size_bytes": 13560888,
+        "path": "res://assets/weapons/halberd_1.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      }
+    ],
+    "hand_crossbow": [
+      {
+        "name": "hand crossbow 1",
+        "source_filename": "hand crossbow 1.glb",
+        "sha256": "23364aa5fb514674f1779c959f771c05d5e21910c869155fa2d2c6e1f95e456f",
+        "size_bytes": 54004108,
+        "path": "res://assets/weapons/hand_crossbow_1.glb",
+        "families": [
+          "crossbow_one"
+        ],
+        "family": "crossbow_one"
+      },
+      {
+        "name": "hand crossbow 2",
+        "source_filename": "hand crossbow 2.glb",
+        "sha256": "be2b3dbdadadc1e7695273e8c3063c8d30a10d2655b0dd619c7d734dee28391b",
+        "size_bytes": 16344064,
+        "path": "res://assets/weapons/hand_crossbow_2.glb",
+        "families": [
+          "crossbow_one"
+        ],
+        "family": "crossbow_one"
+      }
+    ],
+    "handaxe": [
+      {
+        "name": "handaxe 1",
+        "source_filename": "handaxe 1.glb",
+        "sha256": "a500cd781fae21202f2da154061f38393e65112f947376caa61aa24b229dd428",
+        "size_bytes": 96170264,
+        "path": "res://assets/weapons/handaxe_1.glb",
+        "families": [
+          "one_handed_slash",
+          "thrown"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "handaxe 2",
+        "source_filename": "handaxe 2.glb",
+        "sha256": "ab9a0ef74d0b791e4c7bb85f153d9c1738a79ad2cd156fa5c27b33c871949d77",
+        "size_bytes": 21498560,
+        "path": "res://assets/weapons/handaxe_2.glb",
+        "families": [
+          "one_handed_slash",
+          "thrown"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "handaxe 3",
+        "source_filename": "handaxe 3.glb",
+        "sha256": "19ce402ae90254bd1a973798808c65c0913a56b034eb8082f1af5b183b9d0b3f",
+        "size_bytes": 9745380,
+        "path": "res://assets/weapons/handaxe_3.glb",
+        "families": [
+          "one_handed_slash",
+          "thrown"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "heavy_crossbow": [
+      {
+        "name": "heavy croossbow",
+        "source_filename": "heavy croossbow.glb",
+        "sha256": "429a345f7031a8a5a2e67eed50d06d8e1097fbb8fcb2baff2349b5a5c69d1351",
+        "size_bytes": 13623940,
+        "path": "res://assets/weapons/heavy_croossbow.glb",
+        "families": [
+          "crossbow_two"
+        ],
+        "family": "crossbow_two"
+      }
+    ],
+    "javelin": [
+      {
+        "name": "Javalin 1",
+        "source_filename": "Javalin 1.glb",
+        "sha256": "ce6ed0dba7ca9b71da391740355a6d553575315c5370fadeb16f1ebe5e278121",
+        "size_bytes": 1234916,
+        "path": "res://assets/weapons/javalin_1.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      }
+    ],
+    "lance": [
+      {
+        "name": "Lance 1",
+        "source_filename": "Lance 1.glb",
+        "sha256": "b01c177fd9cf6db7dc15f1fc521b01b4998d909aab1f124412b5f4b85f4c98c7",
+        "size_bytes": 8248348,
+        "path": "res://assets/weapons/lance_1.glb",
+        "families": [
+          "polearm_thrust"
+        ],
+        "family": "polearm_thrust"
+      }
+    ],
+    "light_crossbow": [
+      {
+        "name": "Light Crossbow 1",
+        "source_filename": "Light Crossbow 1.glb",
+        "sha256": "58f01d199cb3557de0800b9d9a67509f2573b49f88c9fb44fcc9b3414e6cdba3",
+        "size_bytes": 2822724,
+        "path": "res://assets/weapons/light_crossbow_1.glb",
+        "families": [
+          "crossbow_two"
+        ],
+        "family": "crossbow_two"
+      },
+      {
+        "name": "Light Crossbow 3",
+        "source_filename": "Light Crossbow 3.glb",
+        "sha256": "23364aa5fb514674f1779c959f771c05d5e21910c869155fa2d2c6e1f95e456f",
+        "size_bytes": 54004108,
+        "path": "res://assets/weapons/hand_crossbow_1.glb",
+        "families": [
+          "crossbow_two"
+        ],
+        "family": "crossbow_two"
+      },
+      {
+        "name": "Lightr Crossbow 2",
+        "source_filename": "Lightr Crossbow 2.glb",
+        "sha256": "406f17c0ff4696c286ca82ae6e213f72dd1d6446cbca11b1b5f560e11c0b04bd",
+        "size_bytes": 16479060,
+        "path": "res://assets/weapons/lightr_crossbow_2.glb",
+        "families": [
+          "crossbow_two"
+        ],
+        "family": "crossbow_two"
+      }
+    ],
+    "light_hammer": [
+      {
+        "name": "light hammer",
+        "source_filename": "light hammer.glb",
+        "sha256": "f6cecf5b8a9529409617fc18bc983d4c52265e2a4adbb5989c7c66898b60b96e",
+        "size_bytes": 39949436,
+        "path": "res://assets/weapons/light_hammer.glb",
+        "families": [
+          "one_handed_blunt",
+          "thrown"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "longbow": [
+      {
+        "name": "longbow 1",
+        "source_filename": "longbow 1.glb",
+        "sha256": "274bb897636217864eead670e7baf787360ef0e006bdf69da1738f9b3506c54d",
+        "size_bytes": 12148680,
+        "path": "res://assets/weapons/longbow_1.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      },
+      {
+        "name": "longbow 2",
+        "source_filename": "longbow 2.glb",
+        "sha256": "0413eb4b437f230f5f54220f2f793926e7752c263b59e99f5d33354d83ecafc5",
+        "size_bytes": 6309184,
+        "path": "res://assets/weapons/longbow_2.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      }
+    ],
+    "longsword": [
+      {
+        "name": "longsword 1",
+        "source_filename": "longsword 1.glb",
+        "sha256": "74e9d1849bdf6dce435a2ef699e1d5b0d9b77993505385f13900d7bc2b91aa87",
+        "size_bytes": 8330148,
+        "path": "res://assets/weapons/longsword_1.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "longsword 2",
+        "source_filename": "longsword 2.glb",
+        "sha256": "bdb5a7aa870c566564e27d4c239d283355fe1202bcad37bded6b722f36803297",
+        "size_bytes": 7153512,
+        "path": "res://assets/weapons/longsword_2.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "longsword 3",
+        "source_filename": "longsword 3.glb",
+        "sha256": "fac22fa67f1036c598932386d7cebd711fbba9f23ba8e73a2f0e24d400ee43c6",
+        "size_bytes": 2955256,
+        "path": "res://assets/weapons/longsword_3.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "mace": [
+      {
+        "name": "Mace 1",
+        "source_filename": "Mace 1.glb",
+        "sha256": "4dd9b6e861e373fb992f9f0261f65daf3618539d5adf4d63990566f6042e42d2",
+        "size_bytes": 1521136,
+        "path": "res://assets/weapons/mace_1.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      },
+      {
+        "name": "Mace 2",
+        "source_filename": "Mace 2.glb",
+        "sha256": "ece3f978796587e7832eb4e881753b6275e45ccfea65d7d25dbbf12c4acf7c86",
+        "size_bytes": 1949028,
+        "path": "res://assets/weapons/mace_2.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      },
+      {
+        "name": "Mace 3",
+        "source_filename": "Mace 3.glb",
+        "sha256": "eb7cf7f8acad5462847018d89d7c1810db9ac32261d65952be62c73c90bce429",
+        "size_bytes": 1225212,
+        "path": "res://assets/weapons/mace_3.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "maul": [
+      {
+        "name": "Maul 1",
+        "source_filename": "Maul 1.glb",
+        "sha256": "58eb116b54c7bd08d4a15e4491c4bfc27bd62a7d34dd4aed02c882b49c901d30",
+        "size_bytes": 27562732,
+        "path": "res://assets/weapons/maul_1.glb",
+        "families": [
+          "two_handed_blunt"
+        ],
+        "family": "two_handed_blunt"
+      }
+    ],
+    "morningstar": [
+      {
+        "name": "morningstar 1",
+        "source_filename": "morningstar 1.glb",
+        "sha256": "eb7cf7f8acad5462847018d89d7c1810db9ac32261d65952be62c73c90bce429",
+        "size_bytes": 1225212,
+        "path": "res://assets/weapons/mace_3.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "net": [
+      {
+        "name": "Net",
+        "source_filename": "Net.glb",
+        "sha256": "9016f4f2c59ebd384e150f9b803fab7555202fa554f444459c77482acc77f77d",
+        "size_bytes": 11366388,
+        "path": "res://assets/weapons/net.glb",
+        "families": [
+          "thrown",
+          "specialized"
+        ],
+        "family": "thrown"
+      }
+    ],
+    "pike": [
+      {
+        "name": "pike",
+        "source_filename": "pike.glb",
+        "sha256": "4cd96bf5336467d0b45aaf6d5a8fa3411922a7af5ce2f26bcd206454a3bf5f05",
+        "size_bytes": 10407500,
+        "path": "res://assets/weapons/pike.glb",
+        "families": [
+          "polearm_thrust"
+        ],
+        "family": "polearm_thrust"
+      }
+    ],
+    "rapier": [
+      {
+        "name": "rapier 1",
+        "source_filename": "rapier 1.glb",
+        "sha256": "f3d778c101bd22aab54ae5a4194434958ad1f15dc54252fe07cf23db61b3f8b3",
+        "size_bytes": 36926428,
+        "path": "res://assets/weapons/rapier_1.glb",
+        "families": [
+          "one_handed_thrust"
+        ],
+        "family": "one_handed_thrust"
+      },
+      {
+        "name": "rapier 2",
+        "source_filename": "rapier 2.glb",
+        "sha256": "ae1029b60b43b1cde1dfe2fd6cef2ac87dfd83c1c6cf8900e64ba668bb447762",
+        "size_bytes": 8720112,
+        "path": "res://assets/weapons/rapier_2.glb",
+        "families": [
+          "one_handed_thrust"
+        ],
+        "family": "one_handed_thrust"
+      }
+    ],
+    "scimitar": [
+      {
+        "name": "scimitar 1",
+        "source_filename": "scimitar 1.glb",
+        "sha256": "85d664222a89ff8d9c76ee9c69f58fd49d15a5063a1707799487360e6a23651b",
+        "size_bytes": 26979572,
+        "path": "res://assets/weapons/scimitar_1.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "scimitar 2",
+        "source_filename": "scimitar 2.glb",
+        "sha256": "db77e7aeeb9ce4419c1f4f3a031584848853e1f8f547f2e3b3be9089f79f5884",
+        "size_bytes": 43279392,
+        "path": "res://assets/weapons/scimitar_2.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "shortbow": [
+      {
+        "name": "shortbow 1",
+        "source_filename": "shortbow 1.glb",
+        "sha256": "917e9e3830865f1e5e6e06adabaf0f4788b578e967f1c40063e9940c834ff3d9",
+        "size_bytes": 21656320,
+        "path": "res://assets/weapons/shortbow_1.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      },
+      {
+        "name": "shortbow 2",
+        "source_filename": "shortbow 2.glb",
+        "sha256": "2d3e0f9fef8d77297f6ea516d800ded35273181eb8d23ce4956a0d2fad4e3564",
+        "size_bytes": 10952952,
+        "path": "res://assets/weapons/shortbow_2.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      },
+      {
+        "name": "shortbow 3",
+        "source_filename": "shortbow 3.glb",
+        "sha256": "81e80c5335a9deebf0c82feccaf69d1682629d5359a2915786ebbc042bd4a9e9",
+        "size_bytes": 29326776,
+        "path": "res://assets/weapons/shortbow_3.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      }
+    ],
+    "shortsword": [
+      {
+        "name": "shortsword 1",
+        "source_filename": "shortsword 1.glb",
+        "sha256": "007896300b20cbc0617d28a8f9ab752bbf77a2603a9827279099c41bceeb2e13",
+        "size_bytes": 3856468,
+        "path": "res://assets/weapons/shortsword_1.glb",
+        "families": [
+          "one_handed_slash",
+          "one_handed_thrust"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "shortsword 2",
+        "source_filename": "shortsword 2.glb",
+        "sha256": "006d2475f9e01fe16e7a855819113874aa11ed11b40026ef1254b997868d83e7",
+        "size_bytes": 935468,
+        "path": "res://assets/weapons/shortsword_2.glb",
+        "families": [
+          "one_handed_slash",
+          "one_handed_thrust"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "sickle": [
+      {
+        "name": "Sickle 1",
+        "source_filename": "Sickle 1.glb",
+        "sha256": "189a926b29413f0d2da071cebeb3811057b2967f360eb81b75982254fa59fdb2",
+        "size_bytes": 4816728,
+        "path": "res://assets/weapons/sickle_1.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      },
+      {
+        "name": "Sickle 2",
+        "source_filename": "Sickle 2.glb",
+        "sha256": "5aafc92e91b719b85da9616253efc2151ef5c9c3df14ae2920796c8bfc916b3c",
+        "size_bytes": 12539220,
+        "path": "res://assets/weapons/sickle_2.glb",
+        "families": [
+          "one_handed_slash"
+        ],
+        "family": "one_handed_slash"
+      }
+    ],
+    "sling": [
+      {
+        "name": "Sling",
+        "source_filename": "Sling.glb",
+        "sha256": "a8e3b07ea82b02fb53ec597e97b193d738c09908ac43426eb4ffbbd7d5969653",
+        "size_bytes": 1959356,
+        "path": "res://assets/weapons/sling.glb",
+        "families": [
+          "specialized"
+        ],
+        "family": "specialized"
+      }
+    ],
+    "spear": [
+      {
+        "name": "Spear 1",
+        "source_filename": "Spear 1.glb",
+        "sha256": "c430e4be63c1be387db358f1c5d66e918566ab8b26af92ba203a6292f3ffb529",
+        "size_bytes": 9485448,
+        "path": "res://assets/weapons/spear_1.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      },
+      {
+        "name": "Spear 2",
+        "source_filename": "Spear 2.glb",
+        "sha256": "bfffdaedfb2ad619b6fbf8c86f49a4c9c4c9a2a7334b19a1f5652a89e90998cb",
+        "size_bytes": 9132920,
+        "path": "res://assets/weapons/spear_2.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      },
+      {
+        "name": "Spear 3",
+        "source_filename": "Spear 3.glb",
+        "sha256": "01d9aa2ee7568720786b31ee45a81fd59795ed3783d8a51ea41eab9edcdd3f05",
+        "size_bytes": 10040776,
+        "path": "res://assets/weapons/spear_3.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      }
+    ],
+    "quarterstaff": [
+      {
+        "name": "Staff 1",
+        "source_filename": "Staff 1.glb",
+        "sha256": "72a9a01487e8ee48ca7d6efd9811b9301db429697cd7295819e37c01fd958799",
+        "size_bytes": 23443076,
+        "path": "res://assets/weapons/staff_1.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      },
+      {
+        "name": "staff 2",
+        "source_filename": "staff 2.glb",
+        "sha256": "e6d5aff76533d5ebeddaaceec4f6c8326eb8a0de46265a9b17c47ce5dfc72695",
+        "size_bytes": 10489636,
+        "path": "res://assets/weapons/staff_2.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      },
+      {
+        "name": "staff 3",
+        "source_filename": "staff 3.glb",
+        "sha256": "90b46951de1ec0e794bbf7047ab7c8e8e8859eaa65a8e4f0ff0a45b18e8a93bb",
+        "size_bytes": 3833952,
+        "path": "res://assets/weapons/staff_3.glb",
+        "families": [
+          "polearm_sweep"
+        ],
+        "family": "polearm_sweep"
+      }
+    ],
+    "trident": [
+      {
+        "name": "trident 1",
+        "source_filename": "trident 1.glb",
+        "sha256": "132d2af5e47683b23101f09461e5bd45c1fd784df49c1d79e5d1104daebbe741",
+        "size_bytes": 27237172,
+        "path": "res://assets/weapons/trident_1.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      },
+      {
+        "name": "trident 2",
+        "source_filename": "trident 2.glb",
+        "sha256": "265d0bb72701808401fd73a44c2f46abceedfafc153987cc905a007f9cc26904",
+        "size_bytes": 664108,
+        "path": "res://assets/weapons/trident_2.glb",
+        "families": [
+          "polearm_thrust",
+          "thrown"
+        ],
+        "family": "polearm_thrust"
+      }
+    ],
+    "warhammer": [
+      {
+        "name": "warhammer",
+        "source_filename": "warhammer.glb",
+        "sha256": "3e66ab008123065e4a989a254494b977246007f8b3a36050fe1312c8fc94415a",
+        "size_bytes": 14102652,
+        "path": "res://assets/weapons/warhammer.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "war_pick": [
+      {
+        "name": "warpick 1",
+        "source_filename": "warpick 1.glb",
+        "sha256": "7a3d646b76ba8a75a6a46258ae1579b8678630e4414e5eb76d3f1c22d441dd6b",
+        "size_bytes": 90659840,
+        "path": "res://assets/weapons/warpick_1.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      },
+      {
+        "name": "warpick 2",
+        "source_filename": "warpick 2.glb",
+        "sha256": "cc472ef61639d5c373a1ad63fe85c6e9d956a27829490dcb4221714a933b9a1c",
+        "size_bytes": 42046056,
+        "path": "res://assets/weapons/warpick_2.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "whip": [
+      {
+        "name": "whip",
+        "source_filename": "whip.glb",
+        "sha256": "7eb83be9ec5280ce8385b4d20d27ba85e3c23aa8e0ee61f7d882c22fb509e37b",
+        "size_bytes": 30873400,
+        "path": "res://assets/weapons/whip.glb",
+        "families": [
+          "flexible"
+        ],
+        "family": "flexible"
+      }
+    ]
+  }
+}

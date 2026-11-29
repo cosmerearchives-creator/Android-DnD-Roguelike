@@ -57,6 +57,7 @@ jobs:
           python3 scripts/verify_lean_cast.py
           python3 scripts/verify_terrain_import.py
           python3 scripts/verify_ground_cover_import.py
+          python3 scripts/verify_weapons_v217.py
           python3 -c "import hashlib,pathlib; p=pathlib.Path('godot/ui_skin/approved_equipment_source.png'); assert hashlib.sha256(p.read_bytes()).hexdigest() == 'cae4145663bf6d7e2d1f696091aebb5efde58ded01ca4ff91eb14b318c7957e4'"
           python3 scripts/validate_humanoid_import.py
           python3 scripts/validate_quadruped_import.py
@@ -81,6 +82,10 @@ jobs:
           godot --headless --path godot --editor --import
           godot --headless --path godot --script res://tests/lean_cast_smoke.gd
           godot --headless --path godot --script res://tests/enemy_spawn_smoke.gd
+          godot --headless --path godot --script res://tests/weapon_v217_rig_smoke.gd
+          godot --headless --path godot --script res://tests/player_weapon_v217_smoke.gd
+          godot --headless --path godot --script res://tests/music_v217_smoke.gd
+          godot --headless --path godot --script res://tests/hostile_races_v217_smoke.gd
           godot --headless --path godot --script res://tests/inventory_smoke.gd
           godot --headless --path godot --script res://tests/inventory_tabs_smoke.gd
           FOH_TEST_PC=1 godot --headless --path godot --script res://tests/inventory_desktop_layout_smoke.gd

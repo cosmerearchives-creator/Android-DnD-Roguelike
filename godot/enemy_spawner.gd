@@ -2,12 +2,18 @@ extends Node3D
 ## Lightweight roaming enemy population for the first forest.
 ## Uses the same imported animation clips as the Bestiary.
 const FOOT := 0.3048
-const GOBLINS = preload("res://goblin_variants.gd")
+const GOBLINS = preload("res://goblin_variants.gd") # legacy bestiary/test resources, no world spawns
+const RACES = preload("res://race_catalog.gd")
+const APPEARANCE = preload("res://character_appearance.gd")
+const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
 const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
+const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
+const HOSTILE_KIND = "Hostile Adventurer"
+const HOSTILE_WEAPON = "scimitar"
 const SPAWNTEST_KINDS := ["Fire Beetle"]
 const MAX_ENEMIES := 18
 const SPAWN_INTERVAL := 4.0
@@ -17,6 +23,7 @@ const INITIAL_SPAWN_INTERVAL := 0.18
 # code used to turn them as though their forward axis were -Z.
 # Apply the correction only to their *visuals*, not collision bodies.
 const VISUAL_FORWARD_OFFSETS := {
+    "Hostile Adventurer": PI,
     "Goblin Warrior": PI,
     "Fire Beetle": PI,
     "Twig Blight": PI
@@ -52,7 +59,7 @@ func _initial_spawn() -> void:
 	# The previous startup instantiated all nine skinned enemies in one
 	# deferred frame. Thread-load the three distinct source scenes, then
 	# introduce one mob every few frames without changing total population.
-	starting_scenes = [BEETLE,TWIG_BLIGHT,str(GOBLINS.ENTRIES[0].asset)]
+	starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
 		var error: Error = ResourceLoader.load_threaded_request(path,"PackedScene",true)
@@ -79,15 +86,13 @@ func _startup_assets_ready() -> bool:
 	return ready
 
 func _spawn_random() -> void:
-	var kinds: Array = GOBLINS.ENTRIES
 	var roll := rng.randf()
 	if roll < 0.23:
 		_spawn(BEETLE, "Fire Beetle")
 	elif roll < 0.43:
 		_spawn(TWIG_BLIGHT, "Twig Blight")
 	else:
-		var entry: Dictionary = kinds[rng.randi_range(0, kinds.size()-1)]
-		_spawn(str(entry.asset), str(entry.name))
+		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
 
 func _bounds(node: Node3D, parent_transform: Transform3D) -> Vector2:
 	var t := parent_transform * node.transform
@@ -167,15 +172,40 @@ func _spawn(path: String, kind: String) -> void:
 	mesh.name = "CharacterVisual"
 	body.add_child(mesh)
 	mesh.rotation.y = VISUAL_FORWARD_OFFSETS.get(kind, 0.0)
+	# Keep the exact supplied female player model/skeleton and all original maps.
+	# Only race-driven appearance/scale is randomized per newly spawned enemy.
+	var race_name: String=""
+	var subrace_name: String=""
+	var race_roll:Dictionary={}
+	if kind==HOSTILE_KIND:
+		var all_races:Array=RACES.races()
+		race_name=str(all_races[rng.randi_range(0,all_races.size()-1)])
+		var subraces:Array=RACES.subraces(race_name)
+		subrace_name=str(subraces[rng.randi_range(0,subraces.size()-1)]) if not subraces.is_empty() else ""
+		race_roll=RACES.roll(race_name,subrace_name,rng)
+		if race_roll.is_empty():
+			push_error("Race profile missing: "+race_name+"/"+subrace_name)
+			body.queue_free()
+			return
+		var appearance:Dictionary=APPEARANCE.settings().duplicate(true)
+		APPEARANCE.select_ears(appearance,int(race_roll["ears"]))
+		for key in ["height_scale","frame_scale","weight_scale","skin_color","skin_slot"]:
+			appearance[key]=race_roll[key]
+		APPEARANCE.select_hair(appearance,rng.randi_range(0,APPEARANCE.HAIR.size()-1))
+		APPEARANCE.select_beard(appearance,rng.randi_range(0,APPEARANCE.BEARDS.size()-1))
+		APPEARANCE.apply(mesh,appearance)
 	var bounds := _skeletal_bounds(mesh,Transform3D.IDENTITY) if kind == "Fire Beetle" else _bounds(mesh,Transform3D.IDENTITY)
-	var desired_height := 0.52 if kind == "Fire Beetle" else 1.15 if kind == "Twig Blight" else 1.22
+	var desired_height := 0.52 if kind == "Fire Beetle" else 1.15 if kind == "Twig Blight" else 1.727*float(race_roll["height_scale"]) if kind==HOSTILE_KIND else 1.22
 	var minimum_span := 0.0000001 if kind == "Fire Beetle" else 0.01
 	if is_finite(bounds.x) and is_finite(bounds.y) and bounds.y > bounds.x + minimum_span:
 		mesh.scale *= desired_height/(bounds.y-bounds.x)
 		mesh.position.y = -bounds.x*mesh.scale.y
+		if kind==HOSTILE_KIND:
+			mesh.scale.x*=float(race_roll["frame_scale"])
+			mesh.scale.z*=float(race_roll["weight_scale"])
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.23 if kind == "Fire Beetle" else 0.25
+	capsule.radius = 0.23 if kind == "Fire Beetle" else 0.3*maxf(float(race_roll["frame_scale"]),float(race_roll["weight_scale"])) if kind==HOSTILE_KIND else 0.25
 	capsule.height = maxf(desired_height,capsule.radius*2.05)
 	shape.shape = capsule
 	shape.position.y = capsule.height*0.5
@@ -201,9 +231,25 @@ func _spawn(path: String, kind: String) -> void:
 		tag.no_depth_test = true
 		tag.position.y = desired_height + 0.22
 		body.add_child(tag)
-	var animator: AnimationPlayer = _animator(mesh) if kind == "Fire Beetle" else SHARED.attach(mesh)
+	var animator: AnimationPlayer = _animator(mesh) if kind == "Fire Beetle" else SHARED.attach(mesh,true,kind==HOSTILE_KIND)
 	var layered:AnimationTree=null
-	if kind=="Goblin Warrior" and is_instance_valid(animator):
+	if kind==HOSTILE_KIND:
+		if not is_instance_valid(animator) or not WEAPONS.attach_animations(mesh,animator):
+			body.queue_free()
+			push_error("STOP: Hostile Adventurer supplied skeleton or clip map incompatible")
+			return
+		var visual_variants:Array=WEAPONS.variants(HOSTILE_WEAPON)
+		var picked_variant:int=rng.randi_range(0,visual_variants.size()-1)
+		if not WEAPONS.attach_visual(mesh,HOSTILE_WEAPON,picked_variant):
+			body.queue_free()
+			push_error("Hostile Adventurer weapon attachment missing")
+			return
+		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard",WEAPONS.attack_clip(HOSTILE_WEAPON))
+		if layered==null:
+			body.queue_free()
+			push_error("Hostile Adventurer could not reuse original layered animation")
+			return
+	elif kind=="Goblin Warrior" and is_instance_valid(animator):
 		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard","Axe_Spin_Attack")
 		if layered==null:push_error("Goblin Warrior's original supplied skeleton/clip is incompatible with layered attack")
 	var stats: Dictionary = COMBAT.get_monster(kind)
@@ -213,6 +259,8 @@ func _spawn(path: String, kind: String) -> void:
 		return
 	mobs.append({
 		"body":body, "animator":animator, "layered":layered, "kind":kind,
+		"race":race_name, "subrace":subrace_name,
+		"weapon":HOSTILE_WEAPON if kind==HOSTILE_KIND else "",
 		"spawntest":kind in SPAWNTEST_KINDS,
 		"stats":stats, "hp":int(stats.hp), "max_hp":int(stats.hp),
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
@@ -236,11 +284,11 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 	var kind: String = mob.kind
 	var wanted := ""
 	if state == "attack":
-		wanted = "Attack_Claw_01_BackSwipe" if kind == "Twig Blight" else "Axe_Spin_Attack" if kind == "Goblin Warrior" else "Walk"
+		wanted = WEAPONS.attack_clip(str(mob.get("weapon",HOSTILE_WEAPON))) if kind==HOSTILE_KIND else "Attack_Claw_01_BackSwipe" if kind == "Twig Blight" else "Axe_Spin_Attack" if kind == "Goblin Warrior" else "Walk"
 	elif state == "walk":
 		wanted = "Walk" if kind == "Fire Beetle" else "Movement_WalkMale_01_Standard"
 	else:
-		wanted = "Walk" if kind == "Fire Beetle" else "Idle"
+		wanted = WEAPONS.idle_clip(HOSTILE_WEAPON) if kind==HOSTILE_KIND else "Walk" if kind == "Fire Beetle" else "Idle"
 	if not anim.has_animation(wanted):
 		for clip in anim.get_animation_list():
 			if clip.to_lower().contains(state):
@@ -334,7 +382,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 
 func _defeat_index(index: int) -> void:
 	var mob: Dictionary = mobs[index]
-	if str(mob.kind) == "Goblin Warrior":
+	if str(mob.kind) in ["Goblin Warrior",HOSTILE_KIND]:
 		cleared_goblins += 1
 		if on_kill.is_valid(): on_kill.call(cleared_goblins)
 	var body: CharacterBody3D = mob.body

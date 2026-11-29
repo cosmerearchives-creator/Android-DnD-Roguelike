@@ -21,6 +21,7 @@ var desktop_creator := false
 var preview_base_scale := 1.0
 var preview_bottom := 0.0
 func _ready():
+	ForestLoading.play_menu_music()
 	preload("res://platform_layout.gd").configure_window()
 	custom_minimum_size = Vector2.ZERO
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
