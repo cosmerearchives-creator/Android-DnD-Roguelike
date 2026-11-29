@@ -3,6 +3,10 @@ extends StaticBody3D
 ## original 120-frame transforms, original HD color/normal/roughness maps.
 const SCENE:PackedScene=preload("res://assets/campfire/campfire_animated.glb")
 const SCALE_FACTOR:=1.4
+# The original FBX has three flame cards whose transforms omitted their
+# 0.01 static scale on export. Their position/rotation animation tracks are
+# intact; apply missing scale only to these 3 nodes. Never shrink the logs.
+const UNSCALED_FLAME_CARDS:=["fire_part_05","fire_part_011","fire_part_013"]
 var visual:Node3D
 var animator:AnimationPlayer
 var light:OmniLight3D
@@ -34,6 +38,7 @@ func _ready() -> void:
             # Apply the imported first-frame transforms immediately: flame
             # cards have 0.01 scale in the original animated FBX keyframes.
             animator.advance(0.0)
+    _fix_unscaled_flame_cards(visual)
     var shape:=CylinderShape3D.new()
     shape.radius=0.70
     shape.height=0.30
@@ -57,6 +62,14 @@ func _process(delta:float) -> void:
     flicker_time+=delta
     var light_delta:=0.13*sin(flicker_time*8.4)+0.07*sin(flicker_time*13.7)
     light.light_energy=1.4+light_delta
+
+func _fix_unscaled_flame_cards(node:Node) -> void:
+    if node is MeshInstance3D and node.name in UNSCALED_FLAME_CARDS:
+        # These are the only 3 out of 29 flame cards with source scale=1.
+        # The others' source transforms are animated at approximately 0.01.
+        # Verified across the full loop: no SCALE tracks target these nodes.
+        (node as MeshInstance3D).scale=Vector3.ONE*0.01
+    for child in node.get_children():_fix_unscaled_flame_cards(child)
 
 func _find_animator(node:Node) -> AnimationPlayer:
     if node is AnimationPlayer:return node as AnimationPlayer

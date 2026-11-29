@@ -1,5 +1,6 @@
 extends SceneTree
 const AP=preload("res://character_appearance.gd")
+const RACES=preload("res://race_catalog.gd")
 func _initialize() -> void:call_deferred("_run")
 func _run() -> void:
  root.size=Vector2i(1673,940)
@@ -42,10 +43,12 @@ func _run() -> void:
  assert(creator.controls.custom_minimum_size.y>=1000)
  creator._show_category("Skin Tone")
  assert(creator.controls.get_node("SkinTonePicker") is ColorPickerButton)
+ var race_tones:Array=RACES.tones(str(creator.appearance.get("race","")),str(creator.appearance.get("subrace","")))
  for i in range(8):
   var slot:Button=creator.controls.get_node("SkinSlot%d" % i)
   assert(slot!=null)
-  assert(slot.disabled==(i<6))
+  # The six formerly-disabled placeholders are now active for selected races.
+  assert(slot.disabled==(i<6 and race_tones.size()!=6))
  var current_skin:Color=AP.skin_color(creator.appearance)
  var slot7:Button=creator.controls.get_node("SkinSlot7")
  slot7.pressed.emit()

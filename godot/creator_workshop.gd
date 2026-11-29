@@ -4,6 +4,7 @@ extends Control
 signal completed
 signal cancelled
 const APPEARANCE=preload("res://character_appearance.gd")
+const RACES=preload("res://race_catalog.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FONT:Font=FANTASY.LABEL_FONT
@@ -30,9 +31,15 @@ var model: Node3D
 var appearance: Dictionary={}
 var gender_selection: String="Female"
 var active_category: String="Body"
+var active_page: String="Appearance"
+var _race_header:Label
+var _race_menu:ScrollContainer
+var _race_rng:=RandomNumberGenerator.new()
 var camera: Camera3D
 var _preview_camera_height:=1.18
 var _preview_camera_target_height:=1.18
+var _preview_body_height:=1.0
+var _preview_auto_frame:=true
 var model_root: Node3D
 var model_base_scale:=1.0
 var model_bottom:=0.0
@@ -71,11 +78,12 @@ func _ready() -> void:
 	compact_active_tex=_load_image("res://creator_ui/creator_button_compact_active.png")
 	arrow_tex=_load_image("res://creator_ui/creator_arrow_compact.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_race_rng.randomize()
 	_profile.load("user://hero.cfg")
 	_hero_name=str(_profile.get_value("hero","name","Avatar"))
 	appearance=APPEARANCE.settings()
-	selected_height_inches=clampf(68.0*float(appearance.get("height_scale",1.0)),54.0,84.0)
-	selected_weight_lb=clampf(145.0*float(appearance.get("weight_scale",1.0)),90.0,260.0)
+	selected_height_inches=clampf(68.0*float(appearance.get("height_scale",1.0)),30.0,120.0)
+	selected_weight_lb=clampf(145.0*float(appearance.get("weight_scale",1.0)),40.0,300.0)
 	_ui_root=Control.new()
 	add_child(_ui_root)
 	_ui_root.anchor_left=0.0
@@ -216,7 +224,7 @@ func _build() -> void:
 	_font_label("Forests of Hell",Vector2(31,51),Vector2(315,51),31,true)
 	_font_label("Character Creation",Vector2(66,103),Vector2(245,29),20,true)
 	_tex(category_header_tex,Vector2(47,230),Vector2(335,83))
-	_font_label("Appearance",Vector2(72,246),Vector2(280,52),30,true)
+	_race_header=_font_label("Appearance",Vector2(72,246),Vector2(280,52),30,true)
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
 		var x:=365.0+i*181.0
@@ -296,6 +304,7 @@ func _build() -> void:
 	control_scroll.add_child(controls)
 	_warning_label=_font_label("",Vector2(1003,802),Vector2(630,31),15)
 	_warning_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_build_race_menu()
 
 func _clear_controls() -> void:
 	for node in controls.get_children():
@@ -378,14 +387,14 @@ func _slider(label:String,key:String,at_y:float,min_value:float,max_value:float,
 		match key:
 			"height":
 				selected_height_inches=v
-				appearance["height_scale"]=clampf(v/68.0,0.7,1.3)
+				appearance["height_scale"]=clampf(v/68.0,APPEARANCE.BODY_HEIGHT_MIN,APPEARANCE.BODY_HEIGHT_MAX)
 				reading.text="%d' %d\" " % [int(v)/12,int(v)%12]
 			"frame":
 				appearance["frame_scale"]=v
 				reading.text="%.2f" % v
 			"weight":
 				selected_weight_lb=v
-				appearance["weight_scale"]=clampf(v/145.0,0.5,1.3)
+				appearance["weight_scale"]=clampf(v/145.0,APPEARANCE.BODY_WEIGHT_MIN,APPEARANCE.BODY_WEIGHT_MAX)
 				reading.text="%d lb" % roundi(v)
 		_update_model_scale()
 	slider.value_changed.connect(update)
@@ -739,7 +748,7 @@ func _reset_ear_rotation() -> void:
 
 func _skin_color_controls() -> void:
 	_control_label("Skin Tone",51,27)
-	var hint:=_control_label("Six future racial presets  •  Two custom colors",108,19)
+	var hint:=_control_label("Six race colors  •  Two custom colors",108,19)
 	hint.position.x=39
 	var active:int=clampi(int(appearance.get("skin_slot",6)),0,7)
 	var custom:Array=appearance.get("custom_skin",APPEARANCE.DEFAULT_CUSTOM_SKIN.duplicate())
@@ -748,16 +757,23 @@ func _skin_color_controls() -> void:
 		var x:float=34.0+float(i%4)*148.0
 		var y:float=170.0+float(int(i/4))*150.0
 		var is_custom:bool=i>=6
+		var race_tones:Array=RACES.tones(str(appearance.get("race","")),str(appearance.get("subrace","")))
+		var has_race:bool=race_tones.size()==6
 		var tile:=_control_button("",Vector2(x,y),Vector2(135,130),func():
-			if index>=6:
+			if index<6 and has_race:
+				appearance["skin_slot"]=index
+				appearance["skin_color"]=race_tones[index]
+			elif index>=6:
 				APPEARANCE.select_skin(appearance,index)
-				if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
-				APPEARANCE.save(appearance)
-				_show_category("Skin Tone"),active==i)
+			else:
+				return
+			if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
+			APPEARANCE.save(appearance)
+			_show_category("Skin Tone"),active==i)
 		tile.name="SkinSlot%d" % i
 		tile.add_theme_stylebox_override("disabled",_style(false))
-		tile.disabled=not is_custom
-		var color:Color=custom[i-6] if is_custom else APPEARANCE.PRESET_SKIN_COLORS[i]
+		tile.disabled=not (is_custom or has_race)
+		var color:Color=custom[i-6] if is_custom else race_tones[i] if has_race else APPEARANCE.PRESET_SKIN_COLORS[i]
 		var swatch:=ColorRect.new()
 		swatch.color=color
 		swatch.position=Vector2(25,12)
@@ -794,7 +810,7 @@ func _skin_color_controls() -> void:
 			for ch in swatch.get_children():
 				if ch is ColorRect:ch.color=color)
 	controls.add_child(picker)
-	_warning_label.text="Race palettes are placeholders until race selection is implemented."
+	_warning_label.text="Select a race to activate its six skin presets; custom colors remain editable."
 
 func _body_psd_controls() -> void:
 	# The exact separate PSD icon/slider layers remain dynamic Godot controls.
@@ -823,8 +839,8 @@ func _body_psd_controls() -> void:
 	for i in range(3):
 		var key:String=["height","frame","weight"][i]
 		var caption:String=["Height","Frame","Weight"][i]
-		var low:float=[54.0,0.5,90.0][i]
-		var high:float=[84.0,1.6,260.0][i]
+		var low:float=[30.0,0.25,40.0][i]
+		var high:float=[120.0,2.0,300.0][i]
 		var current:float=[selected_height_inches,float(appearance.get("frame_scale",1.0)),selected_weight_lb][i]
 		var y:float=185.0+float(i)*151.0
 		var heading:=_control_label(caption,y,21)
@@ -857,23 +873,29 @@ func _body_psd_controls() -> void:
 			match key:
 				"height":
 					selected_height_inches=v
-					appearance["height_scale"]=clampf(v/68.0,0.7,1.3)
+					appearance["height_scale"]=clampf(v/68.0,APPEARANCE.BODY_HEIGHT_MIN,APPEARANCE.BODY_HEIGHT_MAX)
 					value.text="%d' %d\u2033" % [roundi(v)/12,roundi(v)%12]
 				"frame":
 					appearance["frame_scale"]=v
 					value.text="%.2f" % v
 				"weight":
 					selected_weight_lb=v
-					appearance["weight_scale"]=clampf(v/145.0,0.5,1.3)
+					appearance["weight_scale"]=clampf(v/145.0,APPEARANCE.BODY_WEIGHT_MIN,APPEARANCE.BODY_WEIGHT_MAX)
 					value.text="%d lb" % roundi(v)
 			_update_model_scale()
 		slider.value_changed.connect(update)
+		slider.value_changed.connect(func(_new_value:float):APPEARANCE.save(appearance))
 		update.call(current)
 		if i<2:
 			_tex(_load_image(PSD_ROOT+"header_emblem.png"),Vector2(245,y+121),Vector2(190,26),controls)
 	_warning_label.text="Body preview uses your supplied female skeleton; character fit persists."
 
+## The same fixed ornate frame serves Race and Appearance pages.
 func _show_category(category:String) -> void:
+	active_page="Appearance"
+	_race_header.text="Appearance"
+	_race_menu.visible=false
+	for c in category_controls.values():c.visible=true
 	active_category=category
 	for name in category_controls.keys():
 		category_controls[name].add_theme_stylebox_override("normal",_style(name==category,"category"))
@@ -898,11 +920,172 @@ func _show_category(category:String) -> void:
 	FANTASY.style_tree(controls)
 
 func _select_page(page:String) -> void:
-	if page=="Appearance":_show_category("Body")
+	if page=="Appearance":
+		_show_category(active_category)
+	elif page=="Race" or page=="Subrace":
+		_show_race_page()
 	else:
+		active_page=page
+		_race_header.text=page
+		_race_menu.visible=false
+		for c in category_controls.values():c.visible=false
+		_clear_controls()
+		for panel in body_panels:panel.visible=false
+		category_panel.visible=true
+		_control_label(page,50,27)
 		_warning_label.text=page+" will be restored in a later character-creation pass."
 	for name in page_controls.keys():
-		page_controls[name].add_theme_stylebox_override("normal",_style(name==page,"tab"))
+		page_controls[name].add_theme_stylebox_override("normal",_style(name==page or page=="Subrace" and name=="Race","tab"))
+
+func _build_race_menu() -> void:
+	_race_menu=ScrollContainer.new()
+	_race_menu.name="RaceListScroll"
+	_race_menu.position=Vector2(55,313)
+	_race_menu.size=Vector2(321,470)
+	_race_menu.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_race_menu.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	_race_menu.visible=false
+	_ui_root.add_child(_race_menu)
+	_style_scrollbar(_race_menu.get_v_scroll_bar())
+	var list:=VBoxContainer.new()
+	list.name="RaceList"
+	list.custom_minimum_size.x=299
+	list.add_theme_constant_override("separation",4)
+	_race_menu.add_child(list)
+	for race in RACES.races():
+		var race_name:String=str(race)
+		var b:=Button.new()
+		b.name="Race"+race_name.replace("-","")
+		b.text=race_name
+		b.custom_minimum_size=Vector2(290,48)
+		FANTASY.button(b,20)
+		b.add_theme_stylebox_override("normal",_style(false,"category"))
+		b.add_theme_stylebox_override("hover",_style(true,"category"))
+		b.add_theme_stylebox_override("pressed",_style(true,"category"))
+		b.pressed.connect(func():_choose_race(race_name))
+		list.add_child(b)
+
+func _race_key(race:String,subrace:String) -> String:
+	return race+"|"+subrace
+
+func _remember_race() -> void:
+	var race:String=str(appearance.get("race",""))
+	if race=="":return
+	var subrace:String=str(appearance.get("subrace",""))
+	var states:Dictionary=appearance.get("race_saved_states",{})
+	states[_race_key(race,subrace)]={
+		"height_scale":appearance.get("height_scale",1.0),
+		"frame_scale":appearance.get("frame_scale",1.0),
+		"weight_scale":appearance.get("weight_scale",1.0),
+		"skin_color":appearance.get("skin_color",Color.WHITE),
+		"skin_slot":appearance.get("skin_slot",6),
+		"ears":appearance.get("ears",0)
+	}
+	appearance["race_saved_states"]=states
+	var last_subrace:Dictionary=appearance.get("race_last_subrace",{})
+	last_subrace[race]=subrace
+	appearance["race_last_subrace"]=last_subrace
+
+func _choose_race(race:String) -> void:
+	if not RACES.GROUPS.has(race):return
+	if str(appearance.get("race",""))==race:
+		_show_race_page()
+		return
+	var subs:Array=RACES.subraces(race)
+	var last_subrace:Dictionary=appearance.get("race_last_subrace",{})
+	var previous:String=str(last_subrace.get(race,""))
+	var selected:String=previous if previous in subs else str(subs[0]) if not subs.is_empty() else ""
+	_apply_race_choice(race,selected)
+
+func _choose_subrace(subrace:String) -> void:
+	var race:String=str(appearance.get("race",""))
+	if not (subrace in RACES.subraces(race)):return
+	if str(appearance.get("subrace",""))==subrace:return
+	_apply_race_choice(race,subrace)
+
+func _apply_race_choice(race:String,subrace:String) -> void:
+	var effective:Dictionary=RACES.profile(race,subrace)
+	if effective.is_empty():return
+	_remember_race()
+	var saved_states:Dictionary=appearance.get("race_saved_states",{})
+	var key:String=_race_key(race,subrace)
+	var chosen:Dictionary={}
+	if saved_states.has(key):
+		chosen=(saved_states[key] as Dictionary).duplicate(true)
+	else:
+		chosen=RACES.roll(race,subrace,_race_rng)
+	APPEARANCE.select_ears(appearance,int(chosen["ears"]))
+	for part in ["height_scale","frame_scale","weight_scale","skin_color","skin_slot"]:
+		appearance[part]=chosen[part]
+	appearance["race"]=race
+	appearance["subrace"]=subrace
+	selected_height_inches=clampf(float(appearance["height_scale"])*68.0,30.0,120.0)
+	selected_weight_lb=clampf(float(appearance["weight_scale"])*145.0,40.0,300.0)
+	_update_model_scale()
+	_update_appearance()
+	APPEARANCE.save(appearance)
+	_show_race_page()
+
+func _show_race_page() -> void:
+	active_page="Race"
+	_race_header.text="Race"
+	_race_menu.visible=true
+	for c in category_controls.values():c.visible=false
+	for panel in body_panels:panel.visible=false
+	category_panel.visible=true
+	_clear_controls()
+	var race:String=str(appearance.get("race",""))
+	var subrace:String=str(appearance.get("subrace",""))
+	var list:VBoxContainer=_race_menu.get_node("RaceList")
+	for button in list.get_children():
+		if button is Button:
+			var is_selected:bool=button.text==race
+			button.add_theme_stylebox_override("normal",_style(is_selected,"category"))
+			button.modulate=Color("#ffc07a") if is_selected else Color.WHITE
+			button.add_theme_color_override("font_color",Color("#ffe7bb") if is_selected else TEXT)
+	if race=="":
+		_control_label("Choose a Race",52,28)
+		_control_label("Select a race to generate its appearance.",152,20)
+		_warning_label.text="Height and skin tone are randomized within the selected profile."
+		return
+	var subs:Array=RACES.subraces(race)
+	_control_label("Subrace" if not subs.is_empty() else "Race Profile",52,28)
+	if subs.is_empty():
+		_draw_race_profile(race,"",121)
+	else:
+		for i in range(subs.size()):
+			var pick:String=str(subs[i])
+			var label:String=pick+("  !" if RACES.incomplete(pick) else "")
+			var b:=_control_button(label,Vector2(47,115+i*68),Vector2(535,60),func():_choose_subrace(pick),pick==subrace)
+			b.name="Subrace"+pick.replace("-","").replace(" ","")
+		_draw_race_profile(race,subrace,122+68*subs.size())
+	var details:Dictionary=RACES.profile(race,subrace)
+	if details.is_empty():_warning_label.text="Choose a subrace."
+	elif RACES.incomplete(subrace):_warning_label.text="! Incomplete subrace appearance; using "+race+" values."
+	else:_warning_label.text="Race appearance from the supplied sheet; refine it in Appearance."
+	FANTASY.style_tree(controls)
+
+func _draw_race_profile(race:String,subrace:String,y:float) -> void:
+	var data:Dictionary=RACES.profile(race,subrace)
+	if data.is_empty():return
+	var min_inches:int=int(data["height_min"])
+	var max_inches:int=int(data["height_max"])
+	var range_label:String="Height %d'%d\"–%d'%d\"  |  Weight %d lb  |  Frame %.2f" % [
+		mini(10,min_inches/12),min_inches%12,mini(10,max_inches/12),max_inches%12,int(data["weight_lb"]),float(data["frame"])]
+	var label:=_control_label(range_label,y,17)
+	label.position.x=39
+	label.size.x=568
+	var ear_label:=_control_label("Ears: "+str(data["ear_style"]),y+38,18)
+	ear_label.position.x=39
+	var tones:Array=RACES.tones(race,subrace)
+	for i in range(tones.size()):
+		var swatch:=ColorRect.new()
+		swatch.color=tones[i]
+		swatch.position=Vector2(43+i*91,y+83)
+		swatch.size=Vector2(73,40)
+		swatch.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		controls.add_child(swatch)
+	controls.custom_minimum_size.y=maxf(618.0,y+150.0)
 
 func _bounds(node:Node3D,parent:Transform3D) -> Vector2:
 	var t:=parent*node.transform
@@ -937,8 +1120,19 @@ func _refresh_model() -> void:
 
 func _update_model_scale() -> void:
 	if not is_instance_valid(model):return
-	model.scale=APPEARANCE.body_scale(appearance)*model_base_scale
+	var scale_factor:Vector3=APPEARANCE.body_scale(appearance)
+	model.scale=scale_factor*model_base_scale
 	model.position.y=-model_bottom*model.scale.y
+	# Keep the entire 2ft6–10ft model in frame without discarding a user's
+	# independent right-drag height offset. Manual wheel zoom disables auto-fit.
+	var camera_shift:float=1.18*(scale_factor.y-_preview_body_height)
+	_preview_camera_height=clampf(_preview_camera_height+camera_shift,0.35,2.8)
+	_preview_camera_target_height=clampf(_preview_camera_target_height+camera_shift,0.35,2.8)
+	_preview_body_height=scale_factor.y
+	if is_instance_valid(camera):
+		camera.position.y=_preview_camera_height
+		camera.look_at(Vector3(0,_preview_camera_target_height,0))
+		if _preview_auto_frame:camera.size=clampf(2.48*scale_factor.y,1.35,5.0)
 
 func _update_appearance() -> void:
 	if is_instance_valid(model):APPEARANCE.apply(model,appearance)
@@ -947,7 +1141,8 @@ func _rotate(amount:float) -> void:
 	if is_instance_valid(model):model.rotation.y+=amount
 
 func _zoom(factor:float) -> void:
-	if is_instance_valid(camera):camera.size=clampf(camera.size*factor,0.48,4.0)
+	_preview_auto_frame=false
+	if is_instance_valid(camera):camera.size=clampf(camera.size*factor,0.48,5.0)
 
 func _adjust_camera_height(dy:float) -> void:
 	_preview_camera_height=clampf(_preview_camera_height+dy*0.008,0.35,2.8)
@@ -972,7 +1167,10 @@ func _finish() -> void:
 	_profile.set_value("hero","name",_hero_name)
 	_profile.set_value("hero","model",0)
 	_profile.set_value("hero","gender_display",gender_selection)
+	_profile.set_value("hero","race",str(appearance.get("race","")))
+	_profile.set_value("hero","subrace",str(appearance.get("subrace","")))
 	_profile.save("user://hero.cfg")
+	_remember_race()
 	APPEARANCE.save(appearance)
 	completed.emit()
 	var loader:=get_node_or_null("/root/ForestLoading")

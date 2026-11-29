@@ -245,7 +245,23 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 	if anim.current_animation != wanted or not anim.is_playing():
 		var resource := anim.get_animation(wanted)
 		resource.loop_mode = Animation.LOOP_NONE if state == "attack" and kind != "Fire Beetle" else Animation.LOOP_LINEAR
-		anim.play(wanted)
+		# Play every authored attack frame, but fit longer clips into the
+		# unchanged creature attack interval (1.5s for current enemies).
+		# Without this, waiting for 2.5s clips would silently slow D&D combat.
+		var playback_rate:=1.0
+		if state=="attack" and kind!="Fire Beetle":
+			var stats:Dictionary=mob.get("stats",{})
+			var interval:float=maxf(0.1,float(stats.get("attack_interval",1.5)))
+			playback_rate=maxf(1.0,resource.length/interval)
+		anim.play(wanted,-1.0,playback_rate)
+
+func _is_visual_attack_playing(mob:Dictionary) -> bool:
+	if str(mob.kind)=="Fire Beetle":
+		return float(mob.attack_anim)>0.0
+	var anim:AnimationPlayer=mob.animator
+	if not is_instance_valid(anim) or not anim.is_playing():return false
+	var state:String=anim.current_animation
+	return state.begins_with("Attack_") or state=="Axe_Spin_Attack"
 
 func flat_distance(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x-b.x, a.z-b.z).length()
@@ -315,9 +331,19 @@ func _enemy_attack(mob: Dictionary) -> void:
 	var hit: bool = bool(roll.hit)
 	var damage := COMBAT.damage_roll(rng, stats, bool(roll.critical)) if hit else 0
 	mob.attack_cooldown = float(stats.attack_interval)
-	mob.attack_anim = 0.48
 	attack_events += 1
 	_set_anim(mob, "attack")
+	var animator:AnimationPlayer=mob.animator
+	# Reserve 0.48 s solely for the Beetle's authored physical lunge.
+	# Every other creature plays its complete imported attack clip.
+	mob.attack_anim=0.48 if str(mob.kind)=="Fire Beetle" else 0.0
+	if str(mob.kind)!="Fire Beetle" and is_instance_valid(animator):
+		var clip_name:String=animator.current_animation
+		if animator.has_animation(clip_name):
+			# The clip is sped up to fit the original attack interval; use its
+			# actual playback duration, not its unscaled source length.
+			var rate:float=maxf(absf(animator.get_playing_speed()),0.01)
+			mob.attack_anim=maxf(animator.get_animation(clip_name).length/rate,0.01)
 	if on_player_hit.is_valid():
 		on_player_hit.call(str(mob.kind), hit, damage, str(stats.attack_label))
 
@@ -377,8 +403,9 @@ func _physics_process(delta: float) -> void:
 			direction = direction.normalized()
 			if distance <= float(stats.reach_ft)*FOOT*0.90:
 				direction=Vector3.ZERO
-				if float(mob.attack_cooldown)<=0.0:
-					# The attack callback applies the actual creature stat block.
+				if float(mob.attack_cooldown)<=0.0 and not _is_visual_attack_playing(mob):
+					# Do not restart the attack before its full visual clip ends.
+					# Keep the underlying creature attack interval unchanged.
 					_enemy_attack(mob)
 		elif distance > 24.0:
 			direction = player.global_position-body.global_position
@@ -402,7 +429,7 @@ func _physics_process(delta: float) -> void:
 				var phase := (0.48-float(mob.attack_anim))/0.48
 				var distance_lunge := 0.15*sin(clampf(phase,0.0,1.0)*PI) if float(mob.attack_anim)>0.0 else 0.0
 				beetle_visual.position = mob.visual_rest_position + Vector3(0,0,-distance_lunge)
-		if float(mob.attack_anim)<=0.0:
+		if float(mob.attack_anim)<=0.0 and not _is_visual_attack_playing(mob):
 			_set_anim(mob,"walk" if direction.length_squared()>0.05 else "idle")
 
 # Backward-compatible manual attack entrypoint, now doing real hit and damage

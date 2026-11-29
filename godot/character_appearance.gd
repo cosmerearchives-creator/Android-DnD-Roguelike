@@ -48,6 +48,12 @@ const DIMENSIONS := {
 const SAVE := "user://appearance.cfg"
 const DEFAULT_HAIR_COLOR := Color("#ffffff")
 const DEFAULT_BEARD_SCALE := 1.0
+const BODY_HEIGHT_MIN := 30.0 / 68.0
+const BODY_HEIGHT_MAX := 120.0 / 68.0
+const BODY_WEIGHT_MIN := 40.0 / 145.0
+const BODY_WEIGHT_MAX := 300.0 / 145.0
+const BODY_FRAME_MIN := 0.25
+const BODY_FRAME_MAX := 2.0
 const BEARD_SCALE_MIN := 0.5
 const BEARD_SCALE_MAX := 3.0
 const EAR_MAPPING_VERSION := 2
@@ -128,9 +134,13 @@ static func settings() -> Dictionary:
         "skin_slot":clampi(int(cfg.get_value("appearance","skin_slot",6)),0,7),
         "custom_skin":custom_skin,
         "ear_mapping_version":EAR_MAPPING_VERSION,
-        "height_scale":clampf(float(cfg.get_value("appearance","height_scale",1.0)),0.7,1.3),
-        "frame_scale":clampf(float(cfg.get_value("appearance","frame_scale",1.0)),0.5,1.6),
-        "weight_scale":clampf(float(cfg.get_value("appearance","weight_scale",1.0)),0.5,1.3),
+        "race":str(cfg.get_value("appearance","race","")),
+        "subrace":str(cfg.get_value("appearance","subrace","")),
+        "race_saved_states":cfg.get_value("appearance","race_saved_states",{}),
+        "race_last_subrace":cfg.get_value("appearance","race_last_subrace",{}),
+        "height_scale":clampf(float(cfg.get_value("appearance","height_scale",1.0)),BODY_HEIGHT_MIN,BODY_HEIGHT_MAX),
+        "frame_scale":clampf(float(cfg.get_value("appearance","frame_scale",1.0)),BODY_FRAME_MIN,BODY_FRAME_MAX),
+        "weight_scale":clampf(float(cfg.get_value("appearance","weight_scale",1.0)),BODY_WEIGHT_MIN,BODY_WEIGHT_MAX),
         "hair_offset":offsets[selected],
         "hair_scale":scales[selected],
         "hair_offsets":offsets,
@@ -289,14 +299,20 @@ static func save(data: Dictionary) -> void:
         cfg.set_value("appearance","hair_scale_%d" % i,data["hair_scales"][i])
     for key in ["height_scale","frame_scale","weight_scale"]:
         cfg.set_value("appearance",key,data.get(key,1.0))
+    # No pre-existing character is assigned a race automatically.
+    # Per-race snapshots preserve manually adjusted appearance when switching.
+    cfg.set_value("appearance","race",str(data.get("race","")))
+    cfg.set_value("appearance","subrace",str(data.get("subrace","")))
+    cfg.set_value("appearance","race_saved_states",data.get("race_saved_states",{}))
+    cfg.set_value("appearance","race_last_subrace",data.get("race_last_subrace",{}))
     cfg.save(SAVE)
 static func skin_color(data: Dictionary) -> Color:
     var candidate:Variant=data.get("skin_color",DEFAULT_SKIN_COLOR)
     return candidate if candidate is Color else DEFAULT_SKIN_COLOR
 
 static func body_scale(data: Dictionary) -> Vector3:
-    var height:=clampf(float(data.get("height_scale",1.0)),0.7,1.3)
-    return Vector3(height*clampf(float(data.get("frame_scale",1.0)),0.5,1.6),height,height*clampf(float(data.get("weight_scale",1.0)),0.5,1.3))
+    var height:=clampf(float(data.get("height_scale",1.0)),BODY_HEIGHT_MIN,BODY_HEIGHT_MAX)
+    return Vector3(height*clampf(float(data.get("frame_scale",1.0)),BODY_FRAME_MIN,BODY_FRAME_MAX),height,height*clampf(float(data.get("weight_scale",1.0)),BODY_WEIGHT_MIN,BODY_WEIGHT_MAX))
 static func _skeleton(parent: Node) -> Skeleton3D:
     if parent is Skeleton3D:return parent
     for child in parent.get_children():
