@@ -85,8 +85,18 @@ def _unchanged_from_first_release(group,source_commit):
     paths=["godot/assets","godot/export_models.py","blender/create_character.py",
            "godot/export_presets.cfg","godot/project.godot",
            "scripts/prepare_content_packs_v218.py"]
-    check=subprocess.run(["git","-C",str(ROOT),"diff","--quiet",source_commit,"HEAD","--",*paths],
+    # GitHub actions/checkout defaults to shallow depth=1. Fetch the exact
+    # old release commit for a meaningful immutable git tree comparison.
+    object_name=source_commit+'^{commit}'
+    if subprocess.run(['git','-C',str(ROOT),'cat-file','-e',object_name],
+                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0:
+        subprocess.run(['git','-C',str(ROOT),'fetch','--no-tags','--depth=1',
+                        'origin',source_commit],check=True)
+    check=subprocess.run(['git','-C',str(ROOT),'diff','--quiet',source_commit,'HEAD','--',*paths],
                          stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if check.returncode!=0:
+        changed=subprocess.check_output(['git','-C',str(ROOT),'diff','--name-only',source_commit,'HEAD','--',*paths],text=True)
+        print('MIGRATION_TRACKED_DIFF',group,repr(changed[:2000]),flush=True)
     return check.returncode==0
 
 def prior_release(version):
