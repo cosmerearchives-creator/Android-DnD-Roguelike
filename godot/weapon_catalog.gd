@@ -145,6 +145,12 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:Stri
     if old!=null:
         old.get_parent().remove_child(old)
         old.queue_free()
+    # Clear the previous grip even when the next item has no weapon source.
+    # An unequipped hand must return to its original authored finger poses.
+    var rig:=SHARED.find_skeleton(model)
+    if rig!=null:
+        var previous_grip:=rig.get_node_or_null(GRIP.NODE_NAME) as SkeletonModifier3D
+        if previous_grip!=null:previous_grip.set_grip({})
     var info:=variant(item_id,index)
     if info.is_empty():return true
     var skeleton:=SHARED.find_skeleton(model)
