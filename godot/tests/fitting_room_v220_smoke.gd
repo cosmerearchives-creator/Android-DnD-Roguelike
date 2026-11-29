@@ -45,6 +45,10 @@ func _run()->void:
 	assert(is_equal_approx(ui.model.scale.y,1.23))
 	ui._step_frame(1.0/30.0)
 	assert(ui.animator.has_animation(ui.edited_clip))
+	# Per-weapon rate must play at 1.50x, not accidentally 1.50^2.
+	ui.speed.value=1.50
+	ui._restart()
+	assert(is_equal_approx(ui.animator.get_playing_speed(),1.50),"Fitting-room animation rate doubled")
 	print("FITTING_ROOM_V220_OK main/off/two hand, source bone rig, XYZ/PitchYawRoll/scale, clip speed overrides, 37 categories")
 	ui.queue_free()
 	model.queue_free()

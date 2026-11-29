@@ -198,3 +198,7 @@ v0.3.219 VERIFIED PRODUCTION RELEASE 2026-11-29: final commit 7ac125bc955d3f48ae
 
 ## v0.3.220 — Fur shells, fitting room and inventory styling (2026-11-29)
 v0.3.220 [PASS local] source mask SHA/1254_RGBA/no compression; shell 8 layers same original 66-bone Skin/Skeleton; four creator sliders; 37 weapon fitting categories+hand+original animation mapping+XYZ/rotation/scale+speed+race preview; muted bronze inventory. [PASS local] 17 gameplay/integration and 17 creator/PC regressions; NVIDIA GPU captures. [PENDING] CI import/export/sign+release manifest SHA, 12 PCKs and Android device FPS/visual fitting/IK.
+
+
+## v0.3.220 animation-rate preview regression gate
+v0.3.220 prepublication fix: corrected fitting-room preview animation speed to use the AnimationPlayer speed_scale exactly once (play custom_speed=1). A new smoke assertion verifies selecting 1.50x produces get_playing_speed()=1.50, not 2.25. Existing actual player/NPC rate multiplier and combat cooldown were already correct. Change is bundled in the same source version 0.3.220/code241 and original prepublication build is automatically cancelled by concurrency.cancel-in-progress.

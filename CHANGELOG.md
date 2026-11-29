@@ -175,3 +175,7 @@ v0.3.219 VERIFIED PRODUCTION RELEASE 2026-11-29: final commit 7ac125bc955d3f48ae
 
 ## v0.3.220 — Fur shells, fitting room and inventory styling (2026-11-29)
 v0.3.220 CANDIDATE: true 3D undercoat+guard shell fur with independent Skin Tone length/density, original full-quality masks; dedicated developer Equipment Fitting Room XYZ/PitchYawRoll/Scale per variant/hand, animation preview/frame control and per clip speed/save/export wired to player and hostile NPC; no bright orange inventory selection glow. Source and GPU smoke tested; public signing/release pending.
+
+
+## v0.3.220 animation-rate preview regression gate
+v0.3.220 prepublication fix: corrected fitting-room preview animation speed to use the AnimationPlayer speed_scale exactly once (play custom_speed=1). A new smoke assertion verifies selecting 1.50x produces get_playing_speed()=1.50, not 2.25. Existing actual player/NPC rate multiplier and combat cooldown were already correct. Change is bundled in the same source version 0.3.220/code241 and original prepublication build is automatically cancelled by concurrency.cancel-in-progress.

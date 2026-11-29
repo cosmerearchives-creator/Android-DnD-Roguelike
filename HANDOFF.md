@@ -170,3 +170,7 @@ v0.3.219 VERIFIED PRODUCTION RELEASE 2026-11-29: final commit 7ac125bc955d3f48ae
 
 ## v0.3.220 — Fur shells, fitting room and inventory styling (2026-11-29)
 v0.3.220 locally implemented: byte-identical 1254x1254 supplied guard/undercoat masks; 5+3 original-skinned fur shells, four saved controls; Fitting Room with all original weapon variants/clips, hand transforms, animation speed and export, gameplay player/hostile application; inventory bronze non-glowing selection. 34/34 regressions PASS and GPU reviewed. Source version 0.3.220 code 241, CI/export publication pending. Original 66 bones/complete maps untouched, appearance.cfg restored SHA D9D863C68B2DEE27CC424F12C6F240581EEDC11D358CBBED063807AC638A0FC4. Never stage unrelated front_menu.tscn, project.godot and untracked files. Full context docs/shell-fur-equipment-fitting-ui-v0.3.220.md.
+
+
+## v0.3.220 animation-rate preview regression gate
+v0.3.220 prepublication fix: corrected fitting-room preview animation speed to use the AnimationPlayer speed_scale exactly once (play custom_speed=1). A new smoke assertion verifies selecting 1.50x produces get_playing_speed()=1.50, not 2.25. Existing actual player/NPC rate multiplier and combat cooldown were already correct. Change is bundled in the same source version 0.3.220/code241 and original prepublication build is automatically cancelled by concurrency.cancel-in-progress.

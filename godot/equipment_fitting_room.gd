@@ -353,7 +353,9 @@ func _save_speed()->void:
 func _restart()->void:
 	if not is_instance_valid(animator) or edited_clip.is_empty():return
 	animator.stop()
-	animator.play(edited_clip,-1.0,current_speed)
+	# speed_scale already carries the per-clip multiplier. Passing it again
+	# as custom_speed would square the playback rate in the fitting preview.
+	animator.play(edited_clip,-1.0,1.0)
 	animator.advance(0.0)
 	_paused=false
 	var duration:float=animator.get_animation(edited_clip).length
