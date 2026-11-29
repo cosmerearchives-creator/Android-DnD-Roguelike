@@ -132,3 +132,7 @@ Godot Android and Windows GitHub workflow run 46211772317 completed SUCCESS agai
 - Stationary attacks use the original full-body clip; a filtered runtime Blend2 with TimeSeek/TimeScale and short fade avoids animation interruptions and resets for successive attacks.
 - All supplied 66/28/72-bone skeletons, full bone maps, source animation tracks, native meshes, full-quality texture/materials preserved; Twig Blight and Fire Beetle gameplay unchanged.
 - Local legacy regression 17/17 and seven additional cross-feature checks pass; independent pose differences and actual player movement tested; GPU screenshot captured. Physical-device acceptance pending.
+
+
+## v0.3.216 non-loop locomotion edge case
+v0.3.216 final gait fix: original Goblin Warrior Movement_WalkMale_01_Standard and Running clips import with Animation.LOOP_NONE, despite original player walk looping. Filtered Attack Blend2 now uses an independent locomotion AnimationNodeTimeSeek and per-physics source-duration clock to repeat these unmodified original non-loop clips without changing their imported loop metadata, keyframes, skeleton, mappings, textures or original motion. Test godot/tests/layered_loop_v216_smoke.gd passed: after >2 loops thigh rotation continues changing by 0.108rad and matches same gait phase on cycle repeat (0.0rad), original animation loop_mode remains NONE and all original tracks/bones intact. This fix MUST be included in signed v0.3.216 commit/build; first commit 193fe18 is superseded and not accepted as final.

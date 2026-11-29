@@ -1,0 +1,35 @@
+extends SceneTree
+const SHARED=preload("res://humanoid_shared_animations.gd")
+const LAYERED=preload("res://layered_humanoid_attack.gd")
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var model:Node3D=(load("res://assets/goblin_warrior.glb") as PackedScene).instantiate()
+ root.add_child(model)
+ var anim:AnimationPlayer=SHARED.attach(model,true,false)
+ var clip:Animation=anim.get_animation("Movement_WalkMale_01_Standard")
+ assert(clip.loop_mode==Animation.LOOP_NONE)
+ var tracks:int=clip.get_track_count()
+ var sk:Skeleton3D=SHARED.find_skeleton(model)
+ var bones:int=sk.get_bone_count()
+ var tree:AnimationTree=LAYERED.attach(model,anim,"Movement_WalkMale_01_Standard","Axe_Spin_Attack")
+ assert(tree!=null)
+ tree.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+ LAYERED.locomote(tree,"Movement_WalkMale_01_Standard")
+ var thigh:int=sk.find_bone("mixamorig_LeftUpLeg")
+ var samples:Dictionary={}
+ for frame in range(23):
+  LAYERED.step(tree,0.1)
+  tree.advance(0.1)
+  if frame in [3,13,14,15,19,21]:
+   samples[frame]=sk.get_bone_pose_rotation(thigh)
+ assert(not bool(tree.get_meta("move_looped",true)))
+ assert(int(tree.get_meta("source_bone_count"))==bones)
+ var diff:float=(samples[14] as Quaternion).angle_to(samples[15] as Quaternion)
+ var across_cycle:float=(samples[3] as Quaternion).angle_to(samples[13] as Quaternion)
+ print("WARRIOR_WALK_CYCLING frame14to15_rot ",diff," offset4to14 ",across_cycle," meta_elapsed ",tree.get_meta("move_elapsed"))
+ assert(diff>0.005,"warrior thighs frozen after first non-looping walk cycle")
+ assert(across_cycle<0.3,"imported original walk failed to repeat similar gait")
+ assert(clip.loop_mode==Animation.LOOP_NONE,"source imported loop property unexpectedly changed")
+ assert(clip.get_track_count()==tracks and sk.get_bone_count()==bones)
+ print("LAYERED_LOOP_V216_OK original nonloop Warrior source cycles indefinitely via runtime seek, bones and source tracks untouched")
+ quit(0)

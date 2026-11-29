@@ -17,3 +17,7 @@ Current on-device appearance.cfg includes newer Gnome and other user race custom
 
 ## Publication gate
 Publishing v0.3.216 increments versionCode 237. Production signing and both Android/Windows exports, release links, public checksums and both HTTP200 latest updater manifests must be verified before claiming published. Physical Android and installed Windows testing remain separate acceptance.
+
+
+## v0.3.216 non-loop locomotion edge case
+v0.3.216 final gait fix: original Goblin Warrior Movement_WalkMale_01_Standard and Running clips import with Animation.LOOP_NONE, despite original player walk looping. Filtered Attack Blend2 now uses an independent locomotion AnimationNodeTimeSeek and per-physics source-duration clock to repeat these unmodified original non-loop clips without changing their imported loop metadata, keyframes, skeleton, mappings, textures or original motion. Test godot/tests/layered_loop_v216_smoke.gd passed: after >2 loops thigh rotation continues changing by 0.108rad and matches same gait phase on cycle repeat (0.0rad), original animation loop_mode remains NONE and all original tracks/bones intact. This fix MUST be included in signed v0.3.216 commit/build; first commit 193fe18 is superseded and not accepted as final.

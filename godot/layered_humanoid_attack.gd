@@ -1,10 +1,11 @@
 extends RefCounted
-## Additive gameplay controller (not a new skeleton or imported animation).
-## A OneShot filters ONLY the existing upper-body bone tracks while the
-## complete locomotion clip supplies hips, legs and feet continuously.
+## Runtime animation blending controller (no new skeleton or source clip).
+## Filtered Blend2 controls original upper-body attack tracks; locomotion
+## supplies hips and legs continuously, even during an active strike.
 const NODE_NAME: String = "LayeredHumanoidAttack"
 const LOCOMOTION: String = "locomotion"
 const MOVE_RATE: String = "move_rate"
+const MOVE_SEEK: String = "move_seek"
 const STRIKE_CLIP: String = "strike_clip"
 const STRIKE_RATE: String = "strike_rate"
 const STRIKE_SEEK: String = "strike_seek"
@@ -63,6 +64,7 @@ static func attach(model:Node3D, animator:AnimationPlayer, walk:String, strike:S
     var walking:=AnimationNodeAnimation.new()
     walking.animation=walk
     var walk_rate:=AnimationNodeTimeScale.new()
+    var walk_seek:=AnimationNodeTimeSeek.new()
     var attacking:=AnimationNodeAnimation.new()
     attacking.animation=strike
     var strike_rate:=AnimationNodeTimeScale.new()
@@ -75,14 +77,16 @@ static func attach(model:Node3D, animator:AnimationPlayer, walk:String, strike:S
         upper.set_filter_path(path,true)
     graph.add_node(LOCOMOTION,walking)
     graph.add_node(MOVE_RATE,walk_rate)
+    graph.add_node(MOVE_SEEK,walk_seek)
     graph.add_node(STRIKE_CLIP,attacking)
     graph.add_node(STRIKE_RATE,strike_rate)
     graph.add_node(STRIKE_SEEK,strike_seek)
     graph.add_node(STRIKE,upper)
     graph.connect_node(MOVE_RATE,0,LOCOMOTION)
+    graph.connect_node(MOVE_SEEK,0,MOVE_RATE)
     graph.connect_node(STRIKE_RATE,0,STRIKE_CLIP)
     graph.connect_node(STRIKE_SEEK,0,STRIKE_RATE)
-    graph.connect_node(STRIKE,0,MOVE_RATE)
+    graph.connect_node(STRIKE,0,MOVE_SEEK)
     graph.connect_node(STRIKE,1,STRIKE_SEEK)
     graph.connect_node("output",0,STRIKE)
     var tree:=AnimationTree.new()
@@ -98,6 +102,10 @@ static func attach(model:Node3D, animator:AnimationPlayer, walk:String, strike:S
     tree.set("parameters/%s/blend_amount" % STRIKE,0.0)
     tree.set_meta("attack_remaining",0.0)
     tree.set_meta("attack_total",0.0)
+    tree.set_meta("move_elapsed",0.0)
+    tree.set_meta("move_source_length",walk_clip.length)
+    tree.set_meta("move_rate",1.0)
+    tree.set_meta("move_looped",walk_clip.loop_mode!=Animation.LOOP_NONE)
     return tree
 
 static func _find_skeleton(node:Node) -> Skeleton3D:
@@ -111,13 +119,23 @@ static func locomote(tree:AnimationTree, clip:String, rate:float=1.0) -> void:
     if not is_instance_valid(tree) or not tree.active:return
     var graph:=tree.tree_root as AnimationNodeBlendTree
     var animation:=graph.get_node(LOCOMOTION) as AnimationNodeAnimation
-    if animation.animation!=clip:animation.animation=clip
+    if animation.animation!=clip:
+        animation.animation=clip
+        tree.set_meta("move_elapsed",0.0)
+        tree.set("parameters/%s/seek_request" % MOVE_SEEK,0.0)
+        var ap:AnimationPlayer=tree.get_node(tree.anim_player) as AnimationPlayer
+        if is_instance_valid(ap) and ap.has_animation(clip):
+            var source:Animation=ap.get_animation(clip)
+            tree.set_meta("move_source_length",source.length)
+            tree.set_meta("move_looped",source.loop_mode!=Animation.LOOP_NONE)
     # Keep the original full-body attack when standing; apply the upper-body
     # mask only during actual locomotion so both legs remain animated.
     var blend:=graph.get_node(STRIKE) as AnimationNodeBlend2
     var move_mask:bool=clip!="Idle"
     if blend.filter_enabled!=move_mask:blend.filter_enabled=move_mask
-    tree.set("parameters/%s/scale" % MOVE_RATE,maxf(0.05,rate))
+    var move_rate:float=maxf(0.05,rate)
+    tree.set_meta("move_rate",move_rate)
+    tree.set("parameters/%s/scale" % MOVE_RATE,move_rate)
 
 static func attack(tree:AnimationTree, clip:String, rate:float=1.0) -> void:
     if not is_instance_valid(tree) or not tree.active:return
@@ -139,6 +157,17 @@ static func attack(tree:AnimationTree, clip:String, rate:float=1.0) -> void:
 
 static func step(tree:AnimationTree,delta:float) -> void:
     if not is_instance_valid(tree) or not tree.active:return
+    # Some original imported Warrior walk clips are explicitly non-looping.
+    # Cycle them via TimeSeek at the authored duration; never modify the
+    # animation asset, its keyframes, loop metadata or cached bone maps.
+    if not bool(tree.get_meta("move_looped",true)):
+        var source_length:float=float(tree.get_meta("move_source_length",0.0))
+        if source_length>0.0:
+            var move_time:float=float(tree.get_meta("move_elapsed",0.0)) + maxf(0.0,delta)*float(tree.get_meta("move_rate",1.0))
+            if move_time>=source_length:
+                tree.set("parameters/%s/seek_request" % MOVE_SEEK,0.0)
+                move_time=fposmod(move_time,source_length)
+            tree.set_meta("move_elapsed",move_time)
     var remaining:float=float(tree.get_meta("attack_remaining",0.0))
     if remaining<=0.0:return
     var total:float=float(tree.get_meta("attack_total",0.0))
