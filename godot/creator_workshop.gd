@@ -854,8 +854,23 @@ func _skin_color_controls() -> void:
 		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
 		APPEARANCE.save(appearance))
 	controls.add_child(fur_slider)
-	controls.custom_minimum_size.y=1020
-	_warning_label.text="Fur repeats from the original full-resolution texture, separately tintable from skin."
+	_control_label("Fur Depth",995,20)
+	var depth_slider:=HSlider.new()
+	depth_slider.name="SkinFurDepthSlider"
+	depth_slider.position=Vector2(90,1055)
+	depth_slider.size=Vector2(460,38)
+	depth_slider.min_value=0.0
+	depth_slider.max_value=2.0
+	depth_slider.step=0.05
+	depth_slider.value=float(appearance.get("fur_depth",APPEARANCE.DEFAULT_FUR_DEPTH))
+	depth_slider.value_changed.connect(func(value:float):
+		appearance["fur_depth"]=value
+		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(depth_slider)
+	controls.custom_minimum_size.y=1160
+	_warning_label.text="Original 2048px fur color and normal maps; independent color, scale and depth."
+
 
 func _body_psd_controls() -> void:
 	# The exact separate PSD icon/slider layers remain dynamic Godot controls.

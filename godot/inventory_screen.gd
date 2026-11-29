@@ -16,6 +16,8 @@ const WEARABLE = preload("res://player_equipment_visual.gd")
 const PROFILE = WEARABLE.MODELS
 const PLATFORM = preload("res://platform_layout.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
+const MODEL_ITEMS=preload("res://inventory_item_visual.gd")
+const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 var data
 var active_tab := "Equipment"
 var hero_model := "human_adventurer"
@@ -58,6 +60,7 @@ var tab_icons: Dictionary = {}
 var inventory_backdrop: ColorRect
 var approved_ui_header: TextureRect
 var approved_art_panels: Dictionary = {}
+var use_new_design:=true
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -73,6 +76,9 @@ func _ready() -> void:
 	desktop_layout = PLATFORM.is_pc()
 	_construct()
 	_refresh()
+func _exit_tree() -> void:
+	MODEL_ITEMS.clear_previews()
+
 func set_model(model: String) -> void:
 	if not PROFILE.has(model): return
 	hero_model=model
@@ -98,11 +104,27 @@ func _label(txt:String, size:int=22, alignment:HorizontalAlignment=HORIZONTAL_AL
 	l.add_theme_font_override("font",FONT)
 	l.add_theme_font_size_override("font_size",size)
 	l.add_theme_color_override("font_color",PALE)
+	if use_new_design:FANTASY.label(l,size,"heading" if size>=28 else "body")
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	return l
 
 var _frames: Dictionary = {}
 func _frame_type(kind: String = "panel", active: bool = false) -> StyleBoxTexture:
+	if use_new_design:
+		var style:=StyleBoxTexture.new()
+		var prefix:="res://creator_ui/psd_theme/"
+		var path:=prefix+("next_button.png" if kind=="button" else "category_button_trim.png" if kind in ["tab","header"] else "right_panel.png" if kind=="panel" else "res://creator_ui/creator_button_compact_active.png" if active else "res://creator_ui/creator_button_compact.png")
+		if kind=="slot":path="res://creator_ui/creator_button_compact_active.png" if active else "res://creator_ui/creator_button_compact.png"
+		if not ResourceLoader.exists(path):path="res://ui_skin/"+kind+".png"
+		style.texture=load(path)
+		var edge:=36 if kind=="panel" else 21
+		style.texture_margin_left=edge
+		style.texture_margin_right=edge
+		style.texture_margin_top=edge
+		style.texture_margin_bottom=edge
+		style.content_margin_left=5
+		style.content_margin_right=5
+		return style
 	var key := kind + ("_active" if active else "")
 	if _frames.has(key): return _frames[key]
 	var path := "res://ui_skin/%s.png" % key
@@ -136,6 +158,7 @@ func _button(txt: String, callback: Callable, px: int = 22) -> Button:
 	b.add_theme_color_override("font_hover_color",Color("#ffdc8d"))
 	b.add_theme_color_override("font_pressed_color",Color("#ffd17e"))
 	b.add_theme_color_override("font_disabled_color",Color("#9f8e73"))
+	if use_new_design:FANTASY.button(b,px)
 	b.add_theme_stylebox_override("normal",_frame_type("button"))
 	b.add_theme_stylebox_override("hover",_frame_type("button",true))
 	b.add_theme_stylebox_override("pressed",_frame_type("button",true))
@@ -195,7 +218,7 @@ func _construct() -> void:
 	title.size=Vector2(440,58)
 	head.add_child(title)
 	var satchel:=TextureRect.new()
-	satchel.texture=data.icon("backpack")
+	satchel.texture=null
 	satchel.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	satchel.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	satchel.position=Vector2(163,20)
@@ -479,11 +502,12 @@ func _refresh_list() -> void:
 		var icon:=TextureRect.new()
 		icon.position=Vector2(11,7)
 		icon.size=Vector2(58,56)
-		icon.texture=data.icon(id) if active_tab!="Quest" else data.icon("enemy_trophy")
+		icon.texture=null
 		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		card.add_child(icon)
+		if active_tab!="Quest":_item_visual(icon,id,Vector2.ZERO,Vector2(58,56))
 		var name:=_label(str(entry.name),23)
 		name.position=Vector2(83,8)
 		name.size=Vector2(244,35 if active_tab=="Quest" else 54)
@@ -545,12 +569,13 @@ func _render_list_details() -> void:
 		detail_panel.add_child(choose)
 		return
 	var big:=TextureRect.new()
-	big.texture=data.icon(selection)
+	big.texture=null
 	big.position=Vector2(20,18)
 	big.size=Vector2(135,135)
 	big.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	detail_panel.add_child(big)
+	_item_visual(big,selection,Vector2.ZERO,Vector2(135,135))
 	var title:=_label(str(item.get("name",selection)),31)
 	title.position=Vector2(170,14)
 	title.size=Vector2(467,53)
@@ -658,7 +683,10 @@ func _refresh() -> void:
 	for slot in SLOTS:
 		var b:Button=slot_cells[slot]
 		var id: String=data.equipped_id(slot)
-		b.icon=data.icon(id) if id!="" else null
+		b.icon=null
+		for ch in b.get_children():
+			if ch.name=="InventoryItemVisual":ch.queue_free()
+		if id!="":_item_visual(b,id,Vector2(7,5),b.size-Vector2(14,10))
 		b.expand_icon=true
 		b.text="" if id!="" else SIGNS[SLOTS.find(slot)]
 		b.add_theme_stylebox_override("normal",_compact_frame(slot==current_slot))
@@ -667,6 +695,10 @@ func _refresh() -> void:
 		_render_details()
 	else:
 		_render_list_details()
+
+func _item_visual(parent:Control,id:String,position:Vector2,extent:Vector2)->void:
+	if id.is_empty() or data.count_of(id)<=0:return
+	MODEL_ITEMS.add_item_visual(parent,id,position,extent)
 
 func _render_items() -> void:
 	for child in item_grid.get_children():
@@ -683,18 +715,12 @@ func _render_items() -> void:
 		var item:Dictionary=data.detail(id)
 		var cell:=_button("",func():_select_item(id),18)
 		cell.custom_minimum_size=Vector2(92,79) if desktop_layout else Vector2(98,88)
-		cell.add_theme_stylebox_override("normal",_approved_highlight() if desktop_layout and selection==id else _approved_empty_style() if desktop_layout else _compact_frame(selection==id))
+		cell.add_theme_stylebox_override("normal",_compact_frame(selection==id) if use_new_design else _approved_highlight() if desktop_layout and selection==id else _approved_empty_style() if desktop_layout else _compact_frame(selection==id))
 		if desktop_layout:
 			cell.add_theme_stylebox_override("hover",_approved_highlight())
 			cell.add_theme_stylebox_override("pressed",_approved_highlight())
 		item_grid.add_child(cell)
-		var icon: Texture2D=data.icon(id)
-		if icon!=null:
-			cell.icon=icon
-			cell.expand_icon=true
-			cell.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-			cell.vertical_icon_alignment=VERTICAL_ALIGNMENT_CENTER
-		else:cell.text=str(item.get("name",id)).substr(0,8)
+		_item_visual(cell,id,Vector2(11,7),cell.custom_minimum_size-Vector2(22,12))
 		cell.tooltip_text=str(item.get("name",id))
 		var quantity:=int(stack.count)
 		if quantity>0:
@@ -715,7 +741,7 @@ func _render_items() -> void:
 		item_grid.add_child(notice)
 	for i in range(maxi(0,(30 if desktop_layout else 24)-count)):
 		var blank:=PanelContainer.new()
-		blank.add_theme_stylebox_override("panel",_approved_empty_style() if desktop_layout else _compact_frame())
+		blank.add_theme_stylebox_override("panel",_compact_frame())
 		blank.custom_minimum_size=Vector2(92,79) if desktop_layout else Vector2(98,88)
 		item_grid.add_child(blank)
 
@@ -733,11 +759,12 @@ func _render_details() -> void:
 	var row:=HBoxContainer.new()
 	details.add_child(row)
 	var image:=TextureRect.new()
-	image.texture=data.icon(selection)
+	image.texture=null
 	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	image.custom_minimum_size=Vector2(75,75)
 	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(image)
+	_item_visual(image,selection,Vector2.ZERO,Vector2(75,75))
 	var title:=_column(row)
 	row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -770,7 +797,7 @@ func _render_details() -> void:
 func _approved_art(parent: Control, section: String, area: Rect2) -> TextureRect:
 	var artwork := TextureRect.new()
 	artwork.name = "Approved" + section.capitalize().replace("_","")
-	artwork.texture = load("res://ui_skin/approved_equipment/%s.png" % section)
+	artwork.texture = load("res://creator_ui/psd_theme/right_panel.png") if section in ["character_panel","stat_panel","inventory_panel","detail_panel"] else load("res://creator_ui/psd_theme/title_frame.png") if section in ["tab_header","top_banner"] else null
 	# Set the expand mode before size; otherwise Godot clamps the control
 	# to the source image height and pushes the lower art off-screen.
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -851,6 +878,12 @@ func _construct_desktop() -> void:
 	long_rule.size=Vector2(795,2)
 	long_rule.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	top_ornament.add_child(long_rule)
+	long_rule.visible=not use_new_design
+	var inventory_title:=_label("INVENTORY",34,HORIZONTAL_ALIGNMENT_CENTER)
+	inventory_title.name="NewInventoryHeading"
+	inventory_title.position=Vector2(275,5)
+	inventory_title.size=Vector2(380,49)
+	top_ornament.add_child(inventory_title)
 	var masthead := _fixed_panel(canvas,Rect2(16,88,621,63))
 	masthead.name = "InventoryTitlePanel"
 	var heading := _label("INVENTORY",39,HORIZONTAL_ALIGNMENT_CENTER)
@@ -945,7 +978,7 @@ func _construct_desktop() -> void:
 	portrait_world.add_child(preview_camera)
 	preview_camera.current = true
 	preview_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	preview_camera.size = 1.97
+	preview_camera.size = 2.75
 	preview_camera.position = Vector3(0,1.06,4)
 	preview_camera.look_at(Vector3(0,1.06,0))
 	left_view.gui_input.connect(_rotate_preview)
@@ -1059,16 +1092,17 @@ func _desktop_slot(parent: Control, slot: String, location: Vector2, extent: Vec
 	button.tooltip_text = slot
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	button.add_theme_stylebox_override("normal",_approved_empty_style())
-	button.add_theme_stylebox_override("hover",_approved_highlight())
-	button.add_theme_stylebox_override("pressed",_approved_highlight())
+	button.add_theme_stylebox_override("normal",_compact_frame())
+	button.add_theme_stylebox_override("hover",_compact_frame(true))
+	button.add_theme_stylebox_override("pressed",_compact_frame(true))
 	parent.add_child(button)
 	var filled_back := TextureRect.new()
 	filled_back.name = "OccupiedBacking"
-	filled_back.texture = preload("res://ui_skin/approved_equipment/occupied_slot.png")
-	filled_back.size = extent
 	filled_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	filled_back.stretch_mode = TextureRect.STRETCH_SCALE
+	filled_back.texture = preload("res://creator_ui/creator_button_compact_active.png")
+	filled_back.custom_minimum_size=Vector2.ZERO
+	filled_back.size = extent
 	filled_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	filled_back.visible = false
 	button.add_child(filled_back)
@@ -1177,7 +1211,7 @@ func _make_list_layout_desktop() -> void:
 
 func _refresh_desktop() -> void:
 	var reference_active: bool = active_tab=="Equipment"
-	approved_ui_header.visible = reference_active
+	approved_ui_header.visible = false if use_new_design else reference_active
 	var status_panel := find_child("DecorativeStatusHeader",true,false) as Panel
 	if status_panel!=null:
 		status_panel.add_theme_stylebox_override("panel",_approved_empty_style() if reference_active else _frame_type("tab"))
@@ -1188,9 +1222,9 @@ func _refresh_desktop() -> void:
 		title_panel.add_theme_stylebox_override("panel",_approved_empty_style() if reference_active else _frame_type("panel"))
 	for tab in TABS:
 		var button: Button = tab_controls[tab]
-		button.add_theme_stylebox_override("normal",_approved_empty_style() if reference_active else _frame_type("tab",tab==active_tab))
-		button.add_theme_stylebox_override("hover",_approved_highlight() if reference_active else _frame_type("tab",true))
-		button.add_theme_stylebox_override("pressed",_approved_highlight() if reference_active else _frame_type("tab",true))
+		button.add_theme_stylebox_override("normal",_frame_type("tab",tab==active_tab) if use_new_design else _approved_empty_style() if reference_active else _frame_type("tab",tab==active_tab))
+		button.add_theme_stylebox_override("hover",_frame_type("tab",true) if use_new_design else _approved_highlight() if reference_active else _frame_type("tab",true))
+		button.add_theme_stylebox_override("pressed",_frame_type("tab",true) if use_new_design else _approved_highlight() if reference_active else _frame_type("tab",true))
 		var sym := button.get_child(0) as Label if button.get_child_count()>0 else null
 		if sym!=null: sym.visible = not reference_active
 		var approved_caption := button.get_node_or_null("ApprovedTabCaption") as Label
@@ -1211,13 +1245,16 @@ func _refresh_desktop() -> void:
 		var button: Button = slot_cells[slot]
 		var id: String = data.equipped_id(slot)
 		var icon := button.get_node_or_null("SlotIcon") as TextureRect
-		if icon!=null: icon.texture=data.icon(id) if id!="" else null
+		if icon!=null:
+			icon.texture=null
+			for ch in icon.get_children():
+				if ch.name=="InventoryItemVisual":ch.queue_free()
+			if id!="":_item_visual(icon,id,Vector2.ZERO,icon.size)
 		var filled_back := button.get_node_or_null("OccupiedBacking") as TextureRect
 		if filled_back != null: filled_back.visible = id != ""
 		button.text=""
-		button.add_theme_stylebox_override("normal",_approved_highlight() if slot==current_slot else _approved_empty_style())
-		# Equipment placeholders are already embedded in the approved sheet.
-		# For equipped items the actual icon is shown as a dynamic overlay.
+		button.add_theme_stylebox_override("normal",_compact_frame(slot==current_slot) if use_new_design else _approved_highlight() if slot==current_slot else _approved_empty_style())
+			# Only actual owned 3D source assets render; other owned items use the missing-image marker.
 	_update_character_stats()
 	if active_tab=="Equipment":
 		_render_items()
@@ -1291,22 +1328,10 @@ func _refresh_desktop_list() -> void:
 			cell.tooltip_text = str(entry.name)
 			cell.add_theme_stylebox_override("normal",_compact_frame(selection==id))
 			desktop_item_grid.add_child(cell)
-			if active_tab=="Items":
-				cell.icon = data.icon(id)
-				cell.expand_icon = true
-				cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				cell.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-			else:
-				var sprite := TextureRect.new()
-				sprite.texture = data.icon(id)
-				sprite.position = Vector2(19,8)
-				sprite.size = Vector2(62,57)
-				sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				cell.add_child(sprite)
+			_item_visual(cell,id,Vector2(8,9),Vector2(65,65) if active_tab!="Materials" else Vector2(84,84))
+			if active_tab=="Materials":
 				var label := _label(str(entry.name).substr(0,14),13,HORIZONTAL_ALIGNMENT_CENTER)
-				label.position = Vector2(3,77)
+				label.position = Vector2(3,88)
 				label.size = Vector2(97,17)
 				label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				cell.add_child(label)
@@ -1364,12 +1389,13 @@ func _render_desktop_equipment_details() -> void:
 	preview_frame.custom_minimum_size = Vector2(227,118)
 	top.add_child(preview_frame)
 	var picture := TextureRect.new()
-	picture.texture = data.icon(selection)
+	picture.texture = null
 	picture.custom_minimum_size = Vector2(190,103)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_frame.add_child(picture)
+	_item_visual(picture,selection,Vector2.ZERO,Vector2(190,103))
 	var info := VBoxContainer.new()
 	info.custom_minimum_size.x = 275
 	info.add_theme_constant_override("separation",3)
@@ -1479,12 +1505,13 @@ func _render_desktop_list_details() -> void:
 		_desktop_detail_label("No items in this category." if active_tab=="Items" else "No materials collected.",Vector2(26,30),Vector2(395,98),23)
 		return
 	var big := TextureRect.new()
-	big.texture = data.icon(selection)
+	big.texture = null
 	big.position = Vector2(27,39)
 	big.size = Vector2(132,130)
 	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	detail_panel.add_child(big)
+	_item_visual(big,selection,Vector2.ZERO,Vector2(132,130))
 	_desktop_detail_label(str(item.get("name",selection)),Vector2(182,44),Vector2(242,56),29)
 	_desktop_detail_label(str(item.get("type","Item")),Vector2(182,105),Vector2(243,46),19)
 	_desktop_detail_label("WEIGHT",Vector2(34,213),Vector2(386,37),22)

@@ -139,3 +139,7 @@ Known unverified items: Real Android installed playtest, Windows visual quality,
 
 ## v0.3.218 ? supplied fur and compact content delivery (2026-11-28)
 v0.3.218 pending gate: First full split-pack CI export/Android signing/public GitHub asset distribution and on-device WiFi/cellular/resume verification not yet performed. Current asset loader retries on network or SHA failures; very large first-install content requires free persistent storage and sufficient network. Resuming an interrupted resumed HTTP response may re-download that unfinished subrange, while completed .part bytes are preserved. Fur covers skin via sampled albedo heuristic; assess iris/face/underwear boundaries visually before claiming production-perfect segmentation. No geometrical fur strands. Under-200MB starter remains a target, not a confirmed size. Preserve old v0.3.217 release until v218 verified.
+
+
+## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
+v0.3.219: live GPU inventory preview budget 10 distinct source GLBs (protects mobile performance); owning more modeled item variants simultaneously could hit budget and require more advanced offscreen caching, no fabricated placeholder models. Normal texture generated separately from base fur color; lighting alignment remains subject to user visual approval. Need real Android GPU, first-install PCK and updater test. Full 2014 5e stats still incomplete independently of the UI. Previous existing ObjectDB cleanup warnings remain.

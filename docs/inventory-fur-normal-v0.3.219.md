@@ -1,0 +1,31 @@
+# Forests of Hell v0.3.219 ? Inventory visuals and Bugbear fur depth
+
+## Scope / status
+Requested in Publishing mode after v0.3.218: (1) use the supplied 2048x2048 OpenGL (+Y) tangent-space normal map and independent Fur Depth control alongside existing tiled fur color/scale; (2) restyle character inventory with the approved new dark-gold PSD UI, replacing placeholder sprite illustrations with previews sourced from actual item GLBs or a missing-image indicator for owned entries without a compatible model.
+
+This is a v0.3.219 / code 240 candidate. Do not claim publication until the signed APK, Windows ZIP and content packs appear in the verified stable GitHub Release.
+
+## Supplied fur normal texture
+Source: `G:/ChatGPT Projects/Forests of Hell/Body Parts/Fur Textures/bugbear-fur-normal.png`. Imported byte-identically as `godot/assets/appearance/bugbear_fur_normal.png` (8,398,964 bytes, 2048x2048 RGB, SHA256 `e7e7ad497b26a96d5e887d3a72c0c9628054076f02529452a64a2922188ccec6`). Godot texture import compress/mode=0 and process/size_limit=0, no resizing/quality change or replacement/creation of character skeletons, animation, bone mappings, normal/albedo/metallic/roughness channels. A second tangent-space normal lookup in the existing optional fur overlay shader is tuned by a new independently saved 0.0..2.0 Fur Depth slider below the Skin Tone fur tile controls. Source normal map not flipped; matches supplied OpenGL (+Y) format. Old characters default to 0.45 fur depth and fur disabled unless previously enabled. Existing color picker and detail scale remain independent.
+
+## Inventory design / model assets
+`inventory_screen.gd` now uses the existing PSD-era ornate dark/bronze frame/button assets and matching character creator typeface. Desktop 1600x900 inventory retains its 15 equipment slots, Equipment/Items/Materials/Quests tabs, character 3D portrait, stats, sort, selection, equip/unequip, comparison, quest journal, pause behavior, and details. The phone UI retains its existing layout but uses new frames and item fallback visuals. No placeholder illustrations from the old `inventory_icons.png` atlas are displayed for owned items or equipment; old asset files are retained for save compatibility and legacy catalog tests.
+
+`inventory_item_preview.gd` resolves original `weapon_manifest.json` source GLB variants without inventing paths, meshes, bones, textures, animations or substitute art. `inventory_item_visual.gd` renders cached, read-only 192px live 3D previews (one per distinct weapon variant) only on actual GPU, refreshing once per session and cleaning cached viewports on inventory close. Default model preview budget is 10 simultaneously to protect mobile memory; if many weapon variants are owned concurrently, later previews may be budget-limited and need generated thumbnail caching; record as limitation. Unavailable item mesh, e.g. ration, armor, backpack, displays a broken-image glyph ONLY for an actually possessed item. Empty slots have frames but no fake item sprites. On headless test renderer an icon fallback is used because 3D live preview cannot render, while real NVIDIA GPU shows original longsword/handaxe models. Existing GLB source quality untouched.
+
+## Test / verification gates
+- Source SHA and 2048x2048 PNG checked with `scripts/verify_fur_normal_v219.py`, including lossless imported settings where present.
+- Godot `fur_normal_v219_smoke.gd`: preserves all original model PBR maps, validates normal texture resolution, tinting, depth controls and creator availability.
+- Godot `inventory_v219_smoke.gd`: new heading, 15 slots/4 tabs, original weapon manifest lookup and missing-image for owned ration.
+- Live GTX1080Ti OpenGL3 visual check `godot/tests/inventory_v219_visual_capture.gd`, capture `G:/ChatGPT Projects/Forests of Hell/Creator Review/inventory_v219_gpu.png`: original GLB preview and missing-image icon, opaque portrait and equipment content, no old baked placeholder icons.
+- All 17 legacy PSD/workshop regressions and applicable combat/music/weapon/quest/PC/Android smoke tests should pass.
+- Actual signed Android APK, Windows ZIP, updater manifests and all required downloadable PCKs must be validated by GitHub before declaring published. Physical device playtest remains separately unverified unless actually performed.
+
+## Source, saves and rollback
+Original full 66-bone skeleton, all mapped bones/rest transforms and authored animations remain unchanged. Existing user appearance.cfg pre-test snapshot stored outside repo under `G:/ChatGPT Projects/Forests of Hell/Appearance Backups/appearance-before-inventory-fur-normal-v219.cfg`, SHA256 `C557326BA96040CC1F62525409996DF48EA1ECD6916568F084600B5671173ADF`. Do not stage private settings or unrelated modified `godot/project.godot`, `godot/front_menu.tscn` or untracked diagnostics/images. v0.3.218 is a verified signed fallback: GitHub Release `v0.3.218` contains a 51,181,044-byte APK, 58,846,615-byte Windows ZIP, 12 PCKs and both manifest pairs; real Android first-launch download still not device-verified.
+
+## Known limitations
+Original 3D assets provide accurate thumbnails only for modeled items; no substitute stock icons are generated. A limited live-preview budget protects Android frame rate. New character fur is a surface-normal effect, not additional physical strands or silhouette fur. Review normal-map intensity and fur/skin masking on actual Android GPU before approving final appearance.
+
+## Final local regression evidence
+v0.3.219 verification follow-up: local Godot 4.5.1/GPU gates PASSED: 17/17 legacy creator-PC suite, 8/8 targeted mobile and desktop inventory / fur tests, and 6/6 weapon/music/raider/layered attack tests. NVIDIA GTX1080Ti OpenGL3 screenshots reviewed at G:/ChatGPT Projects/Forests of Hell/Creator Review/inventory_v219_gpu.png and fur_v218_comparison.png (v219 normal map active). Model-sourced Longsword thumbnail and broken-image Ration indicator confirmed on GPU, original character PBR preserved. Original user appearance settings restored exact SHA C557326BA96040CC1F62525409996DF48EA1ECD6916568F084600B5671173ADF. Preexisting Godot renderer cleanup warnings persist; real device testing is pending. GitHub production release remains unverified until CI succeeds.

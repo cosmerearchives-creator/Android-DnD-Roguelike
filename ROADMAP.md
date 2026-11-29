@@ -129,3 +129,7 @@ Next: verify signed APK/Windows ZIP/update manifests, test on real device. Later
 
 ## v0.3.218 ? supplied fur and compact content delivery (2026-11-28)
 Approved, source implemented, publication pending: ship small first-install base APK with separately downloadable verified content PCKs for Android and Windows; reuse cached SHA-identical packs, resume interrupted downloads, preserve source-quality models/textures. Add user-provided Bugbear fur tile with independent Skin Tone color and tiling. Acceptance: 6 packs x2 platforms, each <2GB, signed APK <350MB (under 200MB is target), original skeleton+maps intact, Godot tests+CI+production Release hashes pass, device first-run manual testing separately recorded. Future: cache pruning/patch delta improvements, per-region fur mask visual refinement. See docs/fur-and-content-delivery-v0.3.218.md.
+
+
+## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
+Inventory v0.3.219: new provided PSD frame language across PC and phone, existing 15 slots and all tabs/stats/equip/quest preserved, source weapon 3D thumbs or missing-image icon for owned unmodeled items. Fur tangent normal map and independent depth 0-2.0. Acceptance: source 2048/quality gate, creator preview+world+inventory persistence, GPU screenshot, old inventory tests, CI signed Android/Windows and pack integrity, device assessment. Future enhance preview cache to cover >10 distinct weapon models without mobile performance regression.

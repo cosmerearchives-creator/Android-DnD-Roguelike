@@ -110,3 +110,7 @@ Known unverified items: Real Android installed playtest, Windows visual quality,
 
 ## v0.3.218 ? supplied fur and compact content delivery (2026-11-28)
 Confirmed v0.3.218 choice: small initial installer plus original-resolution downloadable content groups, rather than re-downloading monolithic APK every gameplay patch. Six version/hash-addressed groups per platform, HTTP Range resume and SHA verification; Android native code changes still require same signed APK package identity. Fur selection uses the user-supplied textured GLB source (has UVs+2048px embedded image); plain GLB has no image/UV. Fur remains an opt-in separate tinted material overlay, not new character geometry or user rig. Keep old full releases for rollback.
+
+
+## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
+Approved v0.3.219: no fabricated item sprites; use original 3D GLBs for weapon thumbnails where they exist, broken-image glyph only for an owned item without matching supplied model. All unoccupied inventory/equipment frames remain blank. Reuse approved creator PSD art for inventory; no skeleton changes. Supplied Bugbear OpenGL +Y normal PNG remains original quality and controls a separate tint-independent Fur Depth value.

@@ -154,3 +154,11 @@ Source for v0.3.218: user-provided textured 2048px fur tile extraction, independ
 
 
 v0.3.218 local gate follow-up: 17/17 existing regressions, 6/6 weapon/music/raider/layered combat checks and 3/3 new fur+installer checks passed. GTX1080Ti GPU fur comparison after clean-source-island mirrored tiling shows black UV gaps corrected and underwear visible; source image/UV atlas unchanged. Public signed compact installer, downloaded PCKs and device QA remain unverified until GitHub workflow succeeds.
+
+
+## v0.3.219 ? Fur normal and inventory visuals (2026-11-29)
+v0.3.219 candidate: integrated exact supplied 2048x2048 fur normal PNG SHA256 e7e7ad497b26a96d5e887d3a72c0c9628054076f02529452a64a2922188ccec6 with independent Fur Depth slider and unchanged original 66-bone/PBR. Restyled inventory with provided PSD gold/dark frames; model-backed thumbnails for original weapon GLBs, explicit broken-image marker for owned unmodeled items, empty frames for unused slots. No old baked item illustrations shown. Source/visual tests pass; CI/Android/Windows release pending. See docs/inventory-fur-normal-v0.3.219.md. User settings backed up SHA C557326BA96040CC1F62525409996DF48EA1ECD6916568F084600B5671173ADF, unrelated local changes must remain unstaged.
+
+
+## v0.3.219 local QA evidence
+v0.3.219 verification follow-up: local Godot 4.5.1/GPU gates PASSED: 17/17 legacy creator-PC suite, 8/8 targeted mobile and desktop inventory / fur tests, and 6/6 weapon/music/raider/layered attack tests. NVIDIA GTX1080Ti OpenGL3 screenshots reviewed at G:/ChatGPT Projects/Forests of Hell/Creator Review/inventory_v219_gpu.png and fur_v218_comparison.png (v219 normal map active). Model-sourced Longsword thumbnail and broken-image Ration indicator confirmed on GPU, original character PBR preserved. Original user appearance settings restored exact SHA C557326BA96040CC1F62525409996DF48EA1ECD6916568F084600B5671173ADF. Preexisting Godot renderer cleanup warnings persist; real device testing is pending. GitHub production release remains unverified until CI succeeds.

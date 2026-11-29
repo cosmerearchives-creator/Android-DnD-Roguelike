@@ -63,6 +63,8 @@ const PRESET_SKIN_COLORS := [
 ]
 const DEFAULT_CUSTOM_SKIN := [Color.WHITE,Color("#c4a185")]
 const FUR_MAP := "res://assets/appearance/bugbear_fur_tile.png"
+const FUR_NORMAL_MAP := "res://assets/appearance/bugbear_fur_normal.png"
+const DEFAULT_FUR_DEPTH := 0.45
 const FUR_SHADER := preload("res://fur_skin_overlay.gdshader")
 const DEFAULT_FUR_COLOR := Color("#9d8066")
 const DEFAULT_FUR_TILING := 18.0
@@ -140,6 +142,7 @@ static func settings() -> Dictionary:
         "fur_enabled":bool(cfg.get_value("appearance","fur_enabled",false)),
         "fur_color":cfg.get_value("appearance","fur_color",DEFAULT_FUR_COLOR),
         "fur_tiling":clampf(float(cfg.get_value("appearance","fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0),
+        "fur_depth":clampf(float(cfg.get_value("appearance","fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0),
         "ear_mapping_version":EAR_MAPPING_VERSION,
         "race":str(cfg.get_value("appearance","race","")),
         "subrace":str(cfg.get_value("appearance","subrace","")),
@@ -298,6 +301,7 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","fur_enabled",bool(data.get("fur_enabled",false)))
     cfg.set_value("appearance","fur_color",fur_color(data))
     cfg.set_value("appearance","fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
+    cfg.set_value("appearance","fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
     cfg.set_value("appearance","ear_rotation",data.get("ear_rotation",Vector3.ZERO))
     for i in range(EARS.size()):
         cfg.set_value("appearance","ear_offset_%d" % i,data["ear_offsets"][i])
@@ -491,6 +495,7 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
     if main_mesh==null or main_mesh.mesh==null:return
     var enabled:bool=bool(data.get("fur_enabled",false))
     var detail:Texture2D=load(FUR_MAP) as Texture2D if enabled else null
+    var fur_normal:Texture2D=load(FUR_NORMAL_MAP) as Texture2D if enabled else null
     for i in range(main_mesh.mesh.get_surface_count()):
         var material:=main_mesh.get_surface_override_material(i) as BaseMaterial3D
         if material==null:continue
@@ -507,6 +512,8 @@ static func update_fur(character: Node3D,data: Dictionary) -> void:
             previous.set_meta("foh_fur_overlay",true)
             material.next_pass=previous
         previous.set_shader_parameter("fur_texture",detail)
+        if fur_normal!=null:previous.set_shader_parameter("fur_normal_texture",fur_normal)
+        previous.set_shader_parameter("fur_depth",clampf(float(data.get("fur_depth",DEFAULT_FUR_DEPTH)),0.0,2.0))
         previous.set_shader_parameter("skin_texture",material.albedo_texture)
         previous.set_shader_parameter("fur_color",fur_color(data))
         previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
