@@ -248,6 +248,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/prepare_content_packs_v218.py
+          python3 scripts/test_project_fingerprint_stability_v242.py
           # Compare original source fingerprints and verify old hosted digests.
           python3 scripts/plan_content_reuse_v221.py
           python3 scripts/test_stable_content_v221.py

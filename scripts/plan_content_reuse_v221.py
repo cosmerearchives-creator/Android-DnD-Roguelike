@@ -18,6 +18,36 @@ def read_json(url):
     request=urllib.request.Request(url,headers=headers)
     with urllib.request.urlopen(request,timeout=35) as response:return json.load(response)
 
+# Preserve the exact bytes previously used for the published v0.3.239
+# source fingerprints. Future changes to renderer/import settings still count.
+BASELINE_PROJECT_CONFIG=(ROOT/"scripts/content_import_project_baseline_v239.cfg").read_bytes()
+def project_import_fingerprint_bytes(content):
+    """Return published-compatible bytes if only non-import settings changed.
+
+    The original pack hashes included project.godot verbatim. Preserve those
+    existing hashes for UI/window/autoload edits, but invalidate if actual
+    importer/render settings or engine features change.
+    """
+    def import_settings(data):
+        section=b""
+        relevant=[]
+        for raw in data.splitlines():
+            line=raw.strip()
+            if not line or line.startswith(b";"):continue
+            if line.startswith(b"[") and line.endswith(b"]"):
+                section=line[1:-1]
+                continue
+            if b"=" not in line:continue
+            key,value=line.split(b"=",1)
+            key=key.strip()
+            if (section in (b"rendering",b"importer_defaults",b"filesystem")
+                    or (section==b"application" and key==b"config/features")):
+                relevant.append((section,key,value.strip()))
+        return tuple(sorted(relevant))
+    if import_settings(content)==import_settings(BASELINE_PROJECT_CONFIG):
+        return BASELINE_PROJECT_CONFIG
+    return content
+
 def fingerprint(group):
     """Hash checked-in original sources + import settings, never rebuilt PCK bytes.
 
@@ -47,7 +77,11 @@ def fingerprint(group):
     engine=re.search(r"\bV=(\d+\.\d+\.\d+)",workflow)
     assert engine, "Missing pinned Godot version in release workflow"
     hash.update(("godot-engine="+engine.group(1)+"\n").encode())
-    hash.update((ROOT/"godot/project.godot").read_bytes())
+    # Compare the committed configuration to the original asset-import
+    # baseline. Godot's editor may rewrite comments/formatting in a worktree.
+    # Screen orientation and viewport size never affect the exported PCKs.
+    project=subprocess.check_output(["git","-C",str(ROOT),"show","HEAD:godot/project.godot"])
+    hash.update(project_import_fingerprint_bytes(project))
     hash.update((ROOT/"scripts/prepare_content_packs_v218.py").read_bytes())
     for path in sorted(paths):
         rel=path.relative_to(GAME).as_posix()
@@ -121,6 +155,22 @@ def build(previous_tag):
     match=next((x for x in release["assets"] if x["name"]=="content-source-fingerprints.json"),None)
     if match:
         old_sigs=read_json(f"{REPO}/releases/download/{previous_tag}/content-source-fingerprints.json").get("groups",{})
+    # v0.3.241 accidentally regenerated every PCK when switching to
+    # landscape. The source GLBs, textures, rigs, and import settings were
+    # unchanged. Fall back to the last known-good v0.3.239 manifests ONLY if
+    # its published source fingerprints exactly match the current content.
+    # This is a one-time recovery; subsequent releases use their predecessor.
+    rescue_old={}
+    rescue_sigs={}
+    rescue_commit=""
+    if previous_tag=="v0.3.241":
+        rescue_release=prior_release("v0.3.239")
+        rescue_old={p:prior_manifest(rescue_release,p) for p in ("android","windows")}
+        rescue_asset=next((x for x in rescue_release["assets"] if x["name"]=="content-source-fingerprints.json"),None)
+        assert rescue_asset, "Missing original v0.3.239 source fingerprints"
+        rescue_sigs=read_json(f"{REPO}/releases/download/v0.3.239/content-source-fingerprints.json").get("groups",{})
+        rescue_commit=str(rescue_release.get("target_commitish",""))
+        print("RECOVER_ORIGINAL_PUBLISHED_CONTENT v0.3.239",flush=True)
     reuse={}
     source_commit=str(release.get("target_commitish",""))
     prior_verification={}
@@ -133,20 +183,29 @@ def build(previous_tag):
             raise ValueError("Historical content asset checksum/size missing or mismatch: "+ref+"/"+entry["file"])
 
     for platform in ("android","windows"):
-        by_id={str(row["id"]):row for row in old[platform]["packs"]}
+        previous_ids={str(row["id"]):row for row in old[platform]["packs"]}
+        candidates=[(previous_ids,old_sigs,source_commit)]
+        if rescue_old:
+            recovered_ids={str(row["id"]):row for row in rescue_old[platform]["packs"]}
+            candidates.append((recovered_ids,rescue_sigs,rescue_commit))
         reuse[platform]={}
         for row in layout[platform+"_packs"]:
             group=row["id"]
-            a=old_sigs.get(group,{})
-            if group in by_id and ((a.get("sha256")==sigs[group]["sha256"]) or (not old_sigs and _unchanged_from_first_release(group,source_commit))):
-                old_entry=by_id[group]
-                assert old_entry["url"]==f"{REPO}/releases/download/{old_entry['release']}/{old_entry['file']}"
-                assert re.fullmatch("[a-f0-9]{64}",old_entry["sha256"])
-                # Confirm the original hosted binary really matches its claimed
-                # digest, even when carried from an older GitHub release.
-                ensure_verified_old(old_entry)
-                reuse[platform][group]=old_entry
-                print("PACK_REUSED",platform,group,old_entry["release"],old_entry["sha256"][:16],flush=True)
+            matching=None
+            for by_id,candidate_sigs,candidate_commit in candidates:
+                a=candidate_sigs.get(group,{})
+                if group not in by_id:
+                    continue
+                if (a.get("sha256")==sigs[group]["sha256"]) or (not candidate_sigs and _unchanged_from_first_release(group,candidate_commit)):
+                    matching=by_id[group]
+                    break
+            if matching is not None:
+                assert matching["url"]==f"{REPO}/releases/download/{matching['release']}/{matching['file']}"
+                assert re.fullmatch("[a-f0-9]{64}",matching["sha256"])
+                # Validate hosted SHA and size rather than trusting metadata.
+                ensure_verified_old(matching)
+                reuse[platform][group]=matching
+                print("PACK_REUSED",platform,group,matching["release"],matching["sha256"][:16],flush=True)
             else:
                 print("PACK_CHANGED",platform,group,"source",sigs[group]["sha256"][:16],flush=True)
     (DIST/"content-reuse-plan.json").write_text(json.dumps(reuse,indent=2,sort_keys=True)+"\n",encoding="utf-8")
