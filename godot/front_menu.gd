@@ -9,6 +9,7 @@ var profile := ConfigFile.new()
 const WORLD_SCENE := "res://world.tscn"
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
+const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var edited_appearance: Dictionary = {}
 var world_prefetch_active := false
@@ -175,7 +176,28 @@ func settings():
 		content.add_child(preload("res://pc_release_updates.gd").new())
 	else:
 		content.add_child(preload("res://release_updates.gd").new())
-	if OS.has_feature("android"):
+	if PHONE_QUALITY.is_phone():
+		var debug_label:=Label.new()
+		debug_label.text="Crash isolation (temporary)"
+		debug_label.add_theme_font_size_override("font_size",24)
+		content.add_child(debug_label)
+		var debug_choice:=OptionButton.new()
+		debug_choice.name="WorldDiagnosticMode"
+		debug_choice.custom_minimum_size.y=74
+		for mode in DIAG_MODE.OPTIONS:
+			debug_choice.add_item(mode)
+		debug_choice.select(DIAG_MODE.OPTIONS.find(DIAG_MODE.current()))
+		content.add_child(debug_choice)
+		var debug_hint:=Label.new()
+		debug_hint.name="WorldDiagnosticHint"
+		debug_hint.text="Normal restores everything. Try No Enemies first; if the crash continues, try No Ground Cover, then Minimal World. Only affects the next world load."
+		debug_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		debug_hint.add_theme_font_size_override("font_size",18)
+		content.add_child(debug_hint)
+		debug_choice.item_selected.connect(func(index:int):
+			if not DIAG_MODE.set_mode(str(DIAG_MODE.OPTIONS[index])):
+				push_warning("Could not save diagnostic mode")
+		)
 		var status := Label.new()
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		status.add_theme_color_override("font_color",Color("#ffd3a0"))

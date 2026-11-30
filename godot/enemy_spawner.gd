@@ -9,6 +9,7 @@ const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
 const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
+const TRACE = preload("res://world_startup_diagnostics.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
@@ -75,6 +76,7 @@ func _initial_spawn() -> void:
 	# The previous startup instantiated all nine skinned enemies in one
 	# deferred frame. Thread-load the three distinct source scenes, then
 	# introduce one mob every few frames without changing total population.
+	TRACE.note_event("enemy source requests begin")
 	starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
@@ -95,7 +97,9 @@ func _startup_assets_ready() -> bool:
 		if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			ready = false
 		elif state == ResourceLoader.THREAD_LOAD_LOADED:
+			TRACE.note_event("enemy source decode: "+path.get_file())
 			scenes[path] = ResourceLoader.load_threaded_get(path)
+			TRACE.note_event("enemy source ready: "+path.get_file())
 		else:
 			# On an unsupported device, retain the existing load behavior.
 			scenes[path] = load(path)
@@ -194,6 +198,7 @@ func _spawn(path: String, kind: String) -> void:
 	if not found:
 		body.free()
 		return
+	TRACE.note_event("enemy instantiation begin: %s (%d alive)" % [kind,mobs.size()])
 	body.position = spawn_point
 	add_child(body)
 	var mesh := scene.instantiate() as Node3D
@@ -300,6 +305,7 @@ func _spawn(path: String, kind: String) -> void:
 		"speed":float(stats.speed_ft)*FOOT/6.0*rng.randf_range(0.9,1.0),
 	})
 	_set_anim(mobs.back(), "idle")
+	TRACE.note_event("enemy instantiation complete: %s (%d alive)" % [kind,mobs.size()])
 
 func _animator(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer: return node as AnimationPlayer

@@ -32,6 +32,13 @@ var _terrain
 var _placements: Dictionary = {}
 var _finished := false
 
+func skip_all_runtime_groups() -> void:
+	# Keep original source files and placement rules available for a normal run.
+	_next_group=GROUPS.size()
+	_pending_meshes.clear()
+	_finished=true
+	set_process(false)
+
 func set_density(density:float) -> void:
 	runtime_density=clampf(density,0.1,1.0)
 

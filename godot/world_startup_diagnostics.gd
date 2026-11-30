@@ -25,6 +25,11 @@ static func session_start() -> void:
     session.save(SESSION)
     var trace := ConfigFile.new()
     trace.load(PATH)
+    # If the previous app session never marked a normal return to menu,
+    # the process went away unexpectedly. This is NOT the Android exit reason.
+    var prior_active := bool(trace.get_value("world", "active", false))
+    trace.set_value("world", "prior_exit_unconfirmed", prior_active)
+    trace.set_value("world", "active", false)
     trace.set_value("world", "app_session", number)
     trace.set_value("world", "current_build", version())
     trace.set_value("world", "session_started_unix", int(Time.get_unix_time_from_system()))
@@ -43,6 +48,12 @@ static func begin_world() -> void:
     trace.set_value("world", "attempt_started_unix", int(Time.get_unix_time_from_system()))
     trace.set_value("world", "stage_unix", int(Time.get_unix_time_from_system()))
     trace.set_value("world", "runtime_seconds", 0)
+    trace.set_value("world", "active", true)
+    trace.set_value("telemetry", "elapsed_seconds", 0)
+    trace.set_value("telemetry", "enemies", 0)
+    trace.set_value("telemetry", "enemies_pending", 0)
+    trace.set_value("telemetry", "memory_mib", 0)
+    trace.set_value("telemetry", "last_event", "world requested")
     _save(trace)
 
 static func mark(stage: String, runtime_seconds: int = -1) -> void:
@@ -55,6 +66,36 @@ static func mark(stage: String, runtime_seconds: int = -1) -> void:
     trace.set_value("world", "stage_unix", int(Time.get_unix_time_from_system()))
     if runtime_seconds >= 0:
         trace.set_value("world", "runtime_seconds", runtime_seconds)
+    _save(trace)
+
+static func record_runtime(elapsed_seconds:int, enemies:int, enemies_pending:int, scenery_visible:int, cover_batches:int, diagnostic_mode:String) -> void:
+    if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP") != "1": return
+    var trace:=ConfigFile.new()
+    trace.load(PATH)
+    trace.set_value("telemetry", "elapsed_seconds", elapsed_seconds)
+    trace.set_value("telemetry", "enemies", enemies)
+    trace.set_value("telemetry", "enemies_pending", enemies_pending)
+    trace.set_value("telemetry", "scenery_visible", scenery_visible)
+    trace.set_value("telemetry", "cover_batches", cover_batches)
+    trace.set_value("telemetry", "diagnostic_mode", diagnostic_mode)
+    # Godot's allocated static memory is not the full Android process RSS/GPU use.
+    trace.set_value("telemetry", "memory_mib", roundi(OS.get_static_memory_usage()/1048576.0))
+    _save(trace)
+
+static func note_event(event:String) -> void:
+    if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP") != "1":return
+    var trace:=ConfigFile.new()
+    trace.load(PATH)
+    trace.set_value("telemetry","last_event",event)
+    trace.set_value("telemetry","event_unix",int(Time.get_unix_time_from_system()))
+    _save(trace)
+
+static func mark_clean_return() -> void:
+    if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP") != "1":return
+    var trace:=ConfigFile.new()
+    trace.load(PATH)
+    trace.set_value("world", "active", false)
+    trace.set_value("world", "clean_return_unix", int(Time.get_unix_time_from_system()))
     _save(trace)
 
 static func summary() -> String:
@@ -73,6 +114,21 @@ static func summary() -> String:
         message += "\nNo world attempt recorded in this app session. Older status is retained for reference."
     elif stage == "ready" or stage.begins_with("gameplay "):
         message += "\nWorld loaded; this is not proof gameplay remained stable."
+    var sample_second:=int(trace.get_value("telemetry","elapsed_seconds",-1))
+    if sample_second>=0:
+        message+="\nLast runtime sample: %ds | %s | enemies %d (+%d pending) | visible scenery %d | cover batches %d | engine memory %d MiB" % [
+            sample_second,
+            str(trace.get_value("telemetry","diagnostic_mode","Normal")),
+            int(trace.get_value("telemetry","enemies",0)),
+            int(trace.get_value("telemetry","enemies_pending",0)),
+            int(trace.get_value("telemetry","scenery_visible",0)),
+            int(trace.get_value("telemetry","cover_batches",0)),
+            int(trace.get_value("telemetry","memory_mib",0))]
+    var last_event:=str(trace.get_value("telemetry","last_event",""))
+    if not last_event.is_empty():
+        message+="\nLast engine event: "+last_event
+    if not attempted and bool(trace.get_value("world","prior_exit_unconfirmed",false)):
+        message+="\nPrevious world session ended without a recorded return to the menu. Android's actual exit reason is not available in this in-game report."
     if build != current:
         message += "\nWarning: recorded attempt belongs to a different build."
     return message

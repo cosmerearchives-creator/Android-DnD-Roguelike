@@ -131,6 +131,7 @@ jobs:
           python3 scripts/verify_fur_normal_v219.py
           python3 scripts/verify_shell_masks_v220.py
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/phone_quality_v238_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_diagnostic_v239_smoke.gd
           run_godot res://tests/lean_cast_smoke.gd
           run_godot res://tests/enemy_spawn_smoke.gd
           run_godot res://tests/corpse_weapon_loot_v237_smoke.gd

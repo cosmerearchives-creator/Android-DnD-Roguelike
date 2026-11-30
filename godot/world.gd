@@ -8,6 +8,7 @@ const PLATFORM = preload("res://platform_layout.gd")
 const INVENTORY = preload("res://inventory_data.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
+const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var player: CharacterBody3D
 var enemies
@@ -122,6 +123,8 @@ var scenery_finished := false
 const STARTUP_DIAGNOSTICS := "user://world_startup_diagnostics.cfg"
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 var _last_startup_stage := ""
+var diagnostic_mode := DIAG_MODE.NORMAL
+var _gameplay_sample_previous := -1
 var _gameplay_checkpoint_second := -1
 var _gameplay_started_at_usec := 0
 func _startup_note(stage:String)->void:
@@ -202,6 +205,7 @@ func _ready():
 	PLATFORM.configure_window()
 	pc_mode = PLATFORM.is_pc()
 	if PHONE_QUALITY.is_phone():
+		diagnostic_mode=DIAG_MODE.current()
 		phone_settings=PHONE_QUALITY.values()
 		mobile_scenery_limit_m=float(phone_settings.scenery_m)
 		PHONE_QUALITY.apply_viewport(get_viewport())
@@ -238,6 +242,8 @@ func _ready():
 	# simultaneously with the player, tavern and trees.
 	if not pc_mode:
 		ground_cover_layer.set_process(false)
+		if DIAG_MODE.skip_cover(diagnostic_mode):
+			ground_cover_layer.skip_all_runtime_groups()
 		if PHONE_QUALITY.is_phone():
 			ground_cover_layer.set_density(float(phone_settings.ground_cover_density))
 	_startup_note("terrain and ground cover prepared")
@@ -265,6 +271,8 @@ func _ready():
 	scenery_jobs.insert(0, {"kind":"tavern","position":Vector3(21,0,0)})
 	# A single animated test campfire near the tavern side wall, outside the doorway.
 	scenery_jobs.insert(1, {"kind":"campfire","position":Vector3(19,0,11.4)})
+	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
+		scenery_jobs.clear()
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
@@ -281,6 +289,8 @@ func _ready():
 	enemies.cleared_goblins=quest_goblin_kills
 	if PHONE_QUALITY.is_phone():enemies.configure_phone_quality(phone_settings)
 	if pc_mode:enemies.setup(player)
+	elif DIAG_MODE.skip_enemies(diagnostic_mode):
+		enemies.set_physics_process(false)
 	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
 	# otherwise 3 heavy model imports compete with startup GPU allocations.
 	enemies.on_player_hit = _on_enemy_attack
@@ -446,13 +456,16 @@ func _process(_delta: float) -> void:
 	if scenery_finished:
 		# Imported ground-cover variants are now prepared on separate frames.
 		# Update crash checkpoints by source group without repeated disk writes.
-		if not pc_mode and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
+		if not pc_mode and not DIAG_MODE.skip_cover(diagnostic_mode) and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
 			_startup_note("ground cover group %d/4" % mini(ground_cover_layer._next_group,4))
 			if ForestLoading.visible:ForestLoading.report(0.99,"Adding forest floor details...")
 			return
 		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
-			_startup_note("enemies scheduling")
-			enemies.setup(player)
+			if not DIAG_MODE.skip_enemies(diagnostic_mode):
+				_startup_note("enemies scheduling")
+				enemies.setup(player)
+			else:
+				_startup_note("enemies skipped for diagnostic run")
 		_startup_note("ready")
 		_gameplay_started_at_usec = Time.get_ticks_usec()
 		if ForestLoading.visible:
@@ -476,8 +489,11 @@ func _process(_delta: float) -> void:
 		scenery_jobs.clear()
 		scenery_scene_cache.clear()
 		if not pc_mode:
-			_startup_note("ground cover importing")
-			if is_instance_valid(ground_cover_layer):ground_cover_layer.set_process(true)
+			if not DIAG_MODE.skip_cover(diagnostic_mode):
+				_startup_note("ground cover importing")
+				if is_instance_valid(ground_cover_layer):ground_cover_layer.set_process(true)
+			else:
+				_startup_note("ground cover skipped for diagnostic run")
 		else:
 			_startup_note("ready")
 			if ForestLoading.visible:
@@ -493,6 +509,7 @@ func _sync_pc_mouse_mode() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
 
 func _leave_world() -> void:
+	BOOT_DIAGNOSTICS.mark_clean_return()
 	get_tree().paused = false
 	if pc_mode:
 		mouse_looking = false
@@ -517,6 +534,7 @@ func _inventory_closed() -> void:
 	_sync_pc_mouse_mode()
 
 func _exit_tree() -> void:
+	BOOT_DIAGNOSTICS.mark_clean_return()
 	if get_tree() != null: get_tree().paused = false
 
 func toggle_inventory(tab: String = "") -> void:
@@ -860,6 +878,12 @@ func _update_combat_hud() -> void:
 func _physics_process(dt):
 	if _gameplay_started_at_usec > 0 and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1"):
 		var elapsed := int((Time.get_ticks_usec() - _gameplay_started_at_usec) / 1000000)
+		if elapsed != _gameplay_sample_previous and (elapsed <= 12 or elapsed % 5 == 0):
+			_gameplay_sample_previous=elapsed
+			var visible_count:=0
+			for object in mobile_scenery:
+				if is_instance_valid(object) and object.visible:visible_count+=1
+			BOOT_DIAGNOSTICS.record_runtime(elapsed,enemies.mobs.size(),enemies.initial_remaining,visible_count,ground_cover_layer.batches.size(),diagnostic_mode)
 		var checkpoint := 1 if elapsed >= 1 else 0
 		for threshold in [3,10,30,60,120]:
 			if elapsed >= threshold: checkpoint = threshold
