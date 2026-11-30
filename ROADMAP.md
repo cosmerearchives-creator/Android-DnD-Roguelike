@@ -184,3 +184,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 Stabilize publish pipeline by running Godot 4.5.1 in Linux Actions, same as project authoring engine; add individually named import/smoke/strict suite watchdog timeouts. Next milestone verify run publishes v0.3.227 signed Android and Windows with intact original content packs and user updater, then inspect real-world neck/head fit and color matching. No arbitrary original skeleton or texture changes. See docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+First head pigmentation-matching milestone v0.3.228 complete: data-driven back-of-body palette reference and non-destructive derived head basecolor; future steps: manual neck seam/geometry fit, compatible source race heads and individual fit profiles, high-frequency detail and all race skin/fur variants, face animation only with user-supplied rig/morph data. Real installed Android/Windows and updater QA still needed. See docs/head-body-rear-palette-v0.3.228.md.

@@ -172,3 +172,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 v0.3.227 is CI-only stabilization. Godot 4.5.1 Ubuntu import now matches source/editor and its matching 4.5.1 platform templates. Original head-only/full-body GLBs, all UV/PBR maps at uncompressed native resolutions, original female/male skeletons and maps, cached six content packs and import source fingerprints remain unchanged. See docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+Added generated godot/assets/appearance/heads/female_goblin_head_body_matched_basecolor.png (2048x2048 RGB PNG, initial 4,585,712 bytes SHA256 ae88500f7694761b9b8657f8cae14e7368d83f0ebbf9bea9e00b502106b40602). Deterministically derives from original female body GLB rear skin RGB reference (240,159,114) and original goblin head skin RGB (146,128,62). Never writes original PNG/GLB. Imports losslessly with no size limit and alters only per-instance head base color. Original head normal/metallic/roughness maps, skin meshes, UV and 66/82 supplied skeletons remain byte-identical to source. See docs/head-body-rear-palette-v0.3.228.md.

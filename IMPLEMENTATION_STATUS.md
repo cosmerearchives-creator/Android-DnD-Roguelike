@@ -216,3 +216,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 v0.3.227/code248 CI recovery candidate: GitHub build run 46318637249 remained in Import and export both platforms >2h; exact subcommand not disclosed by GitHub live API. CI engine now 4.5.1 matching project and supplied Windows test engine, with timeout-capped named import/22 ordinary test/11 strict test/mobile gate. Windows 4.5.1 isolated tests for modular head, creator gender and full male bone maps PASS; public Android/Windows artifacts pending a new GitHub build. No asset modifications; see docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+v0.3.228/code249 head/back texture matching implemented. Generator scripts/derive_goblin_head_body_palette_v228.py samples original female mesh actual back UVs to derive lossless 2048px matched head albedo. Runtime head material override changes only albedo; normal, metallic and roughness map bindings unchanged, all 66 female/82 male bones intact. HEAD_BODY_PALETTE_V228_OK local Godot 4.5.1 smoke passed, front/back/side GPU captures stored in Workflow Pipeline QA. CI/release publication needs independent verification. See docs/head-body-rear-palette-v0.3.228.md.

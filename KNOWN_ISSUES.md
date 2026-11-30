@@ -194,3 +194,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 Godot CI v0.3.226 run 46318637249 appeared indefinitely stalled in import/test stage since 22:38:16 UTC 2026-11-29. GitHub reports in_progress and cannot supply incomplete job logs (404 BlobNotFound), so precise hang source is UNKNOWN. Discovered 4.4.1 GitHub engine versus Godot 4.5.1 project/version mismatch; corrected in v0.3.227. New watchdogs cap import to 15min, individual tests to 90s and whole import/test step to 35min with diagnostic markers. Follow up on actual v227 GitHub outcome and installed Android/Windows. See docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+Head texture pigmentation now approximates female back skin rather than olive; seam between source rigid head and original body still shows under some angles, especially neck underside or extreme fitting. Some baked face shadows/nose/lip regions intentionally retain material detail and may differ from smooth body base color; future QA should assess alternate race/fur colors on device. Repeated GLES3 `Parameter "material" is null` warnings remain preexisting even on Original head. No new skeleton or neck deformation. See docs/head-body-rear-palette-v0.3.228.md.

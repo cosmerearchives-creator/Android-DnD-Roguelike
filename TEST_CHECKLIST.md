@@ -254,3 +254,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 v0.3.227 CI recovery: local Git Bash syntax check of generated GitHub import/test stage PASS (`bash -n` exit 0); 22 ordinary test script wrapper calls checked, 11 strict + mobile timeouts checked; local isolated Windows Godot 4.5.1 `modular_heads_v226_smoke`, `creator_gender_v225_smoke`, `male_fullmap_v225_smoke` PASS. Next gate: confirm new GitHub Actions Ubuntu Godot 4.5.1 import, full original suites, content packs, original signing cert, v0.3.227 APK/ZIP SHA and updater/content manifests. Do not claim completion before new run success. See docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+v0.3.228: original female UV-back skin pixel samples 2,597, old head skin samples 1,723, generated lossless 2048?2048 head image. Godot 4.5.1 HEAD_BODY_PALETTE_V228_OK verified head albedo only changes, all original normal/metallic/roughness map references preserved, tint persists, Original fallback restores original body, female 66/male 82 skeleton unchanged. OpenGL3 GTX1080Ti actual front/back/side Appearance Heads captures v228_head_front.png/v228_head_back.png/v228_head_side.png pass visual back-body matching. CI strict suite marker added; new signed APK/ZIP and public manifest requires workflow success. See docs/head-body-rear-palette-v0.3.228.md.

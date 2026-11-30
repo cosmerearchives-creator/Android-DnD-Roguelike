@@ -161,3 +161,7 @@ CORRECTED v226 head extraction after visual review: user source GLB is FULL BODY
 ## v0.3.227 ? Release pipeline watchdog and engine alignment (2026-11-29)
 
 CI engine must match Godot 4.5.1 project/editor and export template version; enforce bounded import/test commands with named failure markers, rather than silently leaving an Actions workflow active for hours. A stalled GitHub job reporting in_progress is not a verified failure, and missing live logs cannot identify the exact subcommand. Preserve all bone maps, texture quality and previous release signing/updater requirements. See docs/godot-ci-stall-v0.3.227.md.
+
+## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
+
+Character head palette should track the original provided base body?s baked skin, not use arbitrary tint guessed from preview. Derive a head-only, alpha-safe 2048px color variation by sampling the body?s back normal+UV skin points, LAB color transfer within feathered olive pigment mask, and swap only per-instance head albedo map. Maintain source and all PBR normal, metallic, roughness and UVs; skin-color controls remain multiplicative atop both. Treat visible neck cut seam as separate geometry task and do not modify user skeleton/bone maps. See docs/head-body-rear-palette-v0.3.228.md.

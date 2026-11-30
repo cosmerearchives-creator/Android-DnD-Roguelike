@@ -7,6 +7,9 @@ const EARS := ["None", "Human", "Standard Point", "Elven", "Goblinoid", "Aquatic
 ## The separate supplied mesh has no skin weights. Neck bending is NOT supported.
 const HEADS := ["Original", "Female Goblin (Test)"]
 const HEAD_FILES := ["", "res://assets/appearance/heads/female_goblin_head_only.glb"]
+## Generated exclusively from real female body *back* skin UV samples.
+## The original user head PBR atlas and all other maps stay unchanged.
+const HEAD_MATCHED_ALBEDO := "res://assets/appearance/heads/female_goblin_head_body_matched_basecolor.png"
 const HEAD_SOURCE_SCALES := [1.0, 0.85]
 const HEAD_SCALE_MIN := 0.5
 const HEAD_SCALE_MAX := 2.5
@@ -746,6 +749,19 @@ static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Ske
         instance.name="Head"
         instance.set_meta("appearance_asset_path",path)
         attachment.add_child(instance)
+        # One unique per-instance material holds the corrected body-matched
+        # albedo, while keeping the source normal and metal/roughness maps.
+        var color_texture:=load(HEAD_MATCHED_ALBEDO) as Texture2D
+        if color_texture!=null:
+            var meshes:Array[MeshInstance3D]=[]
+            _collect_ear_meshes(instance,meshes)
+            for head_mesh in meshes:
+                for surface_idx in range(head_mesh.mesh.get_surface_count()):
+                    var original_mat:=head_mesh.mesh.surface_get_material(surface_idx) as BaseMaterial3D
+                    if original_mat==null:continue
+                    var unique_mat:=original_mat.duplicate() as BaseMaterial3D
+                    unique_mat.albedo_texture=color_texture
+                    head_mesh.set_surface_override_material(surface_idx,unique_mat)
     update_head_placement(character,data)
 
 static func fur_color(data: Dictionary) -> Color:
