@@ -7,6 +7,7 @@ const MODELS = WEARABLE.MODELS
 const NAMES = WEARABLE.NAMES
 var profile := ConfigFile.new()
 const WORLD_SCENE := "res://world.tscn"
+const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var edited_appearance: Dictionary = {}
 var world_prefetch_active := false
@@ -21,6 +22,7 @@ var desktop_creator := false
 var preview_base_scale := 1.0
 var preview_bottom := 0.0
 func _ready():
+	BOOT_DIAGNOSTICS.session_start()
 	ForestLoading.play_menu_music()
 	preload("res://platform_layout.gd").configure_window()
 	custom_minimum_size = Vector2.ZERO
@@ -143,16 +145,10 @@ func settings():
 	else:
 		content.add_child(preload("res://release_updates.gd").new())
 	if OS.has_feature("android"):
-		var startup := ConfigFile.new()
 		var status := Label.new()
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		status.add_theme_color_override("font_color",Color("#ffd3a0"))
-		if startup.load("user://world_startup_diagnostics.cfg") == OK:
-			var stage := str(startup.get_value("world","stage","unknown"))
-			var build := str(startup.get_value("world","build","unknown"))
-			status.text = "Last world checkpoint: %s (recorded by %s). Ready means initialization completed, not that gameplay remained stable." % [stage,build]
-		else:
-			status.text = "Last world checkpoint: no record found. The world may have stopped before diagnostics initialized."
+		status.text = BOOT_DIAGNOSTICS.summary()
 		content.add_child(status)
 	button("Back",main_menu)
 func creator():
@@ -339,6 +335,7 @@ func _open_prepared_world() -> void:
 	get_tree().change_scene_to_file(WORLD_SCENE)
 
 func enter_world():
+	BOOT_DIAGNOSTICS.begin_world()
 	ForestLoading.begin()
 	if not world_prefetch_active:
 		_begin_world_prefetch()

@@ -192,6 +192,19 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_ANDROID_POST_READY_OK'
+          # Checkpoint provenance must use the installed release version and
+          # distinguish a new app session from a previous completed world load.
+          output="$(mktemp)"
+          echo '::notice::GODOT_CI_WORLD_CHECKPOINT_BEGIN'
+          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/world_checkpoint_v235_smoke.gd >"$output" 2>&1; then
+            cat "$output"; echo '::error::GODOT_CI_WORLD_CHECKPOINT_FAILED_OR_TIMEOUT'; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'WORLD_CHECKPOINT_V235_OK' "$output"; then
+            cat "$output"; echo '::error::GODOT_CI_WORLD_CHECKPOINT_BAD_MARKER'; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          echo '::notice::GODOT_CI_WORLD_CHECKPOINT_OK'
           timeout -k 10s 50s godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:

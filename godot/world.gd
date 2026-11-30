@@ -108,15 +108,14 @@ var scenery_finished := false
 # model groups next, then start enemy GLB requests after the scene is visible.
 # Keep the exact source models, textures, skeletons and full enemy population.
 const STARTUP_DIAGNOSTICS := "user://world_startup_diagnostics.cfg"
+const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 var _last_startup_stage := ""
+var _gameplay_checkpoint_second := -1
+var _gameplay_started_at_usec := 0
 func _startup_note(stage:String)->void:
-	if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP")!="1":return
 	if stage == _last_startup_stage: return
 	_last_startup_stage = stage
-	var trace:=ConfigFile.new()
-	trace.set_value("world","stage",stage)
-	trace.set_value("world","build","0.3.232")
-	trace.save(STARTUP_DIAGNOSTICS)
+	BOOT_DIAGNOSTICS.mark(stage)
 func mesh_at(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
@@ -405,6 +404,7 @@ func _process(_delta: float) -> void:
 			_startup_note("enemies scheduling")
 			enemies.setup(player)
 		_startup_note("ready")
+		_gameplay_started_at_usec = Time.get_ticks_usec()
 		if ForestLoading.visible:
 			ForestLoading.finish()
 			_sync_pc_mouse_mode()
@@ -766,6 +766,14 @@ func _update_combat_hud() -> void:
 		hud.queue_redraw()
 
 func _physics_process(dt):
+	if _gameplay_started_at_usec > 0 and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1"):
+		var elapsed := int((Time.get_ticks_usec() - _gameplay_started_at_usec) / 1000000)
+		var checkpoint := 1 if elapsed >= 1 else 0
+		for threshold in [3,10,30,60,120]:
+			if elapsed >= threshold: checkpoint = threshold
+		if checkpoint > _gameplay_checkpoint_second:
+			_gameplay_checkpoint_second = checkpoint
+			if checkpoint > 0: BOOT_DIAGNOSTICS.mark("gameplay %ds" % checkpoint,checkpoint)
 	var input_stick := stick
 	if pc_mode:
 		input_stick = Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
