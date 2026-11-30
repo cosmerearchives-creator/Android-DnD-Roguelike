@@ -268,7 +268,7 @@ func _run() -> void:
     # World spawns were intentionally migrated from the legacy Goblin Warrior
     # to playable-race Hostile Adventurers. Keep Bestiary goblin tests above,
     # but enforce current runtime assets, the real supplied 66-bone female
-    # character, shared locomotion and layered scimitar animations here.
+    # character, shared locomotion and layered equipped-weapon animations here.
     world.enemies._spawn(world.enemies.HOSTILE_MODEL,world.enemies.HOSTILE_KIND)
     var found := false
     var hostile_offset_ok := false
@@ -278,7 +278,8 @@ func _run() -> void:
             found = is_instance_valid(mob.animator) and (
                 mob.animator.has_animation("Movement_WalkMale_01_Standard")
                 and is_instance_valid(mob.layered)
-                and str(mob.get("weapon",""))==world.enemies.HOSTILE_WEAPON
+                and str(mob.get("weapon","")) in world.enemies.WEAPONS.catalog()
+                and mob.animator.has_animation(world.enemies.WEAPONS.attack_clip(str(mob.get("weapon",""))))
                 and visual != null
                 and Shared.find_skeleton(visual).get_bone_count()==66)
             hostile_offset_ok = visual != null and absf(absf(visual.rotation.y)-PI)<0.001
