@@ -31,11 +31,11 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Install Godot and Blender
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y blender libegl1 python3-numpy
-          V=4.4.1
+          V=4.5.1
           BASE=https://github.com/godotengine/godot-builds/releases/download/$V-stable
           wget --timeout=45 --tries=3 --no-verbose "$BASE/Godot_v$V-stable_linux.x86_64.zip"
           unzip -q Godot_v$V-stable_linux.x86_64.zip
@@ -66,7 +66,7 @@ jobs:
       - name: Configure Android export
         run: |
           mkdir -p ~/.config/godot dist
-          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.4.tres
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.5.tres
           python3 - <<'PYTHON'
           import pathlib, re
           root = pathlib.Path.cwd()
@@ -80,53 +80,82 @@ jobs:
           (root / "godot/release-version.json").write_text(__import__("json").dumps({"versionCode": int(code), "versionName": version}))
           PYTHON
       - name: Import and export both platforms
+        timeout-minutes: 35
         run: |
-          godot --headless --path godot --editor --import
+          set -euo pipefail
+          godot --version
+          echo '::notice::GODOT_CI_IMPORT_BEGIN (15-minute limit)'
+          timeout -k 30s 900s godot --headless --path godot --editor --import
+          echo '::notice::GODOT_CI_IMPORT_OK'
+          run_godot() {
+            local script="$1"
+            local output
+            output="$(mktemp)"
+            echo "::notice::GODOT_CI_TEST_BEGIN ${script}"
+            if ! timeout -k 15s 90s godot --headless --path godot --script "$script" >"$output" 2>&1; then
+              cat "$output"
+              echo "::error::GODOT_CI_TEST_FAILED_OR_TIMEOUT ${script} (90-second limit)"
+              rm -f "$output"
+              return 1
+            fi
+            cat "$output"
+            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output"; then
+              echo "::error::GODOT_CI_TEST_REPORTED_ERROR ${script}"
+              rm -f "$output"
+              return 1
+            fi
+            rm -f "$output"
+            echo "::notice::GODOT_CI_TEST_OK ${script}"
+          }
           python3 scripts/verify_fur_normal_v219.py
           python3 scripts/verify_shell_masks_v220.py
-          godot --headless --path godot --script res://tests/lean_cast_smoke.gd
-          godot --headless --path godot --script res://tests/enemy_spawn_smoke.gd
-          godot --headless --path godot --script res://tests/weapon_v217_rig_smoke.gd
-          godot --headless --path godot --script res://tests/player_weapon_v217_smoke.gd
-          godot --headless --path godot --script res://tests/music_v217_smoke.gd
-          godot --headless --path godot --script res://tests/hostile_races_v217_smoke.gd
-          godot --headless --path godot --script res://tests/inventory_smoke.gd
-          godot --headless --path godot --script res://tests/inventory_tabs_smoke.gd
-          FOH_TEST_PC=1 godot --headless --path godot --script res://tests/inventory_desktop_layout_smoke.gd
-          godot --headless --path godot --script res://tests/inventory_pause_and_blend_smoke.gd
-          godot --headless --path godot --script res://tests/display_camera_persistence_smoke.gd
-          godot --headless --path godot --script res://tests/male_leather_armor_smoke.gd
-          godot --headless --path godot --script res://tests/terrain_tavern_smoke.gd
-          godot --headless --path godot --script res://tests/ground_cover_smoke.gd
-          godot --headless --path godot --script res://tests/terrain_tavern_physics.gd
-          FOH_TEST_PC=1 godot --headless --path godot --script res://tests/pc_platform_smoke.gd
-          godot --headless --path godot --script res://tests/pc_update_smoke.gd
-          godot --headless --path godot --script res://tests/fur_v218_smoke.gd
-          godot --headless --path godot --script res://tests/fur_creator_v218_smoke.gd
-          godot --headless --path godot --script res://tests/fur_normal_v219_smoke.gd
-          FOH_TEST_PC=1 godot --headless --path godot --script res://tests/inventory_v219_smoke.gd
-          godot --headless --path godot --script res://tests/content_bootstrap_v218_smoke.gd
+          run_godot res://tests/lean_cast_smoke.gd
+          run_godot res://tests/enemy_spawn_smoke.gd
+          run_godot res://tests/weapon_v217_rig_smoke.gd
+          run_godot res://tests/player_weapon_v217_smoke.gd
+          run_godot res://tests/music_v217_smoke.gd
+          run_godot res://tests/hostile_races_v217_smoke.gd
+          run_godot res://tests/inventory_smoke.gd
+          run_godot res://tests/inventory_tabs_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/inventory_desktop_layout_smoke.gd
+          run_godot res://tests/inventory_pause_and_blend_smoke.gd
+          run_godot res://tests/display_camera_persistence_smoke.gd
+          run_godot res://tests/male_leather_armor_smoke.gd
+          run_godot res://tests/terrain_tavern_smoke.gd
+          run_godot res://tests/ground_cover_smoke.gd
+          run_godot res://tests/terrain_tavern_physics.gd
+          FOH_TEST_PC=1 run_godot res://tests/pc_platform_smoke.gd
+          run_godot res://tests/pc_update_smoke.gd
+          run_godot res://tests/fur_v218_smoke.gd
+          run_godot res://tests/fur_creator_v218_smoke.gd
+          run_godot res://tests/fur_normal_v219_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/inventory_v219_smoke.gd
+          run_godot res://tests/content_bootstrap_v218_smoke.gd
           # Extra gates require success markers: Godot script assertions can
           # return exit 0 even if a headless GDScript assertion failed.
           for suite in fur_shell_v220_smoke fur_shell_creator_v220_smoke fitting_room_v220_smoke inventory_glow_v220_smoke weapon_grip_v222_smoke wrist_pan_skin_v223_smoke fitting_presets_ui_v224_smoke male_fullmap_v225_smoke grip_ear_uv_v225_smoke creator_gender_v225_smoke modular_heads_v226_smoke; do
             output="$(mktemp)"
-            if ! FOH_TEST_PC=1 godot --headless --path godot --script "res://tests/$suite.gd" >"$output" 2>&1; then
-              cat "$output"; exit 1
+            echo "::notice::GODOT_CI_STRICT_BEGIN ${suite}"
+            if ! FOH_TEST_PC=1 timeout -k 15s 90s godot --headless --path godot --script "res://tests/$suite.gd" >"$output" 2>&1; then
+              cat "$output"; echo "::error::GODOT_CI_STRICT_FAILED_OR_TIMEOUT ${suite}"; exit 1
             fi
             if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q "$(echo "$suite" | sed -e 's/fur_shell_v220_smoke/FUR_SHELL_V220_OK/' -e 's/fur_shell_creator_v220_smoke/SHELL_FUR_CREATOR_V220_OK/' -e 's/fitting_room_v220_smoke/FITTING_ROOM_V220_OK/' -e 's/inventory_glow_v220_smoke/INVENTORY_GLOW_V220_OK/' -e 's/weapon_grip_v222_smoke/WEAPON_GRIP_V222_OK/' -e 's/wrist_pan_skin_v223_smoke/WRIST_PAN_SKIN_V223_OK/' -e 's/fitting_presets_ui_v224_smoke/FITTING_PRESETS_UI_V224_OK/' -e 's/male_fullmap_v225_smoke/MALE_FULLMAP_V225_OK/' -e 's/grip_ear_uv_v225_smoke/V225_GRIP_EAR_UV_OK/' -e 's/creator_gender_v225_smoke/CREATOR_GENDER_V225_OK/' -e 's/modular_heads_v226_smoke/MODULAR_HEADS_V226_OK/')" "$output"; then
               cat "$output"; exit 1
             fi
             cat "$output"
             rm -f "$output"
+            echo "::notice::GODOT_CI_STRICT_OK ${suite}"
           done
           # The above desktop creator/inventory checks run under FOH_TEST_PC=1.
           # Keep a separate strict mobile geometry gate without that override.
           output="$(mktemp)"
-          if ! godot --headless --path godot --script res://tests/inventory_square_mobile_v221_smoke.gd >"$output" 2>&1; then cat "$output"; exit 1; fi
+          echo '::notice::GODOT_CI_MOBILE_BEGIN inventory_square_mobile_v221_smoke'
+          if ! timeout -k 15s 90s godot --headless --path godot --script res://tests/inventory_square_mobile_v221_smoke.gd >"$output" 2>&1; then cat "$output"; echo '::error::GODOT_CI_MOBILE_FAILED_OR_TIMEOUT'; exit 1; fi
           if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'INVENTORY_MOBILE_SQUARE_V221_OK' "$output"; then cat "$output"; exit 1; fi
           cat "$output"
           rm -f "$output"
-          godot --headless --path godot --quit-after 10
+          echo '::notice::GODOT_CI_MOBILE_OK'
+          timeout -k 10s 50s godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:
           GH_TOKEN: ${{ github.token }}
