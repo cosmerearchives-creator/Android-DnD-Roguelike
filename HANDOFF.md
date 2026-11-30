@@ -248,3 +248,6 @@ The v0.3.230 GitHub Actions run 46421531587 failed after successful Godot 4.5.1 
 
 ## v0.3.243 handoff
 Main planned changes implemented in scripts and tested locally: weapon_stats.gd, damage_feedback.gd, weapon_catalog.gd, inventory_data.gd, inventory_screen.gd, enemy_spawner.gd, world.gd, front_menu.gd. New regression test integrated in CI, six-per-platform old-content reuse enforced by test_stable_content_v221.py. Preserve unrelated unstaged project.godot and front_menu.tscn edits. User's at-computer items (enemy death animation and final hit sound sample) deliberately excluded. Full details docs/weapon-rules-rarity-hit-feedback-v0.3.243.md.
+
+## v0.3.244 handoff
+User approved unified interfaces (touch controls excepted) and real chunk streaming. Implemented in front_menu.gd, world.gd, ground_cover_layer.gd, adapted existing regression scripts and new chunk_streaming_v244_smoke.gd / unified_menu_v244_smoke.gd. Preserved unrelated uncommitted front_menu.tscn and project.godot. Death animations and final hit sound still separate computer-side tasks. See docs/unified-ui-chunk-streaming-v0.3.244.md.

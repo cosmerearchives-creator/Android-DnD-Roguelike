@@ -30,8 +30,10 @@ func _run() -> void:
 		if DIAG.skip_scenery(mode):
 			assert(scene.mobile_scenery.size()==0)
 		else:
-			assert(scene.mobile_scenery.size()==415)
-		print("WORLD_DIAGNOSTIC_V239_MODE_OK ",mode," scenery=",scene.mobile_scenery.size()," cover=",scene.ground_cover_layer.batches.size())
+			assert(scene.scenery_jobs.size()==415)
+			assert(scene.mobile_scenery.size()>0 and scene.mobile_scenery.size()<415)
+			assert(scene.chunk_nodes.size()<=9)
+		print("WORLD_DIAGNOSTIC_V239_MODE_OK ",mode," resident=",scene.mobile_scenery.size()," planned=",scene.scenery_jobs.size()," cover=",scene.ground_cover_layer.batches.size())
 		scene.queue_free()
 		await process_frame
 	assert(DIAG.set_mode(DIAG.NORMAL))

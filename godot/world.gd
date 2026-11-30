@@ -106,6 +106,24 @@ var rng := RandomNumberGenerator.new()
 # then instantiate a few per frame with a bounded main-thread budget.
 const SCENERY_FRAME_BUDGET_USEC := 2500
 const SCENERY_MAX_PER_FRAME := 8
+const SCENERY_CHUNK_METERS := 24.0
+const TERRAIN_CHUNK_RADIUS := 4
+var terrain_chunk_mesh:MultiMeshInstance3D
+var terrain_render_center:=Vector2i(9999,9999)
+const SCENERY_ACTIVE_RADIUS := 1
+const SCENERY_UNLOAD_RADIUS := 2
+const SCENERY_UPDATE_METERS := 4.0
+const SCENERY_UPDATE_SECONDS := 0.22
+var chunk_jobs:Dictionary = {}
+var chunk_nodes:Dictionary = {}
+var chunk_pending:Array[Dictionary] = []
+var chunk_pending_ids:Dictionary = {}
+var chunk_ready:Dictionary = {}
+var chunk_keep:Dictionary = {}
+var chunk_center:=Vector2i(9999,9999)
+var chunk_update_left:=0.0
+var chunk_last_pos:=Vector3.INF
+var scenery_root:Node3D
 # Preserve source assets and placements; on Android render only nearby forest.
 const MOBILE_SCENERY_VISIBLE_M := 27.0
 const MOBILE_SCENERY_REFRESH_M := 3.0
@@ -232,15 +250,28 @@ func _ready():
 	shape.shape = box
 	ground.add_child(shape)
 	ground.position.y = -0.5
-	var floor_mesh := BoxMesh.new()
-	floor_mesh.size = box.size
-	var floor_visual := mesh_at(ground,floor_mesh,Vector3.ZERO,Color("#526b40"))
 	terrain_layer = preload("res://terrain_layer.gd").new()
 	add_child(terrain_layer)
-	floor_visual.material_override = terrain_layer.material
+	# A single tiny source plane rendered as a streamed MultiMesh. Only local
+	# ground chunks have GPU geometry; the 220m collision plane stays cheap.
+	var floor_tile:=PlaneMesh.new()
+	floor_tile.size=Vector2(SCENERY_CHUNK_METERS,SCENERY_CHUNK_METERS)
+	floor_tile.material=terrain_layer.material
+	var ground_tiles:=MultiMesh.new()
+	ground_tiles.transform_format=MultiMesh.TRANSFORM_3D
+	ground_tiles.mesh=floor_tile
+	ground_tiles.instance_count=(TERRAIN_CHUNK_RADIUS*2+1)*(TERRAIN_CHUNK_RADIUS*2+1)
+	terrain_chunk_mesh=MultiMeshInstance3D.new()
+	terrain_chunk_mesh.name="StreamedGroundTiles"
+	terrain_chunk_mesh.multimesh=ground_tiles
+	ground.add_child(terrain_chunk_mesh)
 	# Small original-source forest debris/vegetation, grouped into MultiMeshes.
 	ground_cover_layer = preload("res://ground_cover_layer.gd").new()
 	add_child(ground_cover_layer)
+	ground_cover_layer.set_stream_center(Vector3.ZERO)
+	scenery_root=Node3D.new()
+	scenery_root.name="StreamedSceneryChunks"
+	add_child(scenery_root)
 	# On Android do not decode the 4 full-resolution ground-cover groups
 	# simultaneously with the player, tavern and trees.
 	if not pc_mode:
@@ -265,17 +296,19 @@ func _ready():
 		if p.length() < 3 or (p.x > 5.0 and p.x < 35.0 and absf(p.z) < 12.5): continue
 		scenery_jobs.append({"kind":"rock","position":p,
 			"scale":rng.randf_range(0.5,2.0),"rotation":rng.randf_range(0,TAU)})
-	# Build nearby scenery first so the immediate play area does not pop in
-	# after distant trees. This changes only build order, not placement.
-	scenery_jobs.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
-		return (a.position as Vector3).length_squared() < (b.position as Vector3).length_squared())
-	# Tavern opens toward the spawn along the dirt approach; build it first
-	# while the existing loading overlay remains active.
+	# Preserve all original deterministic world positions but instantiate
+	# only local chunk instances, even on desktop.
 	scenery_jobs.insert(0, {"kind":"tavern","position":Vector3(21,0,0)})
-	# A single animated test campfire near the tavern side wall, outside the doorway.
 	scenery_jobs.insert(1, {"kind":"campfire","position":Vector3(19,0,11.4)})
 	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
 		scenery_jobs.clear()
+	for job in scenery_jobs:
+		var chunk:Vector2i=_scenery_chunk_at(job.position)
+		if not chunk_jobs.has(chunk):chunk_jobs[chunk]=[]
+		(chunk_jobs[chunk] as Array).append(job)
+	# Legacy diagnostics retain the complete authored placement list.
+	# Startup no longer waits for distant chunks to be built.
+	_refresh_streamed_scenery(Vector3.ZERO,true)
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
@@ -394,22 +427,23 @@ func _ready():
 	menu_panel.hide()
 	_sync_pc_mouse_mode()
 	_startup_note("scenery placing")
-func _place_scenery(job: Dictionary) -> void:
+func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
+	if owner==null:owner=scenery_root
 	var created: Node3D = null
 	if str(job.kind) == "tavern":
 		var tavern := preload("res://tavern_site.gd").new() as StaticBody3D
 		tavern.position = job.position
 		tavern.rotation.y = -PI / 2.0
-		add_child(tavern)
+		owner.add_child(tavern)
 		created = tavern
 	elif str(job.kind) == "campfire":
 		var campfire:=preload("res://campfire_site.gd").new() as StaticBody3D
 		campfire.position=job.position
-		add_child(campfire)
+		owner.add_child(campfire)
 		created = campfire
 	elif str(job.kind) == "tree":
 		var tree := StaticBody3D.new()
-		add_child(tree)
+		owner.add_child(tree)
 		tree.position = job.position
 		var path: String = job.path
 		if not scenery_scene_cache.has(path):
@@ -431,32 +465,127 @@ func _place_scenery(job: Dictionary) -> void:
 		if not scenery_scene_cache.has("rock"):
 			scenery_scene_cache["rock"] = ForestLoading.get_scenery("res://assets/boulder.glb")
 		var rock := (scenery_scene_cache["rock"] as PackedScene).instantiate() as Node3D
-		add_child(rock)
+		owner.add_child(rock)
 		rock.position = job.position
 		rock.scale = Vector3.ONE * float(job.scale)
 		rock.rotation.y = job.rotation
 		created = rock
-	if not pc_mode and created != null:
+	if created!=null:
 		mobile_scenery.append(created)
-		# Hide distant objects at creation; no changing geometry or texture resolution.
-		var planar := Vector2(created.position.x-player.position.x,created.position.z-player.position.z)
-		created.visible = planar.length_squared() <= mobile_scenery_limit_m * mobile_scenery_limit_m
+		# Retain the already-existing phone graphics-preset draw distance.
+		# Actual off-chunk geometry/collision is still freed on BOTH platforms.
+		if not pc_mode and is_instance_valid(player):
+			var offset:=Vector2(created.global_position.x-player.global_position.x,created.global_position.z-player.global_position.z)
+			created.visible=offset.length_squared()<=mobile_scenery_limit_m*mobile_scenery_limit_m
+	return created
 
-func _refresh_mobile_scenery(dt: float) -> void:
-	if pc_mode or not is_instance_valid(player): return
-	_mobile_scenery_refresh_left -= dt
-	var pos := player.global_position
-	if _mobile_scenery_refresh_left > 0.0: return
-	if _mobile_scenery_last_pos != Vector3.INF and pos.distance_squared_to(_mobile_scenery_last_pos) < MOBILE_SCENERY_REFRESH_M * MOBILE_SCENERY_REFRESH_M:
-		_mobile_scenery_refresh_left = MOBILE_SCENERY_REFRESH_SECONDS
-		return
-	_mobile_scenery_last_pos = pos
-	_mobile_scenery_refresh_left = MOBILE_SCENERY_REFRESH_SECONDS
-	var limit_sq := mobile_scenery_limit_m * mobile_scenery_limit_m
-	for object in mobile_scenery:
-		if not is_instance_valid(object): continue
-		var delta2 := Vector2(object.global_position.x-pos.x,object.global_position.z-pos.z)
-		object.visible = delta2.length_squared() <= limit_sq
+static func _scenery_chunk_at(pos:Vector3)->Vector2i:
+	return Vector2i(floori(pos.x/SCENERY_CHUNK_METERS),floori(pos.z/SCENERY_CHUNK_METERS))
+
+func _refresh_streamed_scenery(pos:Vector3,force:bool=false)->void:
+	var center:Vector2i=_scenery_chunk_at(pos)
+	if not force and center==chunk_center:return
+	chunk_center=center
+	chunk_keep.clear()
+	for dz in range(-SCENERY_UNLOAD_RADIUS,SCENERY_UNLOAD_RADIUS+1):
+		for dx in range(-SCENERY_UNLOAD_RADIUS,SCENERY_UNLOAD_RADIUS+1):
+			chunk_keep[center+Vector2i(dx,dz)]=true
+	# Remove collision, meshes and their runtime instances, not merely hide them.
+	for key in chunk_nodes.keys():
+		if not chunk_keep.has(key):
+			var node:Node3D=chunk_nodes[key]
+			if is_instance_valid(node):
+				for obj in node.get_children():mobile_scenery.erase(obj)
+				scenery_root.remove_child(node)
+				node.queue_free()
+			chunk_nodes.erase(key)
+			chunk_ready.erase(key)
+	for key in chunk_pending_ids.keys():
+		if not chunk_keep.has(key):chunk_pending_ids.erase(key)
+	for dz in range(-SCENERY_ACTIVE_RADIUS,SCENERY_ACTIVE_RADIUS+1):
+		for dx in range(-SCENERY_ACTIVE_RADIUS,SCENERY_ACTIVE_RADIUS+1):
+			var key:=center+Vector2i(dx,dz)
+			if not chunk_jobs.has(key) or chunk_pending_ids.has(key):continue
+			if chunk_nodes.has(key) and int(chunk_ready.get(key,0))>=(chunk_jobs[key] as Array).size():continue
+			var distance:=absi(dx)+absi(dz)
+			chunk_pending.append({"chunk":key,"distance":distance})
+			chunk_pending_ids[key]=true
+	chunk_pending.sort_custom(func(a:Dictionary,b:Dictionary)->bool:
+		return int(a.distance)<int(b.distance))
+	if is_instance_valid(ground_cover_layer):ground_cover_layer.set_stream_center(pos)
+	_update_terrain_tiles(center)
+
+func _update_terrain_tiles(center:Vector2i)->void:
+	if center==terrain_render_center or not is_instance_valid(terrain_chunk_mesh):return
+	terrain_render_center=center
+	var tiles:Array[Transform3D]=[]
+	for dz in range(-TERRAIN_CHUNK_RADIUS,TERRAIN_CHUNK_RADIUS+1):
+		for dx in range(-TERRAIN_CHUNK_RADIUS,TERRAIN_CHUNK_RADIUS+1):
+			var chunk:Vector2i=center+Vector2i(dx,dz)
+			var left:float=maxf(-110.0,float(chunk.x)*SCENERY_CHUNK_METERS)
+			var right:float=minf(110.0,float(chunk.x+1)*SCENERY_CHUNK_METERS)
+			var near:float=maxf(-110.0,float(chunk.y)*SCENERY_CHUNK_METERS)
+			var far:float=minf(110.0,float(chunk.y+1)*SCENERY_CHUNK_METERS)
+			if right<=left or far<=near:continue
+			var midpoint:=Vector3((left+right)*0.5,0.5,(near+far)*0.5)
+			var geometry:=Basis.IDENTITY.scaled(Vector3((right-left)/SCENERY_CHUNK_METERS,1.0,(far-near)/SCENERY_CHUNK_METERS))
+			tiles.append(Transform3D(geometry,midpoint))
+	# Change only the small visible transform list; existing full-quality
+	# biome-map shader, textures and 220m physics boundaries remain intact.
+	var source:Mesh=terrain_chunk_mesh.multimesh.mesh
+	var multi:=MultiMesh.new()
+	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.mesh=source
+	multi.instance_count=tiles.size()
+	for i in tiles.size():multi.set_instance_transform(i,tiles[i])
+	terrain_chunk_mesh.multimesh=multi
+
+func _process_chunk_queue()->void:
+	var deadline:int=Time.get_ticks_usec()+SCENERY_FRAME_BUDGET_USEC
+	var spawned:=0
+	while chunk_pending.size()>0 and spawned<SCENERY_MAX_PER_FRAME:
+		if Time.get_ticks_usec()>=deadline:break
+		var request:Dictionary=chunk_pending.pop_front()
+		var key:Vector2i=request.chunk
+		if not chunk_pending_ids.has(key):continue
+		if not chunk_keep.has(key):
+			chunk_pending_ids.erase(key)
+			continue
+		if not chunk_nodes.has(key):
+			var container:=Node3D.new()
+			container.name="Chunk_%d_%d"%[key.x,key.y]
+			scenery_root.add_child(container)
+			chunk_nodes[key]=container
+			chunk_ready[key]=0
+		var job_index:int=int(chunk_ready[key])
+		var jobs:Array=chunk_jobs.get(key,[])
+		if job_index<jobs.size():
+			_place_scenery(jobs[job_index],chunk_nodes[key])
+			scenery_placed+=1
+			job_index+=1
+			chunk_ready[key]=job_index
+			spawned+=1
+		if job_index<jobs.size():
+			chunk_pending.append({"chunk":key,"distance":int(request.distance)})
+		else:
+			chunk_pending_ids.erase(key)
+
+func _refresh_mobile_scenery(dt:float)->void:
+	# Despite the legacy name, identical scene streaming is used on PC/Android.
+	if not is_instance_valid(player):return
+	chunk_update_left-=dt
+	if chunk_update_left>0.0:return
+	chunk_update_left=SCENERY_UPDATE_SECONDS
+	if chunk_last_pos!=Vector3.INF and player.global_position.distance_squared_to(chunk_last_pos)<SCENERY_UPDATE_METERS*SCENERY_UPDATE_METERS and _scenery_chunk_at(player.global_position)==chunk_center:return
+	chunk_last_pos=player.global_position
+	_refresh_streamed_scenery(player.global_position)
+	if not pc_mode:
+		var limit_sq:float=mobile_scenery_limit_m*mobile_scenery_limit_m
+		for object in mobile_scenery:
+			if not is_instance_valid(object):continue
+			var offset:=Vector2(object.global_position.x-player.global_position.x,object.global_position.z-player.global_position.z)
+			object.visible=offset.length_squared()<=limit_sq
+	_process_chunk_queue()
 
 func _process(_delta: float) -> void:
 	if scenery_finished:
@@ -481,18 +610,16 @@ func _process(_delta: float) -> void:
 		return
 	var deadline: int = Time.get_ticks_usec() + SCENERY_FRAME_BUDGET_USEC
 	var placed_this_frame := 0
-	while scenery_next < scenery_jobs.size() and placed_this_frame < SCENERY_MAX_PER_FRAME:
-		_place_scenery(scenery_jobs[scenery_next])
-		scenery_next += 1
-		scenery_placed += 1
-		placed_this_frame += 1
-		if Time.get_ticks_usec() >= deadline: break
+	_process_chunk_queue()
+	# Finish initial local chunks, not the entire 220m world.
+	scenery_next=scenery_placed
+	placed_this_frame=SCENERY_MAX_PER_FRAME if chunk_pending.size()>0 else 0
 	if ForestLoading.visible:
 		ForestLoading.report(0.5 + 0.5 * float(scenery_next) / float(maxi(1, scenery_jobs.size())),
 			"Growing forest scenery... %d / %d" % [scenery_next, scenery_jobs.size()])
-	if scenery_next >= scenery_jobs.size():
+	if chunk_pending.is_empty():
 		scenery_finished = true
-		scenery_jobs.clear()
+		# Keep deterministic job specifications for later chunk reloads.
 		scenery_scene_cache.clear()
 		if not pc_mode:
 			if not DIAG_MODE.skip_cover(diagnostic_mode):
@@ -952,6 +1079,7 @@ func _physics_process(dt):
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	player.move_and_slide()
 	_refresh_mobile_scenery(dt)
+	if chunk_pending.size()>0 and scenery_finished:_process_chunk_queue()
 	if is_instance_valid(enemies):
 		var available:=is_instance_valid(enemies.nearest_corpse(player.global_position))
 		if available!=_loot_hud_available:

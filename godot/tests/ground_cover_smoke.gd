@@ -53,8 +53,18 @@ func _run() -> void:
 			if map.get_pixel(x-TERRAIN.MIN_X,z-TERRAIN.MIN_Z).r8!=id:
 				_fail("Ground cover and terrain map disagree at "+str(Vector2i(x,z)))
 				return
-	if total < 700 or total > 2400:
-		_fail("Unexpected instance count: %d" % total)
+	var planned_total:=0
+	for amount in cover.instance_counts.values():planned_total+=int(amount)
+	if planned_total!=1666 or total<=0 or total>planned_total:
+		_fail("Chunk streaming lost the 1666 authored placements: %d / %d" % [total,planned_total])
+		return
+	cover.set_stream_center(Vector3(96,0,0))
+	if cover.batches.size()!=0:
+		_fail("Distant vegetation still has live MultiMesh instances")
+		return
+	cover.set_stream_center(Vector3.ZERO)
+	if cover.batches.size()!=count:
+		_fail("Nearby vegetation chunk did not restore all source variants")
 		return
 	for group in COVER.GROUPS:
 		var source := load("res://assets/ground_cover/%s.glb" % group) as PackedScene

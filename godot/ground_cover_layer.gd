@@ -5,6 +5,8 @@ const TERRAIN := preload("res://terrain_layer.gd")
 const GROUPS := ["plants", "debris", "elements", "woodland_bonus"]
 const MAX_BONUS_VARIANTS := 4
 const BASE_SEED := 19326
+const CHUNK_METERS := 24.0
+const CHUNK_RADIUS := 1
 const CATEGORY_SCALE := {
 	"tall_grass": 3.0, "small_fern": 2.1, "woodland_plant": 2.0,
 	"woodland_extra": 1.8, "loose_stone": 1.0,
@@ -22,6 +24,11 @@ const BIOME_PALETTE := {
 }
 var runtime_density := 1.0
 var batches: Dictionary = {}
+var chunk_batches: Dictionary = {}
+var chunk_sources: Dictionary = {}
+var chunk_positions: Dictionary = {}
+var desired_chunks: Dictionary = {}
+var cover_streaming_enabled := true
 var instance_counts: Dictionary = {}
 var usable_variant_count := 0
 var _next_group := 0
@@ -46,6 +53,7 @@ func _ready() -> void:
 	name = "GroundCoverLayer"
 	_terrain = get_parent().get_node_or_null("TerrainLayer")
 	_generate_placements()
+	set_stream_center(Vector3.ZERO)
 	set_process(true)
 
 func _hash(x: int, z: int) -> int:
@@ -143,22 +151,75 @@ func _process(_delta: float) -> void:
 		if chosen.is_empty():
 			_pending_complete_variant()
 			return
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = inst.mesh
-		multi.instance_count = chosen.size()
-		for i in chosen.size():
-			var placement: Dictionary = chosen[i]
-			var base_scale: float = CATEGORY_SCALE[category] * float(placement.scale)
-			var transform := Transform3D(Basis(Vector3.UP,float(placement.yaw)).scaled(Vector3.ONE*base_scale),placement.position)
-			multi.set_instance_transform(i,transform)
-		var batch := MultiMeshInstance3D.new()
-		batch.name = name_id.capitalize().replace("_","") + "Batch"
-		batch.multimesh = multi
-		add_child(batch)
-		batches[name_id] = batch
+		# A shared source Mesh stays cached while nearby MultiMesh instances are
+		# owned by individual chunks. No off-screen ground-cover transform buffer.
+		chunk_sources[name_id] = {"mesh":inst.mesh,"category":category}
 		instance_counts[name_id] = chosen.size()
+		for placement in chosen:
+			var chunk:Vector2i=_chunk_at(placement.position)
+			if not chunk_positions.has(chunk):chunk_positions[chunk]={}
+			var by_variant:Dictionary=chunk_positions[chunk]
+			if not by_variant.has(name_id):by_variant[name_id]=[]
+			(by_variant[name_id] as Array).append(placement)
+		if not cover_streaming_enabled:
+			for chunk in chunk_positions.keys():desired_chunks[chunk]=true
+		_sync_chunks()
 	_pending_complete_variant()
+
+static func _chunk_at(pos:Vector3)->Vector2i:
+	return Vector2i(floori(pos.x/CHUNK_METERS),floori(pos.z/CHUNK_METERS))
+
+func set_stream_center(pos:Vector3)->void:
+	if not cover_streaming_enabled:return
+	var center:Vector2i=_chunk_at(pos)
+	var wanted:Dictionary={}
+	for dz in range(-CHUNK_RADIUS,CHUNK_RADIUS+1):
+		for dx in range(-CHUNK_RADIUS,CHUNK_RADIUS+1):
+			wanted[center+Vector2i(dx,dz)]=true
+	desired_chunks=wanted
+	_sync_chunks()
+
+func _sync_chunks()->void:
+	# Merge nearby instances by source variant, preserving one draw call per
+	# mesh as in the original system. Distant chunk transforms are not allocated
+	# on the GPU. The lightweight placement specifications are deterministic.
+	chunk_batches.clear()
+	for key in desired_chunks.keys():
+		if chunk_positions.has(key):
+			var variants:Dictionary={}
+			for name_id in chunk_positions[key]:
+				variants[name_id]=(chunk_positions[key][name_id] as Array).size()
+			chunk_batches[key]=variants
+	for name_id in chunk_sources:
+		var data:Dictionary=chunk_sources[name_id]
+		var selected:Array=[]
+		for key in chunk_batches:
+			if (chunk_positions[key] as Dictionary).has(name_id):
+				selected.append_array(chunk_positions[key][name_id])
+		if selected.is_empty():
+			if batches.has(name_id):
+				var old:MultiMeshInstance3D=batches[name_id]
+				if is_instance_valid(old):
+					remove_child(old)
+					old.queue_free()
+				batches.erase(name_id)
+			continue
+		var multi:=MultiMesh.new()
+		multi.transform_format=MultiMesh.TRANSFORM_3D
+		multi.mesh=data.mesh
+		multi.instance_count=selected.size()
+		for i in selected.size():
+			var placement:Dictionary=selected[i]
+			var scale:float=CATEGORY_SCALE[str(data.category)]*float(placement.scale)
+			multi.set_instance_transform(i,Transform3D(Basis(Vector3.UP,float(placement.yaw)).scaled(Vector3.ONE*scale),placement.position))
+		if batches.has(name_id) and is_instance_valid(batches[name_id]):
+			(batches[name_id] as MultiMeshInstance3D).multimesh=multi
+		else:
+			var node:=MultiMeshInstance3D.new()
+			node.name=name_id.capitalize().replace("_","")+"StreamBatch"
+			node.multimesh=multi
+			add_child(node)
+			batches[name_id]=node
 
 func _pending_complete_variant() -> void:
 	if _pending_index >= _pending_meshes.size():

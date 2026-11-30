@@ -21,16 +21,16 @@ for platform in ("android","windows"):
         assert re.fullmatch(r"[a-f0-9]{64}",entry["sha256"])
         assert entry["size"]>1000
     print("STABLE_CONTENT_REUSE",platform,"reused",len(reused[platform]),"of",len(expected))
-if version["versionName"] in ("0.3.242","0.3.243"):
+if version["versionName"] in ("0.3.242","0.3.243","0.3.244"):
     # Recovery release must point back to previously verified source-identical
     # packs, rather than ask every existing Android user for another 2.06 GB.
     for platform in ("android","windows"):
         assert len(reused[platform])==6, (
-            "Refusing to republish 2 GB for a display-only change: "+
+            "Refusing to republish 2 GB for a source-identical asset update: "+
             platform+" reused "+str(len(reused[platform]))+"/6")
         assert all(v["release"] in ("v0.3.227","v0.3.228") for v in reused[platform].values()),(
-            "v0.3.242 and v0.3.243 must reuse original verified PCKs")
-    print("NO_REDOWNLOAD_V242_V243_GATE_OK 12 original hosted PCKs")
+            "v0.3.242 through v0.3.244 must reuse original verified PCKs")
+    print("NO_REDOWNLOAD_V242_V244_GATE_OK 12 original hosted PCKs")
 if version["versionName"]=="0.3.221":
     # First migration must point to the 0.3.220 binaries already cached by
     # existing players; accidentally rebuilding all would be a release blocker.

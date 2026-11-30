@@ -250,3 +250,6 @@ The v0.3.230 GitHub Actions run 46421531587 failed after successful Godot 4.5.1 
 
 ## v0.3.243
 Use existing wide menu background on Android, 2014 5e stats/proficiencies for 37 weapons, equip-dependent melee dice/reach, +0/+1/+2/+3 hostile weapons with 75/20/4/1 rarity, green/blue/yellow runtime aura and persistent loot, camera-relative hit-edge flash and procedural placeholder impact sound. Explicit strict original PCK-reuse release gate. Computer-side enemy death animation and final SFX selection deferred.
+
+## v0.3.244
+Unified the landscape menu geometry on PC and Android with smaller responsive type/buttons; added 24m spatial chunk creation/unload/reload for deterministic forest scenery and collisions, chunk-filtered merged MultiMesh vegetation, and one clipped streamed terrain GPU draw batch. Retained 415 original object positions and 1666 full-quality vegetation placements, no original model/texture/skeleton edits. Release requires all 12 PCKs reused.

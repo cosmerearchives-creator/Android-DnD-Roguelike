@@ -13,17 +13,18 @@ func _run()->void:
     assert(world.player!=null)
     assert(world.enemies!=null and world.enemies.player==null,"Enemies started before mobile startup")
     assert(not world.ground_cover_layer.is_processing(),"Ground cover loaded before scenery")
-    assert(world.scenery_jobs.size()>5)
-    # Test the real tavern, campfire and closest trees without running 400+
-    # scenery operations in a test. All original assets remain in the game.
-    world.scenery_jobs=world.scenery_jobs.slice(0,5)
+    # The full 415 original positions remain planned, but only nearby chunks
+    # are instantiated. No longer truncate the authored list in the test.
+    assert(world.scenery_jobs.size()==415)
+    assert(world.chunk_jobs.size()>40)
     var frame:=0
     while world.is_processing() and frame<150:
         await process_frame
         frame+=1
     assert(not world.is_processing(),"Mobile startup never finished")
-    assert(world.scenery_finished and world.ground_cover_layer.is_finished(),"Forest and ground cover incomplete")
-    assert(world.enemies.player==world.player,"Enemy spawner did not resume after terrain")
+    assert(world.scenery_finished and world.ground_cover_layer.is_finished(),"Nearby chunks or ground cover incomplete")
+    assert(world.mobile_scenery.size()>0 and world.mobile_scenery.size()<415,"Streaming generated all scenery at startup")
+    assert(world.enemies.player==world.player,"Enemy spawner did not resume after streamed terrain")
     assert(not world.player.get_node_or_null("CharacterVisual")==null,"Player missing after ready")
     var diagnostics:=ConfigFile.new()
     if OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1":

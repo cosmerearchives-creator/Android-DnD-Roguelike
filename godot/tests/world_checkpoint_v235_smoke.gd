@@ -32,6 +32,10 @@ func _run() -> void:
     assert(str(ready.get_value("world", "build", "")) == TRACE.version())
     assert(int(ready.get_value("world", "app_session", 0)) == previous_session)
     assert(TRACE.summary().contains("Last stage: ready"))
+    # Suspend live physics while asserting a deterministic checkpoint.
+    # Chunk streaming and AI now continue during gameplay, so otherwise the
+    # asynchronous native physics tick can overwrite this test-only stage.
+    run.set_physics_process(false)
     run._gameplay_checkpoint_second = -1
     run._gameplay_started_at_usec = Time.get_ticks_usec() - 4000000
     run._physics_process(0.016)

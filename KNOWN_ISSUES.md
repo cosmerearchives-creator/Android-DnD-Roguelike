@@ -213,3 +213,6 @@ The v0.3.230 GitHub Actions run 46421531587 failed after successful Godot 4.5.1 
 
 ## v0.3.243 remaining rules and device QA
 No complete class/ability-score creator, feat grants, weapon-specific secondary abilities, ranged projectile/ammunition system, heavy disadvantage for Small characters, or magical armor drops. Net and lance special rules are data-only; no animations were authored for enemy deaths. Initial hit sound is procedural placeholder until a user-approved PC-selected file is supplied. Red screen-edge flash and additive weapon shader need physical Android GPU/color and sound review. All imported 3D source assets must remain unchanged and 12 original PCKs reused.
+
+## v0.3.244 streaming limitations
+Current terrain is bounded to 220m; source mesh/texture resources and placement specifications remain cached even when distant 3D instances are freed. Current detailed 170x105-foot vegetation zone is fully resident at spawn (1666 full-quality placements), though vegetation batches unload when traveling away. Streaming radius is intentionally small (nearby 3x3 of 24m chunks), so inspect distant scenery pop-in and adjust common PC/Android view distance only when requested. Shader seams/ground boundaries/hitches need on-device verification. No persistent state for future generated/destructible world chunks yet.

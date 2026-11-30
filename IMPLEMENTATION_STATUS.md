@@ -235,3 +235,6 @@ The v0.3.230 GitHub Actions run 46421531587 failed after successful Godot 4.5.1 
 
 ## v0.3.243 implementation and testing
 Implemented in source; focused weapon/enhancement, corpse loot, player weapon, combat, inventory, landscape HUD, spawn and desktop inventory Godot 4.5.1 tests passed locally. Exact production publication and on-device glow/audio/menu verification require completed CI and physical device review. DnD class/abilities still Fighter/DEX10 fallback. See docs/weapon-rules-rarity-hit-feedback-v0.3.243.md.
+
+## v0.3.244 source implementation
+Local Godot 4.5.1 checks passed for PC/mobile chunk unload/reload, original tavern position, 415 deterministic scenery specs with 60 initially resident, 40 original vegetation variants and 1666 planned full-quality placements, merged vegetation draw calls, 81-or-fewer streamed terrain transforms with hard physics boundaries, and compact shared menu geometry. CI release and physical device visual/performance confirmation remain separate acceptance gates.

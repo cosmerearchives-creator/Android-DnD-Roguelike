@@ -139,6 +139,10 @@ jobs:
           run_godot res://tests/weapon_v217_rig_smoke.gd
           run_godot res://tests/player_weapon_v217_smoke.gd
           FOH_TEST_DISPOSABLE_PROFILE=1 run_godot res://tests/weapon_enhancements_v243_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/unified_menu_v244_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/unified_menu_v244_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/chunk_streaming_v244_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/chunk_streaming_v244_smoke.gd
           run_godot res://tests/music_v217_smoke.gd
           run_godot res://tests/hostile_races_v217_smoke.gd
           run_godot res://tests/inventory_smoke.gd
@@ -192,8 +196,8 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_OK'
-          # Full forest gate: 400+ scenery jobs and all four ground-cover packs.
-          # The five-job smoke above cannot detect mobile frame stalls/OOM regressions.
+          # Full streaming gate: all 415 deterministic source positions retained,
+          # only nearby chunks resident, full vegetation fidelity, and safe startup.
           output="$(mktemp)"
           echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_BEGIN'
           if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_world_full_startup_v232_smoke.gd >"$output" 2>&1; then

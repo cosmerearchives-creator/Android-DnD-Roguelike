@@ -45,25 +45,25 @@ func _ready():
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.custom_minimum_size = Vector2.ZERO
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	# The phone and desktop both use the approved wide title graphic.
-	center.anchor_right = 0.56
+	# One shared composition for Android and PC, independent of input device.
+	center.anchor_right = 0.54
 	var scroll := ScrollContainer.new()
 	menu_scroll=scroll
-	scroll.custom_minimum_size = Vector2(490, 570)
+	scroll.custom_minimum_size = Vector2(350, 500)
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	center.add_child(scroll)
 	content = VBoxContainer.new()
-	content.custom_minimum_size.x = 465
+	content.custom_minimum_size.x = 340
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation",9)
-	if not OS.has_feature("mobile"):
-		scroll.custom_minimum_size=Vector2(520, 680)
-		content.custom_minimum_size.x=490
+	content.add_theme_constant_override("separation",7)
+	# Responsive geometry, not platform-specific sizes.
+	resized.connect(_refresh_menu_geometry)
+	call_deferred("_refresh_menu_geometry")
 	scroll.add_child(content)
 	var theme_ui := Theme.new()
 	theme_ui.default_font = font
-	theme_ui.default_font_size = 32
+	theme_ui.default_font_size = 22
 	content.theme = theme_ui
 	profile.load("user://hero.cfg")
 	# The slim Android/Windows installers contain only the starter UI. Do not
@@ -94,10 +94,19 @@ func _content_ready() -> void:
 				content.move_child(note,0)
 	if DisplayServer.get_name() != "headless":
 		call_deferred("_begin_world_prefetch")
+func _refresh_menu_geometry() -> void:
+	if not is_instance_valid(menu_scroll):return
+	var area:Vector2=size if size.x>0.0 and size.y>0.0 else get_viewport_rect().size
+	# Preserve the compact approved proportions at all landscape resolutions.
+	var width:float=minf(350.0,maxf(250.0,area.x*0.46))
+	var height:float=minf(500.0,maxf(250.0,area.y*0.83))
+	menu_scroll.custom_minimum_size=Vector2(width,height)
+	content.custom_minimum_size.x=width-10.0
+
 func clear():
 	_remove_preview()
 	if menu_scroll != null:
-		menu_scroll.custom_minimum_size=Vector2(520,680) if not OS.has_feature("mobile") else Vector2(490,570)
+		_refresh_menu_geometry()
 		menu_scroll.position=Vector2.ZERO
 	for child in content.get_children():
 		content.remove_child(child)
@@ -112,7 +121,7 @@ func heading(value: String, px: int):
 func button(value: String, callback: Callable):
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 66 if not OS.has_feature("mobile") else 57
+	b.custom_minimum_size.y = 48
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#182124e0")
 	style.border_color = Color("#cfb576")
@@ -124,13 +133,10 @@ func button(value: String, callback: Callable):
 	b.pressed.connect(callback)
 func main_menu():
 	clear()
-	menu_scroll.get_parent().anchor_right = 0.56
-	if not OS.has_feature("mobile"):
-		menu_scroll.custom_minimum_size=Vector2(520,680)
-	else:
-		menu_scroll.custom_minimum_size=Vector2(490,570)
-	heading("FORESTS OF HELL",44 if OS.has_feature("mobile") else 52)
-	if OS.has_feature("mobile"): heading("An adventure awaits",23)
+	menu_scroll.get_parent().anchor_right = 0.54
+	_refresh_menu_geometry()
+	heading("FORESTS OF HELL",34)
+	heading("An adventure awaits",18)
 	if profile.has_section("hero"):
 		button("Continue",enter_world)
 	button("New Game",creator)
