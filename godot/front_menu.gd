@@ -8,6 +8,7 @@ const NAMES = WEARABLE.NAMES
 var profile := ConfigFile.new()
 const WORLD_SCENE := "res://world.tscn"
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
+const PHONE_QUALITY = preload("res://phone_quality.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var edited_appearance: Dictionary = {}
 var world_prefetch_active := false
@@ -140,6 +141,36 @@ func main_menu():
 func settings():
 	clear()
 	heading("Settings",44)
+	if PHONE_QUALITY.is_phone():
+		var graphics_label:=Label.new()
+		graphics_label.name="PhoneQualityLabel"
+		graphics_label.text="Phone graphics quality"
+		graphics_label.add_theme_font_size_override("font_size",26)
+		content.add_child(graphics_label)
+		var selector:=OptionButton.new()
+		selector.name="PhoneQualityPreset"
+		selector.custom_minimum_size.y=74
+		for preset in PHONE_QUALITY.NAMES:
+			selector.add_item(preset)
+		selector.select(PHONE_QUALITY.NAMES.find(PHONE_QUALITY.current()))
+		content.add_child(selector)
+		var help:=Label.new()
+		help.name="PhoneQualityHelp"
+		help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		help.text="Performance (recommended): fewer 3D details. Balanced: medium. Quality: full detail. Applies when the forest is next opened; HUD stays sharp."
+		help.add_theme_font_size_override("font_size",20)
+		content.add_child(help)
+		var status:=Label.new()
+		status.name="PhoneQualityStatus"
+		status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		status.add_theme_font_size_override("font_size",20)
+		content.add_child(status)
+		selector.item_selected.connect(func(index:int):
+			if PHONE_QUALITY.save(str(PHONE_QUALITY.NAMES[index])):
+				status.text="Saved %s. Open the forest to apply." % str(PHONE_QUALITY.NAMES[index])
+			else:
+				status.text="Could not save graphics preference."
+		)
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
 		content.add_child(preload("res://pc_release_updates.gd").new())
 	else:

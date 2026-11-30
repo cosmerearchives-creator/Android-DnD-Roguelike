@@ -18,8 +18,8 @@ func _run() -> void:
     if world.is_processing() or world.mobile_scenery.size() != 415:
         fail("World content removed or not ready")
         return
-    if world.camera.far > 45.0:
-        fail("Mobile camera renders distant forest")
+    if world.camera.far > 54.0 or not is_equal_approx(world.camera.far,float(world.phone_settings.get("camera_far",42.0))):
+        fail("Phone camera does not follow the selected graphics preset")
         return
     var sun: DirectionalLight3D = null
     for node in world.get_children():

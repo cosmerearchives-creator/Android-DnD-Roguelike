@@ -7,6 +7,7 @@ const COMBAT = preload("res://creature_combat_stats.gd")
 const PLATFORM = preload("res://platform_layout.gd")
 const INVENTORY = preload("res://inventory_data.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
+const PHONE_QUALITY = preload("res://phone_quality.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var player: CharacterBody3D
 var enemies
@@ -106,6 +107,8 @@ const MOBILE_SCENERY_VISIBLE_M := 27.0
 const MOBILE_SCENERY_REFRESH_M := 3.0
 const MOBILE_SCENERY_REFRESH_SECONDS := 0.45
 var mobile_scenery: Array[Node3D] = []
+var phone_settings:Dictionary = {}
+var mobile_scenery_limit_m := MOBILE_SCENERY_VISIBLE_M
 var _mobile_scenery_last_pos := Vector3.INF
 var _mobile_scenery_refresh_left := 0.0
 var scenery_jobs: Array[Dictionary] = []
@@ -198,6 +201,12 @@ func _ready():
 	ForestLoading.play_world_music()
 	PLATFORM.configure_window()
 	pc_mode = PLATFORM.is_pc()
+	if PHONE_QUALITY.is_phone():
+		phone_settings=PHONE_QUALITY.values()
+		mobile_scenery_limit_m=float(phone_settings.scenery_m)
+		PHONE_QUALITY.apply_viewport(get_viewport())
+		# Only real phones get a frame-rate cap; headless startup tests keep their pace.
+		if OS.has_feature("android"):Engine.max_fps=int(phone_settings.target_fps)
 	var preferences := get_node_or_null("/root/DesktopFullscreen")
 	if preferences != null:
 		camera_angle = preferences.camera_angle
@@ -227,7 +236,10 @@ func _ready():
 	add_child(ground_cover_layer)
 	# On Android do not decode the 4 full-resolution ground-cover groups
 	# simultaneously with the player, tavern and trees.
-	if not pc_mode:ground_cover_layer.set_process(false)
+	if not pc_mode:
+		ground_cover_layer.set_process(false)
+		if PHONE_QUALITY.is_phone():
+			ground_cover_layer.set_density(float(phone_settings.ground_cover_density))
 	_startup_note("terrain and ground cover prepared")
 	# Generate the same positions, scales, rotations and proportions as before
 	# without creating/rendering/colliding 400+ objects in a single frame.
@@ -267,6 +279,7 @@ func _ready():
 	enemies = preload("res://enemy_spawner.gd").new()
 	add_child(enemies)
 	enemies.cleared_goblins=quest_goblin_kills
+	if PHONE_QUALITY.is_phone():enemies.configure_phone_quality(phone_settings)
 	if pc_mode:enemies.setup(player)
 	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
 	# otherwise 3 heavy model imports compete with startup GPU allocations.
@@ -299,7 +312,7 @@ func _ready():
 	camera.size = camera_ortho_size
 	camera.rotation = Vector3(-deg_to_rad(camera_angle), yaw, 0)
 	# A distant far plane forces the phone to draw the entire forest.
-	camera.far = 42.0 if not pc_mode else 300 * FOOT
+	camera.far = float(phone_settings.get("camera_far",42.0)) if not pc_mode else 300 * FOOT
 	if first_person: set_first_person(true)
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -411,7 +424,7 @@ func _place_scenery(job: Dictionary) -> void:
 		mobile_scenery.append(created)
 		# Hide distant objects at creation; no changing geometry or texture resolution.
 		var planar := Vector2(created.position.x-player.position.x,created.position.z-player.position.z)
-		created.visible = planar.length_squared() <= MOBILE_SCENERY_VISIBLE_M * MOBILE_SCENERY_VISIBLE_M
+		created.visible = planar.length_squared() <= mobile_scenery_limit_m * mobile_scenery_limit_m
 
 func _refresh_mobile_scenery(dt: float) -> void:
 	if pc_mode or not is_instance_valid(player): return
@@ -423,7 +436,7 @@ func _refresh_mobile_scenery(dt: float) -> void:
 		return
 	_mobile_scenery_last_pos = pos
 	_mobile_scenery_refresh_left = MOBILE_SCENERY_REFRESH_SECONDS
-	var limit_sq := MOBILE_SCENERY_VISIBLE_M * MOBILE_SCENERY_VISIBLE_M
+	var limit_sq := mobile_scenery_limit_m * mobile_scenery_limit_m
 	for object in mobile_scenery:
 		if not is_instance_valid(object): continue
 		var delta2 := Vector2(object.global_position.x-pos.x,object.global_position.z-pos.z)

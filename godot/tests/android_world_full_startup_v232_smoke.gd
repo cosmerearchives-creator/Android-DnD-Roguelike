@@ -44,8 +44,12 @@ func _run() -> void:
     var instances := 0
     for count in world.ground_cover_layer.instance_counts.values():
         instances += int(count)
-    if instances != 1666:
-        _fail("Ground-cover placement count changed: %d" % instances)
+    var density:float=float(world.ground_cover_layer.runtime_density)
+    if density>=0.999 and instances!=1666:
+        _fail("Full-quality ground-cover placement count changed: %d" % instances)
+        return
+    if density<0.999 and (instances<250 or instances>=1666):
+        _fail("Mobile ground-cover reduction failed: %d at %.2f" % [instances,density])
         return
     if world.enemies.player != world.player or world.player.get_node_or_null("CharacterVisual") == null:
         _fail("Enemy scheduling or player model unavailable")

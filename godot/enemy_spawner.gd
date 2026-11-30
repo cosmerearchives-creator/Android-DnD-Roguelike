@@ -36,6 +36,9 @@ const MAX_RANGE := 37.0
 # Keep enemies and their full behavior; distant visual rigs need not animate.
 const MOBILE_ANIMATION_RANGE := 19.0
 const MOBILE_ANIMATION_WAKE_RANGE := 22.0
+var mobile_visual_range := MOBILE_ANIMATION_RANGE
+var mobile_visual_wake_range := MOBILE_ANIMATION_WAKE_RANGE
+var mobile_corpse_limit := CORPSE_LIMIT_MOBILE
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
 var player: CharacterBody3D
@@ -54,6 +57,11 @@ var cleared_goblins := 0
 var on_kill: Callable
 var on_player_hit: Callable
 var attack_events := 0
+
+func configure_phone_quality(settings:Dictionary) -> void:
+	mobile_visual_range=float(settings.get("enemy_visual_m",MOBILE_ANIMATION_RANGE))
+	mobile_visual_wake_range=mobile_visual_range-2.0
+	mobile_corpse_limit=int(settings.get("corpse_limit",CORPSE_LIMIT_MOBILE))
 
 func _ready() -> void:
 	rng.randomize()
@@ -445,7 +453,7 @@ func _defeat_index(index: int) -> void:
 	hint.position=Vector3(0,0.9,0)
 	body.add_child(hint)
 	corpses.append({"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"looted":false})
-	var limit:=CORPSE_LIMIT_MOBILE if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1" else CORPSE_LIMIT_DESKTOP
+	var limit:=mobile_corpse_limit if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1" else CORPSE_LIMIT_DESKTOP
 	while corpses.size()>limit:
 		var oldest:Dictionary=corpses.pop_front()
 		var old:Node3D=oldest.get("body",null)
@@ -545,7 +553,7 @@ func _physics_process(delta: float) -> void:
 		# Sleep only distant rendering/animation, never D&D combat or motion.
 		if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1":
 			var sleeping: bool = bool(mob.get("mobile_anim_sleeping",false))
-			var should_sleep: bool = distance > (MOBILE_ANIMATION_WAKE_RANGE if sleeping else MOBILE_ANIMATION_RANGE)
+			var should_sleep: bool = distance > (mobile_visual_wake_range if sleeping else mobile_visual_range)
 			if sleeping != should_sleep:
 				mob.mobile_anim_sleeping = should_sleep
 				var visual := body.get_node_or_null("CharacterVisual") as Node3D

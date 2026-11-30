@@ -20,6 +20,7 @@ const BIOME_PALETTE := {
 	"mud": ["exposed_root", "fallen_twig", "loose_stone", "moss_cluster"],
 	"rocky": ["loose_stone", "loose_stone", "fallen_branch", "moss_cluster", "pinecone"]
 }
+var runtime_density := 1.0
 var batches: Dictionary = {}
 var instance_counts: Dictionary = {}
 var usable_variant_count := 0
@@ -30,6 +31,9 @@ var _pending_index := 0
 var _terrain
 var _placements: Dictionary = {}
 var _finished := false
+
+func set_density(density:float) -> void:
+	runtime_density=clampf(density,0.1,1.0)
 
 func _ready() -> void:
 	name = "GroundCoverLayer"
@@ -76,7 +80,8 @@ func _generate_placements() -> void:
 
 # Each imported variant is prepared on its own frame. On Android this avoids
 # building four textured model collections and all MultiMesh transforms in one
-# render frame; source geometry, maps, densities and positions are unchanged.
+# render frame; source geometry, textures, and placement seeds are preserved.
+# Phone presets deterministically thin runtime instances without asset edits.
 func _process(_delta: float) -> void:
 	if _pending_meshes.is_empty():
 		if is_instance_valid(_pending_model):
@@ -126,7 +131,8 @@ func _process(_delta: float) -> void:
 		if category=="woodland_extra":siblings=MAX_BONUS_VARIANTS
 		var chosen: Array = []
 		for j in transforms.size():
-			if j % siblings == variant_number: chosen.append(transforms[j])
+			if j % siblings == variant_number and (runtime_density >= 1.0 or float((j * 131 + variant_number * 67) % 1000) < runtime_density*1000.0):
+				chosen.append(transforms[j])
 		if chosen.is_empty():
 			_pending_complete_variant()
 			return
