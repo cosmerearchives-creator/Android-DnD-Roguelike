@@ -13,7 +13,11 @@ const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
 const HOSTILE_KIND = "Hostile Adventurer"
-const HOSTILE_WEAPON = "scimitar"
+const HOSTILE_WEAPON = "scimitar" # only a compatibility default, not the spawn selection
+const LOOTABLE_FAMILIES = ["one_handed_slash","one_handed_thrust","one_handed_blunt","two_handed_slash","two_handed_blunt","polearm_thrust","polearm_sweep","flexible"]
+const CORPSE_LIMIT_MOBILE := 4
+const CORPSE_LIMIT_DESKTOP := 10
+const LOOT_RANGE := 2.6
 const SPAWNTEST_KINDS := ["Fire Beetle"]
 const MAX_ENEMIES := 18
 const SPAWN_INTERVAL := 4.0
@@ -37,6 +41,7 @@ const SPAWN_MAX := 30.0
 var player: CharacterBody3D
 var rng := RandomNumberGenerator.new()
 var mobs: Array[Dictionary] = []
+var corpses: Array[Dictionary] = []
 var scenes: Dictionary = {}
 var spawn_clock := 0.0
 var ai_clock := 0.0
@@ -132,6 +137,18 @@ func _skeletal_bounds(node: Node3D, relative: Transform3D) -> Vector2:
 			low = minf(low, result.x)
 			high = maxf(high, result.y)
 	return Vector2(low, high)
+
+func random_hostile_weapon() -> Dictionary:
+	# Avoid provisional thrown/ranged mechanics; keep existing combat calculations.
+	var choices: Array[String] = []
+	for item_id in WEAPONS.catalog().keys():
+		var id := str(item_id)
+		if WEAPONS.family(id) in LOOTABLE_FAMILIES and not WEAPONS.variants(id).is_empty():
+			choices.append(id)
+	choices.sort()
+	if choices.is_empty(): return {"id":HOSTILE_WEAPON,"variant":0}
+	var id: String = choices[rng.randi_range(0,choices.size()-1)]
+	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1)}
 
 func _spawn(path: String, kind: String) -> void:
 	if mobs.size() >= MAX_ENEMIES or not is_instance_valid(player): return
@@ -236,18 +253,17 @@ func _spawn(path: String, kind: String) -> void:
 		body.add_child(tag)
 	var animator: AnimationPlayer = _animator(mesh) if kind == "Fire Beetle" else SHARED.attach(mesh,true,kind==HOSTILE_KIND)
 	var layered:AnimationTree=null
+	var carried:Dictionary = random_hostile_weapon() if kind==HOSTILE_KIND else {}
 	if kind==HOSTILE_KIND:
 		if not is_instance_valid(animator) or not WEAPONS.attach_animations(mesh,animator):
 			body.queue_free()
 			push_error("STOP: Hostile Adventurer supplied skeleton or clip map incompatible")
 			return
-		var visual_variants:Array=WEAPONS.variants(HOSTILE_WEAPON)
-		var picked_variant:int=rng.randi_range(0,visual_variants.size()-1)
-		if not WEAPONS.attach_visual(mesh,HOSTILE_WEAPON,picked_variant):
+		if not WEAPONS.attach_visual(mesh,str(carried.id),int(carried.variant)):
 			body.queue_free()
 			push_error("Hostile Adventurer weapon attachment missing")
 			return
-		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard",WEAPONS.attack_clip(HOSTILE_WEAPON))
+		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard",WEAPONS.attack_clip(str(carried.id)))
 		if layered==null:
 			body.queue_free()
 			push_error("Hostile Adventurer could not reuse original layered animation")
@@ -263,7 +279,8 @@ func _spawn(path: String, kind: String) -> void:
 	mobs.append({
 		"body":body, "animator":animator, "layered":layered, "kind":kind,
 		"race":race_name, "subrace":subrace_name,
-		"weapon":HOSTILE_WEAPON if kind==HOSTILE_KIND else "",
+		"weapon":str(carried.get("id","")),
+		"weapon_variant":int(carried.get("variant",0)),
 		"spawntest":kind in SPAWNTEST_KINDS,
 		"stats":stats, "hp":int(stats.hp), "max_hp":int(stats.hp),
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
@@ -297,7 +314,7 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 	elif state == "walk":
 		wanted = "Walk" if kind == "Fire Beetle" else "Movement_WalkMale_01_Standard"
 	else:
-		wanted = WEAPONS.idle_clip(HOSTILE_WEAPON) if kind==HOSTILE_KIND else "Walk" if kind == "Fire Beetle" else "Idle"
+		wanted = WEAPONS.idle_clip(str(mob.get("weapon",HOSTILE_WEAPON))) if kind==HOSTILE_KIND else "Walk" if kind == "Fire Beetle" else "Idle"
 	if not anim.has_animation(wanted):
 		for clip in anim.get_animation_list():
 			if clip.to_lower().contains(state):
@@ -402,7 +419,69 @@ func _defeat_index(index: int) -> void:
 		if on_kill.is_valid(): on_kill.call(cleared_goblins)
 	var body: CharacterBody3D = mob.body
 	mobs.remove_at(index)
-	if is_instance_valid(body): body.queue_free()
+	if not is_instance_valid(body):return
+	if str(mob.kind)!=HOSTILE_KIND:
+		body.queue_free()
+		return
+	# A corpse has no AI or active animation and does not obstruct movement.
+	body.collision_layer=0
+	body.collision_mask=0
+	body.velocity=Vector3.ZERO
+	var animation:AnimationPlayer=mob.get("animator",null) as AnimationPlayer
+	if is_instance_valid(animation):animation.stop()
+	var layer:AnimationTree=mob.get("layered",null) as AnimationTree
+	if is_instance_valid(layer):layer.active=false
+	var visual:=body.get_node_or_null("CharacterVisual") as Node3D
+	if is_instance_valid(visual):
+		visual.visible=true
+		visual.rotation.z=1.3
+		visual.position.y+=0.45
+	var hint:=Label3D.new()
+	hint.name="CorpseLootHint"
+	hint.text="SEARCH CORPSE"
+	hint.font_size=38
+	hint.pixel_size=0.0036
+	hint.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	hint.position=Vector3(0,0.9,0)
+	body.add_child(hint)
+	corpses.append({"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"looted":false})
+	var limit:=CORPSE_LIMIT_MOBILE if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1" else CORPSE_LIMIT_DESKTOP
+	while corpses.size()>limit:
+		var oldest:Dictionary=corpses.pop_front()
+		var old:Node3D=oldest.get("body",null)
+		if is_instance_valid(old):old.queue_free()
+
+func nearest_corpse(origin:Vector3,max_distance:float=LOOT_RANGE) -> Node3D:
+	var selected:Node3D=null
+	var nearest:=max_distance
+	for corpse in corpses:
+		if bool(corpse.get("looted",false)):continue
+		var body:Node3D=corpse.get("body",null)
+		if not is_instance_valid(body):continue
+		var distance:=flat_distance(origin,body.global_position)
+		if distance<nearest:
+			nearest=distance
+			selected=body
+	return selected
+
+func corpse_weapon(body:Node3D) -> Dictionary:
+	if not is_instance_valid(body):return {}
+	for corpse in corpses:
+		if corpse.get("body",null)==body and not bool(corpse.get("looted",false)):
+			return {"id":str(corpse.weapon),"variant":int(corpse.variant)}
+	return {}
+
+func claim_corpse_weapon(body:Node3D) -> bool:
+	if not is_instance_valid(body):return false
+	for corpse in corpses:
+		if corpse.get("body",null)!=body or bool(corpse.get("looted",false)):continue
+		corpse.looted=true
+		var hint:=body.get_node_or_null("CorpseLootHint") as Label3D
+		if is_instance_valid(hint):hint.text="SEARCHED"
+		var weapon:=body.find_child(WEAPONS.ATTACHMENT_NAME,true,false)
+		if is_instance_valid(weapon):weapon.hide()
+		return true
+	return false
 
 func _enemy_attack(mob: Dictionary) -> void:
 	var stats: Dictionary = mob.stats

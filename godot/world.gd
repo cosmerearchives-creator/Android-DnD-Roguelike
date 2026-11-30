@@ -74,7 +74,7 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		player_weapon_item=item_id
 		_last_fitted_clip = ""
 		_last_fitted_weapon = ""
-		if not WEAPONS.attach_visual(visual,item_id):
+		if not WEAPONS.attach_visual(visual,item_id,INVENTORY.new().equipped_variant("Main Hand")):
 			push_error("Equipped weapon visual missing or incompatible")
 		# Preserve the AnimationTree source and immediately select the appropriate
 		# original authored clip for the newly equipped weapon.
@@ -89,6 +89,8 @@ var status: Label
 var hud: Control
 var menu_panel: PanelContainer
 var inventory_panel: Control
+var loot_dialog:ConfirmationDialog
+var _loot_hud_available := false
 var terrain_layer: Node3D
 var ground_cover_layer: Node3D
 var terrain_blend_label: Label
@@ -181,7 +183,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 				var attack_clip:String=weapon_attack if animator.has_animation(weapon_attack) else "Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
 				if LAYERED.attach(model,animator,movement_clip,attack_clip)==null:
 					push_error("Compatible supplied character rig rejected for layered animation")
-				if not WEAPONS.attach_visual(model,player_weapon_item):
+				if not WEAPONS.attach_visual(model,player_weapon_item,INVENTORY.new().equipped_variant("Main Hand")):
 					push_error("Supplied equipped weapon visual could not attach")
 			else:
 				push_error("Missing compatible supplied character animation library")
@@ -472,7 +474,7 @@ func _process(_delta: float) -> void:
 
 func _sync_pc_mouse_mode() -> void:
 	if not pc_mode: return
-	var ui_open := ForestLoading.visible or is_instance_valid(inventory_panel) or (is_instance_valid(menu_panel) and menu_panel.visible)
+	var ui_open := ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible)
 	mouse_looking = not ui_open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
@@ -528,6 +530,45 @@ func toggle_inventory(tab: String = "") -> void:
 	_sync_pc_mouse_mode()
 	get_tree().paused = true
 
+func _search_nearest_corpse() -> void:
+	if not is_instance_valid(enemies) or not is_instance_valid(player):return
+	if is_instance_valid(loot_dialog):return
+	var corpse:Node3D=enemies.nearest_corpse(player.global_position)
+	if not is_instance_valid(corpse):
+		_show_combat_notice("No searchable corpse nearby")
+		return
+	var item:Dictionary=enemies.corpse_weapon(corpse)
+	if item.is_empty():return
+	var id:=str(item.id)
+	var details:Dictionary=INVENTORY.new().detail(id)
+	var item_name:=str(details.get("name",id))
+	var dialog:=ConfirmationDialog.new()
+	dialog.name="CorpseLootDialog"
+	dialog.title="Search Corpse"
+	dialog.dialog_text="Found: %s\nTake this weapon?" % item_name
+	dialog.ok_button_text="Take Weapon"
+	dialog.process_mode=Node.PROCESS_MODE_ALWAYS
+	add_child(dialog)
+	loot_dialog=dialog
+	dialog.confirmed.connect(func():
+		# Save first; consume the corpse's loot only on successful transfer.
+		if INVENTORY.new().add_item(id,int(item.variant)):
+			if enemies.claim_corpse_weapon(corpse):
+				_show_combat_notice("Looted " + item_name)
+		else:
+			_show_combat_notice("Inventory could not store the weapon")
+	)
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			get_tree().paused=false
+			if loot_dialog==dialog:loot_dialog=null
+			dialog.queue_free()
+			_sync_pc_mouse_mode()
+	)
+	dialog.popup_centered(Vector2i(440,200))
+	get_tree().paused=true
+	_sync_pc_mouse_mode()
+
 func _unhandled_key(event: InputEvent) -> void:
 	if not pc_mode or not (event is InputEventKey): return
 	var key := event as InputEventKey
@@ -543,6 +584,8 @@ func _unhandled_key(event: InputEvent) -> void:
 		toggle_inventory("Quest")
 	elif is_instance_valid(inventory_panel) or menu_panel.visible:
 		return
+	elif key.keycode == KEY_E:
+		_search_nearest_corpse()
 	elif key.keycode == KEY_SPACE:
 		action("Jump")
 	elif key.keycode == KEY_C:
@@ -657,6 +700,7 @@ func hud_action(name: String):
 		sneaking = not sneaking
 		hud.toggles["Crouch"] = sneaking
 		hud.queue_redraw()
+	elif name == "Loot": _search_nearest_corpse()
 	elif name == "Inventory": toggle_inventory()
 	elif name == "Pause":
 		menu_panel.show()
@@ -825,6 +869,12 @@ func _physics_process(dt):
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	player.move_and_slide()
 	_refresh_mobile_scenery(dt)
+	if is_instance_valid(enemies):
+		var available:=is_instance_valid(enemies.nearest_corpse(player.global_position))
+		if available!=_loot_hud_available:
+			_loot_hud_available=available
+			hud.loot_available=available
+			hud.queue_redraw()
 	_refresh_target()
 	var look_at_target := is_instance_valid(locked_target) and lock_enabled
 	if look_at_target:

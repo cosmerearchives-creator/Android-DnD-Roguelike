@@ -652,9 +652,9 @@ func _select_slot(slot:String) -> void:
 	var item: String=data.equipped_id(slot)
 	if item!="":selection=item
 	_refresh()
-func _select_item(id:String) -> void:
+func _select_item(id:String,variant:int=0) -> void:
 	selection=id
-	data.select(id)
+	data.select(id,variant)
 	if active_tab!="Equipment":
 		_refresh_list()
 		_render_list_details()
@@ -717,7 +717,7 @@ func _render_items() -> void:
 	for stack in entries:
 		var id:=str(stack.id)
 		var item:Dictionary=data.detail(id)
-		var cell:=_button("",func():_select_item(id),18)
+		var cell:=_button("",func():_select_item(id,int(stack.get("variant",0))),18)
 		cell.custom_minimum_size=Vector2(88,88) if desktop_layout else Vector2(90,90)
 		cell.add_theme_stylebox_override("normal",_compact_frame(selection==id) if use_new_design else _approved_highlight() if desktop_layout and selection==id else _approved_empty_style() if desktop_layout else _compact_frame(selection==id))
 		if desktop_layout:
@@ -725,7 +725,7 @@ func _render_items() -> void:
 			cell.add_theme_stylebox_override("pressed",_approved_highlight())
 		item_grid.add_child(cell)
 		_item_visual(cell,id,Vector2(11,7),cell.custom_minimum_size-Vector2(22,12))
-		cell.tooltip_text=str(item.get("name",id))
+		cell.tooltip_text=str(item.get("name",id)) + (" · Model %d" % (int(stack.get("variant",0))+1) if int(stack.get("variant",0))>0 else "")
 		var quantity:=int(stack.count)
 		if quantity>0:
 			var label:=_label(str(quantity),14,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -1286,7 +1286,7 @@ func _refresh_desktop_list() -> void:
 			if active_tab=="Items" and category=="Materials": continue
 			var item: Dictionary = data.detail(id)
 			if not _belongs_filter(item,id): continue
-			rows.append({"id":id,"name":str(item.get("name",id)),"count":int(stack.count)})
+			rows.append({"id":id,"name":str(item.get("name",id)),"count":int(stack.count),"variant":int(stack.get("variant",0))})
 		content_header.text = "%s  %.1f / %.0f lb" % [active_tab,data.weight(),data.capacity()] if active_tab=="Items" else "Materials (%d)" % rows.size()
 		var selection_found := false
 		for item in rows:
@@ -1326,7 +1326,7 @@ func _refresh_desktop_list() -> void:
 			var id: String = str(entry.id)
 			var cell := _button("",func():
 				selection=id
-				data.select(id)
+				data.select(id,int(entry.get("variant",0)))
 				_refresh_desktop_list()
 				_render_desktop_list_details(),17)
 			cell.custom_minimum_size = Vector2(100,100) if active_tab=="Materials" else Vector2(84,84)

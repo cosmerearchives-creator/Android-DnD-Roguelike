@@ -132,6 +132,7 @@ jobs:
           python3 scripts/verify_shell_masks_v220.py
           run_godot res://tests/lean_cast_smoke.gd
           run_godot res://tests/enemy_spawn_smoke.gd
+          run_godot res://tests/corpse_weapon_loot_v237_smoke.gd
           run_godot res://tests/weapon_v217_rig_smoke.gd
           run_godot res://tests/player_weapon_v217_smoke.gd
           run_godot res://tests/music_v217_smoke.gd

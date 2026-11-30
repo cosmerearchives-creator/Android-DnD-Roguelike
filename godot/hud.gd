@@ -13,6 +13,7 @@ var combat_status := "HP 20/20   AC 10"
 var combat_notice := ""
 var buttons := {}
 var pc_mode := false
+var loot_available := false
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(true)
@@ -89,7 +90,8 @@ func _draw():
 	draw_circle(center+stick*65,43,Color("#a2d6c5"))
 	draw_line(Vector2(280,y+30),Vector2(280,y+245),GOLD,1,true)
 	buttons = {"Jump":Rect2(305,y+25,185,100),"Crouch":Rect2(510,y+25,185,100),"Attack":Rect2(305,y+140,185,100),"Attack Mode":Rect2(510,y+140,185,100),"Inventory":Rect2(32,y+305,310,75),"Pause":Rect2(378,y+305,310,75),"Lock":Rect2(420,20,62,60),"A":Rect2(490,20,62,60),"Menu":Rect2(565,20,140,60)}
-	var glyphs := {"Jump":"↑","Crouch":"↓","Attack":"⚔","Attack Mode":"↔","Inventory":"▣","Pause":"Ⅱ","Lock":"⊕","A":"A","Menu":"≡ Menu"}
+	if loot_available: buttons["Loot"]=Rect2(500,y-82,195,65)
+	var glyphs := {"Loot":"SEARCH","Jump":"↑","Crouch":"↓","Attack":"⚔","Attack Mode":"↔","Inventory":"▣","Pause":"Ⅱ","Lock":"⊕","A":"A","Menu":"≡ Menu"}
 	for key in buttons:
 		var r: Rect2 = buttons[key]
 		plate(r,15,toggles.get(key,false) or key == "Attack")
@@ -113,7 +115,8 @@ func _draw_pc_hud() -> void:
 		"Lock":Rect2(w-330,20,76,60),
 		"A":Rect2(w-246,20,76,60),
 		"Menu":Rect2(w-162,20,145,60)}
-	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU"}
+	if loot_available: buttons["Loot"]=Rect2(w-515,20,175,60)
+	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Loot":"SEARCH"}
 	for key in buttons:
 		var rect: Rect2 = buttons[key]
 		plate(rect,13,bool(toggles.get(key,false)))

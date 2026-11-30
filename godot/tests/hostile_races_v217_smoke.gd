@@ -22,17 +22,20 @@ func _run()->void:
         assert(mob.kind==enemy.HOSTILE_KIND)
         assert(mob.race in RACES.races())
         assert(RACES.profile(str(mob.race),str(mob.subrace)).size()>0)
-        assert(str(mob.weapon)=="scimitar")
+        assert(str(mob.weapon) in WEAPON.catalog())
+        assert(WEAPON.family(str(mob.weapon)) in SPAWNER.LOOTABLE_FAMILIES)
+        assert(int(mob.weapon_variant)>=0 and int(mob.weapon_variant)<WEAPON.variants(str(mob.weapon)).size())
         assert(int(mob.hp)==11 and int(mob.stats.ac)==12)
         var visual:Node3D=mob.body.get_node("CharacterVisual")
         var skeleton:Skeleton3D=SHARED.find_skeleton(visual)
         assert(skeleton!=null and skeleton.get_bone_count()==66)
         var equipped=visual.find_child(WEAPON.ATTACHMENT_NAME,true,false)
-        assert(equipped!=null and equipped.get_meta("weapon_item_id")=="scimitar")
+        assert(equipped!=null and equipped.get_meta("weapon_item_id")==mob.weapon)
+        assert(int(equipped.get_meta("weapon_variant",-1))==int(mob.weapon_variant))
         var tree:AnimationTree=mob.layered
         assert(tree!=null and tree.active)
         var anim:AnimationPlayer=mob.animator
-        assert(anim.has_animation("Weapon/Right_Hand_Sword_Slash"))
+        assert(anim.has_animation(WEAPON.attack_clip(str(mob.weapon))))
         races[str(mob.race)]=true
         spawned+=1
     assert(races.size()>1)
@@ -40,5 +43,5 @@ func _run()->void:
     assert(LAYERED.is_attacking(enemy.mobs[0].layered))
     enemy._set_anim(enemy.mobs[0],"walk")
     assert(LAYERED.is_attacking(enemy.mobs[0].layered))
-    print("HOSTILE_RACES_V217_OK 8 player-model raiders, ",races.size()," races, full 66-joint original rig, scimitars, original overlay attack")
+    print("HOSTILE_RACES_V217_OK 8 player-model raiders, ",races.size()," races, full 66-joint original rig, randomized melee weapons, original overlay attack")
     quit(0)

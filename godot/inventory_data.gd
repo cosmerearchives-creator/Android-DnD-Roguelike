@@ -15,6 +15,8 @@ const STORAGE := "user://inventory_v1.json"
 var catalog: Dictionary = {}
 var atlas: Texture2D
 var items: Array[Dictionary] = []
+var equipped_variants: Dictionary = {}
+var selected_variant := 0
 var equipped: Dictionary = {}
 var strength := 10
 var gold := 10
@@ -42,9 +44,11 @@ func _load_saved() -> bool:
 	if not parsed.get("items",null) is Array: return false
 	for stack in parsed.items:
 		if stack is Dictionary and catalog.has(str(stack.get("id",""))):
-			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1)))})
+			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1))),"variant":maxi(0,int(stack.get("variant",0)))})
 	equipped=parsed.get("equipped",{})
 	if not equipped is Dictionary:equipped={}
+	equipped_variants=parsed.get("equipped_variants",{})
+	if not equipped_variants is Dictionary:equipped_variants={}
 	# Preserve saves from the prior 17-slot inventory.
 	if equipped.has("Ranged") and not equipped.has("Secondary"):
 		equipped["Secondary"]=equipped["Ranged"]
@@ -57,7 +61,22 @@ func _load_saved() -> bool:
 	return true
 func _save() -> void:
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":2,"items":items,"equipped":equipped,"strength":strength,"gold":gold}))
+	if f!=null: f.store_string(JSON.stringify({"starter_revision":2,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"strength":strength,"gold":gold}))
+func add_item(id:String,variant:int=0) -> bool:
+	if not catalog.has(id):return false
+	var selected:=maxi(0,variant)
+	for stack in items:
+		if str(stack.id)==id and int(stack.get("variant",0))==selected:
+			stack.count=int(stack.count)+1
+			_save()
+			return true
+	items.append({"id":id,"count":1,"variant":selected})
+	_save()
+	return true
+
+func equipped_variant(slot:String) -> int:
+	return maxi(0,int(equipped_variants.get(slot,0)))
+
 func count_of(id: String) -> int:
 	var total := 0
 	for stack in items:
@@ -105,15 +124,32 @@ func compatible(id:String,slot:String) -> bool:
 		"Secondary":return kind=="Weapon"
 		"Head","Eyes","Neck","Cloak","Wrists","Hands","Waist","Feet","Left Ring","Right Ring","Accessory":return false
 	return false
-func set_slot(slot:String,id:String) -> bool:
+func set_slot(slot:String,id:String,variant:int=-1) -> bool:
 	if not compatible(id,slot):return false
 	if id!="" and slot!="Body":
 		for key in equipped.keys():
 			if str(key)!=slot and str(equipped[key])==id: equipped.erase(key)
-	if id=="":equipped.erase(slot)
-	else:equipped[slot]=id
+	if id=="":
+		equipped.erase(slot)
+		equipped_variants.erase(slot)
+	else:
+		equipped[slot]=id
+		var wanted:int=variant if variant>=0 else selected_variant if selected_id==id else 0
+		var available:=false
+		for stack in items:
+			if str(stack.id)==id and int(stack.get("variant",0))==wanted:
+				available=true
+				break
+		if not available:
+			for stack in items:
+				if str(stack.id)==id:
+					wanted=int(stack.get("variant",0))
+					break
+		equipped_variants[slot]=wanted
 	_save()
 	return true
 func equipped_id(slot:String) -> String:return str(equipped.get(slot,""))
-func select(id:String) -> void:selected_id=id
+func select(id:String,variant:int=0) -> void:
+	selected_id=id
+	selected_variant=variant
 
