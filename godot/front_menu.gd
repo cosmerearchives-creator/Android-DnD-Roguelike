@@ -142,6 +142,18 @@ func settings():
 		content.add_child(preload("res://pc_release_updates.gd").new())
 	else:
 		content.add_child(preload("res://release_updates.gd").new())
+	if OS.has_feature("android"):
+		var startup := ConfigFile.new()
+		var status := Label.new()
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		status.add_theme_color_override("font_color",Color("#ffd3a0"))
+		if startup.load("user://world_startup_diagnostics.cfg") == OK:
+			var stage := str(startup.get_value("world","stage","unknown"))
+			var build := str(startup.get_value("world","build","unknown"))
+			status.text = "Last world checkpoint: %s (recorded by %s). Ready means initialization completed, not that gameplay remained stable." % [stage,build]
+		else:
+			status.text = "Last world checkpoint: no record found. The world may have stopped before diagnostics initialized."
+		content.add_child(status)
 	button("Back",main_menu)
 func creator():
 	clear()
