@@ -16,7 +16,10 @@ func _run() -> void:
 	root_node.add_child(terrain)
 	var cover := COVER.new()
 	root_node.add_child(cover)
-	for i in 15: await process_frame
+	# Each original variant now builds in a separate frame on mobile.
+	for i in 150:
+		if cover.is_finished(): break
+		await process_frame
 	if not cover.is_finished():
 		_fail("Four source groups not finished")
 		return

@@ -166,6 +166,19 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_OK'
+          # Full forest gate: 400+ scenery jobs and all four ground-cover packs.
+          # The five-job smoke above cannot detect mobile frame stalls/OOM regressions.
+          output="$(mktemp)"
+          echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_BEGIN'
+          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_world_full_startup_v232_smoke.gd >"$output" 2>&1; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_FULL_WORLD_FAILED_OR_TIMEOUT'; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_WORLD_FULL_V232_OK' "$output"; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_FULL_WORLD_BAD_MARKER'; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_OK'
           timeout -k 10s 50s godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:

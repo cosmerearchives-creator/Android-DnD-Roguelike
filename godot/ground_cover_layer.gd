@@ -24,6 +24,9 @@ var batches: Dictionary = {}
 var instance_counts: Dictionary = {}
 var usable_variant_count := 0
 var _next_group := 0
+var _pending_meshes: Array = []
+var _pending_model: Node3D
+var _pending_index := 0
 var _terrain
 var _placements: Dictionary = {}
 var _finished := false
@@ -71,30 +74,47 @@ func _generate_placements() -> void:
 				if not _placements.has(chosen): _placements[chosen] = []
 				(_placements[chosen] as Array).append({"position":pos,"scale":scale,"yaw":yaw,"rng":rng.randi()})
 
+# Each imported variant is prepared on its own frame. On Android this avoids
+# building four textured model collections and all MultiMesh transforms in one
+# render frame; source geometry, maps, densities and positions are unchanged.
 func _process(_delta: float) -> void:
-	if _next_group >= GROUPS.size():
-		_finished = true
-		set_process(false)
+	if _pending_meshes.is_empty():
+		if is_instance_valid(_pending_model):
+			_pending_model.free()
+			_pending_model = null
+		if _next_group >= GROUPS.size():
+			_finished = true
+			set_process(false)
+			return
+		var group: String = GROUPS[_next_group]
+		_next_group += 1
+		var packed := load("res://assets/ground_cover/%s.glb" % group) as PackedScene
+		if packed == null:
+			push_error("Ground-cover source cannot be loaded: "+group)
+			return
+		_pending_model = packed.instantiate() as Node3D
+		# Keep the unpacked original out of the rendered scene; only batches render.
+		_pending_meshes = _pending_model.find_children("*","MeshInstance3D",true,false)
+		_pending_index = 0
+	if _pending_index >= _pending_meshes.size():
+		_pending_meshes.clear()
 		return
-	var group: String = GROUPS[_next_group]
-	_next_group += 1
-	var packed := load("res://assets/ground_cover/%s.glb" % group) as PackedScene
-	if packed == null:
-		push_error("Ground-cover source cannot be loaded: "+group)
-		return
-	var temporary := packed.instantiate() as Node3D
-	add_child(temporary)
-	var meshes := temporary.find_children("*","MeshInstance3D",true,false)
-	for child in meshes:
-		var inst := child as MeshInstance3D
+	var meshes := _pending_meshes
+	var inst := meshes[_pending_index] as MeshInstance3D
+	_pending_index += 1
+	if inst != null:
 		var name_id: String = inst.name
 		var category := _category(name_id)
-		if category.is_empty():continue
+		if category.is_empty():
+			_pending_complete_variant()
+			return
 		if category == "woodland_extra" and int(name_id.get_slice("_",2))>MAX_BONUS_VARIANTS:
-			continue
+			_pending_complete_variant()
+			return
 		if inst.mesh == null or inst.mesh.get_surface_count() != 1:
 			push_error("Ground-cover variant mesh invalid: "+name_id)
-			continue
+			_pending_complete_variant()
+			return
 		usable_variant_count += 1
 		var transforms: Array = _placements.get(category,[])
 		# Distribution is category based: spread evenly over all real variants.
@@ -107,7 +127,9 @@ func _process(_delta: float) -> void:
 		var chosen: Array = []
 		for j in transforms.size():
 			if j % siblings == variant_number: chosen.append(transforms[j])
-		if chosen.is_empty(): continue
+		if chosen.is_empty():
+			_pending_complete_variant()
+			return
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
 		multi.mesh = inst.mesh
@@ -123,7 +145,11 @@ func _process(_delta: float) -> void:
 		add_child(batch)
 		batches[name_id] = batch
 		instance_counts[name_id] = chosen.size()
-	temporary.queue_free()
+	_pending_complete_variant()
+
+func _pending_complete_variant() -> void:
+	if _pending_index >= _pending_meshes.size():
+		_pending_meshes.clear()
 
 func is_finished() -> bool:
 	return _finished

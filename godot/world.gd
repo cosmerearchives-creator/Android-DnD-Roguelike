@@ -102,11 +102,14 @@ var scenery_finished := false
 # model groups next, then start enemy GLB requests after the scene is visible.
 # Keep the exact source models, textures, skeletons and full enemy population.
 const STARTUP_DIAGNOSTICS := "user://world_startup_diagnostics.cfg"
+var _last_startup_stage := ""
 func _startup_note(stage:String)->void:
 	if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP")!="1":return
+	if stage == _last_startup_stage: return
+	_last_startup_stage = stage
 	var trace:=ConfigFile.new()
 	trace.set_value("world","stage",stage)
-	trace.set_value("world","build","0.3.229")
+	trace.set_value("world","build","0.3.232")
 	trace.save(STARTUP_DIAGNOSTICS)
 func mesh_at(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -386,12 +389,14 @@ func _place_scenery(job: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
 	if scenery_finished:
-		# The large imported ground-cover assets load in separate frames, only
-		# AFTER tree/tavern meshes are instantiated. No texture compression.
+		# Imported ground-cover variants are now prepared on separate frames.
+		# Update crash checkpoints by source group without repeated disk writes.
 		if not pc_mode and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
+			_startup_note("ground cover group %d/4" % mini(ground_cover_layer._next_group,4))
 			if ForestLoading.visible:ForestLoading.report(0.99,"Adding forest floor details...")
 			return
 		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
+			_startup_note("enemies scheduling")
 			enemies.setup(player)
 		_startup_note("ready")
 		if ForestLoading.visible:
