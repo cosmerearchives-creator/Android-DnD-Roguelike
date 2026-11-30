@@ -29,6 +29,9 @@ const VISUAL_FORWARD_OFFSETS := {
     "Twig Blight": PI
 }
 const MAX_RANGE := 37.0
+# Keep enemies and their full behavior; distant visual rigs need not animate.
+const MOBILE_ANIMATION_RANGE := 19.0
+const MOBILE_ANIMATION_WAKE_RANGE := 22.0
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
 var player: CharacterBody3D
@@ -266,6 +269,8 @@ func _spawn(path: String, kind: String) -> void:
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
 		"attack_anim":0.0,
 		"visual_rest_position":mesh.position,
+		"mobile_anim_sleeping":false,
+		"last_anim_state":"",
 		"direction":Vector3.ZERO,"timer":rng.randf_range(0.2,2.0),
 		"speed":float(stats.speed_ft)*FOOT/6.0*rng.randf_range(0.9,1.0),
 	})
@@ -281,6 +286,10 @@ func _animator(node: Node) -> AnimationPlayer:
 func _set_anim(mob: Dictionary, state: String) -> void:
 	var anim: AnimationPlayer = mob.animator
 	if not is_instance_valid(anim): return
+	# The physics loop can request the same animation sixty times a second.
+	# Preserve attack one-shots but avoid repeated fit/profile and tree writes.
+	if state != "attack" and str(mob.get("last_anim_state","")) == state: return
+	mob.last_anim_state = state
 	var kind: String = mob.kind
 	var wanted := ""
 	if state == "attack":
@@ -454,6 +463,21 @@ func _physics_process(delta: float) -> void:
 			mobs.remove_at(index)
 			continue
 		var distance := flat_distance(body.global_position,player.global_position)
+		# Sleep only distant rendering/animation, never D&D combat or motion.
+		if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1":
+			var sleeping: bool = bool(mob.get("mobile_anim_sleeping",false))
+			var should_sleep: bool = distance > (MOBILE_ANIMATION_WAKE_RANGE if sleeping else MOBILE_ANIMATION_RANGE)
+			if sleeping != should_sleep:
+				mob.mobile_anim_sleeping = should_sleep
+				var visual := body.get_node_or_null("CharacterVisual") as Node3D
+				if is_instance_valid(visual): visual.visible = not should_sleep
+				var track := mob.get("layered",null) as AnimationTree
+				if is_instance_valid(track): track.active = not should_sleep
+				var animation := mob.get("animator",null) as AnimationPlayer
+				if is_instance_valid(animation):
+					if should_sleep: animation.pause()
+					elif not is_instance_valid(track): animation.play()
+				if not should_sleep: mob.last_anim_state = ""
 		if distance > MAX_RANGE:
 			body.queue_free()
 			mobs.remove_at(index)
@@ -507,7 +531,7 @@ func _physics_process(delta: float) -> void:
 		# Layered humanoids always update locomotion, including while their
 		# upper-body one-shot is active; other enemies retain the old rule.
 		var layered:AnimationTree=mob.get("layered",null) as AnimationTree
-		if is_instance_valid(layered) or (float(mob.attack_anim)<=0.0 and not _is_visual_attack_playing(mob)):
+		if not bool(mob.get("mobile_anim_sleeping",false)) and (is_instance_valid(layered) or (float(mob.attack_anim)<=0.0 and not _is_visual_attack_playing(mob))):
 			_set_anim(mob,"walk" if direction.length_squared()>0.05 else "idle")
 
 # Backward-compatible manual attack entrypoint, now doing real hit and damage

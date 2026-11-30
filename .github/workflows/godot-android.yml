@@ -226,6 +226,17 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_WORLD_CHECKPOINT_OK'
+          output="$(mktemp)"
+          echo '::notice::GODOT_CI_MOBILE_PERFORMANCE_BEGIN'
+          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_mobile_performance_v236_smoke.gd >"$output" 2>&1; then
+            cat "$output"; echo '::error::GODOT_CI_MOBILE_PERFORMANCE_FAILED_OR_TIMEOUT'; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_MOBILE_PERFORMANCE_V236_OK' "$output"; then
+            cat "$output"; echo '::error::GODOT_CI_MOBILE_PERFORMANCE_BAD_MARKER'; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          echo '::notice::GODOT_CI_MOBILE_PERFORMANCE_OK'
           timeout -k 10s 50s godot --headless --path godot --quit-after 10
           echo "::notice::GODOT_CI_REGRESSION_SUITE_OK seconds=$((SECONDS-start_tests))"
       - name: Export downloadable content packs and compact installers

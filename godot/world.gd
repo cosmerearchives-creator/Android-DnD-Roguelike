@@ -99,6 +99,13 @@ var rng := RandomNumberGenerator.new()
 # then instantiate a few per frame with a bounded main-thread budget.
 const SCENERY_FRAME_BUDGET_USEC := 2500
 const SCENERY_MAX_PER_FRAME := 8
+# Preserve source assets and placements; on Android render only nearby forest.
+const MOBILE_SCENERY_VISIBLE_M := 27.0
+const MOBILE_SCENERY_REFRESH_M := 3.0
+const MOBILE_SCENERY_REFRESH_SECONDS := 0.45
+var mobile_scenery: Array[Node3D] = []
+var _mobile_scenery_last_pos := Vector3.INF
+var _mobile_scenery_refresh_left := 0.0
 var scenery_jobs: Array[Dictionary] = []
 var scenery_next := 0
 var scenery_scene_cache: Dictionary = {}
@@ -272,7 +279,8 @@ func _ready():
 	var sun := DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-55,-35,0)
-	sun.shadow_enabled = true
+	# Compatibility renderer shadow maps are expensive on midrange Android GPUs.
+	sun.shadow_enabled = pc_mode
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -288,7 +296,8 @@ func _ready():
 	camera.fov = camera_fov
 	camera.size = camera_ortho_size
 	camera.rotation = Vector3(-deg_to_rad(camera_angle), yaw, 0)
-	camera.far = 300 * FOOT
+	# A distant far plane forces the phone to draw the entire forest.
+	camera.far = 42.0 if not pc_mode else 300 * FOOT
 	if first_person: set_first_person(true)
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -355,15 +364,18 @@ func _ready():
 	_sync_pc_mouse_mode()
 	_startup_note("scenery placing")
 func _place_scenery(job: Dictionary) -> void:
+	var created: Node3D = null
 	if str(job.kind) == "tavern":
 		var tavern := preload("res://tavern_site.gd").new() as StaticBody3D
 		tavern.position = job.position
 		tavern.rotation.y = -PI / 2.0
 		add_child(tavern)
+		created = tavern
 	elif str(job.kind) == "campfire":
 		var campfire:=preload("res://campfire_site.gd").new() as StaticBody3D
 		campfire.position=job.position
 		add_child(campfire)
+		created = campfire
 	elif str(job.kind) == "tree":
 		var tree := StaticBody3D.new()
 		add_child(tree)
@@ -383,6 +395,7 @@ func _place_scenery(job: Dictionary) -> void:
 		col.shape = cylinder
 		col.position.y = cylinder.height / 2.0
 		tree.add_child(col)
+		created = tree
 	else:
 		if not scenery_scene_cache.has("rock"):
 			scenery_scene_cache["rock"] = ForestLoading.get_scenery("res://assets/boulder.glb")
@@ -391,6 +404,28 @@ func _place_scenery(job: Dictionary) -> void:
 		rock.position = job.position
 		rock.scale = Vector3.ONE * float(job.scale)
 		rock.rotation.y = job.rotation
+		created = rock
+	if not pc_mode and created != null:
+		mobile_scenery.append(created)
+		# Hide distant objects at creation; no changing geometry or texture resolution.
+		var planar := Vector2(created.position.x-player.position.x,created.position.z-player.position.z)
+		created.visible = planar.length_squared() <= MOBILE_SCENERY_VISIBLE_M * MOBILE_SCENERY_VISIBLE_M
+
+func _refresh_mobile_scenery(dt: float) -> void:
+	if pc_mode or not is_instance_valid(player): return
+	_mobile_scenery_refresh_left -= dt
+	var pos := player.global_position
+	if _mobile_scenery_refresh_left > 0.0: return
+	if _mobile_scenery_last_pos != Vector3.INF and pos.distance_squared_to(_mobile_scenery_last_pos) < MOBILE_SCENERY_REFRESH_M * MOBILE_SCENERY_REFRESH_M:
+		_mobile_scenery_refresh_left = MOBILE_SCENERY_REFRESH_SECONDS
+		return
+	_mobile_scenery_last_pos = pos
+	_mobile_scenery_refresh_left = MOBILE_SCENERY_REFRESH_SECONDS
+	var limit_sq := MOBILE_SCENERY_VISIBLE_M * MOBILE_SCENERY_VISIBLE_M
+	for object in mobile_scenery:
+		if not is_instance_valid(object): continue
+		var delta2 := Vector2(object.global_position.x-pos.x,object.global_position.z-pos.z)
+		object.visible = delta2.length_squared() <= limit_sq
 
 func _process(_delta: float) -> void:
 	if scenery_finished:
@@ -789,6 +824,7 @@ func _physics_process(dt):
 	player.velocity.z = direction.z * WALK_SPEED * speed_multiplier
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	player.move_and_slide()
+	_refresh_mobile_scenery(dt)
 	_refresh_target()
 	var look_at_target := is_instance_valid(locked_target) and lock_enabled
 	if look_at_target:
