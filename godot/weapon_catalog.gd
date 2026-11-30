@@ -5,6 +5,7 @@ const SHARED=preload("res://humanoid_shared_animations.gd")
 const FIT=preload("res://weapon_fit_profiles.gd")
 const GRIP=preload("res://weapon_hand_grip.gd")
 const RETARGET=preload("res://weapon_animation_retarget.gd")
+const STATS=preload("res://weapon_stats.gd")
 const ANIMATION_SOURCE="res://assets/weapon_animations/animation_package.glb"
 const FIT_OFFSET_NAME="WeaponFitOffset"
 const ATTACHMENT_NAME="EquippedWeapon"
@@ -151,7 +152,7 @@ static func default_hand(item_id:String)->String:
     var selected_family:=family(item_id)
     return "Two Handed" if selected_family in ["two_handed_slash","two_handed_blunt","polearm_thrust","polearm_sweep","bow","crossbow_two"] else "Main Hand"
 
-static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:String="Auto")->bool:
+static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:String="Auto",enhancement:int=0)->bool:
     if hand_name=="Auto":hand_name=default_hand(item_id)
     var old:=model.find_child(ATTACHMENT_NAME,true,false)
     if old!=null:
@@ -215,10 +216,39 @@ static func attach_visual(model:Node3D,item_id:String,index:int=0,hand_name:Stri
     attachment.set_meta("weapon_hand",hand_name)
     attachment.set_meta("weapon_item_id",item_id)
     attachment.set_meta("weapon_variant",index)
+    attachment.set_meta("weapon_enhancement",clampi(enhancement,0,3))
+    _apply_enhancement(weapon,enhancement)
     attachment.set_meta("source_sha256",str(info.get("sha256","")))
     apply_fit(model)
     return true
 
+
+static func _apply_enhancement(weapon:Node3D,enhancement:int)->void:
+    if enhancement<=0:return
+    var color:Color=STATS.color_for(enhancement)
+    var aura:=ShaderMaterial.new()
+    var shader:=Shader.new()
+    shader.code="""
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+uniform vec4 glow_color : source_color = vec4(0.0, 1.0, 0.0, 0.65);
+void fragment() {
+    float rim=pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 2.0);
+    ALBEDO=glow_color.rgb;
+    EMISSION=glow_color.rgb * (0.8 + rim * 2.0);
+    ALPHA=glow_color.a * (0.12 + rim * 0.88);
+}
+"""
+    aura.shader=shader
+    aura.set_shader_parameter("glow_color",Color(color.r,color.g,color.b,0.66))
+    _apply_aura_to_meshes(weapon,aura)
+
+static func _apply_aura_to_meshes(node:Node,material:Material)->void:
+    if node is MeshInstance3D:
+        # Per-instance overlay, preserving the original GLB surfaces and textures.
+        (node as MeshInstance3D).material_overlay=material
+    for child in node.get_children():
+        _apply_aura_to_meshes(child,material)
 
 static func apply_fit(model:Node3D,clip:String="")->void:
     var attachment:=model.find_child(ATTACHMENT_NAME,true,false) as BoneAttachment3D

@@ -7,6 +7,8 @@ const COMBAT = preload("res://creature_combat_stats.gd")
 const PLATFORM = preload("res://platform_layout.gd")
 const INVENTORY = preload("res://inventory_data.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
+const WEAPON_STATS = preload("res://weapon_stats.gd")
+const DAMAGE_FEEDBACK = preload("res://damage_feedback.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
@@ -51,6 +53,7 @@ var camera_angle := 60.0
 var angle_button: Button
 var model_index := 0
 var player_weapon_item := ""
+var damage_feedback:ColorRect
 var punch_left := 0.0
 # Avoid rebuilding saved weapon grips/clip transforms every physics frame.
 # Applied once per locomotion clip or when the equipped weapon changes.
@@ -76,7 +79,7 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		player_weapon_item=item_id
 		_last_fitted_clip = ""
 		_last_fitted_weapon = ""
-		if not WEAPONS.attach_visual(visual,item_id,INVENTORY.new().equipped_variant("Main Hand")):
+		if not WEAPONS.attach_visual(visual,item_id,INVENTORY.new().equipped_variant("Main Hand"),"Auto",INVENTORY.new().equipped_enhancement("Main Hand")):
 			push_error("Equipped weapon visual missing or incompatible")
 		# Preserve the AnimationTree source and immediately select the appropriate
 		# original authored clip for the newly equipped weapon.
@@ -189,7 +192,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 				var attack_clip:String=weapon_attack if animator.has_animation(weapon_attack) else "Attack_MeleeOneHanded_01_Standard" if MODELS[model_index]=="female_goblin" else "Attack_MeleeTwoHanded_01_OverheadSmash"
 				if LAYERED.attach(model,animator,movement_clip,attack_clip)==null:
 					push_error("Compatible supplied character rig rejected for layered animation")
-				if not WEAPONS.attach_visual(model,player_weapon_item,INVENTORY.new().equipped_variant("Main Hand")):
+				if not WEAPONS.attach_visual(model,player_weapon_item,INVENTORY.new().equipped_variant("Main Hand"),"Auto",INVENTORY.new().equipped_enhancement("Main Hand")):
 					push_error("Supplied equipped weapon visual could not attach")
 			else:
 				push_error("Missing compatible supplied character animation library")
@@ -329,6 +332,9 @@ func _ready():
 	hud = preload("res://hud.gd").new()
 	hud.pc_mode = pc_mode
 	ui.add_child(hud)
+	damage_feedback=DAMAGE_FEEDBACK.new()
+	ui.add_child(damage_feedback)
+	damage_feedback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.movement.connect(func(value): stick = value)
 	hud.command.connect(hud_action)
@@ -572,7 +578,7 @@ func _search_nearest_corpse() -> void:
 	if item.is_empty():return
 	var id:=str(item.id)
 	var details:Dictionary=INVENTORY.new().detail(id)
-	var item_name:=str(details.get("name",id))
+	var item_name:=str(details.get("name",id))+(" +%d" % int(item.get("enhancement",0)) if int(item.get("enhancement",0))>0 else "")
 	var dialog:=ConfirmationDialog.new()
 	dialog.name="CorpseLootDialog"
 	dialog.title="Search Corpse"
@@ -583,7 +589,7 @@ func _search_nearest_corpse() -> void:
 	loot_dialog=dialog
 	dialog.confirmed.connect(func():
 		# Save first; consume the corpse's loot only on successful transfer.
-		if INVENTORY.new().add_item(id,int(item.variant)):
+		if INVENTORY.new().add_item(id,int(item.variant),int(item.get("enhancement",0))):
 			if enemies.claim_corpse_weapon(corpse):
 				_show_combat_notice("Looted " + item_name)
 		else:
@@ -799,9 +805,12 @@ func action(title: String):
 	elif title == "Attack":
 		_attack_once()
 
-func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String) -> void:
+func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String, attacker_position:Vector3=Vector3.INF) -> void:
 	if player_hp <= 0: return
 	if hit:
+		if damage>0 and is_instance_valid(damage_feedback) and is_instance_valid(player) and is_instance_valid(camera):
+			var source:Vector3=attacker_position if attacker_position.is_finite() else player.global_position
+			damage_feedback.indicate(source,player.global_position,camera.global_transform.basis)
 		player_hp = maxi(0,player_hp-damage)
 		_show_combat_notice("%s %s: -%d HP" % [kind, attack_name, damage])
 		if player_hp == 0:
@@ -832,6 +841,31 @@ func _refresh_target() -> void:
 				target_marker.text = "LOCK  %s  %d/%d HP" % [
 					str(info.kind),int(info.hp),int(info.max_hp)]
 
+func _player_attack_profile()->Dictionary:
+	var gear=INVENTORY.new()
+	var id:String=gear.equipped_id("Main Hand")
+	var rules:Dictionary=WEAPON_STATS.data(id)
+	if rules.is_empty():return COMBAT.TEST_PLAYER.duplicate()
+	var hero:=ConfigFile.new()
+	hero.load("user://hero.cfg")
+	# The current creator has no operative class/ability selection; Fighter test baseline.
+	var chosen_class:String=str(hero.get_value("hero","class","Fighter"))
+	var race:String=str(hero.get_value("hero","race",""))
+	var subrace:String=str(hero.get_value("hero","subrace",""))
+	var strength_mod:int=floori((int(gear.strength)-10)/2.0)
+	var dexterity_mod:int=0 # DEX remains 10 until actual character ability scores exist.
+	var ability:int=strength_mod
+	if (rules.properties as Array).has("finesse"):
+		ability=maxi(strength_mod,dexterity_mod)
+	if (rules.properties as Array).has("ammunition"):
+		ability=dexterity_mod
+	return WEAPON_STATS.attack_profile(id,ability,2,
+		WEAPON_STATS.is_proficient(id,chosen_class,race,subrace),gear.equipped_enhancement("Main Hand"))
+
+func _player_attack_range()->float:
+	# Called each physics frame during auto-attack; avoid loading inventory saves.
+	return maxf(AUTO_ATTACK_RANGE,float(WEAPON_STATS.data(player_weapon_item).get("reach_ft",5))*FOOT)
+
 func _attack_once() -> void:
 	if attack > 0.0 or player_hp <= 0: return
 	attack = TEST_ATTACK_COOLDOWN_SECONDS
@@ -842,17 +876,29 @@ func _attack_once() -> void:
 	if not is_instance_valid(enemies): return
 	var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else null
 	if target == null:
-		target = enemies.nearest_target(player.global_position,AUTO_ATTACK_RANGE)
+		target = enemies.nearest_target(player.global_position,_player_attack_range())
 	if not is_instance_valid(target): return
 	var horizontal_distance: float = enemies.flat_distance(player.global_position,target.global_position)
-	if horizontal_distance > AUTO_ATTACK_RANGE:
+	var reach:float=float(_player_attack_profile().get("reach_ft",5))*FOOT
+	if horizontal_distance > maxf(AUTO_ATTACK_RANGE,reach):
 		_show_combat_notice("Target out of melee range")
 		return
 	var facing := target.global_position-player.global_position
 	facing.y = 0.0
 	if facing.length_squared() > 0.001:
 		player.rotation.y = atan2(facing.x,facing.z)
-	var result: Dictionary = enemies.damage_target(target,COMBAT.TEST_PLAYER)
+	var weapon_rules:Dictionary=WEAPON_STATS.data(player_weapon_item)
+	if not weapon_rules.is_empty() and (weapon_rules.properties as Array).has("two-handed") and INVENTORY.new().equipped_id("Off Hand")!="":
+		_show_combat_notice("This weapon requires two free hands")
+		return
+	if not weapon_rules.is_empty() and (weapon_rules.properties as Array).has("ammunition"):
+		_show_combat_notice("Ranged ammunition and firing mechanics not yet implemented")
+		return
+	if not weapon_rules.is_empty() and player_weapon_item=="net":
+		_show_combat_notice("Net special attack not yet implemented")
+		return
+	var strike:Dictionary=_player_attack_profile()
+	var result: Dictionary = enemies.damage_target(target,strike)
 	if not bool(result.get("valid",false)):return
 	if not bool(result.get("hit",false)):
 		_show_combat_notice("Miss: %s (AC %d)" % [str(result.kind),
@@ -962,8 +1008,8 @@ func _physics_process(dt):
 	if combat_notice_left == 0.0 and not combat_notice.is_empty():
 		combat_notice = ""
 	if auto_attack_enabled and attack <= 0.0 and player_hp > 0 and not is_instance_valid(inventory_panel) and not menu_panel.visible:
-		var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else enemies.nearest_target(player.global_position,AUTO_ATTACK_RANGE)
-		if is_instance_valid(target) and enemies.flat_distance(player.global_position,target.global_position) <= AUTO_ATTACK_RANGE:
+		var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else enemies.nearest_target(player.global_position,_player_attack_range())
+		if is_instance_valid(target) and enemies.flat_distance(player.global_position,target.global_position) <= _player_attack_range():
 			_attack_once()
 	_update_combat_hud()
 

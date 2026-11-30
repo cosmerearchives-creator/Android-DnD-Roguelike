@@ -9,6 +9,7 @@ const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
 const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
+const WEAPON_STATS = preload("res://weapon_stats.gd")
 const TRACE = preload("res://world_startup_diagnostics.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
@@ -28,10 +29,10 @@ const INITIAL_SPAWN_INTERVAL := 0.18
 # code used to turn them as though their forward axis were -Z.
 # Apply the correction only to their *visuals*, not collision bodies.
 const VISUAL_FORWARD_OFFSETS := {
-    "Hostile Adventurer": PI,
-    "Goblin Warrior": PI,
-    "Fire Beetle": PI,
-    "Twig Blight": PI
+	"Hostile Adventurer": PI,
+	"Goblin Warrior": PI,
+	"Fire Beetle": PI,
+	"Twig Blight": PI
 }
 const MAX_RANGE := 37.0
 # Keep enemies and their full behavior; distant visual rigs need not animate.
@@ -158,9 +159,9 @@ func random_hostile_weapon() -> Dictionary:
 		if WEAPONS.family(id) in LOOTABLE_FAMILIES and not WEAPONS.variants(id).is_empty():
 			choices.append(id)
 	choices.sort()
-	if choices.is_empty(): return {"id":HOSTILE_WEAPON,"variant":0}
+	if choices.is_empty(): return {"id":HOSTILE_WEAPON,"variant":0,"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 	var id: String = choices[rng.randi_range(0,choices.size()-1)]
-	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1)}
+	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1),"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 
 func _spawn(path: String, kind: String) -> void:
 	if mobs.size() >= MAX_ENEMIES or not is_instance_valid(player): return
@@ -272,7 +273,7 @@ func _spawn(path: String, kind: String) -> void:
 			body.queue_free()
 			push_error("STOP: Hostile Adventurer supplied skeleton or clip map incompatible")
 			return
-		if not WEAPONS.attach_visual(mesh,str(carried.id),int(carried.variant)):
+		if not WEAPONS.attach_visual(mesh,str(carried.id),int(carried.variant),"Auto",int(carried.get("enhancement",0))):
 			body.queue_free()
 			push_error("Hostile Adventurer weapon attachment missing")
 			return
@@ -285,6 +286,14 @@ func _spawn(path: String, kind: String) -> void:
 		layered=LAYERED.attach(mesh,animator,"Movement_WalkMale_01_Standard","Axe_Spin_Attack")
 		if layered==null:push_error("Goblin Warrior's original supplied skeleton/clip is incompatible with layered attack")
 	var stats: Dictionary = COMBAT.get_monster(kind)
+	if kind==HOSTILE_KIND:
+		var weapon_id:String=str(carried.get("id",HOSTILE_WEAPON))
+		var rule:Dictionary=WEAPON_STATS.data(weapon_id)
+		# Bandit template: STR 11, DEX 12; trained adventurer has +2 proficiency.
+		var ability:int=1 if (rule.properties as Array).has("finesse") else 0
+		var profile:Dictionary=WEAPON_STATS.attack_profile(weapon_id,ability,2,true,int(carried.get("enhancement",0)))
+		if not profile.is_empty():
+			stats.merge(profile,true)
 	if stats.is_empty():
 		push_error("Unregistered enemy combat stats: " + kind)
 		body.queue_free()
@@ -294,6 +303,7 @@ func _spawn(path: String, kind: String) -> void:
 		"race":race_name, "subrace":subrace_name,
 		"weapon":str(carried.get("id","")),
 		"weapon_variant":int(carried.get("variant",0)),
+		"weapon_enhancement":int(carried.get("enhancement",0)),
 		"spawntest":kind in SPAWNTEST_KINDS,
 		"stats":stats, "hp":int(stats.hp), "max_hp":int(stats.hp),
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
@@ -458,7 +468,7 @@ func _defeat_index(index: int) -> void:
 	hint.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	hint.position=Vector3(0,0.9,0)
 	body.add_child(hint)
-	corpses.append({"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"looted":false})
+	corpses.append({"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"enhancement":int(mob.get("weapon_enhancement",0)),"looted":false})
 	var limit:=mobile_corpse_limit if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1" else CORPSE_LIMIT_DESKTOP
 	while corpses.size()>limit:
 		var oldest:Dictionary=corpses.pop_front()
@@ -482,7 +492,7 @@ func corpse_weapon(body:Node3D) -> Dictionary:
 	if not is_instance_valid(body):return {}
 	for corpse in corpses:
 		if corpse.get("body",null)==body and not bool(corpse.get("looted",false)):
-			return {"id":str(corpse.weapon),"variant":int(corpse.variant)}
+			return {"id":str(corpse.weapon),"variant":int(corpse.variant),"enhancement":int(corpse.get("enhancement",0))}
 	return {}
 
 func claim_corpse_weapon(body:Node3D) -> bool:
@@ -518,7 +528,7 @@ func _enemy_attack(mob: Dictionary) -> void:
 			var rate:float=maxf(absf(animator.get_playing_speed()),0.01)
 			mob.attack_anim=maxf(animator.get_animation(clip_name).length/rate,0.01)
 	if on_player_hit.is_valid():
-		on_player_hit.call(str(mob.kind), hit, damage, str(stats.attack_label))
+		on_player_hit.call(str(mob.kind), hit, damage, str(stats.attack_label),(mob.body as CharacterBody3D).global_position)
 
 # Separate scheduling from movement so the spawn-distance regression checks
 # initial positions, not positions after one or more AI movement ticks.

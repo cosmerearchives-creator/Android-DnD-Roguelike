@@ -31,10 +31,10 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
 	var bg := TextureRect.new()
-	bg.texture = preload("res://menu_camp.webp")
+	bg.texture = preload("res://menu_landscape.png")
 	bg.name = "MenuBackground"
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,20 +45,18 @@ func _ready():
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.custom_minimum_size = Vector2.ZERO
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	if not OS.has_feature("mobile"):
-		bg.texture = preload("res://menu_landscape.png")
-		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		center.anchor_right = 0.56
+	# The phone and desktop both use the approved wide title graphic.
+	center.anchor_right = 0.56
 	var scroll := ScrollContainer.new()
 	menu_scroll=scroll
-	scroll.custom_minimum_size = Vector2(560, 680)
+	scroll.custom_minimum_size = Vector2(490, 570)
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	center.add_child(scroll)
 	content = VBoxContainer.new()
-	content.custom_minimum_size.x = 530
+	content.custom_minimum_size.x = 465
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation",18)
+	content.add_theme_constant_override("separation",9)
 	if not OS.has_feature("mobile"):
 		scroll.custom_minimum_size=Vector2(520, 680)
 		content.custom_minimum_size.x=490
@@ -99,7 +97,7 @@ func _content_ready() -> void:
 func clear():
 	_remove_preview()
 	if menu_scroll != null:
-		menu_scroll.custom_minimum_size=Vector2(520,680)
+		menu_scroll.custom_minimum_size=Vector2(520,680) if not OS.has_feature("mobile") else Vector2(490,570)
 		menu_scroll.position=Vector2.ZERO
 	for child in content.get_children():
 		content.remove_child(child)
@@ -114,7 +112,7 @@ func heading(value: String, px: int):
 func button(value: String, callback: Callable):
 	var b := Button.new()
 	b.text = value
-	b.custom_minimum_size.y = 66 if not OS.has_feature("mobile") else 76
+	b.custom_minimum_size.y = 66 if not OS.has_feature("mobile") else 57
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#182124e0")
 	style.border_color = Color("#cfb576")
@@ -126,11 +124,13 @@ func button(value: String, callback: Callable):
 	b.pressed.connect(callback)
 func main_menu():
 	clear()
-	if not OS.has_feature("mobile"): menu_scroll.get_parent().anchor_right = 0.56
+	menu_scroll.get_parent().anchor_right = 0.56
 	if not OS.has_feature("mobile"):
 		menu_scroll.custom_minimum_size=Vector2(520,680)
-	heading("FORESTS OF HELL",52)
-	if OS.has_feature("mobile"): heading("An adventure awaits",30)
+	else:
+		menu_scroll.custom_minimum_size=Vector2(490,570)
+	heading("FORESTS OF HELL",44 if OS.has_feature("mobile") else 52)
+	if OS.has_feature("mobile"): heading("An adventure awaits",23)
 	if profile.has_section("hero"):
 		button("Continue",enter_world)
 	button("New Game",creator)

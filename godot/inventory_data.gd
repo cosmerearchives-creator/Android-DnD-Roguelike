@@ -10,13 +10,16 @@ const STARTER := [
 const SLOT_NAMES := ["Head","Eyes","Main Hand","Off Hand","Secondary","Hands","Wrists","Body","Neck","Cloak","Left Ring","Right Ring","Accessory","Waist","Feet"]
 const SLOT_SIGNS := ["\u265c","\u25c7","\u2694","\u25c6","\u279a","\u270b","\u25c8","\u25a4","\u2667","\u2726","\u25cb","\u25cb","\u2726","\u25ac","\u265f"]
 const ITEM_DATA = preload("res://item_catalog.gd")
+const WEAPON_STATS = preload("res://weapon_stats.gd")
 const QUEST_IDS := ["artifact_fragment","guild_letter","guild_id","employer_insignia","enemy_trophy"]
 const STORAGE := "user://inventory_v1.json"
 var catalog: Dictionary = {}
 var atlas: Texture2D
 var items: Array[Dictionary] = []
 var equipped_variants: Dictionary = {}
+var equipped_enhancements: Dictionary = {}
 var selected_variant := 0
+var selected_enhancement := 0
 var equipped: Dictionary = {}
 var strength := 10
 var gold := 10
@@ -44,11 +47,13 @@ func _load_saved() -> bool:
 	if not parsed.get("items",null) is Array: return false
 	for stack in parsed.items:
 		if stack is Dictionary and catalog.has(str(stack.get("id",""))):
-			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1))),"variant":maxi(0,int(stack.get("variant",0)))})
+			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1))),"variant":maxi(0,int(stack.get("variant",0))),"enhancement":clampi(int(stack.get("enhancement",0)),0,3)})
 	equipped=parsed.get("equipped",{})
 	if not equipped is Dictionary:equipped={}
 	equipped_variants=parsed.get("equipped_variants",{})
 	if not equipped_variants is Dictionary:equipped_variants={}
+	equipped_enhancements=parsed.get("equipped_enhancements",{})
+	if not equipped_enhancements is Dictionary:equipped_enhancements={}
 	# Preserve saves from the prior 17-slot inventory.
 	if equipped.has("Ranged") and not equipped.has("Secondary"):
 		equipped["Secondary"]=equipped["Ranged"]
@@ -61,21 +66,31 @@ func _load_saved() -> bool:
 	return true
 func _save() -> void:
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":2,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"strength":strength,"gold":gold}))
-func add_item(id:String,variant:int=0) -> bool:
+	if f!=null: f.store_string(JSON.stringify({"starter_revision":2,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
+func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)
+	var magic:=clampi(enhancement,0,3) if str(detail(id).get("type",""))=="Weapon" else 0
 	for stack in items:
-		if str(stack.id)==id and int(stack.get("variant",0))==selected:
+		if str(stack.id)==id and int(stack.get("variant",0))==selected and int(stack.get("enhancement",0))==magic:
 			stack.count=int(stack.count)+1
 			_save()
 			return true
-	items.append({"id":id,"count":1,"variant":selected})
+	items.append({"id":id,"count":1,"variant":selected,"enhancement":magic})
 	_save()
 	return true
 
 func equipped_variant(slot:String) -> int:
 	return maxi(0,int(equipped_variants.get(slot,0)))
+
+func equipped_enhancement(slot:String) -> int:
+	return clampi(int(equipped_enhancements.get(slot,0)),0,3)
+
+func selected_stack()->Dictionary:
+	for stack in items:
+		if str(stack.id)==selected_id and int(stack.get("variant",0))==selected_variant and int(stack.get("enhancement",0))==selected_enhancement:
+			return stack
+	return {}
 
 func count_of(id: String) -> int:
 	var total := 0
@@ -124,32 +139,44 @@ func compatible(id:String,slot:String) -> bool:
 		"Secondary":return kind=="Weapon"
 		"Head","Eyes","Neck","Cloak","Wrists","Hands","Waist","Feet","Left Ring","Right Ring","Accessory":return false
 	return false
-func set_slot(slot:String,id:String,variant:int=-1) -> bool:
+func set_slot(slot:String,id:String,variant:int=-1,enhancement:int=-1) -> bool:
 	if not compatible(id,slot):return false
-	if id!="" and slot!="Body":
-		for key in equipped.keys():
-			if str(key)!=slot and str(equipped[key])==id: equipped.erase(key)
-	if id=="":
-		equipped.erase(slot)
-		equipped_variants.erase(slot)
-	else:
-		equipped[slot]=id
-		var wanted:int=variant if variant>=0 else selected_variant if selected_id==id else 0
-		var available:=false
+	var wanted:int=variant if variant>=0 else selected_variant if selected_id==id else 0
+	var magic:int=enhancement if enhancement>=0 else selected_enhancement if selected_id==id else 0
+	magic=clampi(magic,0,3)
+	var found:bool=false
+	if id!="":
 		for stack in items:
-			if str(stack.id)==id and int(stack.get("variant",0))==wanted:
-				available=true
+			if str(stack.id)==id and int(stack.get("variant",0))==wanted and int(stack.get("enhancement",0))==magic:
+				found=true
 				break
-		if not available:
+		if not found:
 			for stack in items:
 				if str(stack.id)==id:
 					wanted=int(stack.get("variant",0))
+					magic=int(stack.get("enhancement",0))
+					found=true
 					break
+		if not found:return false
+		# Existing inventory behavior: one item family occupies one hand slot.
+		# Keep distinct stack variants/enhancements within that family in inventory.
+		if slot!="Body":
+			for key in equipped.keys():
+				if str(key)!=slot and str(equipped[key])==id:
+					equipped.erase(key)
+					equipped_variants.erase(key)
+					equipped_enhancements.erase(key)
+		equipped[slot]=id
 		equipped_variants[slot]=wanted
+		equipped_enhancements[slot]=magic
+	else:
+		equipped.erase(slot)
+		equipped_variants.erase(slot)
+		equipped_enhancements.erase(slot)
 	_save()
 	return true
 func equipped_id(slot:String) -> String:return str(equipped.get(slot,""))
-func select(id:String,variant:int=0) -> void:
+func select(id:String,variant:int=0,enhancement:int=0) -> void:
 	selected_id=id
 	selected_variant=variant
-
+	selected_enhancement=clampi(enhancement,0,3)

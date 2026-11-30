@@ -138,6 +138,7 @@ jobs:
           run_godot res://tests/corpse_weapon_loot_v237_smoke.gd
           run_godot res://tests/weapon_v217_rig_smoke.gd
           run_godot res://tests/player_weapon_v217_smoke.gd
+          FOH_TEST_DISPOSABLE_PROFILE=1 run_godot res://tests/weapon_enhancements_v243_smoke.gd
           run_godot res://tests/music_v217_smoke.gd
           run_godot res://tests/hostile_races_v217_smoke.gd
           run_godot res://tests/inventory_smoke.gd

@@ -200,3 +200,6 @@ v0.3.230 content installer startup hardened with background scanning, per-pack p
 ## v0.3.231 - CI regression updated for staged hostile enemies (2026-11-30)
 
 CI failure corrected at source in v0.3.231, 38/38 locally isolated checks passed. Follow-up: successful Ubuntu release workflow, official signed Android/Windows artifacts, update manifests and Android hardware startup retest. Details: docs/ci-lean-cast-recovery-v0.3.231.md.
+
+## v0.3.243 - DnD 2014 weapon rules, enhanced loot and landscape hit feedback
+Approved source implementation: all 37 PHB 2014 weapon types, class/race proficiency baseline, randomized +0/+1/+2/+3 hostile melee loot (75/20/4/1), non-destructive per-instance green/blue/yellow glow, persistent item/variant/enhancement, red direction-of-attack screen edge and procedural placeholder hit sound. Android main menu uses existing approved landscape image. Mandatory CI gate for 12 unchanged large PCKs. Separate at-the-computer tasks: enemy death animations and final chosen hit SFX. See docs/weapon-rules-rarity-hit-feedback-v0.3.243.md.

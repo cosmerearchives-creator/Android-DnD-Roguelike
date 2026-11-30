@@ -17,6 +17,7 @@ const PROFILE = WEARABLE.MODELS
 const PLATFORM = preload("res://platform_layout.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const MODEL_ITEMS=preload("res://inventory_item_visual.gd")
+const WEAPON_STATS=preload("res://weapon_stats.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 var data
 var active_tab := "Equipment"
@@ -582,7 +583,7 @@ func _render_list_details() -> void:
 	big.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	detail_panel.add_child(big)
 	_item_visual(big,selection,Vector2.ZERO,Vector2(135,135))
-	var title:=_label(str(item.get("name",selection)),31)
+	var title:=_label(_selected_display_name(),31)
 	title.position=Vector2(170,14)
 	title.size=Vector2(467,53)
 	detail_panel.add_child(title)
@@ -651,12 +652,14 @@ func _select_tab(value:String) -> void:
 	_refresh()
 func _select_slot(slot:String) -> void:
 	current_slot=slot
-	var item: String=data.equipped_id(slot)
-	if item!="":selection=item
+	var item:String=data.equipped_id(slot)
+	if item!="":
+		selection=item
+		data.select(item,data.equipped_variant(slot),data.equipped_enhancement(slot))
 	_refresh()
-func _select_item(id:String,variant:int=0) -> void:
+func _select_item(id:String,variant:int=0,enhancement:int=0) -> void:
 	selection=id
-	data.select(id,variant)
+	data.select(id,variant,enhancement)
 	if active_tab!="Equipment":
 		_refresh_list()
 		_render_list_details()
@@ -719,7 +722,7 @@ func _render_items() -> void:
 	for stack in entries:
 		var id:=str(stack.id)
 		var item:Dictionary=data.detail(id)
-		var cell:=_button("",func():_select_item(id,int(stack.get("variant",0))),18)
+		var cell:=_button("",func():_select_item(id,int(stack.get("variant",0)),int(stack.get("enhancement",0))),18)
 		cell.custom_minimum_size=Vector2(88,88) if desktop_layout else Vector2(90,90)
 		cell.add_theme_stylebox_override("normal",_compact_frame(selection==id) if use_new_design else _approved_highlight() if desktop_layout and selection==id else _approved_empty_style() if desktop_layout else _compact_frame(selection==id))
 		if desktop_layout:
@@ -727,7 +730,16 @@ func _render_items() -> void:
 			cell.add_theme_stylebox_override("pressed",_approved_highlight())
 		item_grid.add_child(cell)
 		_item_visual(cell,id,Vector2(11,7),cell.custom_minimum_size-Vector2(22,12))
-		cell.tooltip_text=str(item.get("name",id)) + (" · Model %d" % (int(stack.get("variant",0))+1) if int(stack.get("variant",0))>0 else "")
+		cell.tooltip_text=WEAPON_STATS.label(id,int(stack.get("enhancement",0))) if str(item.get("type",""))=="Weapon" else str(item.get("name",id))
+		cell.tooltip_text += (" · Model %d" % (int(stack.get("variant",0))+1) if int(stack.get("variant",0))>0 else "")
+		var magic:int=int(stack.get("enhancement",0))
+		if magic>0:
+			var marker:=_label("+%d" % magic,17,HORIZONTAL_ALIGNMENT_LEFT)
+			marker.add_theme_color_override("font_color",WEAPON_STATS.color_for(magic))
+			marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			marker.position=Vector2(7,4)
+			marker.size=Vector2(42,24)
+			cell.add_child(marker)
 		var quantity:=int(stack.count)
 		if quantity>0:
 			var label:=_label(str(quantity),14,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -775,7 +787,7 @@ func _render_details() -> void:
 	row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title.custom_minimum_size.x=230
-	title.add_child(_label(str(item.get("name",selection)),23))
+	title.add_child(_label(_selected_display_name(),23))
 	title.add_child(_label(str(item.get("type","Item")).to_upper(),18))
 	title.add_child(_label("%.1f lb" % float(item.get("weight",0)),20))
 	if current_slot!="":
@@ -1288,7 +1300,7 @@ func _refresh_desktop_list() -> void:
 			if active_tab=="Items" and category=="Materials": continue
 			var item: Dictionary = data.detail(id)
 			if not _belongs_filter(item,id): continue
-			rows.append({"id":id,"name":str(item.get("name",id)),"count":int(stack.count),"variant":int(stack.get("variant",0))})
+			rows.append({"id":id,"name":WEAPON_STATS.label(id,int(stack.get("enhancement",0))) if str(item.get("type",""))=="Weapon" else str(item.get("name",id)),"count":int(stack.count),"variant":int(stack.get("variant",0)),"enhancement":int(stack.get("enhancement",0))})
 		content_header.text = "%s  %.1f / %.0f lb" % [active_tab,data.weight(),data.capacity()] if active_tab=="Items" else "Materials (%d)" % rows.size()
 		var selection_found := false
 		for item in rows:
@@ -1328,7 +1340,7 @@ func _refresh_desktop_list() -> void:
 			var id: String = str(entry.id)
 			var cell := _button("",func():
 				selection=id
-				data.select(id,int(entry.get("variant",0)))
+				data.select(id,int(entry.get("variant",0)),int(entry.get("enhancement",0)))
 				_refresh_desktop_list()
 				_render_desktop_list_details(),17)
 			cell.custom_minimum_size = Vector2(100,100) if active_tab=="Materials" else Vector2(84,84)
@@ -1337,6 +1349,14 @@ func _refresh_desktop_list() -> void:
 			cell.add_theme_stylebox_override("normal",_compact_frame(selection==id))
 			desktop_item_grid.add_child(cell)
 			_item_visual(cell,id,Vector2(8,9),Vector2(65,65) if active_tab!="Materials" else Vector2(84,84))
+			var magic:int=int(entry.get("enhancement",0))
+			if magic>0:
+				var marker:=_label("+%d" % magic,15)
+				marker.add_theme_color_override("font_color",WEAPON_STATS.color_for(magic))
+				marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				marker.position=Vector2(5,3)
+				marker.size=Vector2(36,22)
+				cell.add_child(marker)
 			if active_tab=="Materials":
 				var label := _label(str(entry.name).substr(0,14),13,HORIZONTAL_ALIGNMENT_CENTER)
 				label.position = Vector2(3,88)
@@ -1370,7 +1390,8 @@ func _equip_selected() -> void:
 		elif kind=="Weapon": slot="Main Hand"
 		else: return
 	if not data.compatible(selection,slot): return
-	var next_item := "" if data.equipped_id(slot)==selection else selection
+	var same_stack:bool=data.equipped_id(slot)==selection and data.equipped_variant(slot)==data.selected_variant and data.equipped_enhancement(slot)==data.selected_enhancement
+	var next_item := "" if same_stack else selection
 	if data.set_slot(slot,next_item):
 		current_slot = slot
 		_load_model()
@@ -1408,7 +1429,7 @@ func _render_desktop_equipment_details() -> void:
 	info.custom_minimum_size.x = 275
 	info.add_theme_constant_override("separation",3)
 	top.add_child(info)
-	info.add_child(_label(str(item.get("name",selection)),28))
+	info.add_child(_label(_selected_display_name(),28))
 	info.add_child(_label(str(item.get("type","Item")),18))
 	var summary := _label(_item_description(selection),17)
 	summary.custom_minimum_size = Vector2(268,58)
@@ -1440,7 +1461,7 @@ func _render_desktop_equipment_details() -> void:
 	equip.custom_minimum_size = Vector2(199,46)
 	var item_kind := str(item.get("type",""))
 	equip.disabled = item_kind not in ["Armor","Shield","Weapon"] or data.count_of(selection)==0
-	_approved_action_style(equip,"Unequip" if data.equipped_id(_compatible_selected_slot())==selection else "Equip")
+	_approved_action_style(equip,"Unequip" if data.equipped_id(_compatible_selected_slot())==selection and data.equipped_enhancement(_compatible_selected_slot())==data.selected_enhancement and data.equipped_variant(_compatible_selected_slot())==data.selected_variant else "Equip")
 	actions.add_child(equip)
 	var comparison := _button("Compare",func():
 		compare_visible = not compare_visible
@@ -1520,7 +1541,7 @@ func _render_desktop_list_details() -> void:
 	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	detail_panel.add_child(big)
 	_item_visual(big,selection,Vector2.ZERO,Vector2(132,130))
-	_desktop_detail_label(str(item.get("name",selection)),Vector2(182,44),Vector2(242,56),29)
+	_desktop_detail_label(_selected_display_name(),Vector2(182,44),Vector2(242,56),29)
 	_desktop_detail_label(str(item.get("type","Item")),Vector2(182,105),Vector2(243,46),19)
 	_desktop_detail_label("WEIGHT",Vector2(34,213),Vector2(386,37),22)
 	_desktop_detail_label("%.1f lb per item" % float(item.get("weight",0)),Vector2(34,256),Vector2(380,38),20)
@@ -1563,7 +1584,24 @@ func _item_description(id: String) -> String:
 		"mess_kit": return "Basic utensils for preparing and eating meals."
 	return "An item from your inventory."
 
+func _selected_display_name()->String:
+	var item:Dictionary=data.detail(selection)
+	var name:String=str(item.get("name",selection))
+	if str(item.get("type",""))=="Weapon" and data.selected_enhancement>0:
+		name+=" +%d" % data.selected_enhancement
+	return name
+
 func _item_property_text(id: String) -> String:
+	if str(data.detail(id).get("type",""))=="Weapon":
+		var race:String=""
+		var subrace:String=""
+		var hero:=ConfigFile.new()
+		if hero.load("user://hero.cfg")==OK:
+			race=str(hero.get_value("hero","race",""))
+			subrace=str(hero.get_value("hero","subrace",""))
+		var hero_class:String=str(hero.get_value("hero","class","Fighter"))
+		var trained:bool=WEAPON_STATS.is_proficient(id,hero_class,race,subrace)
+		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")
 	match id:
 		"longsword": return "1d8 Slashing\nVersatile (1d10)"
 		"chain_mail": return "AC 16\nHeavy Armor"
