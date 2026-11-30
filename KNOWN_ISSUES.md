@@ -202,3 +202,7 @@ Head texture pigmentation now approximates female back skin rather than olive; s
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 Android 3D world loading may crash/close on some devices (reported v0.3.228). Release CI succeeded but cannot emulate device GPU or memory. No Android device logs obtained: cannot know if OOM, GL driver, scene compile or other issue. v0.3.229 mitigates overlapping model imports and adds last-loading-stage checkpoint to main menu, with no asset degradation. Must retest on affected Android and examine message or logcat if still failing. Preexisting Godot headless `Parameter material is null` warnings persist even without modular head. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+The user's current Android handset exits before the game finishes loading and re-scans on next launch. The old synchronous main-thread hashing of six ~2.06 GB content packs at every startup and main-thread HTTP resume/verification were concrete ANR risks; v0.3.230 removes these stalls and preserves completed .part files. Causality for the handset crash is not proven without Android logcat/low-memory records. If crash persists, inspect the content stage shown during scan or the previous world-load phase shown in Android main menu (v0.3.229). Do not wipe saved data or cached packs. See docs/content-scan-resume-v0.3.230.md.

@@ -262,3 +262,7 @@ v0.3.228: original female UV-back skin pixel samples 2,597, old head skin sample
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 v0.3.229: isolated local Godot 4.5.1 tests 8/8 PASS: android_world_boot_v229_smoke, enemy_spawn_smoke, terrain_tavern_smoke, ground_cover_smoke, modular_heads_v226_smoke, head_body_palette_v228_smoke, creator_gender_v225_smoke, inventory_square_mobile_v221_smoke. Mobile boot test verifies enemy setup deferred until scenery/ground-cover stage finishes and local diagnostic reaches ready; CI adds explicit 90-second strict marker. Further gate: GitHub CI signed APK+Windows release success then actual Android crash reproduction/mitigation verification. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+v0.3.230 Godot 4.5.1 isolated regression set 12/12 PASS: content_scan_v229_smoke (one-time background SHA, restart cached skip, missing/corrupt cases), content_download_resume_v229_smoke (complete .part recovery, 206 resume, ignored 200 Range, same-size corruption rejected), content_bootstrap_v218_smoke, android_world_boot_v229_smoke, modular_heads_v226_smoke, head_body_palette_v228_smoke, creator_gender_v225_smoke, male_fullmap_v225_smoke, inventory_square_mobile_v221_smoke, enemy_spawn_smoke, ground_cover_smoke, terrain_tavern_smoke. Two content tests added as strict Linux CI markers. Confirm real signed APK/Windows package and user's Android runtime separately. See docs/content-scan-resume-v0.3.230.md.

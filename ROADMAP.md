@@ -192,3 +192,7 @@ First head pigmentation-matching milestone v0.3.228 complete: data-driven back-o
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 Next Android runtime milestone: validate v0.3.229 on the affected handset, enter world at least twice, verify world, enemy spawns, daytime/clock, HUD and updater. If closing persists, capture Previous world load reached stage and Android logcat/tombstone to isolate GPU driver vs native memory vs missing resource. No speculative compression or skeleton changes. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+v0.3.230 content installer startup hardened with background scanning, per-pack persistent SHA receipts, background HTTP resume merge and SHA validation, no loss of completed partial downloads, and interrupt stage reports. Next gate: GitHub Linux strict tests, production Android and Windows signing/releases and updater manifest checks, then actual Android handset install and launch. If Android still crashes, collect logcat and previous startup phase rather than speculating or clearing caches. See docs/content-scan-resume-v0.3.230.md.

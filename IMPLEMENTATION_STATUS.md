@@ -224,3 +224,7 @@ v0.3.228/code249 head/back texture matching implemented. Generator scripts/deriv
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 v0.3.229/code250 Android world-entry safety/diagnostic implementation: sequential scenery -> 4 ground-cover source groups -> 3 authored enemy model requests; original enemy rate/count and assets unchanged. Android main menu reveals last incomplete checkpoint on next launch. 8 local isolated Godot 4.5.1 tests pass (world boot, spawn, terrain, cover, modular head, palette, gender, mobile inventory). No Android ADB/logcat, so root cause and device fix not confirmed. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+v0.3.230/code251 content startup regression fix is implemented and locally tested. Single worker handles SHA of legacy/new packs with 1 MiB chunks; verification receipts persist by digest/length/mtime and avoid future rehash of unchanged files. Background merging and hashing of resumed downloads; completed .part assets are recovered instead of redownloaded. Android content scan checkpoint shown on next startup after interruption. Twelve isolated Godot 4.5.1 suites including mobile world staging and content recovery PASS; public APK and handset behavior require CI/device verification. See docs/content-scan-resume-v0.3.230.md.

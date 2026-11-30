@@ -3,6 +3,11 @@ extends Control
 ## Runs before world prefetch and before any scene that requires downloadable GLBs.
 const REPO := "https://github.com/cosmerearchives-creator/Android-DnD-Roguelike"
 const MANIFEST_PATH := "res://content-manifest.json"
+## Successful SHA-256 validations are persisted by digest, byte count and
+## file modification time. They can be reused on future launches without
+## synchronously reading ~2 GB again. Changed files are re-hashed.
+const VERIFY_CACHE_PATH := "user://assetpacks/verification-cache.cfg"
+const BOOT_DIAGNOSTICS_PATH := "user://assetpacks/startup-checkpoint.cfg"
 const HEADERS = ["Accept: application/octet-stream", "User-Agent: ForestsOfHell-Content-Installer"]
 var manifest:Dictionary={}
 var packs:Array=[]
@@ -19,6 +24,15 @@ var starting_byte:int=0
 var required_total:int=0
 var loading:bool=false
 var known_verified:Dictionary={}
+var known_invalid:Dictionary={}
+var trusted_cache:Dictionary={}
+var scan_thread:Thread
+var download_verify_thread:Thread
+var stop_lock:=Mutex.new()
+var stop_workers:bool=false
+var full_hash_checks:int=0
+var scan_active:bool=false
+var last_incomplete_stage:String=""
 
 func _ready()->void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -63,6 +77,39 @@ func _ready()->void:
     transfer.request_completed.connect(_downloaded)
     add_child(transfer)
     set_process(false)
+    _read_verification_cache()
+
+func _exit_tree()->void:
+    stop_lock.lock()
+    stop_workers=true
+    stop_lock.unlock()
+    if scan_thread!=null:
+        scan_thread.wait_to_finish()
+        scan_thread=null
+    if download_verify_thread!=null:
+        download_verify_thread.wait_to_finish()
+        download_verify_thread=null
+
+func _should_stop()->bool:
+    stop_lock.lock()
+    var result:bool=stop_workers
+    stop_lock.unlock()
+    return result
+
+## Cancellable 1 MiB streaming SHA-256. Existing packs and fresh downloads
+## both hash away from the render/UI thread, using bounded I/O buffers.
+func _sha256_file(path:String)->String:
+    var file:=FileAccess.open(path,FileAccess.READ)
+    if file==null:return ""
+    var digest:=HashingContext.new()
+    if digest.start(HashingContext.HASH_SHA256)!=OK:return ""
+    while not file.eof_reached():
+        if _should_stop():return ""
+        var chunk:=file.get_buffer(1024*1024)
+        if chunk.is_empty():break
+        if digest.update(chunk)!=OK:return ""
+    file.close()
+    return digest.finish().hex_encode()
 
 func setup(completed:Callable)->void:
     ready_callback=completed
@@ -99,34 +146,178 @@ func setup(completed:Callable)->void:
             return
         packs.append(item)
         required_total+=expected_size
+    var previous:=ConfigFile.new()
+    if previous.load(BOOT_DIAGNOSTICS_PATH)==OK:
+        var stage:=str(previous.get_value("boot","stage",""))
+        if stage.begins_with("verifying") or stage.begins_with("mounting"):
+            last_incomplete_stage=stage
+            print("CONTENT_BOOT_PREVIOUS_INTERRUPTED_STAGE ",stage)
     _scan_installed()
+
+func _scan_note()->String:
+    return "" if last_incomplete_stage.is_empty() else "\nPrevious startup stopped during: "+last_incomplete_stage
+
+func _checkpoint(stage:String)->void:
+    var cfg:=ConfigFile.new()
+    cfg.load(BOOT_DIAGNOSTICS_PATH)
+    cfg.set_value("boot","stage",stage)
+    cfg.set_value("boot","timestamp_utc",Time.get_datetime_string_from_system(true))
+    if cfg.save(BOOT_DIAGNOSTICS_PATH)!=OK:
+        push_warning("Content installer could not write startup checkpoint.")
+    print("CONTENT_BOOT_STAGE ",stage)
 
 func _path(item:Dictionary)->String:
     return "user://assetpacks/"+str(item.get("sha256"))+".pck"
 
+func _read_verification_cache()->void:
+    trusted_cache.clear()
+    var cfg:=ConfigFile.new()
+    if cfg.load(VERIFY_CACHE_PATH)!=OK:return
+    if not cfg.has_section("verified"):return
+    for digest in cfg.get_section_keys("verified"):
+        var proof:Variant=cfg.get_value("verified",digest,{})
+        if proof is Dictionary:trusted_cache[digest]=proof
+
+func _write_verification_cache()->void:
+    var cfg:=ConfigFile.new()
+    for digest in trusted_cache:
+        cfg.set_value("verified",digest,trusted_cache[digest])
+    if cfg.save(VERIFY_CACHE_PATH)!=OK:
+        push_warning("Content verifier could not persist its scan cache.")
+
+func _cache_matches(item:Dictionary,path:String,actual_size:int,stamp:int)->bool:
+    var proof:Variant=trusted_cache.get(str(item.get("sha256","")),{})
+    return proof is Dictionary and int(proof.get("size",-1))==actual_size and int(proof.get("modified",-1))==stamp and actual_size==int(item.get("size",0)) and FileAccess.file_exists(path)
+
+func _trust(item:Dictionary,path:String,actual_size:int,stamp:int)->void:
+    known_invalid.erase(path)
+    known_verified[path]=true
+    var digest:=str(item.get("sha256",""))
+    var proof:Dictionary={"size":actual_size,"modified":stamp}
+    if trusted_cache.get(digest,{})!=proof:
+        trusted_cache[digest]=proof
+        _write_verification_cache()
+
 func _verified(item:Dictionary)->bool:
     var path:=_path(item)
     if known_verified.has(path):return true
+    if known_invalid.has(path):return false
     if not FileAccess.file_exists(path):return false
     var file:=FileAccess.open(path,FileAccess.READ)
     if file==null:return false
     var length:=file.get_length()
     file.close()
     if length!=int(item.get("size",0)):return false
-    if FileAccess.get_sha256(path)!=str(item.get("sha256")):return false
-    known_verified[path]=true
+    var stamp:=int(FileAccess.get_modified_time(path))
+    if not _cache_matches(item,path,length,stamp):
+        full_hash_checks+=1
+        if FileAccess.get_sha256(path)!=str(item.get("sha256","")):return false
+    _trust(item,path,length,stamp)
     return true
 
+## Existing packs with no verification receipt are checked on a worker thread.
+## Godot's UI remains responsive and the OS will not see a multi-GB hash loop
+## blocking the Android main thread every time the game opens.
 func _scan_installed()->void:
+    if scan_active:return
+    scan_active=true
+    known_verified.clear()
+    known_invalid.clear()
     index=0
-    var missing_bytes:int=0
+    action.hide()
+    detail.text="Checking previously downloaded assets...\nVerifying new or modified files in the background."+_scan_note()
+    _checkpoint("verifying")
+    progress.value=0
+    var entries:Array=[]
     for item in packs:
-        if not _verified(item):
-            missing_bytes+=int(item.get("size",0))
+        var path:=_path(item)
+        entries.append({
+            "path":path,
+            "sha256":str(item.get("sha256","")),
+            "size":int(item.get("size",0)),
+            "proof":trusted_cache.get(str(item.get("sha256","")),{})
+        })
+    scan_thread=Thread.new()
+    var status:=scan_thread.start(_scan_worker.bind(entries))
+    if status!=OK:
+        scan_active=false
+        scan_thread=null
+        _failed("Unable to start the content verification worker. Please retry.")
+
+## Worker code only uses file reads and immutable snapshots; scene/UI updates
+## are marshalled to the main thread using call_deferred.
+func _scan_worker(entries:Array)->void:
+    var results:Array=[]
+    for spec in entries:
+        if _should_stop():return
+        var path:String=spec["path"]
+        var expected:int=spec["size"]
+        var sha:String=spec["sha256"]
+        var actual:int=-1
+        var stamp:int=-1
+        var valid:bool=false
+        var hashed:bool=false
+        if FileAccess.file_exists(path):
+            var file:=FileAccess.open(path,FileAccess.READ)
+            if file!=null:
+                actual=file.get_length()
+                file.close()
+                if actual==expected:
+                    stamp=int(FileAccess.get_modified_time(path))
+                    var proof:Variant=spec["proof"]
+                    if proof is Dictionary and int(proof.get("size",-1))==actual and int(proof.get("modified",-1))==stamp:
+                        valid=true
+                    else:
+                        hashed=true
+                        valid=_sha256_file(path)==sha
+        results.append({"path":path,"sha256":sha,"size":expected,"stamp":stamp,"valid":valid,"hashed":hashed})
+        call_deferred("_scan_progress",results.size(),entries.size(),results.back())
+    if not _should_stop():call_deferred("_scan_finished",results)
+
+func _scan_progress(done:int,total:int,entry:Dictionary)->void:
+    if not scan_active or not is_inside_tree():return
+    # Persist each newly verified pack immediately. If Android closes in the
+    # middle of a legacy 2 GB scan, earlier hashes do not have to repeat.
+    if bool(entry.get("valid",false)) and bool(entry.get("hashed",false)):
+        var sha:String=entry["sha256"]
+        var proof:Dictionary={"size":int(entry["size"]),"modified":int(entry["stamp"])}
+        if trusted_cache.get(sha,{})!=proof:
+            trusted_cache[sha]=proof
+            _write_verification_cache()
+    detail.text=("Checking saved game assets... %d of %d\nOriginal files and completed downloads are preserved." % [done,total])+_scan_note()
+    progress.value=100.0*float(done)/maxf(float(total),1.0)
+
+func _scan_finished(results:Array)->void:
+    if scan_thread!=null:
+        scan_thread.wait_to_finish()
+        scan_thread=null
+    if not is_inside_tree():return
+    scan_active=false
+    var missing_bytes:int=0
+    var cache_changed:bool=false
+    for result in results:
+        var path:String=result["path"]
+        var sha:String=result["sha256"]
+        if bool(result["hashed"]):full_hash_checks+=1
+        if bool(result["valid"]):
+            known_verified[path]=true
+            var proof:Dictionary={"size":int(result["size"]),"modified":int(result["stamp"])}
+            if trusted_cache.get(sha,{})!=proof:
+                trusted_cache[sha]=proof
+                cache_changed=true
+        else:
+            known_invalid[path]=true
+            missing_bytes+=int(result["size"])
+            if trusted_cache.has(sha):
+                trusted_cache.erase(sha)
+                cache_changed=true
+    if cache_changed:_write_verification_cache()
+    print("CONTENT_SCAN_OK packs=",results.size()," full_sha256_checks=",full_hash_checks," missing_bytes=",missing_bytes)
+    _checkpoint("scan_complete")
     if missing_bytes==0:
         _activate_packs()
         return
-    detail.text="First-time setup needs %.2f GB of original-quality models, animations, and scenery.\nDownloaded packs are retained for future versions; only changed packs download again." % (float(missing_bytes)/1000000000.0)
+    detail.text="Required assets missing or changed: %.2f GB.\nDownloaded packs are kept and reused across versions." % (float(missing_bytes)/1000000000.0)
     action.text="Download required assets (%.2f GB)" % (float(missing_bytes)/1000000000.0)
     action.show()
     progress.value=0
@@ -156,7 +347,13 @@ func _next()->void:
         if f!=null:
             starting_byte=f.get_length()
             f.close()
-        if starting_byte>=int(item.get("size",0)):
+        if starting_byte==int(item.get("size",0)):
+            # A previous launch may have been interrupted after downloading
+            # every byte but before checksum verification. Never delete and
+            # redownload a complete .part; verify it locally instead.
+            _start_download_worker(item,200,0)
+            return
+        if starting_byte>int(item.get("size",0)):
             DirAccess.remove_absolute(ProjectSettings.globalize_path(current_part))
             starting_byte=0
     var request_headers:=PackedStringArray(HEADERS)
@@ -185,53 +382,107 @@ func _downloaded(result:int,response:int,_headers:PackedStringArray,_body:Packed
     if result!=HTTPRequest.RESULT_SUCCESS or (response!=200 and response!=206):
         _failed("Download interrupted (HTTP %d). Retry to resume the current pack." % response)
         return
-    if starting_byte>0:
+    _start_download_worker(item,response,starting_byte)
+
+func _start_download_worker(item:Dictionary,response:int,previous_size:int)->void:
+    if download_verify_thread!=null:return
+    var name:=str(item.get("id","unknown"))
+    _checkpoint("verifying_download_"+name)
+    detail.text="Finishing %s...\\nResuming and checking the download in the background." % name
+    var spec:Dictionary={
+        "part":current_part,
+        "resume":current_resume,
+        "previous_size":previous_size,
+        "response":response,
+        "expected_size":int(item.get("size",0)),
+        "sha256":str(item.get("sha256",""))
+    }
+    download_verify_thread=Thread.new()
+    var error:=download_verify_thread.start(_process_download_worker.bind(spec))
+    if error!=OK:
+        download_verify_thread=null
+        _failed("Unable to start content verification. Retry.")
+
+func _process_download_worker(spec:Dictionary)->void:
+    var path:String=spec["part"]
+    var resume:String=spec["resume"]
+    var previous_size:int=spec["previous_size"]
+    var response:int=spec["response"]
+    var outcome:Dictionary={"ok":false,"message":"","remove":false}
+    if previous_size>0:
         if response==206:
-            var source:=FileAccess.open(current_resume,FileAccess.READ)
-            var target:=FileAccess.open(current_part,FileAccess.READ_WRITE)
+            call_deferred("_download_status","Combining resumed download in the background...")
+            var source:=FileAccess.open(resume,FileAccess.READ)
+            var target:=FileAccess.open(path,FileAccess.READ_WRITE)
             if source==null or target==null:
-                _failed("Cannot resume the partial content download.")
-                return
-            target.seek_end()
-            while not source.eof_reached():
-                var chunk:=source.get_buffer(65536)
-                if chunk.is_empty():break
-                target.store_buffer(chunk)
-            source.close()
-            target.close()
-            DirAccess.remove_absolute(ProjectSettings.globalize_path(current_resume))
+                outcome["message"]="Cannot resume the partial content download."
+            else:
+                target.seek_end()
+                var stopped:bool=false
+                while not source.eof_reached():
+                    if _should_stop():
+                        stopped=true
+                        break
+                    var chunk:=source.get_buffer(1024*1024)
+                    if chunk.is_empty():break
+                    target.store_buffer(chunk)
+                source.close()
+                target.close()
+                if stopped:return
+                if DirAccess.remove_absolute(ProjectSettings.globalize_path(resume))!=OK:
+                    outcome["message"]="Cannot clean up resumed download."
         else:
-            # The server ignored the Range header; use its full response.
+            # A web server can ignore the Range request and send a full 200.
+            if FileAccess.file_exists(path):
+                DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+            if DirAccess.rename_absolute(ProjectSettings.globalize_path(resume),ProjectSettings.globalize_path(path))!=OK:
+                outcome["message"]="Cannot replace an incomplete content download."
+    if str(outcome["message"]).is_empty():
+        var partial:=FileAccess.open(path,FileAccess.READ)
+        if partial==null:
+            outcome["message"]="Downloaded content is missing from storage."
+        else:
+            var actual_size:=partial.get_length()
+            partial.close()
+            if actual_size!=int(spec["expected_size"]):
+                outcome["message"]="Content download is incomplete. Retry to resume."
+            else:
+                call_deferred("_download_status","Checking content checksum in the background...")
+                if _sha256_file(path)==str(spec["sha256"]):
+                    outcome["ok"]=true
+                else:
+                    outcome["message"]="Content checksum mismatch; deleted damaged data. Retry."
+                    outcome["remove"]=true
+    if not _should_stop():call_deferred("_finish_download_verification",outcome)
+
+func _download_status(message:String)->void:
+    if is_inside_tree() and loading:detail.text=message
+
+func _finish_download_verification(outcome:Dictionary)->void:
+    if download_verify_thread!=null:
+        download_verify_thread.wait_to_finish()
+        download_verify_thread=null
+    if not is_inside_tree() or not loading or index>=packs.size():return
+    if not bool(outcome.get("ok",false)):
+        if bool(outcome.get("remove",false)):
             DirAccess.remove_absolute(ProjectSettings.globalize_path(current_part))
-            if DirAccess.rename_absolute(ProjectSettings.globalize_path(current_resume),ProjectSettings.globalize_path(current_part))!=OK:
-                _failed("Cannot replace an incomplete content download.")
-                return
-    var partial:=FileAccess.open(current_part,FileAccess.READ)
-    if partial==null:
-        _failed("Downloaded content is missing from storage.")
+        _failed(str(outcome.get("message","Content validation failed. Retry.")))
         return
-    var actual_size:=partial.get_length()
-    partial.close()
-    if actual_size!=int(item.get("size",0)):
-        _failed("Content download is incomplete. Retry to resume.")
-        return
-    if FileAccess.get_sha256(current_part)!=str(item.get("sha256","")):
-        DirAccess.remove_absolute(ProjectSettings.globalize_path(current_part))
-        _failed("Content checksum mismatch; deleted damaged data. Retry.")
-        return
+    var item:Dictionary=packs[index]
     var final_path:=_path(item)
     if FileAccess.file_exists(final_path):
         DirAccess.remove_absolute(ProjectSettings.globalize_path(final_path))
     if DirAccess.rename_absolute(ProjectSettings.globalize_path(current_part),ProjectSettings.globalize_path(final_path))!=OK:
         _failed("Could not install verified content file.")
         return
-    known_verified[final_path]=true
+    _trust(item,final_path,int(item.get("size",0)),int(FileAccess.get_modified_time(final_path)))
     index+=1
     _next()
 
 func _activate_packs()->void:
     detail.text="Mounting verified game content..."
     for item in packs:
+        _checkpoint("mounting_"+str(item.get("id","unknown")))
         if not _verified(item):
             _failed("A required content pack is missing or damaged.")
             return
@@ -239,6 +490,7 @@ func _activate_packs()->void:
             _failed("Verified pack could not be mounted: "+str(item.get("id","unknown")))
             return
     progress.value=100.0
+    _checkpoint("content_ready")
     queue_free()
     if ready_callback.is_valid():ready_callback.call_deferred()
 

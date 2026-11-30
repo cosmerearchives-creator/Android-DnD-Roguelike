@@ -169,3 +169,7 @@ Character head palette should track the original provided base body?s baked skin
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 Android startup should avoid simultaneous heavy scene/prefetch and enemy model requests that spike transient memory. Preserve the existing count/mix and exact original source assets; serialize startup phases before showing the world, then begin original enemy spawn asynchronously. Stage checkpoint local in user://world_startup_diagnostics.cfg (no network telemetry) to distinguish missing resources/native crash locations on next report. Diagnosis remains presumptive until Android logcat. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+Do not hash GB-scale existing PCKs on Android's main event/render thread on every boot. A fully verified SHA-256 proof keyed by expected digest + length + file modification time is persisted for fast subsequent launches; rehash new/changed files in a cancellable streaming background worker and save each proof incrementally. Download resume copying, HTTP Range replacement, and checksum validation also stay off main thread. A complete .part is salvageable after an app interruption; never drop valid completed downloads. Preserve original hashes, PBR imports, models and signed release/update behavior. See docs/content-scan-resume-v0.3.230.md.

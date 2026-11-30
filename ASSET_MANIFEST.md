@@ -180,3 +180,7 @@ Added generated godot/assets/appearance/heads/female_goblin_head_body_matched_ba
 ## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
 
 No source asset mutation v0.3.229. Original user-supplied body/head/weapon/forest GLBs, female/male 66/82-bone skeletons, 2048px or other native-resolution PBR maps, UVs, scene geometry and animation libraries retained without reimport/texture-compression policy changes. On Android, loading order changed only: player -> scenery -> ground cover -> enemy GLB requests. See docs/android-world-startup-v0.3.229.md.
+
+## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
+
+v0.3.230 contains no new art or retouched assets. Original 2048px head/body PBR, all source GLB, bone maps, UV textures, animations and six independent downloadable content groups retain their native quality. Only asset installer verification, full/partial PCK handling, metadata receipts and diagnostics changed; existing pack SHA references, cache filenames, server reuse planner, production installer and content manifests preserved. No blanket redownload needed for unchanged packs. See docs/content-scan-resume-v0.3.230.md.
