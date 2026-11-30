@@ -14,6 +14,8 @@ func touch(id:int,point:Vector2,pressed:bool)->InputEventScreenTouch:
 	e.pressed=pressed
 	return e
 func _run()->void:
+	assert(int(ProjectSettings.get_setting("display/window/handheld/orientation"))==DisplayServer.SCREEN_LANDSCAPE,"Phone must request standard landscape")
+	assert(FileAccess.get_file_as_string("res://export_presets.cfg").contains("screen/orientation=0"),"Android export must use standard landscape")
 	if PLATFORM.is_pc():
 		fail("Simulated phone HUD detected as PC")
 		return

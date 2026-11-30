@@ -73,7 +73,9 @@ func _ready() -> void:
 	var settings:=ConfigFile.new()
 	if settings.load("user://tracked_quest.cfg")==OK:
 		quest_tracking=bool(settings.get_value("quest","tracking",false))
-	desktop_layout = PLATFORM.is_pc()
+	# Use one scalable landscape inventory on both PC and phones.
+	# Landscape HUD changes the Android default viewport to 1280x720.
+	desktop_layout = PLATFORM.is_pc() or size.x > size.y
 	_construct()
 	_refresh()
 func _exit_tree() -> void:
