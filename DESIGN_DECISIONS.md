@@ -173,3 +173,7 @@ Android startup should avoid simultaneous heavy scene/prefetch and enemy model r
 ## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
 
 Do not hash GB-scale existing PCKs on Android's main event/render thread on every boot. A fully verified SHA-256 proof keyed by expected digest + length + file modification time is persisted for fast subsequent launches; rehash new/changed files in a cancellable streaming background worker and save each proof incrementally. Download resume copying, HTTP Range replacement, and checksum validation also stay off main thread. A complete .part is salvageable after an app interruption; never drop valid completed downloads. Preserve original hashes, PBR imports, models and signed release/update behavior. See docs/content-scan-resume-v0.3.230.md.
+
+## v0.3.231 - CI regression updated for staged hostile enemies (2026-11-30)
+
+World-enemy smoke tests must track the current Hostile Adventurer, not the legacy Bestiary Goblin Warrior; manual test setup through original enemy spawner API is separate from production mobile world startup staging. Retain rigorous skeleton/animation/HP/target checks. No runtime or user-supplied bone changes. Details: docs/ci-lean-cast-recovery-v0.3.231.md.

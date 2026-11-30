@@ -196,3 +196,7 @@ Next Android runtime milestone: validate v0.3.229 on the affected handset, enter
 ## v0.3.230 ? Content verification and interrupted-download recovery (2026-11-30)
 
 v0.3.230 content installer startup hardened with background scanning, per-pack persistent SHA receipts, background HTTP resume merge and SHA validation, no loss of completed partial downloads, and interrupt stage reports. Next gate: GitHub Linux strict tests, production Android and Windows signing/releases and updater manifest checks, then actual Android handset install and launch. If Android still crashes, collect logcat and previous startup phase rather than speculating or clearing caches. See docs/content-scan-resume-v0.3.230.md.
+
+## v0.3.231 - CI regression updated for staged hostile enemies (2026-11-30)
+
+CI failure corrected at source in v0.3.231, 38/38 locally isolated checks passed. Follow-up: successful Ubuntu release workflow, official signed Android/Windows artifacts, update manifests and Android hardware startup retest. Details: docs/ci-lean-cast-recovery-v0.3.231.md.

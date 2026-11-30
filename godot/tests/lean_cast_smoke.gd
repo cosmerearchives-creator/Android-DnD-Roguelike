@@ -209,6 +209,14 @@ func _run() -> void:
     var world: Node3D = load("res://world.tscn").instantiate()
     get_root().add_child(world)
     await process_frame
+    # The Android launch now deliberately stages enemy setup until after
+    # scenery and ground cover. This older combat smoke exercises manual
+    # combat before staging finishes, so initialize its test spawner using
+    # the regular runtime setup API. A dedicated mobile startup smoke checks
+    # that production startup does NOT call setup prematurely.
+    if not is_instance_valid(world.enemies.player):
+        world.enemies.setup(world.player)
+        await process_frame
     if world.player == null or world.player.get_node_or_null("CharacterVisual/SharedHumanoidAnimations") == null:
         _fail("Player not using the shared animation framework")
         return
@@ -257,28 +265,35 @@ func _run() -> void:
     if absf(world.attack - 1.0) > 0.0001:
         _fail("Repeated attack bypasses testing cooldown")
         return
-    world.enemies._spawn("res://assets/goblin_warrior.glb", "Goblin Warrior")
+    # World spawns were intentionally migrated from the legacy Goblin Warrior
+    # to playable-race Hostile Adventurers. Keep Bestiary goblin tests above,
+    # but enforce current runtime assets, the real supplied 66-bone female
+    # character, shared locomotion and layered scimitar animations here.
+    world.enemies._spawn(world.enemies.HOSTILE_MODEL,world.enemies.HOSTILE_KIND)
     var found := false
+    var hostile_offset_ok := false
     for mob in world.enemies.mobs:
-        if mob.kind == "Goblin Warrior" and is_instance_valid(mob.animator):
-            found = mob.animator.has_animation("Walking")
-    if not found:
-        _fail("Enemy goblin not using shared walk")
-        return
-    var goblin_offset_ok := false
-    for mob in world.enemies.mobs:
-        if mob.kind == "Goblin Warrior":
-            var goblin_visual := mob.body.get_node_or_null("CharacterVisual") as Node3D
-            goblin_offset_ok = goblin_visual != null and absf(absf(goblin_visual.rotation.y) - PI) < 0.001
-            if goblin_visual != null:
+        if mob.kind == world.enemies.HOSTILE_KIND:
+            var visual := mob.body.get_node_or_null("CharacterVisual") as Node3D
+            found = is_instance_valid(mob.animator) and (
+                mob.animator.has_animation("Movement_WalkMale_01_Standard")
+                and is_instance_valid(mob.layered)
+                and str(mob.get("weapon",""))==world.enemies.HOSTILE_WEAPON
+                and visual != null
+                and Shared.find_skeleton(visual).get_bone_count()==66)
+            hostile_offset_ok = visual != null and absf(absf(visual.rotation.y)-PI)<0.001
+            if visual != null:
                 for direction in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
-                    mob.body.rotation.y = atan2(-direction.x,-direction.z)
-                    var facing := -goblin_visual.global_transform.basis.z
-                    if facing.normalized().dot(direction) > -0.99:
-                        goblin_offset_ok = false
+                    mob.body.rotation.y=atan2(-direction.x,-direction.z)
+                    var facing := -visual.global_transform.basis.z
+                    if facing.normalized().dot(direction)>-0.99:
+                        hostile_offset_ok=false
             break
-    if not goblin_offset_ok:
-        _fail("Goblin imported mesh still facing backward during movement")
+    if not found:
+        _fail("Hostile Adventurer not using supplied 66-bone model, shared walk and layered weapon animation")
+        return
+    if not hostile_offset_ok:
+        _fail("Hostile Adventurer imported mesh facing backward during movement")
         return
     world.enemies._spawn("res://assets/twig_blight.glb", "Twig Blight")
     var twig_found := false
@@ -314,6 +329,7 @@ func _run() -> void:
     # Every imported monster has an authoritative 2014 5e combat definition.
     for profile in [
             {"kind":"Goblin Warrior","ac":15,"hp":7,"bonus":4,"sides":6,"damage_bonus":2},
+            {"kind":world.enemies.HOSTILE_KIND,"ac":12,"hp":11,"bonus":3,"sides":6,"damage_bonus":1},
             {"kind":"Twig Blight","ac":13,"hp":4,"bonus":3,"sides":4,"damage_bonus":1},
             {"kind":"Fire Beetle","ac":13,"hp":4,"bonus":1,"sides":6,"damage_bonus":-1},
             {"kind":"Wolf","ac":13,"hp":11,"bonus":4,"sides":4,"damage_bonus":2}]:
@@ -321,15 +337,15 @@ func _run() -> void:
         if stats.is_empty() or int(stats.ac)!=int(profile.ac) or int(stats.hp)!=int(profile.hp) or int(stats.attack_bonus)!=int(profile.bonus) or int(stats.damage_sides)!=int(profile.sides) or int(stats.damage_bonus)!=int(profile.damage_bonus):
             _fail("Creature combat stats diverge from Bestiary: " + str(profile.kind))
             return
-    print("COMBAT_MONSTER_STATS_OK 4 creatures")
+    print("COMBAT_MONSTER_STATS_OK 5 creatures")
     # Lock-on takes the nearest living enemy and holds it while valid.
     var nearby_goblin: CharacterBody3D = null
     for mob in world.enemies.mobs:
-        if mob.kind == "Goblin Warrior":
+        if mob.kind == world.enemies.HOSTILE_KIND:
             nearby_goblin = mob.body
             break
     if nearby_goblin == null:
-        _fail("No Goblin Warrior available for target lock test")
+        _fail("No Hostile Adventurer available for target lock test")
         return
     nearby_goblin.global_position = world.player.global_position+Vector3(0,0,1.2)
     # Keep the test goblin alive during the randomized automatic strike; a
@@ -340,7 +356,7 @@ func _run() -> void:
             test_goblin_index = index
             break
     if test_goblin_index < 0:
-        _fail("Target goblin absent from combat state")
+        _fail("Target hostile absent from combat state")
         return
     world.enemies.mobs[test_goblin_index].hp = 100
     world.hud_action("Lock")
@@ -362,7 +378,7 @@ func _run() -> void:
         _fail("Automatic attack bypassed its one-second cooldown")
         return
     print("AUTO_ATTACK_AND_LOCK_OK")
-    world.enemies.mobs[test_goblin_index].hp = 7
+    world.enemies.mobs[test_goblin_index].hp = 11
     # Combat has actual dice and HP loss, not the previous one-hit deletion.
     var durable_goblin: CharacterBody3D = nearby_goblin
     var strike_profile := {"attack_bonus":100, "damage_bonus":0,
@@ -373,10 +389,10 @@ func _run() -> void:
         if bool(outcome.get("hit",false)):
             successful_hit=true
             if not world.enemies.target_is_alive(durable_goblin):
-                _fail("Goblin destroyed after a 1-damage attack")
+                _fail("Hostile destroyed after a 1-damage attack")
                 return
-            if int(world.enemies.get_target_stats(durable_goblin).hp)>=7:
-                _fail("Goblin HP failed to decrease")
+            if int(world.enemies.get_target_stats(durable_goblin).hp)>=11:
+                _fail("Hostile HP failed to decrease")
                 return
             break
     if not successful_hit:
@@ -389,16 +405,16 @@ func _run() -> void:
             mob_index=i
             break
     if mob_index<0:
-        _fail("Damaged goblin not present in enemy combat state")
+        _fail("Damaged hostile not present in enemy combat state")
         return
     world.enemies.mobs[mob_index].attack_cooldown=0.0
     var count_before: int = world.enemies.attack_events
     world.enemies._physics_process(0.016)
     if world.enemies.attack_events<=count_before:
-        _fail("Aggressive goblin did not attempt an attack in melee range")
+        _fail("Hostile did not attempt an attack in melee range")
         return
     var hp_before: int = world.player_hp
-    world._on_enemy_attack("Goblin Warrior",true,3,"Scimitar")
+    world._on_enemy_attack(world.enemies.HOSTILE_KIND,true,3,"Scimitar")
     if world.player_hp != hp_before-3 or not world.hud.combat_status.contains(str(world.player_hp)):
         _fail("Enemy weapon damage failed to update player HP and HUD")
         return
