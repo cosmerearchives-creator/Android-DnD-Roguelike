@@ -59,56 +59,95 @@ func draw_symbol(key: String, p: Vector2):
 			draw_colored_polygon(PackedVector2Array([p+d*29,p+d*17+n*5,p-d*12+n*5,p-d*12-n*5,p+d*17-n*5]),INK)
 			draw_line(p-d*12+n*11,p-d*12-n*11,INK,4,true)
 			draw_line(p-d*13,p-d*25,INK,5,true)
-func _draw():
-	var h := size.y
-	var y := h-460
+# Mobile landscape HUD. All button rectangles and the joystick use the same
+# viewport-relative geometry for drawing and multi-touch input.
+func joystick_center() -> Vector2:
+	var radius:=joystick_radius()
+	return Vector2(24.0 + radius,size.y-24.0-radius)
+
+func joystick_radius() -> float:
+	return clampf(size.y*0.145,61.0,104.0)
+
+func joystick_deadzone() -> float:
+	return joystick_radius()*0.68
+
+func touch_layout() -> Dictionary:
+	var w:=size.x
+	var h:=size.y
+	var margin:=maxf(14.0,minf(w,h)*0.027)
+	var top:=margin
+	var safe_bottom:=margin
+	var joy:=joystick_radius()
+	var gap:=clampf(w*0.010,8.0,18.0)
+	var bottom_height:=clampf(h*0.105,54.0,77.0)
+	var button_h:=clampf(h*0.154,71.0,105.0)
+	var button_w:=clampf(w*0.126,113.0,186.0)
+	var right_x:=w-margin-(button_w*2.0+gap)
+	var bottom_y:=h-safe_bottom-bottom_height
+	var combat_bottom_y:=minf(h-margin-button_h,bottom_y+5.0)
+	var combat_top_y:=combat_bottom_y-button_h-gap
+	# Center actions are between the joystick and the combat controls.
+	var center_left:=joystick_center().x+joy+gap+10.0
+	var center_right:=right_x-gap-14.0
+	var total_width:=maxf(0.0,center_right-center_left)
+	var utility_width:=minf(176.0,maxf(45.0,(total_width-gap)*0.5))
+	var utility_group_width:=utility_width*2.0+gap
+	var center_x:=clampf((w-utility_group_width)*0.5,center_left,maxf(center_left,center_right-utility_group_width))
+	var controls:Dictionary={
+		"Jump":Rect2(right_x,combat_top_y,button_w,button_h),
+		"Crouch":Rect2(right_x+button_w+gap,combat_top_y,button_w,button_h),
+		"Attack":Rect2(right_x,combat_bottom_y,button_w,button_h),
+		"Attack Mode":Rect2(right_x+button_w+gap,combat_bottom_y,button_w,button_h),
+		"Inventory":Rect2(center_x,bottom_y,utility_width,bottom_height),
+		"Pause":Rect2(center_x+utility_width+gap,bottom_y,utility_width,bottom_height),
+		"Lock":Rect2(w-margin-350,top,74,56),
+		"A":Rect2(w-margin-268,top,74,56),
+		"Menu":Rect2(w-margin-186,top,186,56)}
+	if loot_available:
+		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2+gap,clampf(button_h*0.64,52.0,70.0))
+	return controls
+
+func _draw() -> void:
 	if pc_mode:
 		_draw_pc_hud()
 		return
-	draw_rect(Rect2(0,y,720,460),TEAL)
-	var edge := PackedVector2Array()
-	for x in range(0,721,4):
-		var dx := absf(x-360.0)
-		var lift := 70.0*sqrt(maxf(0.0,1.0-pow(dx/74.0,2.0))) if dx<74 else 0.0
-		lift = maxf(lift,28.0*exp(-pow((dx-100.0)/45.0,2.0)))
-		edge.append(Vector2(x,y-lift))
-	var fill := edge.duplicate()
-	fill.append(Vector2(720,y+2))
-	fill.append(Vector2(0,y+2))
-	draw_colored_polygon(fill,TEAL)
-	draw_polyline(edge,GOLD,2,true)
-	branch(Vector2(360,y-5),-PI/2,27,4,5)
-	for side in [-1,1]:
-		diamond(Vector2(360+side*65,y-8),7)
-		for i in range(3):
-			var t := Vector2(360+side*(88+i*18),y-3)
-			draw_colored_polygon(PackedVector2Array([t+Vector2(-10,0),t+Vector2(0,-20-i%2*5),t+Vector2(10,0)]),Color("#42665c"))
-	var center := Vector2(145,y+135)
-	draw_arc(center,106,0,TAU,80,GOLD,2,true)
-	draw_arc(center,98,0,TAU,80,GOLD,1,true)
-	for i in range(4): diamond(center+Vector2.RIGHT.rotated(i*PI/2)*106,9)
-	draw_circle(center+stick*65,43,Color("#a2d6c5"))
-	draw_line(Vector2(280,y+30),Vector2(280,y+245),GOLD,1,true)
-	buttons = {"Jump":Rect2(305,y+25,185,100),"Crouch":Rect2(510,y+25,185,100),"Attack":Rect2(305,y+140,185,100),"Attack Mode":Rect2(510,y+140,185,100),"Inventory":Rect2(32,y+305,310,75),"Pause":Rect2(378,y+305,310,75),"Lock":Rect2(420,20,62,60),"A":Rect2(490,20,62,60),"Menu":Rect2(565,20,140,60)}
-	if loot_available: buttons["Loot"]=Rect2(500,y-82,195,65)
-	var glyphs := {"Loot":"SEARCH","Jump":"↑","Crouch":"↓","Attack":"⚔","Attack Mode":"↔","Inventory":"▣","Pause":"Ⅱ","Lock":"⊕","A":"A","Menu":"≡ Menu"}
+	buttons=touch_layout()
+	var w:=size.x
+	var h:=size.y
+	var joy:=joystick_center()
+	var radius:=joystick_radius()
+	# Translucent strip leaves most of the landscape visible, unlike the
+	# old 460 px portrait footer that covered the world.
+	var bottom_strip_y:=minf(buttons["Jump"].position.y,joy.y-radius)-13.0
+	draw_rect(Rect2(0,bottom_strip_y,w,h-bottom_strip_y),Color(0.02,0.13,0.15,0.77))
+	draw_line(Vector2(0,bottom_strip_y),Vector2(w,bottom_strip_y),GOLD.darkened(0.2),2.0,true)
+	draw_arc(joy,radius,0,TAU,80,GOLD,2.5,true)
+	draw_arc(joy,radius-9,0,TAU,80,GOLD,1.0,true)
+	for i in range(4):
+		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
+	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU"}
 	for key in buttons:
-		var r: Rect2 = buttons[key]
-		plate(r,15,toggles.get(key,false) or key == "Attack")
+		var r:Rect2=buttons[key]
+		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")
 		if key in ["Jump","Crouch","Attack","Attack Mode"]:
-			draw_symbol(key,r.position+Vector2(r.size.x/2,30))
-			label_at("AUTO ON" if key == "Attack Mode" and toggles.get(key,false) else key,
-				Rect2(r.position+Vector2(0,52),Vector2(r.size.x,45)),22)
+			var symbol_size:=clampf(r.size.y*0.37,24.0,36.0)
+			var center:=r.position+Vector2(r.size.x*0.5,symbol_size)
+			# Symbol artwork uses the same source geometry, simply translated.
+			draw_symbol(key,center)
+			label_at("AUTO ON" if key=="Attack Mode" and toggles.get(key,false) else key,
+				Rect2(r.position+Vector2(0,r.size.y*0.52),Vector2(r.size.x,r.size.y*0.43)),clampi(roundi(r.size.y*0.21),16,22))
 		else:
-			label_at(glyphs[key] + ("  "+key if key in ["Inventory","Pause"] else ""),r,24)
-	plate(Rect2(16,16,390,84),12)
-	draw_string(font,Vector2(30,49),hud_text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,INK)
-	draw_line(Vector2(30,58),Vector2(390,58),GOLD,1,true)
-	draw_string(font,Vector2(30,85),combat_status,HORIZONTAL_ALIGNMENT_LEFT,-1,21,INK)
+			label_at(glyphs.get(key,key),r,clampi(roundi(r.size.y*0.37),17,24))
+	var title_width:=minf(405.0,w*0.40)
+	plate(Rect2(16,16,title_width,79),12)
+	draw_string(font,Vector2(30,47),hud_text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,INK)
+	draw_line(Vector2(30,55),Vector2(16+title_width-12,55),GOLD,1,true)
+	draw_string(font,Vector2(30,82),combat_status,HORIZONTAL_ALIGNMENT_LEFT,-1,20,INK)
 	if not combat_notice.is_empty():
-		draw_string(font,Vector2(310,y-18),combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,20,GOLD)
-	draw_line(Vector2(40,y+275),Vector2(680,y+275),GOLD,1,true)
-	diamond(Vector2(360,y+275),9)
+		var notice_w:=font.get_string_size(combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
+		draw_string(font,Vector2((w-notice_w)*0.5,bottom_strip_y-14),combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21,GOLD)
+
 func _draw_pc_hud() -> void:
 	var w := size.x
 	buttons = {
@@ -138,12 +177,12 @@ func _input(event):
 					get_viewport().set_input_as_handled()
 					return
 		return
-	var center := Vector2(145,size.y-325)
+	var center := joystick_center()
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if event.position.distance_to(center)<125:
+			if event.position.distance_to(center)<joystick_radius()*1.16:
 				finger = event.index
-				stick = ((event.position-center)/65).limit_length()
+				stick = ((event.position-center)/joystick_deadzone()).limit_length()
 				movement.emit(stick)
 				queue_redraw()
 				get_viewport().set_input_as_handled()
@@ -160,7 +199,7 @@ func _input(event):
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and event.index == finger:
-		stick = ((event.position-center)/65).limit_length()
+		stick = ((event.position-center)/joystick_deadzone()).limit_length()
 		movement.emit(stick)
 		queue_redraw()
 		get_viewport().set_input_as_handled()
