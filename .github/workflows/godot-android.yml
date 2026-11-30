@@ -179,6 +179,19 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_OK'
+          # Also exercise gameplay after ready: idle, movement, combat, sneak
+          # and the nine staggered enemy spawns, not only loading completion.
+          output="$(mktemp)"
+          echo '::notice::GODOT_CI_ANDROID_POST_READY_BEGIN'
+          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_post_ready_v234_smoke.gd >"$output" 2>&1; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_POST_READY_FAILED_OR_TIMEOUT'; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_POST_READY_V234_OK' "$output"; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_POST_READY_BAD_MARKER'; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          echo '::notice::GODOT_CI_ANDROID_POST_READY_OK'
           timeout -k 10s 50s godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:

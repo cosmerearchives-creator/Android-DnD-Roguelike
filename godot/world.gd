@@ -50,6 +50,10 @@ var angle_button: Button
 var model_index := 0
 var player_weapon_item := ""
 var punch_left := 0.0
+# Avoid rebuilding saved weapon grips/clip transforms every physics frame.
+# Applied once per locomotion clip or when the equipped weapon changes.
+var _last_fitted_clip := ""
+var _last_fitted_weapon := ""
 const WEARABLE = preload("res://player_equipment_visual.gd")
 const MODELS = WEARABLE.MODELS
 const MODEL_NAMES = WEARABLE.NAMES
@@ -68,6 +72,8 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		WEARABLE.apply(visual,item_id=="leather_armor")
 	elif slot=="Main Hand":
 		player_weapon_item=item_id
+		_last_fitted_clip = ""
+		_last_fitted_weapon = ""
 		if not WEAPONS.attach_visual(visual,item_id):
 			push_error("Equipped weapon visual missing or incompatible")
 		# Preserve the AnimationTree source and immediately select the appropriate
@@ -652,7 +658,12 @@ func play_imported_animation(state: String) -> void:
 	var speed:float=resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0
 	# A fitted animation playback rate changes animation only, not 5e attack/cooldown rules.
 	speed*=WEAPONS.animation_rate(visual,player_weapon_item,clip)
-	WEAPONS.apply_fit(visual,clip)
+	# Idle/walk animation may be requested 60 times a second. Saved profile
+	# reads and 66/82-bone grip remapping need only run on a clip change.
+	if clip != _last_fitted_clip or player_weapon_item != _last_fitted_weapon:
+		WEAPONS.apply_fit(visual,clip)
+		_last_fitted_clip = clip
+		_last_fitted_weapon = player_weapon_item
 	var layered:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
 	if layered!=null:
 		if state=="attack":
