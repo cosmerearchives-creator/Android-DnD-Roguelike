@@ -176,3 +176,7 @@ v0.3.227 is CI-only stabilization. Godot 4.5.1 Ubuntu import now matches source/
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 Added generated godot/assets/appearance/heads/female_goblin_head_body_matched_basecolor.png (2048x2048 RGB PNG, initial 4,585,712 bytes SHA256 ae88500f7694761b9b8657f8cae14e7368d83f0ebbf9bea9e00b502106b40602). Deterministically derives from original female body GLB rear skin RGB reference (240,159,114) and original goblin head skin RGB (146,128,62). Never writes original PNG/GLB. Imports losslessly with no size limit and alters only per-instance head base color. Original head normal/metallic/roughness maps, skin meshes, UV and 66/82 supplied skeletons remain byte-identical to source. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+No source asset mutation v0.3.229. Original user-supplied body/head/weapon/forest GLBs, female/male 66/82-bone skeletons, 2048px or other native-resolution PBR maps, UVs, scene geometry and animation libraries retained without reimport/texture-compression policy changes. On Android, loading order changed only: player -> scenery -> ground cover -> enemy GLB requests. See docs/android-world-startup-v0.3.229.md.

@@ -235,3 +235,7 @@ v0.3.227/code248: repaired Godot release workflow engine mismatch (CI 4.4.1 vs p
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 Female Goblin (Test) head now uses a derived 2048?2048 albedo based on actual rear-facing original female body skin UVs. From 2,597 torso-back samples the median baseline is RGB (240,159,114) vs old head RGB (146,128,62); softly feathered LAB skin-color correction preserves original eyes, mouth, pores and shading. The new image replaces ONLY the head instance base-color reference. Original head/body GLBs, normal/metallic/roughness textures, skeletons and all UVs remain untouched. Godot GUI front/back/side QA captured; neck seam remains a separate modeling issue. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+v0.3.229/code250: On mobile, sequentially initialize original forest scenery, original ground-cover batches, then the original enemy spawner rather than overlapping heavy imported GLB/material loads during world entry. Original art and full enemy population unaffected. Persists local stage checkpoints and displays a previous incomplete stage in Android main menu. Eight isolated Godot 4.5.1 tests PASS. Android device crash root cause and successful handset result remain UNVERIFIED without device log. See docs/android-world-startup-v0.3.229.md.

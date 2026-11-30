@@ -220,3 +220,7 @@ v0.3.227/code248 CI recovery candidate: GitHub build run 46318637249 remained in
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 v0.3.228/code249 head/back texture matching implemented. Generator scripts/derive_goblin_head_body_palette_v228.py samples original female mesh actual back UVs to derive lossless 2048px matched head albedo. Runtime head material override changes only albedo; normal, metallic and roughness map bindings unchanged, all 66 female/82 male bones intact. HEAD_BODY_PALETTE_V228_OK local Godot 4.5.1 smoke passed, front/back/side GPU captures stored in Workflow Pipeline QA. CI/release publication needs independent verification. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+v0.3.229/code250 Android world-entry safety/diagnostic implementation: sequential scenery -> 4 ground-cover source groups -> 3 authored enemy model requests; original enemy rate/count and assets unchanged. Android main menu reveals last incomplete checkpoint on next launch. 8 local isolated Godot 4.5.1 tests pass (world boot, spawn, terrain, cover, modular head, palette, gender, mobile inventory). No Android ADB/logcat, so root cause and device fix not confirmed. See docs/android-world-startup-v0.3.229.md.

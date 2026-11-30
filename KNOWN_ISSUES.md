@@ -198,3 +198,7 @@ Godot CI v0.3.226 run 46318637249 appeared indefinitely stalled in import/test s
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 Head texture pigmentation now approximates female back skin rather than olive; seam between source rigid head and original body still shows under some angles, especially neck underside or extreme fitting. Some baked face shadows/nose/lip regions intentionally retain material detail and may differ from smooth body base color; future QA should assess alternate race/fur colors on device. Repeated GLES3 `Parameter "material" is null` warnings remain preexisting even on Original head. No new skeleton or neck deformation. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+Android 3D world loading may crash/close on some devices (reported v0.3.228). Release CI succeeded but cannot emulate device GPU or memory. No Android device logs obtained: cannot know if OOM, GL driver, scene compile or other issue. v0.3.229 mitigates overlapping model imports and adds last-loading-stage checkpoint to main menu, with no asset degradation. Must retest on affected Android and examine message or logcat if still failing. Preexisting Godot headless `Parameter material is null` warnings persist even without modular head. See docs/android-world-startup-v0.3.229.md.

@@ -165,3 +165,7 @@ CI engine must match Godot 4.5.1 project/editor and export template version; enf
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 Character head palette should track the original provided base body?s baked skin, not use arbitrary tint guessed from preview. Derive a head-only, alpha-safe 2048px color variation by sampling the body?s back normal+UV skin points, LAB color transfer within feathered olive pigment mask, and swap only per-instance head albedo map. Maintain source and all PBR normal, metallic, roughness and UVs; skin-color controls remain multiplicative atop both. Treat visible neck cut seam as separate geometry task and do not modify user skeleton/bone maps. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+Android startup should avoid simultaneous heavy scene/prefetch and enemy model requests that spike transient memory. Preserve the existing count/mix and exact original source assets; serialize startup phases before showing the world, then begin original enemy spawn asynchronously. Stage checkpoint local in user://world_startup_diagnostics.cfg (no network telemetry) to distinguish missing resources/native crash locations on next report. Diagnosis remains presumptive until Android logcat. See docs/android-world-startup-v0.3.229.md.

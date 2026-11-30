@@ -258,3 +258,7 @@ v0.3.227 CI recovery: local Git Bash syntax check of generated GitHub import/tes
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 v0.3.228: original female UV-back skin pixel samples 2,597, old head skin samples 1,723, generated lossless 2048?2048 head image. Godot 4.5.1 HEAD_BODY_PALETTE_V228_OK verified head albedo only changes, all original normal/metallic/roughness map references preserved, tint persists, Original fallback restores original body, female 66/male 82 skeleton unchanged. OpenGL3 GTX1080Ti actual front/back/side Appearance Heads captures v228_head_front.png/v228_head_back.png/v228_head_side.png pass visual back-body matching. CI strict suite marker added; new signed APK/ZIP and public manifest requires workflow success. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+v0.3.229: isolated local Godot 4.5.1 tests 8/8 PASS: android_world_boot_v229_smoke, enemy_spawn_smoke, terrain_tavern_smoke, ground_cover_smoke, modular_heads_v226_smoke, head_body_palette_v228_smoke, creator_gender_v225_smoke, inventory_square_mobile_v221_smoke. Mobile boot test verifies enemy setup deferred until scenery/ground-cover stage finishes and local diagnostic reaches ready; CI adds explicit 90-second strict marker. Further gate: GitHub CI signed APK+Windows release success then actual Android crash reproduction/mitigation verification. See docs/android-world-startup-v0.3.229.md.

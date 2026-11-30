@@ -188,3 +188,7 @@ Stabilize publish pipeline by running Godot 4.5.1 in Linux Actions, same as proj
 ## v0.3.228 ? Goblin head albedo matched to original female back (2026-11-30)
 
 First head pigmentation-matching milestone v0.3.228 complete: data-driven back-of-body palette reference and non-destructive derived head basecolor; future steps: manual neck seam/geometry fit, compatible source race heads and individual fit profiles, high-frequency detail and all race skin/fur variants, face animation only with user-supplied rig/morph data. Real installed Android/Windows and updater QA still needed. See docs/head-body-rear-palette-v0.3.228.md.
+
+## v0.3.229 ? Android world-loading crash mitigation and diagnostics (2026-11-30)
+
+Next Android runtime milestone: validate v0.3.229 on the affected handset, enter world at least twice, verify world, enemy spawns, daytime/clock, HUD and updater. If closing persists, capture Previous world load reached stage and Android logcat/tombstone to isolate GPU driver vs native memory vs missing resource. No speculative compression or skeleton changes. See docs/android-world-startup-v0.3.229.md.

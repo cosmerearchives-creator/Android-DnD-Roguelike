@@ -98,6 +98,16 @@ var scenery_next := 0
 var scenery_scene_cache: Dictionary = {}
 var scenery_placed := 0
 var scenery_finished := false
+# Android starts only the player and nearby scenery first. Load forest-floor
+# model groups next, then start enemy GLB requests after the scene is visible.
+# Keep the exact source models, textures, skeletons and full enemy population.
+const STARTUP_DIAGNOSTICS := "user://world_startup_diagnostics.cfg"
+func _startup_note(stage:String)->void:
+	if not OS.has_feature("android") and OS.get_environment("FOH_TEST_MOBILE_STARTUP")!="1":return
+	var trace:=ConfigFile.new()
+	trace.set_value("world","stage",stage)
+	trace.set_value("world","build","0.3.229")
+	trace.save(STARTUP_DIAGNOSTICS)
 func mesh_at(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	m.mesh = mesh
@@ -167,6 +177,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		mesh_at(b,mesh,Vector3(0,0.85,0),color)
 	return b
 func _ready():
+	_startup_note("world scene created")
 	ForestLoading.play_world_music()
 	PLATFORM.configure_window()
 	pc_mode = PLATFORM.is_pc()
@@ -197,6 +208,10 @@ func _ready():
 	# Small original-source forest debris/vegetation, grouped into MultiMeshes.
 	ground_cover_layer = preload("res://ground_cover_layer.gd").new()
 	add_child(ground_cover_layer)
+	# On Android do not decode the 4 full-resolution ground-cover groups
+	# simultaneously with the player, tavern and trees.
+	if not pc_mode:ground_cover_layer.set_process(false)
+	_startup_note("terrain and ground cover prepared")
 	# Generate the same positions, scales, rotations and proportions as before
 	# without creating/rendering/colliding 400+ objects in a single frame.
 	for i in range(260):
@@ -228,13 +243,16 @@ func _ready():
 	var hero_asset := _player_asset()
 	if not ResourceLoader.exists(hero_asset): push_error("Human model is missing")
 	player = body(Vector3.ZERO,hero_asset,Color.BEIGE)
+	_startup_note("player model initialized")
 	var quest_save:=ConfigFile.new()
 	if quest_save.load("user://quest_progress.cfg")==OK:
 		quest_goblin_kills=clampi(int(quest_save.get_value("goblins","defeated",0)),0,10)
 	enemies = preload("res://enemy_spawner.gd").new()
 	add_child(enemies)
 	enemies.cleared_goblins=quest_goblin_kills
-	enemies.setup(player)
+	if pc_mode:enemies.setup(player)
+	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
+	# otherwise 3 heavy model imports compete with startup GPU allocations.
 	enemies.on_player_hit = _on_enemy_attack
 	enemies.on_kill=func(count: int):
 		quest_goblin_kills=mini(count,10)
@@ -327,6 +345,7 @@ func _ready():
 			else: action(title))
 	menu_panel.hide()
 	_sync_pc_mouse_mode()
+	_startup_note("scenery placing")
 func _place_scenery(job: Dictionary) -> void:
 	if str(job.kind) == "tavern":
 		var tavern := preload("res://tavern_site.gd").new() as StaticBody3D
@@ -366,7 +385,20 @@ func _place_scenery(job: Dictionary) -> void:
 		rock.rotation.y = job.rotation
 
 func _process(_delta: float) -> void:
-	if scenery_finished: return
+	if scenery_finished:
+		# The large imported ground-cover assets load in separate frames, only
+		# AFTER tree/tavern meshes are instantiated. No texture compression.
+		if not pc_mode and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
+			if ForestLoading.visible:ForestLoading.report(0.99,"Adding forest floor details...")
+			return
+		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
+			enemies.setup(player)
+		_startup_note("ready")
+		if ForestLoading.visible:
+			ForestLoading.finish()
+			_sync_pc_mouse_mode()
+		set_process(false)
+		return
 	var deadline: int = Time.get_ticks_usec() + SCENERY_FRAME_BUDGET_USEC
 	var placed_this_frame := 0
 	while scenery_next < scenery_jobs.size() and placed_this_frame < SCENERY_MAX_PER_FRAME:
@@ -382,10 +414,15 @@ func _process(_delta: float) -> void:
 		scenery_finished = true
 		scenery_jobs.clear()
 		scenery_scene_cache.clear()
-		if ForestLoading.visible:
-			ForestLoading.finish()
-			_sync_pc_mouse_mode()
-		set_process(false)
+		if not pc_mode:
+			_startup_note("ground cover importing")
+			if is_instance_valid(ground_cover_layer):ground_cover_layer.set_process(true)
+		else:
+			_startup_note("ready")
+			if ForestLoading.visible:
+				ForestLoading.finish()
+				_sync_pc_mouse_mode()
+			set_process(false)
 
 func _sync_pc_mouse_mode() -> void:
 	if not pc_mode: return

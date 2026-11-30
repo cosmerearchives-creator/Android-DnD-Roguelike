@@ -155,6 +155,17 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_MOBILE_OK'
+          echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_BEGIN'
+          output="$(mktemp)"
+          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_world_boot_v229_smoke.gd --quit-after 320 >"$output" 2>&1; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_WORLD_BOOT_FAILED_OR_TIMEOUT'; exit 1
+          fi
+          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_WORLD_BOOT_V229_OK' "$output"; then
+            cat "$output"; echo '::error::GODOT_CI_ANDROID_WORLD_BOOT_BAD_MARKER'; exit 1
+          fi
+          cat "$output"
+          rm -f "$output"
+          echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_OK'
           timeout -k 10s 50s godot --headless --path godot --quit-after 10
       - name: Export downloadable content packs and compact installers
         env:

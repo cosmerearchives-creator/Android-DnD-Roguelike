@@ -76,6 +76,20 @@ func _ready():
 
 func _content_ready() -> void:
 	main_menu()
+	# If Android stopped before the forest was ready, surface the last
+	# persisted startup checkpoint so a screenshot can identify the stage.
+	# This is diagnostic only; it never deletes settings or cached content.
+	if OS.has_feature("android"):
+		var startup:=ConfigFile.new()
+		if startup.load("user://world_startup_diagnostics.cfg")==OK:
+			var stage:=str(startup.get_value("world","stage",""))
+			if not stage.is_empty() and stage!="ready":
+				var note:=Label.new()
+				note.text="Previous world load reached: "+stage
+				note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				note.add_theme_color_override("font_color",Color("#ffd3a0"))
+				content.add_child(note)
+				content.move_child(note,0)
 	if DisplayServer.get_name() != "headless":
 		call_deferred("_begin_world_prefetch")
 func clear():
