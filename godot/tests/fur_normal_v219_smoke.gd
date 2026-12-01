@@ -7,6 +7,11 @@ func _run()->void:
 	var model:Node3D=(load("res://assets/female_no_race_base.glb") as PackedScene).instantiate()
 	root.add_child(model)
 	var opts:Dictionary=A.settings()
+	# Fur is race-driven: select a valid fur-bearing race before applying.
+	opts["race"]="Bugbear"
+	opts["subrace"]=""
+	opts["head_family"]="Orc"
+	opts["skin_pattern"]=0
 	opts["hair"]=0
 	opts["beard"]=0
 	opts["ears"]=0
