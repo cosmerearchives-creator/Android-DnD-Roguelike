@@ -1,0 +1,9 @@
+# v0.3.254: Race head fur and eye/lip exclusion
+
+Issue: `character_appearance.gd::_update_head_fur` skipped any imported race-head mesh whose BaseMaterial3D lacked an albedo texture. Nearly all new user-provided head GLBs are untextured. The independent eye/lip shader also occupied the only next_pass slot the fur logic expected. Fur could therefore appear on the skinned body/ears but not on the new head.
+
+Fix: Head fur no longer requires source albedo textures. A head-only shader flag in both `fur_skin_overlay.gdshader` and `fur_shell_layer.gdshader` uses the same local face basis as the existing eye/lip pigment shader, with conservative ellipses excluding eye and lip areas. Both the surface coat and the eight zero-copy shell layers honor it. Colorable eye/lip pigment passes are installed before the fur pass, not overwritten, and FurShellLayers can be disabled/re-enabled cleanly. Source head/body GLBs, skins, texture files, skeletons, bone maps, and supplied animations are unchanged.
+
+Verified in Godot 4.5.1 simulated Android and PC: head_fur_face_mask_v254_smoke (six fur-bearing head/race combinations, shell count, textureless materials, face pigments, disable/re-enable), head_face_colors_v247_smoke (52 profiles), hair_scalp_v248_smoke (52 profiles), head_body_palette_v228_smoke, fur_shell_v220_smoke, fur_shell_creator_v220_smoke, race_heads_death_v245_smoke and android_post_ready_v234_smoke. CI now runs the head fur test in both PC and Android simulation. No on-device visual validation yet: physical graphics output, exact eye/lip silhouette and mobile GPU draw overhead require review. New head shells add additional mesh draws to fur-bearing characters.
+
+No content pack or source asset was changed; existing pack hashes must remain identical. Version 0.3.254/code275.

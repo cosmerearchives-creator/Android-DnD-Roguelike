@@ -74,6 +74,8 @@ static func configure(body:MeshInstance3D,source_material:BaseMaterial3D,appeara
 			shader.set_shader_parameter("skin_texture",source_material.albedo_texture)
 			shader.set_shader_parameter("fur_color",appearance.get("fur_color",Color("#9d8066")))
 			shader.set_shader_parameter("ear_surface",bool(appearance.get("_is_ear",false)))
+			shader.set_shader_parameter("head_surface",bool(appearance.get("_is_head",false)))
+			shader.set_shader_parameter("gith_vertical_axis",float(appearance.get("_gith_vertical_axis",0.0)))
 			shader.set_shader_parameter("inner_ear_fur_multiplier",0.2)
 			shader.set_shader_parameter("fur_tiling",float(appearance.get("fur_tiling",18.0)))
 			shader.set_shader_parameter("fur_length",spec.length)

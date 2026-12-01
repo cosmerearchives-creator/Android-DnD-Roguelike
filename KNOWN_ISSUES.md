@@ -221,3 +221,8 @@ Current terrain is bounded to 220m; source mesh/texture resources and placement 
 ## v0.3.253 - Android loading/performance still needs handset measurement
 
 The main loading screen now stays visible through initial enemy creation and a short renderer warmup, so startup can take longer than v0.3.252. This addresses observed post-overlay staged spawning but does not prove that low-memory crashes, shader stutter or poor physical Android FPS are fixed. Some distant scenery and the tavern/campfire intentionally stream on approach. Performance comparison must use Normal world diagnostic with Super/Ultra and physical phone telemetry.
+
+
+## v0.3.254 — Face fur still needs physical GPU inspection
+
+The previously missing fur on untextured race-head materials is fixed in runtime material-chain code and PC/mobile simulated Godot tests. The face-space eye and lip exclusions use the same analytic geometry as the existing pigment shader, with additional padding, but must be visually checked on actual user-supplied meshes in a hardware render. Extra head shell draws can affect already-slow Android; compare Normal vs Ultra preset and monitor actual device frame time.

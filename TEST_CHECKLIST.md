@@ -275,3 +275,8 @@ The v0.3.230 GitHub Actions run 46421531587 failed after successful Godot 4.5.1 
 ## v0.3.253 - targeted acceptance
 
 Passed local Godot 4.5.1 simulated Android tests: ultra_performance_loading_v253_smoke, phone_quality_v238_smoke, super_performance_v252_smoke, android_world_boot_v229_smoke, android_world_full_startup_v232_smoke, android_post_ready_v234_smoke, android_mobile_performance_v236_smoke, mobile_cpu_budget_v251_smoke, chunk_streaming_v244_smoke, world_checkpoint_v235_smoke, world_diagnostic_v239_smoke. New CI gate checks Ultra startup; existing full-startup smoke now respects low configured cover density. Need successful signed APK/Windows CI release, update manifests and physical Android test.
+
+
+## v0.3.254 — Race head fur tests
+
+Run head_fur_face_mask_v254_smoke in both simulated Android and PC: six fur-bearing head combinations, original untextured materials, face pigment colors, both fur shaders' face masks, eight shell layers, fur disable/re-enable. Existing head_face_colors_v247_smoke, hair_scalp_v248_smoke, head_body_palette_v228_smoke, race_heads_death_v245_smoke, fur_shell_v220_smoke and android_post_ready_v234_smoke passed locally. Remaining: CI signed binary release and real GPU eye/lip close-up with fur on/off; Android draw-call/performance check.

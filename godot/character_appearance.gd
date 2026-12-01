@@ -994,9 +994,12 @@ static func _update_head_fur(character:Node3D,data:Dictionary,detail:Texture2D,f
     for head in _head_meshes(character):
         for i in range(head.mesh.get_surface_count()):
             var material:=head.get_surface_override_material(i) as BaseMaterial3D
-            if material==null or material.albedo_texture==null:continue
+            # The supplied race heads are mostly untextured; unlike body/ears,
+            # head fur must be allowed without an albedo texture. Eyes and lips
+            # use the same local-space exclusion as the facial pigment shader.
+            if material==null:continue
             var top:=material.next_pass as ShaderMaterial
-            var owner:Material=top if top!=null and bool(top.get_meta("foh_skin_pattern",false)) else material
+            var owner:Material=top if top!=null and (bool(top.get_meta("foh_skin_pattern",false)) or bool(top.get_meta("foh_race_facial_pigment",false))) else material
             var previous:=owner.next_pass as ShaderMaterial
             if not enabled or detail==null:
                 if previous!=null and bool(previous.get_meta("foh_fur_overlay",false)):owner.next_pass=null
@@ -1014,7 +1017,18 @@ static func _update_head_fur(character:Node3D,data:Dictionary,detail:Texture2D,f
             previous.set_shader_parameter("skin_texture",material.albedo_texture)
             previous.set_shader_parameter("fur_color",fur_color(data))
             previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
-            if i==0:FUR_SHELLS.configure(head,material,data)
+            previous.set_shader_parameter("head_surface",true)
+            var head_root:=head.get_parent()
+            while head_root!=null and not head_root.has_meta("appearance_asset_path"):
+                head_root=head_root.get_parent()
+            var head_asset:String=str(head_root.get_meta("appearance_asset_path","")) if head_root!=null else ""
+            var vertical:float=1.0 if head_asset.ends_with("female_gith.glb") else 0.0
+            previous.set_shader_parameter("gith_vertical_axis",vertical)
+            if i==0:
+                var head_config:Dictionary=data.duplicate()
+                head_config["_is_head"]=true
+                head_config["_gith_vertical_axis"]=vertical
+                FUR_SHELLS.configure(head,material,head_config)
 
 # Match untextured race-head albedo to actual torso-back skin, not white.
 # A separate transparent detail pass paints eyes and lips in head-local space,
@@ -1065,12 +1079,14 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
     if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
     update_skin_pattern(character,data)
-    update_fur(character,data)
     if attach!=null:
         var selected_head:=attach.get_node_or_null("Head")
         if selected_head!=null:
             var rig:=_skeleton(character)
             _update_race_head_face(selected_head,data,rig!=null and rig.get_bone_count()==82)
+    # The face pigment pass must be installed before fur. Otherwise the head
+    # fur pass is skipped or replaced on textureless race-head materials.
+    update_fur(character,data)
 
 static func apply(character: Node3D,data: Dictionary={}) -> void:
     if data.is_empty():data=settings()

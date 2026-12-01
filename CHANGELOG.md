@@ -296,3 +296,10 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 - Added opt-in Ultra Performance ~15% below Super Performance in rendering scale, visibility, ground-cover density and non-combat enemy animation cadence, retaining the original assets and enemies.
 - Android loading overlay now waits for staged initial enemy spawning and three additional render frames; it no longer disappears when spawning is merely scheduled. Distant world chunks still stream later.
 - Extended regression tests for five graphics presets, Ultra initial loading gate and density-proportional source preservation. See docs/ultra-performance-loading-v0.3.253.md.
+
+
+## v0.3.254 — Fur on rigid race heads without covering eyes or lips
+
+- Fix textureless race-head materials silently skipping the original fur shader and 3D shell layers. Fur follows the existing attached head without changing original geometry or rigging.
+- Exclude eye and lip areas from both fur coating and raised shell layers with the head facial-color shader's local-space coordinates. Preserve independent eye and lip colors and allow fur on/off without stale layers.
+- Add dedicated PC/Android head-fur regression tests and preserve original head meshes, textures and animations. See docs/race-head-fur-face-masking-v0.3.254.md.

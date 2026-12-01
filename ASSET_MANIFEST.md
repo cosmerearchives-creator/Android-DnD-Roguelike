@@ -193,3 +193,8 @@ v0.3.231 is test-only plus version bump; all existing original GLBs, bone maps, 
 ## v0.3.253 - asset inventory unchanged
 
 No GLB, texture, animation, skeleton, bone map, source model, material or external content pack changed. Ultra modifies runtime visibility/instance density and animation evaluation cadence only; upfront loading retains the same source model files and all previously authored scene placements.
+
+
+## v0.3.254 — Head fur material integration
+
+No supplied GLB, mesh, UV, skeleton, rig, bone map, animation, texture, PBR map or downloadable content pack changed. New shader parameters and shared original mesh references provide fur across rigid race heads with protected eye/lip regions. Existing original source files remain byte-identical.

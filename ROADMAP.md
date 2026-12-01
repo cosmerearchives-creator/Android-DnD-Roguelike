@@ -220,3 +220,8 @@ Single shared PC/Android landscape main menu styling and scaling; chunk-owned 24
 ## v0.3.253 - immediate QA follow-up
 
 Check CI Android/Windows production signing and artifacts, verify updater manifests, then compare phone gameplay on Super vs Ultra with the full Normal world diagnostic mode: total loading time, first seconds after overlay, frame stalls and thermal behavior. Confirm that nearby tavern/campfire still load on approach and that no enemy assets disappear. If Android remains slow, capture device logs/frame timings rather than assume further graphical reduction solves the bottleneck.
+
+
+## v0.3.254 — Head-fur visual validation
+
+After the v0.3.254 release signs and publishes, inspect Bugbear, Firbolg and Shifter heads at close range on PC, especially eyes and lips, head/neck seams and head movement; ensure disabled fur does not persist. Verify mobile visual/performance cost, since adding raised head shells increases draw calls. Original source content and UVs remain unmodified.

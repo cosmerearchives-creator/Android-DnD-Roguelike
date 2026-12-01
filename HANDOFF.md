@@ -256,3 +256,8 @@ User approved unified interfaces (touch controls excepted) and real chunk stream
 ## v0.3.253 - Ultra phone preset and startup overlay handoff
 
 Source changes: phone_quality.gd adds opt-in Ultra Performance; front_menu.gd lists fifth preset; world.gd waits on staged nine-enemy startup and three warmup frames before ForestLoading.finish; Android tests and godot-android CI gate updated. Version.properties 0.3.253/code274. All eleven targeted local tests listed in docs/ultra-performance-loading-v0.3.253.md passed. Original assets and PC pipeline unchanged. Preserve unrelated user modifications to godot/project.godot and godot/front_menu.tscn and pre-existing untracked files. Distinguish main push from CI signed APK/ZIP and updater manifest verification. If release fails, inspect exact new GitHub run job logs before retrying.
+
+
+## v0.3.254 — Race head fur handoff
+
+Fixed head-fur failure on textureless imported race-head GLBs. In character_appearance.gd, face pigment pass is installed before head fur and both are chained without replacing face colors; fur shell renderer now distinguishes head geometry. Two fur shaders share face-space eye/lip exclusion matching the original facial pigment locations. New test head_fur_face_mask_v254_smoke (six race/head cases) is included for PC and mobile in CI. Source assets unchanged. Version 0.3.254/code275. Preserve local unrelated godot/front_menu.tscn and godot/project.godot modifications. Verify GitHub release/signing and visually inspect a furred head on a real graphics device after publication; physical validation not yet established.

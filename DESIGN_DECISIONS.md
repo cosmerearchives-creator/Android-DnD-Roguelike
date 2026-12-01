@@ -182,3 +182,8 @@ World-enemy smoke tests must track the current Hostile Adventurer, not the legac
 ## v0.3.253 - loading strategy and Ultra phone preset
 
 Accept a longer upfront Android loading overlay to stage nine starting enemy models before gameplay becomes visible, with three rendering frames after spawning. Do not preload all 415 world objects, as chunk streaming is essential to memory stability. Ultra Performance is an opt-in reduction from Super of around 15% on adjustable linear visual budgets, not a blanket reduction of source fidelity or enemy population. PC and previous graphics presets remain unchanged.
+
+
+## v0.3.254 — Race-head fur exclusion
+
+Allow zero-copy fur shell layers on the original rigid, untextured race head in addition to body and ears. Use head-local analytical coverage anchored to the existing adjustable eye and lip pigment shapes so facial details stay fur-free. Do not modify any authored mesh, texture, UV, skeleton, animation or source-file fidelity. Keep a separate, opt-in runtime fur control and retain the source facial colors underneath.

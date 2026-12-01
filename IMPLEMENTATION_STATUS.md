@@ -243,3 +243,8 @@ Local Godot 4.5.1 checks passed for PC/mobile chunk unload/reload, original tave
 ## v0.3.253 - Android Ultra and loading gate
 
 Implemented in source: fifth phone preset Ultra Performance and delayed loading-overlay completion until starting enemies finish spawning, plus three render frames. Eleven targeted local Godot 4.5.1 simulated-Android tests passed; untouched authored content and original D&D combat preserved. CI signing, release, update manifests and real handset performance remain unverified. See docs/ultra-performance-loading-v0.3.253.md.
+
+
+## v0.3.254 — Textureless race-head fur path
+
+Implemented source-side shader/material fix for fur on race heads, excluding eyes/lips and preserving pigment controls. Targeted Godot 4.5.1 tests pass; hardware visual proof, signed build, updater manifests and physical Android GPU effects remain separate release/device gates. See docs/race-head-fur-face-masking-v0.3.254.md.
