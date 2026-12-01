@@ -61,6 +61,7 @@ var body_panels: Array[NinePatchRect]=[]
 var category_panel: NinePatchRect
 var _ui_root: Control
 var _preview: SubViewportContainer
+var _preview_touches:Dictionary={}
 var _hero_name: String=""
 var _profile: ConfigFile=ConfigFile.new()
 var _rolled_scores:Array=[]
@@ -1421,9 +1422,28 @@ func _adjust_camera_height(dy:float) -> void:
 		camera.look_at(Vector3(0,_preview_camera_target_height,0))
 
 func _handle_preview(event:InputEvent) -> void:
-	if event is InputEventScreenDrag:
-		_rotate(event.relative.x*0.012)
+	if event is InputEventScreenTouch:
+		if event.pressed:_preview_touches[event.index]=event.position
+		else:_preview_touches.erase(event.index)
+	elif event is InputEventScreenDrag:
+		if not _preview_touches.has(event.index):return
+		if _preview_touches.size()==1:
+			_preview_touches[event.index]=event.position
+			_rotate(event.relative.x*0.012)
+		elif _preview_touches.size()==2:
+			var ids:Array=_preview_touches.keys()
+			var old_a:Vector2=_preview_touches[ids[0]]
+			var old_b:Vector2=_preview_touches[ids[1]]
+			var previous_distance:float=old_a.distance_to(old_b)
+			_preview_touches[event.index]=event.position
+			var next_a:Vector2=_preview_touches[ids[0]]
+			var next_b:Vector2=_preview_touches[ids[1]]
+			var next_distance:float=next_a.distance_to(next_b)
+			if previous_distance>8.0 and next_distance>8.0:
+				_zoom(previous_distance/next_distance)
+			_adjust_camera_height(-event.relative.y*0.5)
 	elif event is InputEventMouseMotion:
+		if OS.has_feature("mobile") or OS.has_feature("web_android"):return
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			_adjust_camera_height(-event.relative.y)
 		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):

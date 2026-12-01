@@ -163,7 +163,7 @@ var mobile_scenery_limit_m := MOBILE_SCENERY_VISIBLE_M
 var _mobile_scenery_last_pos := Vector3.INF
 var _mobile_scenery_refresh_left := 0.0
 var scenery_jobs: Array[Dictionary] = []
-# On phones the tavern/campfire source models are loaded only when approached.
+# On phones the remaining campfire landmark is loaded only when approached.
 # They remain in scenery_jobs as authored placements, never downscaled.
 var mobile_landmark_jobs:Array[Dictionary]=[]
 var mobile_landmark_nodes:Dictionary={}
@@ -310,7 +310,7 @@ func _ready():
 	scenery_root.name="StreamedSceneryChunks"
 	add_child(scenery_root)
 	# On Android do not decode the 4 full-resolution ground-cover groups
-	# simultaneously with the player, tavern and trees.
+	# simultaneously with the player and trees.
 	if not pc_mode:
 		ground_cover_layer.set_mobile_streaming(true)
 		ground_cover_layer.set_process(false)
@@ -323,7 +323,7 @@ func _ready():
 	# without creating/rendering/colliding 400+ objects in a single frame.
 	for i in range(260):
 		var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
-		if p.length() < 8 or (p.x > 5.0 and p.x < 35.0 and absf(p.z) < 12.5): continue
+		if p.length() < 8: continue
 		var scale_factor := rng.randf_range(1.6,3.6)
 		if rng.randf() < 0.08: scale_factor *= 1.7
 		var path := "res://assets/pine.glb" if rng.randf() < 0.55 else "res://assets/broadleaf.glb"
@@ -331,20 +331,18 @@ func _ready():
 			"path":path,"rotation":rng.randf_range(0,TAU)})
 	for i in range(160):
 		var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
-		if p.length() < 3 or (p.x > 5.0 and p.x < 35.0 and absf(p.z) < 12.5): continue
+		if p.length() < 3: continue
 		scenery_jobs.append({"kind":"rock","position":p,
 			"scale":rng.randf_range(0.5,2.0),"rotation":rng.randf_range(0,TAU)})
 	# Preserve all original deterministic world positions but instantiate
 	# only local chunk instances, even on desktop.
-	scenery_jobs.insert(0, {"kind":"tavern","position":Vector3(21,0,0)})
-	scenery_jobs.insert(1, {"kind":"campfire","position":Vector3(19,0,11.4)})
+	scenery_jobs.insert(0, {"kind":"campfire","position":Vector3(19,0,11.4)})
 	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
 		scenery_jobs.clear()
 	for job in scenery_jobs:
-		if not pc_mode and str(job.kind) in ["tavern","campfire"]:
-			# At spawn both authored landmarks are past the Performance draw
-			# distance. The old code nevertheless allocated their full HD PBR
-			# assets in the first scene frame, even when both were hidden.
+		if not pc_mode and str(job.kind) in ["campfire"]:
+			# Keep the remaining campfire source out of the phone's startup
+			# model and texture allocations until the player approaches.
 			mobile_landmark_jobs.append(job)
 			continue
 		var chunk:Vector2i=_scenery_chunk_at(job.position)
@@ -513,13 +511,7 @@ func _ready():
 func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
 	if owner==null:owner=scenery_root
 	var created: Node3D = null
-	if str(job.kind) == "tavern":
-		var tavern := preload("res://tavern_site.gd").new() as StaticBody3D
-		tavern.position = job.position
-		tavern.rotation.y = -PI / 2.0
-		owner.add_child(tavern)
-		created = tavern
-	elif str(job.kind) == "campfire":
+	if str(job.kind) == "campfire":
 		var campfire:=preload("res://campfire_site.gd").new() as StaticBody3D
 		campfire.position=job.position
 		owner.add_child(campfire)
@@ -564,14 +556,12 @@ func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
 
 func _sync_mobile_landmarks()->void:
 	if pc_mode or not is_instance_valid(player):return
-	# The tavern (~21 m from the spawn) and campfire (~22 m) were previously
-	# created, textured and animated before they entered the phone's draw
-	# distance. Keep the same models/colliders, but allocate only on approach.
-	# Apply a separation so both large imports never occur on the same frame.
+	# Stream the remaining campfire landmark only when approached,
+	# without allocating its model or materials at world startup.
 	for job in mobile_landmark_jobs:
 		var id:String=str(job.kind)
 		var pos:Vector3=job.position
-		var radius:float=minf(mobile_scenery_limit_m,16.0) if id=="tavern" else minf(mobile_scenery_limit_m,10.0)
+		var radius:float=minf(mobile_scenery_limit_m,10.0)
 		var displacement:=Vector2(pos.x-player.global_position.x,pos.z-player.global_position.z)
 		var distance:float=displacement.length()
 		var existing:Node3D=mobile_landmark_nodes.get(id) as Node3D

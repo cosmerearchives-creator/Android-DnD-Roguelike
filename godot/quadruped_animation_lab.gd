@@ -221,6 +221,7 @@ func _pan_camera(motion: Vector2) -> void:
 
 func _preview_input(event: InputEvent) -> void:
     if event is InputEventMouseButton:
+        if OS.has_feature("mobile"): return
         if event.button_index == MOUSE_BUTTON_LEFT:
             dragging = event.pressed and not event.shift_pressed and not pan_mode.button_pressed
             if event.shift_pressed or pan_mode.button_pressed: panning = event.pressed
@@ -232,6 +233,7 @@ func _preview_input(event: InputEvent) -> void:
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             camera.position.z = minf(camera.position.z * 1.1, 40.0)
     elif event is InputEventMouseMotion:
+        if OS.has_feature("mobile"): return
         if panning or (event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.shift_pressed):
             _pan_camera(event.relative)
         elif dragging:
@@ -240,15 +242,15 @@ func _preview_input(event: InputEvent) -> void:
         if event.pressed: touch_positions[event.index] = event.position
         else: touch_positions.erase(event.index)
     elif event is InputEventScreenDrag:
-        if touch_positions.size() > 1 and touch_positions.has(event.index):
-            var before: Array = touch_positions.values()
-            var old_distance: float = before[0].distance_to(before[1])
+        if not touch_positions.has(event.index): return
+        if touch_positions.size() == 2:
+            var keys: Array = touch_positions.keys()
+            var before_distance: float = (touch_positions[keys[0]] as Vector2).distance_to(touch_positions[keys[1]])
             touch_positions[event.index] = event.position
-            var after: Array = touch_positions.values()
-            var new_distance: float = after[0].distance_to(after[1])
+            var after_distance: float = (touch_positions[keys[0]] as Vector2).distance_to(touch_positions[keys[1]])
+            if before_distance > 8.0 and after_distance > 8.0:
+                camera.position.z = clampf(camera.position.z * before_distance / after_distance, 0.4, 40.0)
             _pan_camera(event.relative)
-            if old_distance > 1 and new_distance > 1:
-                camera.position.z = clampf(camera.position.z * old_distance / new_distance, 0.4, 40.0)
         else:
             touch_positions[event.index] = event.position
             if pan_mode.button_pressed: _pan_camera(event.relative)

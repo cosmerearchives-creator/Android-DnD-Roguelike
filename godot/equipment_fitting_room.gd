@@ -52,6 +52,7 @@ var body_sliders:Dictionary={}
 var _restoring:bool=false
 var _dragging:bool=false
 var _panning:bool=false
+var _camera_touches:Dictionary={}
 var pan_mode:CheckBox
 var preset_picker:OptionButton
 var preset_name:LineEdit
@@ -979,6 +980,25 @@ func _camera_input(event:InputEvent)->void:
 		if event is InputEventScreenDrag and grip_dragging:
 			_drag_grip_marker(event.position)
 			return
+	if event is InputEventScreenTouch:
+		if event.pressed:_camera_touches[event.index]=event.position
+		else:_camera_touches.erase(event.index)
+		return
+	if event is InputEventScreenDrag:
+		if not _camera_touches.has(event.index):return
+		if _camera_touches.size()==2:
+			var ids:Array=_camera_touches.keys()
+			var old_distance:float=(_camera_touches[ids[0]] as Vector2).distance_to(_camera_touches[ids[1]])
+			_camera_touches[event.index]=event.position
+			var new_distance:float=(_camera_touches[ids[0]] as Vector2).distance_to(_camera_touches[ids[1]])
+			if old_distance>8.0 and new_distance>8.0:camera.size=clampf(camera.size*old_distance/new_distance,0.5,6.0)
+			_pan_camera(event.relative)
+		else:
+			_camera_touches[event.index]=event.position
+			if pan_mode.button_pressed:_pan_camera(event.relative)
+			else:turntable.rotation.y+=event.relative.x*0.012
+		return
+	if OS.has_feature("mobile"):return
 	if event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			_dragging=event.pressed and not event.shift_pressed and not pan_mode.button_pressed
