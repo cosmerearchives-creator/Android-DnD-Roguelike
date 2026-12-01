@@ -279,3 +279,7 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 ## v0.3.249 — CI jump physics-frame regression correction
 
 - Fixed a headless CI smoke failure that attempted 20 character collision moves without advancing the physics engine. The test now checks actual ground contact after physics frames and still verifies original jump impulse and one-second cooldown. Production collision/gameplay unchanged. Seven local regression tests passed; see docs/jump-regression-v0.3.249.md.
+
+## v0.3.250 — CI runtime checkpoint assertion correction
+
+- Fixed old synthetic mobile diagnostic test that simulated four full elapsed seconds while expecting runtime telemetry to show exactly three. Updated the test's synthetic time to 3.2 seconds; real gameplay, world telemetry and saving are unchanged. Repeated checkpoint and mobile startup/performance tests pass locally. See docs/checkpoint-regression-v0.3.250.md.

@@ -37,7 +37,10 @@ func _run() -> void:
     # asynchronous native physics tick can overwrite this test-only stage.
     run.set_physics_process(false)
     run._gameplay_checkpoint_second = -1
-    run._gameplay_started_at_usec = Time.get_ticks_usec() - 4000000
+    # Exercise the 3-second diagnostic boundary without mistaking the
+    # elapsed 4th second for exactly 3. This is a synthetic checkpoint test:
+    # retain the runtime's actual elapsed-seconds telemetry semantics.
+    run._gameplay_started_at_usec = Time.get_ticks_usec() - 3200000
     run._physics_process(0.016)
     var live := ConfigFile.new()
     assert(live.load(TRACE.PATH) == OK)
