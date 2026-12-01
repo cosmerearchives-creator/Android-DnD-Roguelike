@@ -45,6 +45,12 @@ func _run()->void:
 	assert(shader.code.find("bind_position = VERTEX")<0)
 	assert(shader.code.find("surface_point")>=0 and shader.code.find("UV.x")>=0)
 	var data=APPEARANCE.settings()
+	# Exercise standalone original ear meshes, not a saved race head.
+	# Racial heads intentionally suppress duplicate detachable ears.
+	data["race"]=""
+	data["subrace"]=""
+	data["head_family"]=""
+	data["head"]=0
 	APPEARANCE.switch_gender(data,"Male")
 	data["ears"]=1
 	data["skin_pattern"]=1
