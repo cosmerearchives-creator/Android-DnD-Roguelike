@@ -40,6 +40,11 @@ const MAX_RANGE := 37.0
 # Keep enemies and their full behavior; distant visual rigs need not animate.
 const MOBILE_ANIMATION_RANGE := 19.0
 const MOBILE_ANIMATION_WAKE_RANGE := 22.0
+# Distant enemies retain real D&D stats, loot, placements and AI, but phone
+# physics/movement updates only once per 4 frames outside visual range.
+# Nearby combat runs every physics frame with zero approximation.
+const MOBILE_DISTANT_AI_INTERVAL := 4
+var mobile_ai_tick := 0
 var mobile_visual_range := MOBILE_ANIMATION_RANGE
 var mobile_visual_wake_range := MOBILE_ANIMATION_WAKE_RANGE
 var mobile_corpse_limit := CORPSE_LIMIT_MOBILE
@@ -562,6 +567,8 @@ func _advance_initial_spawn(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not initial_population or not is_instance_valid(player): return
 	ai_clock += delta
+	var phone:bool=OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1"
+	if phone:mobile_ai_tick+=1
 	if initial_remaining > 0:
 		_advance_initial_spawn(delta)
 	else:
@@ -596,13 +603,26 @@ func _physics_process(delta: float) -> void:
 			body.queue_free()
 			mobs.remove_at(index)
 			continue
-		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-delta)
-		mob.attack_anim = maxf(0.0, float(mob.attack_anim)-delta)
+		# Throttle only distant phone enemies, never enemies in combat reach,
+		# and never alter total population or their authored race/weapon meshes.
+		# Timers and motion are advanced by the accumulated real timestep.
+		var tick_delta:float=delta
+		if phone and bool(mob.mobile_anim_sleeping):
+			mob["mobile_ai_accumulated"]=float(mob.get("mobile_ai_accumulated",0.0))+delta
+			if mobile_ai_tick%MOBILE_DISTANT_AI_INTERVAL!=0:
+				continue
+			tick_delta=float(mob.mobile_ai_accumulated)
+			mob.mobile_ai_accumulated=0.0
+		elif mob.has("mobile_ai_accumulated"):
+			tick_delta+=float(mob.mobile_ai_accumulated)
+			mob.mobile_ai_accumulated=0.0
+		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-tick_delta)
+		mob.attack_anim = maxf(0.0, float(mob.attack_anim)-tick_delta)
 		# Keep the upper-body strike's visual lifetime synchronized with the
 		# existing combat interval; lower-body locomotion never stops.
 		var motion_layer:AnimationTree=mob.get("layered",null) as AnimationTree
-		if is_instance_valid(motion_layer):LAYERED.step(motion_layer,delta)
-		mob.timer = float(mob.timer)-delta
+		if is_instance_valid(motion_layer):LAYERED.step(motion_layer,tick_delta)
+		mob.timer = float(mob.timer)-tick_delta
 		if float(mob.timer)<=0.0:
 			mob.timer = rng.randf_range(1.5,4.0)
 			var move_angle := rng.randf_range(0.0,TAU)
@@ -626,7 +646,7 @@ func _physics_process(delta: float) -> void:
 			direction=direction.normalized()
 		body.velocity.x = direction.x*float(mob.speed)
 		body.velocity.z = direction.z*float(mob.speed)
-		body.velocity.y = -0.5 if body.is_on_floor() else body.velocity.y-9.8*delta
+		body.velocity.y = -0.5 if body.is_on_floor() else body.velocity.y-9.8*tick_delta
 		body.move_and_slide()
 		var facing: Vector3 = direction
 		if hostile and facing.length_squared()<0.05:

@@ -283,3 +283,9 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 ## v0.3.250 — CI runtime checkpoint assertion correction
 
 - Fixed old synthetic mobile diagnostic test that simulated four full elapsed seconds while expecting runtime telemetry to show exactly three. Updated the test's synthetic time to 3.2 seconds; real gameplay, world telemetry and saving are unchanged. Repeated checkpoint and mobile startup/performance tests pass locally. See docs/checkpoint-regression-v0.3.250.md.
+
+## v0.3.251 — mobile AI/vegetation CPU budget
+
+- Android-only optimization: distant invisible enemies now update AI/physics once every four frames with accumulated elapsed time; nearby enemy combat/animation remains full-rate and 2014 D&D stats/population/source assets are unchanged.
+- Stream only the nearest ground-cover chunk on Android and avoid rebuilding its 40 source-variant GPU MultiMesh buffers for movement within the same chunk; full desktop ground cover remains unchanged.
+- Add mobile CPU budget regression to release workflow and verify desktop/mobile gameplay, world startup, head and cover tests. This is a CPU/workload optimization; physical-phone performance must still be checked. See docs/mobile-cpu-budget-v0.3.251.md.

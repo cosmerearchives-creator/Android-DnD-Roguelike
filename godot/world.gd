@@ -280,6 +280,7 @@ func _ready():
 	# On Android do not decode the 4 full-resolution ground-cover groups
 	# simultaneously with the player, tavern and trees.
 	if not pc_mode:
+		ground_cover_layer.set_mobile_streaming(true)
 		ground_cover_layer.set_process(false)
 		if DIAG_MODE.skip_cover(diagnostic_mode):
 			ground_cover_layer.skip_all_runtime_groups()

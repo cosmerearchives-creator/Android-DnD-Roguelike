@@ -153,6 +153,7 @@ jobs:
           FOH_TEST_PC=1 run_godot res://tests/hair_scalp_v248_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/hair_scalp_v248_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_diagnostic_modes_v248_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_cpu_budget_v251_smoke.gd
           run_godot res://tests/inventory_smoke.gd
           run_godot res://tests/inventory_tabs_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/inventory_desktop_layout_smoke.gd

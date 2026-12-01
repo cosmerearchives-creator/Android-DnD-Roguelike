@@ -23,6 +23,10 @@ const BIOME_PALETTE := {
 	"rocky": ["loose_stone", "loose_stone", "fallen_branch", "moss_cluster", "pinecone"]
 }
 var runtime_density := 1.0
+# Phone already renders a single 24m scenery chunk; vegetation should keep
+# only the same nearby chunk, not rebuild nine distant 40-mesh GPU batches.
+var stream_radius:int=CHUNK_RADIUS
+var _last_center:=Vector2i(999999,999999)
 var batches: Dictionary = {}
 var chunk_batches: Dictionary = {}
 var chunk_sources: Dictionary = {}
@@ -48,6 +52,11 @@ func skip_all_runtime_groups() -> void:
 
 func set_density(density:float) -> void:
 	runtime_density=clampf(density,0.1,1.0)
+
+func set_mobile_streaming(enabled:bool)->void:
+	stream_radius=0 if enabled else CHUNK_RADIUS
+	_last_center=Vector2i(999999,999999)
+	set_stream_center(Vector3.ZERO)
 
 func _ready() -> void:
 	name = "GroundCoverLayer"
@@ -172,9 +181,12 @@ static func _chunk_at(pos:Vector3)->Vector2i:
 func set_stream_center(pos:Vector3)->void:
 	if not cover_streaming_enabled:return
 	var center:Vector2i=_chunk_at(pos)
+	# Sub-chunk movement must not rebuild 40 GPU buffers for identical data.
+	if center==_last_center:return
+	_last_center=center
 	var wanted:Dictionary={}
-	for dz in range(-CHUNK_RADIUS,CHUNK_RADIUS+1):
-		for dx in range(-CHUNK_RADIUS,CHUNK_RADIUS+1):
+	for dz in range(-stream_radius,stream_radius+1):
+		for dx in range(-stream_radius,stream_radius+1):
 			wanted[center+Vector2i(dx,dz)]=true
 	desired_chunks=wanted
 	_sync_chunks()
