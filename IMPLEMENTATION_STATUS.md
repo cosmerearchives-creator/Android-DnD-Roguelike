@@ -255,3 +255,6 @@ Status: **implemented and locally smoke-tested; publication and physical hardwar
 
 ## v0.3.256 source implementation — 2026-12-01
 Status: **implemented and locally smoke-tested; CI publication/device tests pending**. Creator rolled score assignment and independent racial proficiency page, persistent character records, live attacks/HP/armor calculations, typed racial resistances, shared rolls, condition metadata and character sheet are wired. Validated source and real creator/inventory UI under Windows Godot 4.5.1 and mobile-startup simulation. Remaining status effects, spells, levelled NPC stats, level-up, non-Hub rests, world clock/lighting, racial active abilities and feats explicitly deferred; see docs/character-rules-v0.3.256.md.
+
+## v0.3.257 condition and combat systems — source candidate (2026-12-01)
+Source work and focused regression tests implemented: all 15 condition identifiers, source durations/optional saves, exhaustion effects, status UI, save/load for player, combat modifiers, six-second shared action/reaction budget, standard maneuvers, concentration and AI hooks. Local Godot 4.5.1 PC and simulated-Android startup/attacks pass; GitHub production release and real device testing remain pending and must not be claimed. Limitations and acceptance evidence: docs/conditions-combat-v0.3.257.md. No original assets/rigs/texture maps were changed.

@@ -5,7 +5,8 @@ const FEET_TO_METERS := 0.3048
 const CORE=preload("res://character_rules.gd")
 const MONSTERS := {
     "Goblin Warrior": {
-        "ac": 15, "hp": 7, "speed_ft": 30,
+        "ac": 15, "hp": 7, "speed_ft": 30, "size":"Small",
+        "strength":8,"dexterity":14,"constitution":10,"intelligence":10,"wisdom":8,"charisma":8,
         "attack_bonus": 4, "damage_dice": 1, "damage_sides": 6,
         "damage_bonus": 2, "attack_type": "slashing", "attack_label": "Scimitar",
         "reach_ft": 5, "aggressive": true, "notice_m": 9.0,
@@ -14,28 +15,32 @@ const MONSTERS := {
     # 2014 5e Bandit stat block for randomly generated playable-race hostiles;
     # the historical 1.5s prototype interval is preserved until true 5e turns.
     "Hostile Adventurer": {
-        "ac": 12, "hp": 11, "speed_ft": 30,
+        "ac": 12, "hp": 11, "speed_ft": 30, "size":"Medium",
+        "strength":11,"dexterity":12,"constitution":12,"intelligence":10,"wisdom":10,"charisma":10,
         "attack_bonus": 3, "damage_dice": 1, "damage_sides": 6,
         "damage_bonus": 1, "attack_type": "slashing", "attack_label": "Scimitar",
         "reach_ft": 5, "aggressive": true, "notice_m": 9.0,
         "attack_interval": 1.5, "xp": 25
     },
     "Twig Blight": {
-        "ac": 13, "hp": 4, "speed_ft": 20,
+        "ac": 13, "hp": 4, "speed_ft": 20, "size":"Small",
+        "strength":6,"dexterity":13,"constitution":12,"intelligence":4,"wisdom":8,"charisma":3,
         "attack_bonus": 3, "damage_dice": 1, "damage_sides": 4,
         "damage_bonus": 1, "attack_type": "piercing", "attack_label": "Claws",
         "reach_ft": 5, "aggressive": true, "notice_m": 7.0,
         "attack_interval": 1.5, "xp": 25
     },
     "Fire Beetle": {
-        "ac": 13, "hp": 4, "speed_ft": 30,
+        "ac": 13, "hp": 4, "speed_ft": 30, "size":"Small",
+        "strength":8,"dexterity":10,"constitution":12,"intelligence":1,"wisdom":7,"charisma":3,
         "attack_bonus": 1, "damage_dice": 1, "damage_sides": 6,
         "damage_bonus": -1, "attack_type": "piercing", "attack_label": "Bite",
         "reach_ft": 5, "aggressive": true, "notice_m": 6.0,
         "attack_interval": 1.5, "xp": 10
     },
     "Wolf": {
-        "ac": 13, "hp": 11, "speed_ft": 40,
+        "ac": 13, "hp": 11, "speed_ft": 40, "size":"Medium",
+        "strength":12,"dexterity":15,"constitution":12,"intelligence":3,"wisdom":12,"charisma":6,
         "attack_bonus": 4, "damage_dice": 2, "damage_sides": 4,
         "damage_bonus": 2, "attack_type": "piercing", "attack_label": "Bite",
         "reach_ft": 5, "aggressive": true, "notice_m": 9.0,

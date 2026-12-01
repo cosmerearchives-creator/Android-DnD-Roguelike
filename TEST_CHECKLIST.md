@@ -300,3 +300,11 @@ Run head_fur_face_mask_v254_smoke in both simulated Android and PC: six fur-bear
 - [ ] Physically verify Android startup/creator/character sheet and measure FPS in non-Minimal settings.
 - [ ] Verify keyboard/mouse and touch prof choice lists with actual display and confirm no UI clipping on each resolution.
 See docs/character-rules-v0.3.256.md.
+
+## v0.3.257 condition and action acceptance
+- [x] Windows Godot 4.5.1: condition_action_v257 and world_combat_v257 tests (conditions, sources, concentration, actions, persistence, shared PC/mobile HUD)
+- [x] Regression tests: character_rules_v256, character_runtime_v256, lean_cast_smoke, player_weapon_v217, layered_world_v216, enemy_spawn, hostile_races, landscape_mobile_hud, android_world_boot and android_post_ready in isolated local profiles
+- [ ] GitHub Godot Android/Windows release CI suite complete and green
+- [ ] Signed Android APK, Windows ZIP, content manifests and updater JSON verified on published v0.3.257 tag
+- [ ] Physical Android gameplay timing/graphics/performance and updated desktop visuals validated
+Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.

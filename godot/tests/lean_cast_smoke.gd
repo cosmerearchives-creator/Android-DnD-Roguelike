@@ -264,12 +264,12 @@ func _run() -> void:
         _fail("Jump cooldown bypassed")
         return
     world.action("Attack")
-    if absf(world.attack - 1.0) > 0.0001:
-        _fail("Attack cooldown must be exactly 1 second during testing")
+    if absf(world.attack - world.TEST_ATTACK_COOLDOWN_SECONDS) > 0.0001:
+        _fail("Attack action must use the common six-second cooldown")
         return
     world.action("Attack")
-    if absf(world.attack - 1.0) > 0.0001:
-        _fail("Repeated attack bypasses testing cooldown")
+    if absf(world.attack - world.TEST_ATTACK_COOLDOWN_SECONDS) > 0.0001:
+        _fail("Repeated attack bypasses the shared six-second cooldown")
         return
     # World spawns playable-race Hostile Adventurers on either of the user's
     # original female (66-joint) or male (82-joint) rigs. Preserve the shared
@@ -390,6 +390,7 @@ func _run() -> void:
     if not world.auto_attack_enabled or not world.hud.toggles.get("A",false) or not world.hud.toggles.get("Attack Mode",false):
         _fail("Automatic attack toggle not synchronized across controls")
         return
+    world.player_actions=world.ACTIONS.initial()
     world.attack=0.0
     world._physics_process(0.0)
     if absf(world.attack-world.TEST_ATTACK_COOLDOWN_SECONDS)>0.0001 or world.punch_left<=0.0:
@@ -398,7 +399,7 @@ func _run() -> void:
     var attack_timer: float = world.attack
     world._physics_process(0.0)
     if absf(world.attack-attack_timer)>0.0001:
-        _fail("Automatic attack bypassed its one-second cooldown")
+        _fail("Automatic attack bypassed its shared six-second cooldown")
         return
     print("AUTO_ATTACK_AND_LOCK_OK")
     world.enemies.mobs[test_goblin_index].hp = 11

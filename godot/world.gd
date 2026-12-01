@@ -17,6 +17,8 @@ const RACIAL_RULES = preload("res://racial_rules.gd")
 const CORE = preload("res://character_rules.gd")
 const CHAR_PROFILE = preload("res://character_profile.gd")
 const ARMOR = preload("res://armor_rules.gd")
+const CONDITIONS = preload("res://condition_rules.gd")
+const ACTIONS = preload("res://combat_action_rules.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
@@ -40,13 +42,25 @@ var pc_camera_distance := PC_CAMERA_DISTANCE
 var camera_ortho_size := 15.0
 var camera_fov := 72.0
 var first_person_meshes: Array[Dictionary] = []
-const TEST_ATTACK_COOLDOWN_SECONDS := 1.0
+const TEST_ATTACK_COOLDOWN_SECONDS := ACTIONS.ROUND_SECONDS
 const TEST_JUMP_COOLDOWN_SECONDS := 1.0
 const JUMP_VELOCITY := 4.8
 const SNEAK_SPEED_FACTOR := 0.5
 const RUN_STICK_THRESHOLD := 0.92
 const WALK_SPEED := 30.0 * FOOT / 6.0
 var attack := 0.0
+var player_conditions:Array=[]
+var player_actions:Dictionary=ACTIONS.initial()
+var player_concentration:Dictionary={}
+var player_grappled_enemy:CharacterBody3D
+var player_grappled_by:CharacterBody3D
+var player_stand_left:=0.0
+var player_hidden:=false
+var _combat_save_elapsed:=0.0
+var _status_refresh_elapsed:=0.0
+var _condition_icons:HBoxContainer
+var _abilities_popup:PopupPanel
+var _abilities_list:VBoxContainer
 var jump_cooldown := 0.0
 var jump_animation_left := 0.0
 var running := false
@@ -343,6 +357,7 @@ func _ready():
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	player_character=CHAR_PROFILE.read(profile)
+	_load_combat_status()
 	_hero_class=str(profile.get_value("hero","class","Fighter"))
 	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
@@ -354,6 +369,8 @@ func _ready():
 		if saved_gear.strength!=old_strength:saved_gear._save()
 	_refresh_player_armor_speed()
 	_refresh_player_ac()
+	player_hp=mini(player_hp,_effective_player_max_hp())
+	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
 	player_weapon_item=INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset := _player_asset()
@@ -373,6 +390,13 @@ func _ready():
 	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
 	# otherwise 3 heavy model imports compete with startup GPU allocations.
 	enemies.on_player_hit = _on_enemy_attack
+	enemies.on_player_condition=apply_player_condition
+	enemies.on_player_grapple=_on_enemy_grappled
+	enemies.on_player_grapple_ended=_on_enemy_grapple_ended
+	enemies.on_player_opportunity=_player_reaction_attack
+	enemies.player_athletics_bonus=_player_skill_bonus("Athletics")
+	enemies.player_acrobatics_bonus=_player_skill_bonus("Acrobatics")
+	enemies.player_size=_player_size()
 	enemies.player_ac=_current_player_ac()
 	enemies.player_resistances=CORE.resistances(str(player_character.get("race","")),str(player_character.get("subrace","")))
 	enemies.on_kill=func(count: int):
@@ -416,6 +440,20 @@ func _ready():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.movement.connect(func(value): stick = value)
 	hud.command.connect(hud_action)
+	_condition_icons=HBoxContainer.new()
+	_condition_icons.name="ConditionStatusIcons"
+	_condition_icons.position=Vector2(24,70)
+	ui.add_child(_condition_icons)
+	_abilities_popup=PopupPanel.new()
+	_abilities_popup.name="GeneralCombatAbilities"
+	ui.add_child(_abilities_popup)
+	var abilities_scroll:=ScrollContainer.new()
+	abilities_scroll.custom_minimum_size=Vector2(330,405)
+	_abilities_popup.add_child(abilities_scroll)
+	_abilities_list=VBoxContainer.new()
+	_abilities_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	abilities_scroll.add_child(_abilities_list)
+	_refresh_condition_icons()
 	var marker := Label3D.new()
 	marker.name = "TargetLockMarker"
 	marker.text = "LOCKED"
@@ -762,7 +800,265 @@ func _inventory_closed() -> void:
 		hud.set_process_input(true)
 	_sync_pc_mouse_mode()
 
+func _combat_owner_key()->String:
+	return str(player_character.get("race",""))+"|"+str(player_character.get("subrace",""))+"|"+str(player_character.get("rolled",[]))+"|"+str(player_character.get("assigned",[]))
+
+func _load_combat_status() -> void:
+	var cfg:=ConfigFile.new()
+	if cfg.load("user://combat_status.cfg")!=OK:
+		return
+	if str(cfg.get_value("combat","owner_key",""))!=_combat_owner_key():
+		return
+	var stored:Variant=cfg.get_value("combat","conditions",[])
+	if stored is Array:
+		player_conditions=CONDITIONS.advance(stored,0.0)
+	var timers:Variant=cfg.get_value("combat","actions",{})
+	if timers is Dictionary:
+		for field in player_actions:
+			player_actions[field]=maxf(0.0,float(timers.get(field,0.0)))
+	var casting:Variant=cfg.get_value("combat","concentration",{})
+	if casting is Dictionary:
+		player_concentration=casting.duplicate(true)
+
+func _save_combat_status() -> void:
+	var cfg:=ConfigFile.new()
+	cfg.set_value("combat","owner_key",_combat_owner_key())
+	cfg.set_value("combat","conditions",player_conditions)
+	cfg.set_value("combat","actions",player_actions)
+	cfg.set_value("combat","concentration",player_concentration)
+	cfg.save("user://combat_status.cfg")
+
+func apply_player_condition(id:String,source:String="",duration:float=-1.0,
+		save_ability:String="",save_dc:int=0,tags:Array=[],repeat_save:bool=false) -> bool:
+	if CONDITIONS.prevented_by_immunity(id,str(player_character.get("race","")),
+			str(player_character.get("subrace","")),tags):
+		return false
+	if id=="poisoned" and CONDITIONS.has_condition(player_conditions,"petrified"):
+		return false
+	player_conditions=CONDITIONS.add_condition(player_conditions,id,source,duration,save_ability,save_dc,repeat_save)
+	for row in player_conditions:
+		if row is Dictionary and str(row.get("id",""))==id and str(row.get("source",""))==source:
+			row["tags"]=tags.duplicate()
+	if CONDITIONS.ends_concentration(player_conditions):
+		player_concentration.clear()
+	if CONDITIONS.exhaustion_level(player_conditions)>=6:
+		player_hp=0
+	player_hp=mini(player_hp,_effective_player_max_hp())
+	_save_combat_status()
+	_refresh_condition_icons()
+	_update_combat_hud()
+	return true
+
+func clear_player_condition(id:String,source:String="") -> void:
+	player_conditions=CONDITIONS.remove_condition(player_conditions,id,source)
+	_save_combat_status()
+	_refresh_condition_icons()
+
+func _effective_player_max_hp()->int:
+	return maxi(1,int(player_max_hp/2)) if CONDITIONS.exhaustion_level(player_conditions)>=4 else player_max_hp
+
+func _player_skill_bonus(skill:String)->int:
+	if not bool(player_character.get("complete",false)):
+		return 0
+	return CORE.skill_modifier(skill,player_character.get("scores",{}),
+		CHAR_PROFILE.skills_for(player_character),1)
+
+func _player_size()->String:
+	return str(player_racial_profile.get("size","Medium"))
+
+func _selected_enemy(max_distance:float=2.2)->CharacterBody3D:
+	if not is_instance_valid(enemies) or not is_instance_valid(player):
+		return null
+	var target:CharacterBody3D=locked_target if enemies.target_is_alive(locked_target) else null
+	if target==null:
+		target=enemies.nearest_target(player.global_position,max_distance)
+	if is_instance_valid(target) and enemies.flat_distance(player.global_position,target.global_position)<=max_distance:
+		return target
+	return null
+
+func start_concentration(spell:String,duration:float=-1.0)->void:
+	player_concentration={"spell":spell,"remaining":duration}
+	_save_combat_status()
+	_refresh_condition_icons()
+
+func end_concentration()->void:
+	player_concentration.clear()
+	_save_combat_status()
+	_refresh_condition_icons()
+
+func _refresh_condition_icons()->void:
+	if not is_instance_valid(_condition_icons):
+		return
+	for child in _condition_icons.get_children():
+		_condition_icons.remove_child(child)
+		child.queue_free()
+	for id in CONDITIONS.names(player_conditions):
+		var button:=Button.new()
+		button.text=id.capitalize()+(" %d" % CONDITIONS.exhaustion_level(player_conditions) if id=="exhaustion" else "")
+		button.tooltip_text=CONDITIONS.tooltip(player_conditions,id)
+		button.custom_minimum_size=Vector2(75,31)
+		button.pressed.connect(func():_show_combat_notice(button.tooltip_text.replace("\n"," | ")))
+		_condition_icons.add_child(button)
+	if not player_concentration.is_empty():
+		var concentration_button:=Button.new()
+		concentration_button.text="Focus: "+str(player_concentration.get("spell",""))
+		concentration_button.tooltip_text="Concentrating; taking damage requires a CON save."
+		concentration_button.pressed.connect(func():_show_combat_notice(concentration_button.tooltip_text))
+		_condition_icons.add_child(concentration_button)
+
+func _general_ability_available(name:String)->bool:
+	if name=="Release Grapple":
+		return is_instance_valid(player_grappled_enemy)
+	if name=="Stand Up":
+		return player_stand_left<=0.0 and ACTIONS.can_stand(player_conditions)
+	if name=="Escape Grapple":
+		return CONDITIONS.has_condition(player_conditions,"grappled") and ACTIONS.available(player_actions,player_conditions)
+	if name in ["Grapple","Shove","Knock Prone"]:
+		return ACTIONS.available(player_actions,player_conditions) and is_instance_valid(_selected_enemy())
+	if name=="Hide":
+		return ACTIONS.available(player_actions,player_conditions) and is_instance_valid(enemies) and enemies.nearest_target(player.global_position,9.0)==null
+	return ACTIONS.available(player_actions,player_conditions)
+
+func _open_racial_abilities()->void:
+	if not is_instance_valid(_abilities_popup):return
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var title:=Label.new()
+	title.text="Racial Abilities"
+	_abilities_list.add_child(title)
+	var traits:Array=player_racial_profile.get("traits",[])
+	if traits.is_empty():
+		var empty:=Label.new()
+		empty.text="No racial features selected."
+		_abilities_list.add_child(empty)
+	else:
+		for feature in traits:
+			var line:=Label.new()
+			line.text=str(feature).replace("_"," ").capitalize()
+			_abilities_list.add_child(line)
+	var note:=Label.new()
+	note.text="Passive traits shown; active racial actions are planned for a later phase."
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_abilities_list.add_child(note)
+	_abilities_popup.popup_centered()
+
+func _open_general_abilities()->void:
+	if not is_instance_valid(_abilities_popup):
+		return
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var heading:=Label.new()
+	heading.text="General Combat Abilities"
+	_abilities_list.add_child(heading)
+	for name in ACTIONS.GENERAL:
+		var item:=Button.new()
+		item.text=name
+		item.disabled=not _general_ability_available(name)
+		if name in ["Dodge","Dash","Disengage"]:
+			item.text+="  (%ds active)" % ceili(float(player_actions.get(name.to_lower(),0.0))) if float(player_actions.get(name.to_lower(),0.0))>0.0 else ""
+		item.pressed.connect(_use_general_ability.bind(name))
+		_abilities_list.add_child(item)
+	var cooldown:=Label.new()
+	cooldown.text="Action: %ds | Bonus: %ds | Reaction: %ds" % [
+		ceili(float(player_actions.get("action",0.0))),
+		ceili(float(player_actions.get("bonus",0.0))),
+		ceili(float(player_actions.get("reaction",0.0)))]
+	_abilities_list.add_child(cooldown)
+	_abilities_popup.popup_centered()
+
+func _use_general_ability(name:String)->void:
+	_abilities_popup.hide()
+	if not _general_ability_available(name):
+		_show_combat_notice(name+" unavailable")
+		return
+	match name:
+		"Release Grapple":
+			if is_instance_valid(enemies):
+				enemies.clear_grapple_from_player(player_grappled_enemy)
+			player_grappled_enemy=null
+			_show_combat_notice("Grapple released")
+		"Stand Up":
+			player_stand_left=3.0
+			_show_combat_notice("Standing up (3 seconds of movement)")
+		"Dodge","Dash","Disengage":
+			player_actions=ACTIONS.begin(player_actions,name)
+			_show_combat_notice(name+" active for six seconds")
+		"Grapple","Shove","Knock Prone":
+			var target:=_selected_enemy()
+			if not is_instance_valid(target):
+				return
+			var success:bool=false
+			if name=="Grapple":
+				var gear:=INVENTORY.new()
+				var free_hand:bool=gear.equipped_id("Main Hand")=="" or gear.equipped_id("Off Hand")==""
+				success=enemies.player_grapple(target,_player_size(),free_hand,_player_skill_bonus("Athletics"))
+				if success:
+					player_grappled_enemy=target
+			else:
+				success=enemies.player_shove(target,_player_size(),_player_skill_bonus("Athletics"),name=="Knock Prone")
+			player_actions=ACTIONS.spend(player_actions)
+			_show_combat_notice(name+(" succeeded" if success else " failed"))
+		"Escape Grapple":
+			var escaped:bool=false
+			if is_instance_valid(player_grappled_by):
+				escaped=enemies.player_escape_grapple(player_grappled_by,
+					maxi(_player_skill_bonus("Athletics"),_player_skill_bonus("Acrobatics")))
+			if escaped:
+				clear_player_condition("grappled")
+				player_grappled_by=null
+			player_actions=ACTIONS.spend(player_actions)
+			_show_combat_notice("Escaped grapple" if escaped else "Escape failed")
+		"Hide":
+			player_actions=ACTIONS.spend(player_actions)
+			player_hidden=true
+			_show_combat_notice("Hidden while out of enemy sight")
+	_save_combat_status()
+	_update_combat_hud()
+
+func _player_repeat_save(row:Dictionary)->bool:
+	var ability:String=str(row.get("save_ability",""))
+	if ability=="":return false
+	var mods:Dictionary=CONDITIONS.saving_throw_modifiers(player_conditions,ability,
+		str(player_character.get("race","")),str(player_character.get("subrace","")),
+		row.get("tags",[]))
+	if bool(mods.auto_fail):return false
+	var roll:Dictionary=CORE.roll_d20(rng,
+		CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,ability),
+		bool(mods.advantage),bool(mods.disadvantage),str(player_character.get("race",""))=="Halfling")
+	return int(roll.total)>=int(row.get("save_dc",0))
+
+func _advance_combat_status(dt:float)->void:
+	player_conditions=CONDITIONS.advance(player_conditions,dt)
+	player_conditions=CONDITIONS.resolve_repeat_saves(player_conditions,dt,_player_repeat_save)
+	player_actions=ACTIONS.tick(player_actions,dt)
+	attack=float(player_actions.get("action",0.0))
+	if CONDITIONS.ends_concentration(player_conditions) and not player_concentration.is_empty():
+		player_concentration.clear()
+	if not player_concentration.is_empty():
+		var duration:float=float(player_concentration.get("remaining",-1.0))
+		if duration>=0.0:
+			duration-=dt
+			if duration<=0.0:
+				player_concentration.clear()
+			else:
+				player_concentration["remaining"]=duration
+	if player_stand_left>0.0:
+		player_stand_left=maxf(0.0,player_stand_left-dt)
+		if player_stand_left==0.0:
+			player_conditions=CONDITIONS.remove_condition(player_conditions,"prone")
+	_combat_save_elapsed+=dt
+	_status_refresh_elapsed+=dt
+	if _combat_save_elapsed>=5.0:
+		_combat_save_elapsed=0.0
+		_save_combat_status()
+	if _status_refresh_elapsed>=1.0:
+		_status_refresh_elapsed=0.0
+		_refresh_condition_icons()
+
 func _exit_tree() -> void:
+	_save_combat_status()
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	if get_tree() != null: get_tree().paused = false
 
@@ -943,6 +1239,8 @@ func hud_action(name: String):
 		stick = Vector2.ZERO
 		_sync_pc_mouse_mode()
 	elif name == "Attack": action("Attack")
+	elif name == "Abilities": _open_general_abilities()
+	elif name == "Racial": _open_racial_abilities()
 	elif name == "Lock":
 		lock_enabled = not lock_enabled
 		if not lock_enabled:
@@ -1022,12 +1320,34 @@ func action(title: String):
 	if title == "Run": running = not running
 	elif title == "Turn": yaw += PI/4
 	elif title == "Jump":
-		if jump_cooldown <= 0.0 and player.is_on_floor():
+		if jump_cooldown <= 0.0 and player.is_on_floor() and CONDITIONS.can_move(player_conditions) and player_stand_left<=0.0:
 			jump_cooldown = TEST_JUMP_COOLDOWN_SECONDS
 			jump_animation_left = 0.65
 			player.velocity.y = JUMP_VELOCITY
 	elif title == "Attack":
 		_attack_once()
+
+func _player_reaction_attack(target:CharacterBody3D)->void:
+	if not is_instance_valid(enemies) or not enemies.target_is_alive(target):return
+	if not ACTIONS.available(player_actions,player_conditions,"reaction"):return
+	if CONDITIONS.has_condition(player_conditions,"blinded"):return
+	var info:Dictionary=enemies.get_target_stats(target)
+	if str(info.get("conditions","")).contains("Invisible"):return
+	for charm in CONDITIONS.sources(player_conditions,"charmed"):
+		if str(charm.get("source",""))=="enemy:%d" % target.get_instance_id():return
+	player_actions=ACTIONS.spend(player_actions,"reaction")
+	var strike:Dictionary=_player_attack_profile()
+	strike["conditions"]=player_conditions
+	enemies.damage_target(target,strike)
+	if jump_animation_left<=0.0:play_imported_animation("attack")
+	_show_combat_notice("Opportunity attack used reaction")
+
+func _on_enemy_grappled(attacker:CharacterBody3D)->void:
+	player_grappled_by=attacker
+
+func _on_enemy_grapple_ended(attacker:CharacterBody3D)->void:
+	clear_player_condition("grappled","enemy:%d" % attacker.get_instance_id())
+	if player_grappled_by==attacker:player_grappled_by=null
 
 func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String, attacker_position:Vector3=Vector3.INF) -> void:
 	if player_hp <= 0: return
@@ -1041,6 +1361,18 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			player_temp_hp-=absorbed
 			remaining-=absorbed
 		player_hp = maxi(0,player_hp-remaining)
+		if damage>0 and not player_concentration.is_empty():
+			var con_bonus:int=CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,"CON")
+			var focus_save:Dictionary=ACTIONS.concentration_save(rng,damage,con_bonus,player_conditions,
+				str(player_character.get("race","")),str(player_character.get("subrace","")))
+			if not bool(focus_save.get("success",false)):
+				player_concentration.clear()
+				_show_combat_notice("Concentration lost (CON DC %d)" % int(focus_save.dc))
+		if player_hp==0:
+			player_conditions.clear()
+			player_concentration.clear()
+			player_actions=ACTIONS.initial()
+			_save_combat_status()
 		_show_combat_notice("%s %s: -%d HP" % [kind, attack_name, damage])
 		if player_hp == 0:
 			var dead_visual:=player.get_node_or_null("CharacterVisual") as Node3D
@@ -1106,11 +1438,11 @@ func _player_attack_range()->float:
 	return maxf(AUTO_ATTACK_RANGE,float(WEAPON_STATS.data(player_weapon_item).get("reach_ft",5))*FOOT)
 
 func _attack_once() -> void:
-	if attack > 0.0 or player_hp <= 0: return
-	attack = TEST_ATTACK_COOLDOWN_SECONDS
-	punch_left = 1.0 if MODELS[model_index] == "female_goblin" else 0.5
-	# Fire the upper-body one-shot once; locomotion continues in _physics_process.
-	# Retain identical cooldown, hit and damage calculations.
+	if player_hp<=0 or not ACTIONS.available(player_actions,player_conditions):return
+	# A swing still consumes an action if it misses or no creature is in reach.
+	player_actions=ACTIONS.spend(player_actions)
+	attack=float(player_actions.action)
+	punch_left=1.0 if MODELS[model_index]=="female_goblin" else 0.5
 	if jump_animation_left<=0.0:play_imported_animation("attack")
 	if not is_instance_valid(enemies): return
 	var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else null
@@ -1136,8 +1468,14 @@ func _attack_once() -> void:
 	if not weapon_rules.is_empty() and player_weapon_item=="net":
 		_show_combat_notice("Net special attack not yet implemented")
 		return
+	for charm in CONDITIONS.sources(player_conditions,"charmed"):
+		if str(charm.get("source",""))=="enemy:%d" % target.get_instance_id():
+			_show_combat_notice("Cannot attack the creature charming you")
+			return
 	var strike:Dictionary=_player_attack_profile()
-	var result: Dictionary = enemies.damage_target(target,strike)
+	strike["conditions"]=player_conditions
+	var result:Dictionary=enemies.damage_target(target,strike)
+	player_hidden=false
 	if not bool(result.get("valid",false)):return
 	if not bool(result.get("hit",false)):
 		_show_combat_notice("Miss: %s (AC %d)" % [str(result.kind),
@@ -1152,7 +1490,7 @@ func _attack_once() -> void:
 func _update_combat_hud() -> void:
 	if not is_instance_valid(hud): return
 	var value := "HP %d/%d%s   AC %d" % [
-		player_hp,player_max_hp,(" +%d" % player_temp_hp if player_temp_hp>0 else ""),_current_player_ac()]
+		player_hp,_effective_player_max_hp(),(" +%d" % player_temp_hp if player_temp_hp>0 else ""),_current_player_ac()]
 	if auto_attack_enabled: value += "   AUTO"
 	if lock_enabled: value += "   LOCK"
 	if hud.combat_status != value or hud.combat_notice != combat_notice:
@@ -1175,6 +1513,7 @@ func _physics_process(dt):
 		if checkpoint > _gameplay_checkpoint_second:
 			_gameplay_checkpoint_second = checkpoint
 			if checkpoint > 0: BOOT_DIAGNOSTICS.mark("gameplay %ds" % checkpoint,checkpoint)
+	_advance_combat_status(dt)
 	var input_stick := stick
 	if pc_mode:
 		input_stick = Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
@@ -1183,18 +1522,49 @@ func _physics_process(dt):
 		input_stick = Vector2.ZERO
 	var direction := Vector3(input_stick.x,0,input_stick.y).rotated(Vector3.UP,camera_yaw if pc_mode else yaw)
 	var stick_running := Input.is_key_pressed(KEY_SHIFT) if pc_mode else stick.length() >= RUN_STICK_THRESHOLD
-	var is_running := (running or stick_running) and not sneaking
+	var is_running := (running or stick_running) and not sneaking and not CONDITIONS.has_condition(player_conditions,"prone")
 	var vertical := player.velocity.y
-	var speed_multiplier := SNEAK_SPEED_FACTOR if sneaking else 2.0 if is_running else 1.0
+	var speed_multiplier := SNEAK_SPEED_FACTOR if sneaking and not CONDITIONS.has_condition(player_conditions,"prone") else 2.0 if is_running else 1.0
 	var speed_ft:int=int(player_racial_profile.get("speed_ft",30))-player_speed_penalty_ft
 	var walking_speed:float=float(speed_ft)*FOOT/6.0
+	walking_speed*=CONDITIONS.movement_factor(player_conditions,player_actions,CONDITIONS.has_condition(player_conditions,"prone"))
+	if is_instance_valid(player_grappled_enemy):
+		walking_speed*=ACTIONS.dragged_speed_factor(_player_size(),str(enemies.get_target_stats(player_grappled_enemy).get("size","Medium")))
+	if player_stand_left>0.0:walking_speed=0.0
+	# Frightened creatures cannot voluntarily approach the particular source.
+	if CONDITIONS.has_condition(player_conditions,"frightened") and is_instance_valid(enemies):
+		for fear in CONDITIONS.sources(player_conditions,"frightened"):
+			var source_id:String=str(fear.get("source",""))
+			if not source_id.begins_with("enemy:"):continue
+			for mob in enemies.mobs:
+				var creature:CharacterBody3D=mob.get("body",null)
+				if not is_instance_valid(creature) or str(creature.get_instance_id())!=source_id.trim_prefix("enemy:"):continue
+				var towards:Vector3=creature.global_position-player.global_position
+				towards.y=0.0
+				if direction.dot(towards)>0.0:direction=Vector3.ZERO
 	player.velocity.x = direction.x * walking_speed * speed_multiplier
 	player.velocity.z = direction.z * walking_speed * speed_multiplier
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
+	var before_step:Vector3=player.global_position
 	player.move_and_slide()
+	if is_instance_valid(enemies):
+		enemies.resolve_player_movement(before_step,player.global_position,
+			float(player_actions.get("disengage",0.0))>0.0)
+	if is_instance_valid(player_grappled_enemy) and is_instance_valid(enemies):
+		var gap:Vector3=player.global_position-player_grappled_enemy.global_position
+		gap.y=0.0
+		if gap.length()>4.5*FOOT:
+			player_grappled_enemy.move_and_collide(gap.normalized()*(gap.length()-4.5*FOOT))
 	_refresh_mobile_scenery(dt)
 	if chunk_pending.size()>0 and scenery_finished:_process_chunk_queue()
 	if is_instance_valid(enemies):
+		enemies.player_conditions=player_conditions
+		enemies.player_dodging=float(player_actions.get("dodge",0.0))>0.0
+		if is_instance_valid(player_grappled_enemy) and not enemies.target_is_alive(player_grappled_enemy):
+			player_grappled_enemy=null
+		if is_instance_valid(player_grappled_by) and not enemies.target_is_alive(player_grappled_by):
+			clear_player_condition("grappled","enemy:%d" % player_grappled_by.get_instance_id())
+			player_grappled_by=null
 		var available:=is_instance_valid(enemies.nearest_corpse(player.global_position))
 		if available!=_loot_hud_available:
 			_loot_hud_available=available
@@ -1244,7 +1614,6 @@ func _physics_process(dt):
 	if not pc_mode:
 		camera.v_offset = 0.0
 		camera.h_offset = 0.0
-	attack = maxf(0.0, attack-dt)
 	jump_cooldown = maxf(0.0, jump_cooldown-dt)
 	combat_notice_left = maxf(0.0,combat_notice_left-dt)
 	if combat_notice_left == 0.0 and not combat_notice.is_empty():

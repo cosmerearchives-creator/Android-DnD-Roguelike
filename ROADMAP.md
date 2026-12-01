@@ -232,3 +232,6 @@ The user accepted all level-one racial traits and the ten-phase implementation o
 
 ## After v0.3.256 character mechanics
 Validate signed APK/Windows ZIP, updater manifests/unchanged external packs, PC creator ability/proficiency controls, and physical phone Normal vs Minimal performance. Follow-on separate builds: fully apply each of 15 conditions, class/background/feat/expertise selection, save HP/temporary HP, encounter detection/reset; then world clock/lighting/Darkvision, hub/special-area resting, racial charge/teleports/spells/HUD, and character-level NPC AI. No unsupported feature may be represented as implemented until tested. See docs/character-rules-v0.3.256.md.
+
+## After v0.3.257 condition/combat integration
+Next approved phase: world clock, sunlight/dim/darkness schedule and Darkvision (including shade/overcast/daylight dependencies), then designated rest/recharge, detection/stealth/perception and racial active abilities. Before moving on, independently confirm signed v0.3.257 Android APK, Windows ZIP, updater manifests and cached content pack reuse. Run physical phone startup/gameplay frame-time checks without reducing source texture or rig fidelity. Advanced status dependencies remain tracked in docs/conditions-combat-v0.3.257.md.

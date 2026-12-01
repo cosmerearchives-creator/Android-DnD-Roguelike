@@ -15,6 +15,7 @@ func _run()->void:
     var layer:AnimationTree=visual.get_node(LAYERED.NODE_NAME)
     assert(anim.has_animation(WEAPONS.attack_clip(selected)))
     assert(layer.active)
+    world.player_actions=world.ACTIONS.initial()
     world.attack=0
     world._attack_once()
     assert(LAYERED.is_attacking(layer))
@@ -25,8 +26,9 @@ func _run()->void:
     assert(world.player_weapon_item=="dagger")
     var mounted=visual.find_child(WEAPONS.ATTACHMENT_NAME,true,false)
     assert(mounted!=null and mounted.get_meta("weapon_item_id")=="dagger")
+    world.player_actions=world.ACTIONS.initial()
     world.attack=0
     world._attack_once()
     assert(str((graph.get_node("strike_clip") as AnimationNodeAnimation).animation)=="Weapon/Dagger_Stab")
-    print("PLAYER_WEAPON_V217_OK initial saved equipped weapon, live equip swap, full authored dagger attack and unchanged cooldown")
+    print("PLAYER_WEAPON_V217_OK initial saved equipped weapon, live equip swap, full authored dagger attack and shared six-second action cooldown")
     quit(0)

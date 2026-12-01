@@ -314,3 +314,8 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 
 ## 0.3.256 — 2026-12-01 — Rolled character abilities, racial choices and combat rules
 Created rolled-only 4d6-drop-lowest character ability creator with unlimited full-set rerolls, six swappable assignments, proficiency/language/ability selections and persistent hero records. Integrated ability modifiers, class-level-one HP/save proficiencies, 13 damage types, basic racial resistance, armor AC and speed rules, temporary HP absorption, shared advantage/disadvantage, Halfling Lucky, and full inventory character sheet. Added 15-condition metadata and automated weapon type audit. Fixed Swiftstride overlapping DEX bonuses and Fire Beetle piercing bite. No art/rig/packs changed. Signed release and live Android tests pending verification. See docs/character-rules-v0.3.256.md.
+
+## v0.3.257 — Conditions and general combat actions (2026-12-01)
+- Implemented 15 condition effects/status metadata, per-source removal, timed expiration and repeat saves only when effect-specified; cumulative 2014 exhaustion and player save status.
+- Added shared six-second action/reaction/bonus economy, hostile parity, grapple/escape/shove/prone, Dodge/Dash/Disengage, opportunity attack handling, concentration rules and General/Racial abilities HUD on PC and Android.
+- Added player status icon/tooltips, racial save advantage hooks and v257 Godot regression gates. Advanced senses, spellcasting, active racial powers, full NPC persistence and real-phone QA remain pending. Details: docs/conditions-combat-v0.3.257.md.

@@ -14,6 +14,7 @@ func _run()->void:
     var original_cooldown:float=world.TEST_ATTACK_COOLDOWN_SECONDS
     world.pc_mode=false
     world.stick=Vector2(0.7,0.1)
+    world.player_actions=world.ACTIONS.initial()
     world.attack=0.0
     world.jump_animation_left=0.0
     var start:Vector3=player.position
@@ -45,5 +46,5 @@ func _run()->void:
     assert(LAYERED.is_attacking(enemy_layer))
     LAYERED.step(enemy_layer,2.0)
     assert(not LAYERED.is_attacking(enemy_layer))
-    print("LAYERED_WORLD_V216_OK full player movement while attacking, original 1s cooldown, goblin chase during 1.5s overlay")
+    print("LAYERED_WORLD_V216_OK full player movement while attacking, shared six-second action cooldown, goblin chase during 1.5s overlay")
     quit(0)

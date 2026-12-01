@@ -154,6 +154,9 @@ jobs:
           run_godot res://tests/hostile_races_v217_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/racial_phase1_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/character_rules_v256_smoke.gd
+          run_godot res://tests/condition_action_v257_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/world_combat_v257_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_combat_v257_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/character_runtime_v256_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/character_runtime_v256_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd

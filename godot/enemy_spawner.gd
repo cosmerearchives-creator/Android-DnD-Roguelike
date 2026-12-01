@@ -14,6 +14,8 @@ const COMBAT = preload("res://creature_combat_stats.gd")
 const CORE = preload("res://character_rules.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const TRACE = preload("res://world_startup_diagnostics.gd")
+const CONDITIONS = preload("res://condition_rules.gd")
+const ACTIONS = preload("res://combat_action_rules.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
@@ -58,6 +60,16 @@ const SPAWN_MAX := 30.0
 var player: CharacterBody3D
 var player_ac:int=COMBAT.TEST_PLAYER.ac
 var player_resistances:Array=[]
+var player_conditions:Array=[]
+var player_dodging:=false
+var player_athletics_bonus:=0
+var player_acrobatics_bonus:=0
+var player_size:String="Medium"
+var on_player_condition:Callable
+var on_player_grapple:Callable
+var on_player_grapple_ended:Callable
+var on_player_shove:Callable
+var on_player_opportunity:Callable
 var rng := RandomNumberGenerator.new()
 var mobs: Array[Dictionary] = []
 var corpses: Array[Dictionary] = []
@@ -320,6 +332,7 @@ func _spawn(path: String, kind: String) -> void:
 	if kind==HOSTILE_KIND:
 		# Character-based humanoids use racial walking speed; creature monsters keep their stat block.
 		stats["speed_ft"]=int(RACIAL_RULES.profile(race_name,subrace_name).get("speed_ft",stats.speed_ft))
+		stats["size"]=str(RACIAL_RULES.profile(race_name,subrace_name).get("size","Medium"))
 	mobs.append({
 		"body":body, "animator":animator, "layered":layered, "kind":kind,
 		"race":race_name, "subrace":subrace_name,
@@ -333,6 +346,9 @@ func _spawn(path: String, kind: String) -> void:
 		"weapon_enhancement":int(carried.get("enhancement",0)),
 		"spawntest":kind in SPAWNTEST_KINDS,
 		"stats":stats, "hp":int(stats.hp), "max_hp":int(stats.hp),
+		"conditions":[],"actions":ACTIONS.initial(),"standing_left":0.0,"concentration":{},
+		"base_max_hp":int(stats.hp),
+		"grappling_player":false,
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
 		"attack_anim":0.0,
 		"visual_rest_position":mesh.position,
@@ -438,7 +454,9 @@ func get_target_stats(target: CharacterBody3D) -> Dictionary:
 	for mob in mobs:
 		if mob.body == target:
 			return {"kind":str(mob.kind),"hp":int(mob.hp),
-				"max_hp":int(mob.max_hp),"ac":int(mob.stats.ac)}
+				"max_hp":int(mob.max_hp),"ac":int(mob.stats.ac),
+				"size":str(mob.stats.get("size","Medium")),
+				"conditions":CONDITIONS.summary(mob.get("conditions",[]))}
 	return {}
 
 func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
@@ -450,8 +468,18 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		outcome.valid = true
 		outcome.kind = str(mob.kind)
 		mob.provoked = true
-		var roll: Dictionary = COMBAT.attack_roll_with_advantage(rng, int(attack_stats.attack_bonus), int(mob.stats.ac),
-			bool(attack_stats.get("advantage",false)),bool(attack_stats.get("disadvantage",false)),bool(attack_stats.get("halfling_lucky",false)))
+		var attacker_status:Array=attack_stats.get("conditions",[])
+		var defender_status:Array=mob.get("conditions",[])
+		var distance_ft:float=flat_distance(player.global_position,target.global_position)/FOOT
+		var modifiers:Dictionary=CONDITIONS.attack_modifiers(attacker_status,defender_status,distance_ft,
+			not CONDITIONS.has_condition(defender_status,"invisible"),
+			not CONDITIONS.has_condition(attacker_status,"invisible"),true,
+			float((mob.get("actions",{}) as Dictionary).get("dodge",0.0))>0.0)
+		var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
+			bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage),
+			bool(attack_stats.get("disadvantage",false)) or bool(modifiers.disadvantage),
+			bool(attack_stats.get("halfling_lucky",false)))
+		roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 		outcome.hit = bool(roll.hit)
 		outcome.critical = bool(roll.critical)
 		if bool(roll.hit):
@@ -459,6 +487,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			var defending_race:Dictionary=mob.get("racial_profile",{})
 			var resist:Array=CORE.resistances(str(defending_race.get("race","")),str(defending_race.get("subrace","")))
 			var damage:int=CORE.apply_damage(raw_damage,str(attack_stats.get("attack_type","")),resist)
+			if CONDITIONS.all_damage_resistant(defender_status):damage=int(damage/2)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			outcome.damage = damage
 			outcome.remaining_hp = int(mob.hp)
@@ -470,6 +499,8 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 
 func _defeat_index(index: int) -> void:
 	var mob: Dictionary = mobs[index]
+	if bool(mob.get("grappling_player",false)) and on_player_grapple_ended.is_valid():
+		on_player_grapple_ended.call(mob.body)
 	if str(mob.kind) in ["Goblin Warrior",HOSTILE_KIND]:
 		cleared_goblins += 1
 		if on_kill.is_valid(): on_kill.call(cleared_goblins)
@@ -540,13 +571,193 @@ func claim_corpse_weapon(body:Node3D) -> bool:
 		return true
 	return false
 
+func _mob_for(target:CharacterBody3D)->Dictionary:
+	for mob in mobs:
+		if mob.get("body",null)==target:
+			return mob
+	return {}
+
+func _mob_athletics(mob:Dictionary)->int:
+	var stats:Dictionary=mob.get("stats",{})
+	return int(stats.get("athletics_bonus",CORE.modifier(int(stats.get("strength",10)))))
+
+func _mob_acrobatics(mob:Dictionary)->int:
+	var stats:Dictionary=mob.get("stats",{})
+	return int(stats.get("acrobatics_bonus",CORE.modifier(int(stats.get("dexterity",10)))))
+
+func apply_target_condition(target:CharacterBody3D,id:String,source:String="",
+		duration:float=-1.0,save_ability:String="",save_dc:int=0)->bool:
+	var mob:Dictionary=_mob_for(target)
+	if mob.is_empty() or not CONDITIONS.valid_condition(id):
+		return false
+	mob["conditions"]=CONDITIONS.add_condition(mob.get("conditions",[]),
+		id,source,duration,save_ability,save_dc)
+	return true
+
+func clear_target_condition(target:CharacterBody3D,id:String,source:String="")->void:
+	var mob:Dictionary=_mob_for(target)
+	if mob.is_empty():
+		return
+	mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),id,source)
+
+func player_grapple(target:CharacterBody3D,attacker_size:String,free_hand:bool,
+		athletics_bonus:int)->bool:
+	var mob:Dictionary=_mob_for(target)
+	if mob.is_empty() or not is_instance_valid(player):
+		return false
+	var distance:float=flat_distance(player.global_position,target.global_position)
+	if not ACTIONS.grapple_allowed(attacker_size,str(mob.stats.get("size","Medium")),
+			free_hand,distance<=5.0*FOOT):
+		return false
+	var defending:int=maxi(_mob_athletics(mob),_mob_acrobatics(mob))
+	var contest:Dictionary=ACTIONS.opposed(rng,athletics_bonus,defending,
+		false,CONDITIONS.check_disadvantage(player_conditions),
+		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+	if bool(contest.success):
+		apply_target_condition(target,"grappled","player")
+	return bool(contest.success)
+
+func clear_grapple_from_player(target:CharacterBody3D)->void:
+	clear_target_condition(target,"grappled","player")
+
+func player_shove(target:CharacterBody3D,attacker_size:String,athletics_bonus:int,
+		knock_prone:bool=false)->bool:
+	var mob:Dictionary=_mob_for(target)
+	if mob.is_empty() or not is_instance_valid(player):
+		return false
+	var distance:float=flat_distance(player.global_position,target.global_position)
+	if not ACTIONS.shove_allowed(attacker_size,str(mob.stats.get("size","Medium")),
+			distance<=5.0*FOOT):
+		return false
+	var defender:int=maxi(_mob_athletics(mob),_mob_acrobatics(mob))
+	var roll:Dictionary=ACTIONS.opposed(rng,athletics_bonus,defender,
+		false,CONDITIONS.check_disadvantage(player_conditions),
+		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+	if not bool(roll.success):
+		return false
+	if knock_prone:
+		apply_target_condition(target,"prone","player shove")
+	else:
+		var away:Vector3=target.global_position-player.global_position
+		away.y=0.0
+		if away.length_squared()>0.001:
+			target.move_and_collide(away.normalized()*5.0*FOOT)
+	return true
+
+func player_escape_grapple(attacker:CharacterBody3D,escape_bonus:int)->bool:
+	var mob:Dictionary=_mob_for(attacker)
+	if mob.is_empty() or not bool(mob.get("grappling_player",false)):
+		return false
+	var roll:Dictionary=ACTIONS.opposed(rng,escape_bonus,_mob_athletics(mob),
+		false,CONDITIONS.check_disadvantage(player_conditions),
+		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+	if bool(roll.success):
+		mob["grappling_player"]=false
+	return bool(roll.success)
+
+func _enemy_grapple(mob:Dictionary)->bool:
+	if not ACTIONS.grapple_allowed(str(mob.stats.get("size","Medium")),
+			player_size,true,flat_distance(mob.body.global_position,player.global_position)<=5.0*FOOT):
+		return false
+	var roll:Dictionary=ACTIONS.opposed(rng,_mob_athletics(mob),
+		maxi(player_athletics_bonus,player_acrobatics_bonus),
+		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])),
+		false,CONDITIONS.check_disadvantage(player_conditions))
+	mob["attack_cooldown"]=ACTIONS.ROUND_SECONDS
+	if bool(roll.success):
+		mob["grappling_player"]=true
+		if on_player_grapple.is_valid():
+			on_player_grapple.call(mob.body)
+		if on_player_condition.is_valid():
+			on_player_condition.call("grappled","enemy:%d" % (mob.body as CharacterBody3D).get_instance_id())
+	return true
+
+func _enemy_shove(mob:Dictionary)->bool:
+	if not ACTIONS.shove_allowed(str(mob.stats.get("size","Medium")),
+			player_size,flat_distance(mob.body.global_position,player.global_position)<=5.0*FOOT):
+		return false
+	var roll:Dictionary=ACTIONS.opposed(rng,_mob_athletics(mob),
+		maxi(player_athletics_bonus,player_acrobatics_bonus),
+		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])),
+		false,CONDITIONS.check_disadvantage(player_conditions))
+	mob["attack_cooldown"]=ACTIONS.ROUND_SECONDS
+	if bool(roll.success):
+		if on_player_condition.is_valid():
+			on_player_condition.call("prone","enemy shove")
+	return true
+
+func _mob_repeat_save(row:Dictionary,mob:Dictionary)->bool:
+	var ability:String=str(row.get("save_ability",""))
+	var field:Dictionary={"STR":"strength","DEX":"dexterity","CON":"constitution",
+		"INT":"intelligence","WIS":"wisdom","CHA":"charisma"}
+	if not field.has(ability):
+		return false
+	var stats:Dictionary=mob.get("stats",{})
+	var race:String=str(mob.get("race",""))
+	var subrace:String=str(mob.get("subrace",""))
+	var modifiers:Dictionary=CONDITIONS.saving_throw_modifiers(
+		mob.get("conditions",[]),ability,race,subrace,row.get("tags",[]))
+	if bool(modifiers.auto_fail):
+		return false
+	var score:int=int(stats.get(str(field[ability]),10))
+	var roll:Dictionary=CORE.roll_d20(rng,CORE.modifier(score),
+		bool(modifiers.advantage),bool(modifiers.disadvantage),race=="Halfling")
+	return int(roll.total)>=int(row.get("save_dc",0))
+
+func _enemy_reaction_attack(mob:Dictionary)->void:
+	if not ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[]),"reaction"):
+		return
+	if CONDITIONS.has_condition(mob.get("conditions",[]),"blinded") or CONDITIONS.has_condition(player_conditions,"invisible"):
+		return
+	var stats:Dictionary=mob.stats
+	var modifiers:Dictionary=CONDITIONS.attack_modifiers(
+		mob.get("conditions",[]),player_conditions,
+		flat_distance(mob.body.global_position,player.global_position)/FOOT,
+		true,not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
+	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus),player_ac,
+		bool(modifiers.advantage),bool(modifiers.disadvantage))
+	var critical:bool=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
+	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng,stats,critical),
+		str(stats.get("attack_type","")),player_resistances) if bool(roll.hit) else 0
+	if bool(roll.hit) and CONDITIONS.all_damage_resistant(player_conditions):
+		damage=int(damage/2)
+	mob["actions"]=ACTIONS.spend(mob.get("actions",{}),"reaction")
+	attack_events+=1
+	_set_anim(mob,"attack")
+	if on_player_hit.is_valid():
+		on_player_hit.call(str(mob.kind),bool(roll.hit),damage,
+			str(stats.attack_label)+" (opportunity)",(mob.body as CharacterBody3D).global_position)
+
+func resolve_player_movement(before:Vector3,after:Vector3,disengaged:bool)->void:
+	if disengaged or not is_instance_valid(player):
+		return
+	for mob in mobs:
+		var body:CharacterBody3D=mob.get("body",null)
+		if not is_instance_valid(body) or int(mob.get("hp",0))<=0:
+			continue
+		var reach:float=float(mob.stats.get("reach_ft",5))*FOOT
+		if flat_distance(before,body.global_position)<=reach and flat_distance(after,body.global_position)>reach:
+			_enemy_reaction_attack(mob)
+			# A single opponent can use only one reaction every six seconds.
+
 func _enemy_attack(mob: Dictionary) -> void:
+	if not CONDITIONS.can_act(mob.get("conditions",[])):return
+	for charm in CONDITIONS.sources(mob.get("conditions",[]),"charmed"):
+		if str(charm.get("source",""))=="player":return
 	var stats: Dictionary = mob.stats
 	var racial:Dictionary=mob.get("racial_profile",{})
-	var roll: Dictionary = COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus),player_ac,false,false,str(racial.get("race",""))=="Halfling")
+	var modifiers:Dictionary=CONDITIONS.attack_modifiers(mob.get("conditions",[]),player_conditions,
+		flat_distance(mob.body.global_position,player.global_position)/FOOT,
+		not CONDITIONS.has_condition(player_conditions,"invisible"),
+		not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
+	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus),player_ac,
+		bool(modifiers.advantage),bool(modifiers.disadvantage),str(racial.get("race",""))=="Halfling")
+	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
 	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng, stats, bool(roll.critical)),str(stats.get("attack_type","")),player_resistances) if hit else 0
-	mob.attack_cooldown = float(stats.attack_interval)
+	if hit and CONDITIONS.all_damage_resistant(player_conditions):damage=int(damage/2)
+	mob.attack_cooldown = ACTIONS.ROUND_SECONDS
+	mob["actions"]=ACTIONS.spend(mob.get("actions",{}))
 	attack_events += 1
 	_set_anim(mob, "attack")
 	var animator:AnimationPlayer=mob.animator
@@ -656,6 +867,12 @@ func _physics_process(delta: float) -> void:
 			tick_delta+=float(mob.mobile_ai_accumulated)
 			mob.mobile_ai_accumulated=0.0
 		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-tick_delta)
+		mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),tick_delta)
+		mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.conditions,tick_delta,_mob_repeat_save.bind(mob))
+		mob["actions"]=ACTIONS.tick(mob.get("actions",{}),tick_delta)
+		if bool(mob.get("grappling_player",false)) and distance>5.0*FOOT:
+			mob["grappling_player"]=false
+			if on_player_grapple_ended.is_valid():on_player_grapple_ended.call(body)
 		mob.attack_anim = maxf(0.0, float(mob.attack_anim)-tick_delta)
 		# Keep the upper-body strike's visual lifetime synchronized with the
 		# existing combat interval; lower-body locomotion never stops.
@@ -675,18 +892,39 @@ func _physics_process(delta: float) -> void:
 			direction = direction.normalized()
 			if distance <= float(stats.reach_ft)*FOOT*0.90:
 				direction=Vector3.ZERO
-				if float(mob.attack_cooldown)<=0.0 and not _is_visual_attack_playing(mob):
-					# Do not restart the attack before its full visual clip ends.
-					# Keep the underlying creature attack interval unchanged.
-					_enemy_attack(mob)
+				if float(mob.attack_cooldown)<=0.0 and not _is_visual_attack_playing(mob) and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
+					# NPCs use the same six-second action budget as player characters.
+					if str(mob.kind)==HOSTILE_KIND and not bool(mob.get("grappling_player",false)) and rng.randf()<0.10:
+						if not _enemy_grapple(mob):_enemy_attack(mob)
+					elif str(mob.kind)==HOSTILE_KIND and rng.randf()<0.06:
+						if not _enemy_shove(mob):_enemy_attack(mob)
+					else:_enemy_attack(mob)
 		elif distance > 24.0:
 			direction = player.global_position-body.global_position
 			direction.y=0.0
 			direction=direction.normalized()
-		body.velocity.x = direction.x*float(mob.speed)
-		body.velocity.z = direction.z*float(mob.speed)
+		var condition_state:Array=mob.get("conditions",[])
+		var npc_actions:Dictionary=mob.get("actions",{})
+		if CONDITIONS.has_condition(condition_state,"frightened"):
+			for fear in CONDITIONS.sources(condition_state,"frightened"):
+				if str(fear.get("source",""))=="player" and direction.dot(player.global_position-body.global_position)>0.0:
+					direction=Vector3.ZERO
+		var walking_factor:float=CONDITIONS.movement_factor(condition_state,npc_actions,CONDITIONS.has_condition(condition_state,"prone"))
+		if CONDITIONS.has_condition(condition_state,"prone") and walking_factor>0.0:
+			if float(mob.get("standing_left",0.0))<=0.0:mob["standing_left"]=3.0
+		if float(mob.get("standing_left",0.0))>0.0:
+			mob["standing_left"]=maxf(0.0,float(mob.standing_left)-tick_delta)
+			walking_factor=0.0
+			if float(mob.standing_left)<=0.0:mob["conditions"]=CONDITIONS.remove_condition(condition_state,"prone")
+		body.velocity.x = direction.x*float(mob.speed)*walking_factor
+		body.velocity.z = direction.z*float(mob.speed)*walking_factor
 		body.velocity.y = -0.5 if body.is_on_floor() else body.velocity.y-9.8*tick_delta
+		var prior_position:Vector3=body.global_position
 		body.move_and_slide()
+		if on_player_opportunity.is_valid() and not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible") and float((mob.get("actions",{}) as Dictionary).get("disengage",0.0))<=0.0:
+			var player_reach:float=5.0*FOOT
+			if flat_distance(prior_position,player.global_position)<=player_reach and flat_distance(body.global_position,player.global_position)>player_reach:
+				on_player_opportunity.call(body)
 		var facing: Vector3 = direction
 		if hostile and facing.length_squared()<0.05:
 			facing=player.global_position-body.global_position
