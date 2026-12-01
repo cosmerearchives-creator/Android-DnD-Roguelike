@@ -1,4 +1,5 @@
 extends RefCounted
+const RACE_HEADS = preload("res://race_head_rules.gd")
 ## One persisted appearance for creator, world character and inventory viewport.
 const HAIR := ["None", "Wavy", "Short", "Braid"]
 const BEARDS := ["None", "Full Beard"]
@@ -17,6 +18,7 @@ const HEAD_OFFSET_LIMIT := 0.45
 const HEAD_ROTATION_LIMIT := 180.0
 const HEAD_NECK_CUT_Y := 1.435
 static var _headless_mesh_cache:Dictionary = {}
+static var _race_head_fit_cache:Dictionary = {}
 const EAR_COLLECTION := "res://assets/appearance/ears/ear_collection.glb"
 const EAR_MESH_NAMES := ["", "Aquatic", "StandardPoint", "Elven", "Goblinoid", "Human", "Bovine"]
 const EAR_ICONS := [
@@ -191,6 +193,7 @@ static func settings() -> Dictionary:
         "ear_mapping_version":EAR_MAPPING_VERSION,
         "race":str(cfg.get_value("appearance","race","")),
         "subrace":str(cfg.get_value("appearance","subrace","")),
+        "head_family":str(cfg.get_value("appearance","head_family","")),
         "race_saved_states":cfg.get_value("appearance","race_saved_states",{}),
         "race_last_subrace":cfg.get_value("appearance","race_last_subrace",{}),
         "height_scale":clampf(float(cfg.get_value("appearance","height_scale",1.0)),BODY_HEIGHT_MIN,BODY_HEIGHT_MAX),
@@ -214,6 +217,7 @@ static func settings() -> Dictionary:
         "gender":str(cfg.get_value("appearance","gender","Female")),
         "gender_positions":cfg.get_value("appearance","gender_positions",{})}
     initialize_gender_profiles(loaded)
+    RACE_HEADS.enforce(loaded)
     return loaded
 
 ## One independent fitting profile per model. For pre-v225 saves, the user's
@@ -470,6 +474,7 @@ static func save(data: Dictionary) -> void:
     # Per-race snapshots preserve manually adjusted appearance when switching.
     cfg.set_value("appearance","race",str(data.get("race","")))
     cfg.set_value("appearance","subrace",str(data.get("subrace","")))
+    cfg.set_value("appearance","head_family",str(data.get("head_family","")))
     cfg.set_value("appearance","race_saved_states",data.get("race_saved_states",{}))
     cfg.set_value("appearance","race_last_subrace",data.get("race_last_subrace",{}))
     cfg.save(SAVE)
@@ -644,16 +649,18 @@ static func update_head_placement(character:Node3D,data:Dictionary)->void:
     if attach==null:return
     var head:=attach.get_node_or_null("Head") as Node3D
     if head==null:return
+    var is_race:bool=bool(head.get_meta("foh_race_head",false))
     var i:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
-    if i==0:return
+    if not is_race and i==0:return
     var off:Vector3=data.get("head_offset",Vector3.ZERO)
     var rotation:Vector3=data.get("head_rotation",Vector3.ZERO)
     for axis in range(3):
         off[axis]=clampf(off[axis],-HEAD_OFFSET_LIMIT,HEAD_OFFSET_LIMIT)
         rotation[axis]=clampf(rotation[axis],-HEAD_ROTATION_LIMIT,HEAD_ROTATION_LIMIT)
-    head.position=off
+    head.position=(head.get_meta("foh_head_fit_origin",Vector3.ZERO) as Vector3)+off if is_race else off
     head.rotation_degrees=rotation
-    head.scale=Vector3.ONE*(HEAD_SOURCE_SCALES[i]*clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
+    var factor:float=float(head.get_meta("foh_head_fit_scale",1.0)) if is_race else HEAD_SOURCE_SCALES[i]
+    head.scale=Vector3.ONE*(factor*clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
 
 static func _head_meshes(character:Node3D)->Array[MeshInstance3D]:
     var result:Array[MeshInstance3D]=[]
@@ -720,48 +727,107 @@ static func _generate_headless_body_mesh_source(original:Mesh)->Mesh:
     _headless_mesh_cache[key]=trimmed
     return trimmed
 
+## Fit static, unskinned heads by attaching the complete original GLB rigidly
+## to the existing head bone. Their mesh, UVs, maps, and skeleton are not modified.
+static func _head_bounds_points(node:Node3D,parent:Transform3D,points:Array[Vector3])->void:
+    var xf:Transform3D=parent*node.transform
+    if node is MeshInstance3D:
+        var mesh_node:=node as MeshInstance3D
+        if mesh_node.mesh!=null:
+            var bb:AABB=mesh_node.get_aabb()
+            for corner in range(8):points.append(xf*bb.get_endpoint(corner))
+    for child in node.get_children():
+        if child is Node3D:_head_bounds_points(child,xf,points)
+
+static func _race_head_fit(instance:Node3D,path:String)->Dictionary:
+    if _race_head_fit_cache.has(path):return _race_head_fit_cache[path]
+    var points:Array[Vector3]=[]
+    _head_bounds_points(instance,Transform3D.IDENTITY,points)
+    if points.is_empty():return {}
+    var low:Vector3=points[0]
+    var high:Vector3=points[0]
+    for point in points:
+        low=low.min(point)
+        high=high.max(point)
+    var size:Vector3=high-low
+    if size.x<0.001 or size.y<0.001:return {}
+    # Match the original 1.7m humanoid head envelope, not the authored 2m
+    # standalone head mesh size. Leave the user's per-head fit controls active.
+    var factor:float=minf(0.30/size.y,0.29/size.x)
+    var fit:Dictionary={"scale":factor,"offset":Vector3(0,0.035,0)-(low+high)*0.5*factor}
+    _race_head_fit_cache[path]=fit
+    return fit
+
 static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Skeleton3D,bone:int,data:Dictionary)->void:
     var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
-    var selected:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
-    var valid:bool=selected>0 and str(data.get("gender","Female"))=="Female" and skeleton.get_bone_count()==66 and skeleton.get_bone_name(bone)=="mixamorig_Head" and ResourceLoader.exists(HEAD_FILES[selected])
+    var race_path:String=RACE_HEADS.asset_for(data)
+    var legacy_index:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
+    var path:String=race_path if race_path!="" else HEAD_FILES[legacy_index]
+    var is_race:bool=race_path!=""
+    var expected_bone:bool=skeleton.get_bone_name(bone)=="mixamorig_Head"
+    var supported_rig:bool=skeleton.get_bone_count() in [66,82]
+    var valid:bool=path!="" and expected_bone and supported_rig and ResourceLoader.exists(path)
+    if not is_race:
+        valid=valid and str(data.get("gender","Female"))=="Female" and skeleton.get_bone_count()==66
     if body==null:valid=false
     if body!=null:
         if not body.has_meta("foh_original_body_mesh"):
             body.set_meta("foh_original_body_mesh",body.mesh)
         var original:Mesh=body.get_meta("foh_original_body_mesh") as Mesh
         if valid:
-            var replacement:Mesh=_headless_body_mesh(original)
-            if replacement==null:valid=false
-            else:body.mesh=replacement
+            var replacement:Mesh=_headless_body_mesh(original) if skeleton.get_bone_count()==66 else _generate_headless_body_mesh_source(original)
+            if replacement==null:
+                push_error("Race head import stopped: matching headless body unavailable for "+path)
+                valid=false
+            else:
+                body.mesh=replacement
         if not valid:body.mesh=original
     var old_head:=attachment.get_node_or_null("Head") as Node3D
     if not valid:
         if old_head!=null:
             attachment.remove_child(old_head)
             old_head.queue_free()
+        if is_race and path!="" and not supported_rig:
+            push_error("Race head rejected for unsupported skeleton bone count: "+str(skeleton.get_bone_count()))
         return
-    var path:String=HEAD_FILES[selected]
     if old_head==null or str(old_head.get_meta("appearance_asset_path",""))!=path:
         if old_head!=null:
             attachment.remove_child(old_head)
             old_head.queue_free()
-        var instance:Node3D=(load(path) as PackedScene).instantiate()
+        var scene:=load(path) as PackedScene
+        if scene==null:return
+        var instance:=scene.instantiate() as Node3D
+        if instance==null:return
         instance.name="Head"
         instance.set_meta("appearance_asset_path",path)
+        instance.set_meta("foh_race_head",is_race)
+        if is_race:
+            var fit:Dictionary={}
+            if path==RACE_HEADS.EXISTING_FEMALE_GOBLIN:
+                fit={"scale":HEAD_SOURCE_SCALES[1],"offset":Vector3.ZERO}
+            else:
+                fit=_race_head_fit(instance,path)
+            if fit.is_empty():
+                push_error("Race head has invalid geometry: "+path)
+                instance.free()
+                body.mesh=body.get_meta("foh_original_body_mesh") as Mesh
+                return
+            instance.set_meta("foh_head_fit_scale",float(fit.scale))
+            instance.set_meta("foh_head_fit_origin",fit.offset)
         attachment.add_child(instance)
-        # One unique per-instance material holds the corrected body-matched
-        # albedo, while keeping the source normal and metal/roughness maps.
-        var color_texture:=load(HEAD_MATCHED_ALBEDO) as Texture2D
-        if color_texture!=null:
-            var meshes:Array[MeshInstance3D]=[]
-            _collect_ear_meshes(instance,meshes)
-            for head_mesh in meshes:
-                for surface_idx in range(head_mesh.mesh.get_surface_count()):
-                    var original_mat:=head_mesh.mesh.surface_get_material(surface_idx) as BaseMaterial3D
-                    if original_mat==null:continue
-                    var unique_mat:=original_mat.duplicate() as BaseMaterial3D
-                    unique_mat.albedo_texture=color_texture
-                    head_mesh.set_surface_override_material(surface_idx,unique_mat)
+        if path==RACE_HEADS.EXISTING_FEMALE_GOBLIN:
+            # Preserve the verified original female Goblin material and UV map.
+            var color_texture:=load(HEAD_MATCHED_ALBEDO) as Texture2D
+            if color_texture!=null:
+                var meshes:Array[MeshInstance3D]=[]
+                _collect_ear_meshes(instance,meshes)
+                for head_mesh in meshes:
+                    for surface_idx in range(head_mesh.mesh.get_surface_count()):
+                        var original_mat:=head_mesh.mesh.surface_get_material(surface_idx) as BaseMaterial3D
+                        if original_mat==null:continue
+                        var unique_mat:=original_mat.duplicate() as BaseMaterial3D
+                        unique_mat.albedo_texture=color_texture
+                        head_mesh.set_surface_override_material(surface_idx,unique_mat)
     update_head_placement(character,data)
 
 static func fur_color(data: Dictionary) -> Color:
@@ -947,6 +1013,7 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
 
 static func apply(character: Node3D,data: Dictionary={}) -> void:
     if data.is_empty():data=settings()
+    RACE_HEADS.enforce(data)
     var skeleton:=_skeleton(character)
     if skeleton==null:return
     var bone:=_head_bone(skeleton)

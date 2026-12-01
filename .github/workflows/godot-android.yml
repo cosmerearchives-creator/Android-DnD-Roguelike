@@ -81,6 +81,7 @@ jobs:
           python3 -c "import hashlib,pathlib; p=pathlib.Path('godot/ui_skin/approved_equipment_source.png'); assert hashlib.sha256(p.read_bytes()).hexdigest() == 'cae4145663bf6d7e2d1f696091aebb5efde58ded01ca4ff91eb14b318c7957e4'"
           python3 scripts/validate_humanoid_import.py
           python3 scripts/validate_quadruped_import.py
+          python3 scripts/verify_race_heads_v245.py
       - name: Configure Android export
         run: |
           mkdir -p ~/.config/godot dist
@@ -145,6 +146,8 @@ jobs:
           FOH_TEST_PC=1 run_godot res://tests/chunk_streaming_v244_smoke.gd
           run_godot res://tests/music_v217_smoke.gd
           run_godot res://tests/hostile_races_v217_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           run_godot res://tests/inventory_smoke.gd
           run_godot res://tests/inventory_tabs_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/inventory_desktop_layout_smoke.gd

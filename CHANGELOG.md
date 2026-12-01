@@ -1,5 +1,14 @@
 # Consolidated change log (non-destructive index)
 
+## v0.3.245 — 2026-11-30 — Master race heads, selective fur, death motion and CI fix
+- Integrated 12 male/female head families using 23 new static GLBs and the previously fitted female Goblin head; valid family selected by race and gender, dedicated Sea Elf GLBs, optional Human/Elf Half-Elf and three Shifter families. The existing humanoid skeleton and original bone mapping remain unchanged.
+- Automatically apply race-specific fur only to Shifters, Bugbears and Firbolgs. Each Shifter's fur colors match its selected Lupine, Ursine or Feline head family. Hair setup left untouched. NPCs now randomly select male/female compatible body rigs.
+- Extracted the supplied falling_down motion into an animation-only 268KB GLB without source character art and retargeted the 66-bone motion to the existing 66/82-bone skeletons for player/hostile death.
+- Optimized the anomalous 1.24-million-triangle female Gith source to a 3,000-triangle runtime copy; original source unmodified. No texture compression.
+- Corrected v0.3.244's failed CI vegetation assertion: it now distinguishes 1,666 authored vegetation placements from fewer instances rendered on Performance/Balanced phone presets. Gameplay density and original source data stay unchanged.
+- Added head asset integrity and race/fur/death smoke gates to the dual-platform release workflow; see `docs/race-heads-death-v0.3.245.md` for QA and limitations.
+
+
 ## v0.3.191 — six imported terrain types and tavern hall (2026-11-27)
 - Added grass, dirt, leaves, moss, mud and rocky soil on exactly 1.524m ground cells. 530 placed tiles are drawn through six MultiMesh batches near the starting area and tavern approach; the existing continuous collidable grass ground remains underneath and beyond this initial region.
 - Kept five imported ground GLBs and the open-roof tavern room byte-for-byte unchanged. Replaced only the impractical 1.9-million-vertex grass-source geometry with a four-vertex ground plane using all original 2048px embedded PBR maps, with source untouched. Imported original full-resolution PBR companions for all six terrain types and the tavern.

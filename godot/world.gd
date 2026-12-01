@@ -2,6 +2,7 @@ extends Node3D
 const FOOT = 0.3048
 const GOBLINS = preload("res://goblin_variants.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
+const DEATH = preload("res://humanoid_death_animation.gd")
 const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
 const PLATFORM = preload("res://platform_layout.gd")
@@ -879,6 +880,7 @@ func hud_action(name: String):
 		notice.popup_centered()
 
 func play_imported_animation(state: String) -> void:
+	if player_hp<=0:return
 	var visual := player.get_node_or_null("CharacterVisual")
 	if visual == null: return
 	var animator := visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
@@ -941,6 +943,13 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 		player_hp = maxi(0,player_hp-damage)
 		_show_combat_notice("%s %s: -%d HP" % [kind, attack_name, damage])
 		if player_hp == 0:
+			var dead_visual:=player.get_node_or_null("CharacterVisual") as Node3D
+			if is_instance_valid(dead_visual):
+				var dead_layer:=dead_visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
+				if dead_layer!=null:dead_layer.active=false
+				var dead_anim:=dead_visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
+				if dead_anim!=null:dead_anim.stop()
+				DEATH.play(dead_visual)
 			_show_combat_notice("DEFEATED - return to the main menu")
 	else:
 		_show_combat_notice("%s missed you" % kind)
@@ -1067,7 +1076,7 @@ func _physics_process(dt):
 	if pc_mode:
 		input_stick = Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
 			float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).limit_length()
-	if is_instance_valid(inventory_panel) or (is_instance_valid(menu_panel) and menu_panel.visible):
+	if player_hp<=0 or is_instance_valid(inventory_panel) or (is_instance_valid(menu_panel) and menu_panel.visible):
 		input_stick = Vector2.ZERO
 	var direction := Vector3(input_stick.x,0,input_stick.y).rotated(Vector3.UP,camera_yaw if pc_mode else yaw)
 	var stick_running := Input.is_key_pressed(KEY_SHIFT) if pc_mode else stick.length() >= RUN_STICK_THRESHOLD

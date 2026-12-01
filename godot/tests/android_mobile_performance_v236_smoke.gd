@@ -60,11 +60,21 @@ func _run()->void:
             fail("Groundcover chunk batches not restored");return
         if world.terrain_render_center!=Vector2i.ZERO:
             fail("Terrain origin not restored");return
-    var cover_planned:=0
-    for n in world.ground_cover_layer.instance_counts.values():cover_planned+=int(n)
-    if cover_planned!=1666 or world.ground_cover_layer.chunk_sources.size()!=40:
-        fail("Original vegetation sources/placements lost");return
-    print("ANDROID_MOBILE_PERFORMANCE_V236_OK planned=415 start=%d loaded=%d cycles=3 cover=1666" % [initial,world.mobile_scenery.size()])
+    # The authored deterministic placements remain complete even on Balanced/
+    # Performance phone presets, which intentionally thin runtime batches.
+    # instance_counts measures visible-quality selections, not source positions.
+    var source_placements:int=0
+    for placements in world.ground_cover_layer._placements.values():
+        source_placements+=(placements as Array).size()
+    var selected_placements:int=0
+    for n in world.ground_cover_layer.instance_counts.values():
+        selected_placements+=int(n)
+    var source_variants:int=world.ground_cover_layer.chunk_sources.size()
+    if source_placements!=1666 or source_variants!=40 or not world.ground_cover_layer.is_finished():
+        fail("Original vegetation sources/placements lost: authored=%d variants=%d finished=%s" % [source_placements,source_variants,str(world.ground_cover_layer.is_finished())]);return
+    if selected_placements<=0 or selected_placements>source_placements:
+        fail("Runtime vegetation density invalid: %d of %d" % [selected_placements,source_placements]);return
+    print("ANDROID_MOBILE_PERFORMANCE_V236_OK planned=415 start=%d loaded=%d cycles=3 authored_cover=%d runtime_cover=%d variants=%d" % [initial,world.mobile_scenery.size(),source_placements,selected_placements,source_variants])
     world.queue_free()
     await process_frame
     quit(0)

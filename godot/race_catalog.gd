@@ -1,4 +1,5 @@
 extends RefCounted
+const HEAD_RULES = preload("res://race_head_rules.gd")
 ## Snapshot of user-authored Google Sheet Sheet1 B12:G34, 2026-11-28.
 ## Appearance only. 2014 5e abilities/traits are not implemented by this catalog.
 ## Incomplete subrace markers inherit their parent row and never fabricate data.
@@ -459,7 +460,7 @@ static func roll(race:String,subrace:String,rng:RandomNumberGenerator) -> Dictio
     var skins:Array=source["skin_colors"]
     var index:int=rng.randi_range(0,skins.size()-1)
     var inches:int=rng.randi_range(int(source["height_min"]),int(source["height_max"]))
-    return {
+    var result:Dictionary={
         "height_inches":inches,
         "height_scale":float(inches)/68.0,
         "frame_scale":float(source["frame"]),
@@ -469,6 +470,8 @@ static func roll(race:String,subrace:String,rng:RandomNumberGenerator) -> Dictio
         "skin_slot":index,
         "ears":int(EAR_TYPES.get(str(source["ear_style"]),0))
     }
+    result.merge(HEAD_RULES.roll(profile_name(race,subrace),rng))
+    return result
 
 static func tones(race:String,subrace:String) -> Array:
     var source:Dictionary=profile(race,subrace)

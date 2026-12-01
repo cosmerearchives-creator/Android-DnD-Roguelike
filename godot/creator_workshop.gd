@@ -715,17 +715,33 @@ func _select_hair_style(index:int) -> void:
 
 func _head_controls() -> void:
 	_control_label("Head Style",48,26)
-	for i in range(APPEARANCE.HEADS.size()):
-		var index:int=i
-		var available:bool=i==0 or gender_selection=="Female"
-		var selected:bool=int(appearance.get("head",0))==i
-		var button:=_control_button(str(APPEARANCE.HEADS[i]),Vector2(44,112+i*69),Vector2(545,62),func():
-			APPEARANCE.select_head(appearance,index)
-			_update_appearance()
-			APPEARANCE.save(appearance)
-			_show_category("Heads"),selected)
-		button.name="HeadStyle%d" % i
-		button.disabled=not available
+	var policy:String=APPEARANCE.RACE_HEADS.profile_name(appearance)
+	if policy!="":
+		_control_label("Race head: "+str(appearance.get("head_family",""))+" ("+gender_selection+")",115,21)
+		var families:Array=APPEARANCE.RACE_HEADS.HEAD_OPTIONS.get(policy,[])
+		if families.size()>1:
+			for i in families.size():
+				var family:String=str(families[i])
+				var button_width:float=535.0/float(families.size())-7.0
+				var button:=_control_button(family,Vector2(44+i*(button_width+9.0),181),Vector2(button_width,55),func():
+					appearance["head_family"]=family
+					APPEARANCE.RACE_HEADS.enforce(appearance)
+					_update_appearance()
+					APPEARANCE.save(appearance)
+					_show_category("Heads"),str(appearance.get("head_family",""))==family)
+				button.name="RaceHeadFamily"+family.replace(" ","")
+	else:
+		for i in range(APPEARANCE.HEADS.size()):
+			var index:int=i
+			var available:bool=i==0 or gender_selection=="Female"
+			var selected:bool=int(appearance.get("head",0))==i
+			var button:=_control_button(str(APPEARANCE.HEADS[i]),Vector2(44,112+i*69),Vector2(545,62),func():
+				APPEARANCE.select_head(appearance,index)
+				_update_appearance()
+				APPEARANCE.save(appearance)
+				_show_category("Heads"),selected)
+			button.name="HeadStyle%d" % i
+			button.disabled=not available
 	var change_scale:Callable=func(v:float):
 		appearance["head_scale"]=v
 		if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
@@ -762,7 +778,7 @@ func _head_controls() -> void:
 		_show_category("Heads"))
 	reset.name="HeadResetFit"
 	controls.custom_minimum_size.y=1300
-	_warning_label.text="Live bone-anchor fitting. Original head remains selectable; test head uses female rig only."
+	_warning_label.text="Head family is fixed by the race master sheet; XYZ and size fitting remain adjustable." if policy!="" else "Live bone-anchor fitting. Original head remains selectable; test head uses female rig only."
 
 func _ear_controls() -> void:
 	var label:=_control_label("Ear Style",46,26)
@@ -867,10 +883,12 @@ func _skin_color_controls() -> void:
 	# Texture mode is independent of the original tone presets and saved per player.
 	var fur_toggle:=CheckBox.new()
 	fur_toggle.name="SkinFurToggle"
-	fur_toggle.text="Use Fur Texture"
+	var fur_controlled:bool=APPEARANCE.RACE_HEADS.profile_name(appearance)!=""
+	fur_toggle.text="Fur from Race Sheet" if fur_controlled else "Use Fur Texture"
 	fur_toggle.position=Vector2(61,660)
 	fur_toggle.size=Vector2(522,56)
 	fur_toggle.button_pressed=bool(appearance.get("fur_enabled",false))
+	fur_toggle.disabled=fur_controlled
 	fur_toggle.toggled.connect(func(enabled:bool):
 		appearance["fur_enabled"]=enabled
 		if is_instance_valid(model):APPEARANCE.update_fur(model,appearance)
@@ -884,6 +902,7 @@ func _skin_color_controls() -> void:
 	fur_picker.edit_alpha=false
 	fur_picker.text="Choose Fur Color"
 	fur_picker.color=APPEARANCE.fur_color(appearance)
+	fur_picker.disabled=fur_controlled
 	fur_picker.add_theme_font_override("font",FONT)
 	fur_picker.add_theme_font_size_override("font_size",23)
 	fur_picker.add_theme_stylebox_override("normal",_style(false))
@@ -1172,7 +1191,9 @@ func _remember_race() -> void:
 		"weight_scale":appearance.get("weight_scale",1.0),
 		"skin_color":appearance.get("skin_color",Color.WHITE),
 		"skin_slot":appearance.get("skin_slot",6),
-		"ears":appearance.get("ears",0)
+		"ears":appearance.get("ears",0),
+		"head_family":appearance.get("head_family",""),
+		"fur_color":appearance.get("fur_color",APPEARANCE.DEFAULT_FUR_COLOR)
 	}
 	appearance["race_saved_states"]=states
 	var last_subrace:Dictionary=appearance.get("race_last_subrace",{})
@@ -1202,16 +1223,15 @@ func _apply_race_choice(race:String,subrace:String) -> void:
 	_remember_race()
 	var saved_states:Dictionary=appearance.get("race_saved_states",{})
 	var key:String=_race_key(race,subrace)
-	var chosen:Dictionary={}
+	var chosen:Dictionary=RACES.roll(race,subrace,_race_rng)
 	if saved_states.has(key):
-		chosen=(saved_states[key] as Dictionary).duplicate(true)
-	else:
-		chosen=RACES.roll(race,subrace,_race_rng)
+		chosen.merge((saved_states[key] as Dictionary),true)
 	APPEARANCE.select_ears(appearance,int(chosen["ears"]))
-	for part in ["height_scale","frame_scale","weight_scale","skin_color","skin_slot"]:
+	for part in ["height_scale","frame_scale","weight_scale","skin_color","skin_slot","head_family","fur_color"]:
 		appearance[part]=chosen[part]
 	appearance["race"]=race
 	appearance["subrace"]=subrace
+	APPEARANCE.RACE_HEADS.enforce(appearance)
 	selected_height_inches=clampf(float(appearance["height_scale"])*68.0,30.0,120.0)
 	selected_weight_lb=clampf(float(appearance["weight_scale"])*145.0,40.0,300.0)
 	_update_model_scale()
