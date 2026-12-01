@@ -19,7 +19,10 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    # Pin the verified runner image. ubuntu-latest currently resolves to
+    # Ubuntu 26.04, where apt's Blender dependency downloads have stalled
+    # beyond the 35-minute toolchain gate; 24.04 retains the proven CI image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
