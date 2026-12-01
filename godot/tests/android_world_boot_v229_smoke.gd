@@ -18,7 +18,7 @@ func _run()->void:
     assert(world.scenery_jobs.size()==415)
     assert(world.chunk_jobs.size()>40)
     var frame:=0
-    while world.is_processing() and frame<150:
+    while world.is_processing() and frame<700:
         await process_frame
         frame+=1
     assert(not world.is_processing(),"Mobile startup never finished")

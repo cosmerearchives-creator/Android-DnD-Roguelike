@@ -251,3 +251,8 @@ Main planned changes implemented in scripts and tested locally: weapon_stats.gd,
 
 ## v0.3.244 handoff
 User approved unified interfaces (touch controls excepted) and real chunk streaming. Implemented in front_menu.gd, world.gd, ground_cover_layer.gd, adapted existing regression scripts and new chunk_streaming_v244_smoke.gd / unified_menu_v244_smoke.gd. Preserved unrelated uncommitted front_menu.tscn and project.godot. Death animations and final hit sound still separate computer-side tasks. See docs/unified-ui-chunk-streaming-v0.3.244.md.
+
+
+## v0.3.253 - Ultra phone preset and startup overlay handoff
+
+Source changes: phone_quality.gd adds opt-in Ultra Performance; front_menu.gd lists fifth preset; world.gd waits on staged nine-enemy startup and three warmup frames before ForestLoading.finish; Android tests and godot-android CI gate updated. Version.properties 0.3.253/code274. All eleven targeted local tests listed in docs/ultra-performance-loading-v0.3.253.md passed. Original assets and PC pipeline unchanged. Preserve unrelated user modifications to godot/project.godot and godot/front_menu.tscn and pre-existing untracked files. Distinguish main push from CI signed APK/ZIP and updater manifest verification. If release fails, inspect exact new GitHub run job logs before retrying.

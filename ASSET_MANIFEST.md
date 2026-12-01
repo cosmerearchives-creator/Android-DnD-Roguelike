@@ -188,3 +188,8 @@ v0.3.230 contains no new art or retouched assets. Original 2048px head/body PBR,
 ## v0.3.231 - CI regression updated for staged hostile enemies (2026-11-30)
 
 v0.3.231 is test-only plus version bump; all existing original GLBs, bone maps, 2048px PBR maps, UVs, animations, content pack layout/source hashes remain untouched. Details: docs/ci-lean-cast-recovery-v0.3.231.md.
+
+
+## v0.3.253 - asset inventory unchanged
+
+No GLB, texture, animation, skeleton, bone map, source model, material or external content pack changed. Ultra modifies runtime visibility/instance density and animation evaluation cadence only; upfront loading retains the same source model files and all previously authored scene placements.

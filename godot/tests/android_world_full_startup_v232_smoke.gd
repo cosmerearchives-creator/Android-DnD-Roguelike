@@ -29,7 +29,7 @@ func _run()->void:
     var density:float=float(world.ground_cover_layer.runtime_density)
     if density>=0.999 and instances!=1666:
         _fail("Original source groundcover placements changed: "+str(instances));return
-    if density<0.999 and (instances<250 or instances>=1666):
+    if density<0.999 and (instances<int(1666.0*density*0.65) or instances>=1666):
         _fail("Incorrect configured groundcover density");return
     var resident:int=world.mobile_scenery.size()
     if resident<=0 or resident>=world.scenery_jobs.size() or world.chunk_nodes.size()>9:

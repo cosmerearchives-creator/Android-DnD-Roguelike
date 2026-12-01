@@ -1,12 +1,14 @@
 extends RefCounted
 ## Runtime mobile-only display budgets. Original meshes/textures remain untouched.
 const STORAGE := "user://phone_quality.cfg"
+const ULTRA_PERFORMANCE := "Ultra Performance"
 const SUPER_PERFORMANCE := "Super Performance"
 const PERFORMANCE := "Performance"
 const BALANCED := "Balanced"
 const QUALITY := "Quality"
-const NAMES := [SUPER_PERFORMANCE,PERFORMANCE,BALANCED,QUALITY]
+const NAMES := [ULTRA_PERFORMANCE,SUPER_PERFORMANCE,PERFORMANCE,BALANCED,QUALITY]
 const VALUES := {
+	"Ultra Performance":{"render_scale":0.425,"scenery_m":10.2,"camera_far":19.55,"ground_cover_density":0.119,"target_fps":30,"enemy_visual_m":11.05,"corpse_limit":2,"enemy_anim_fps":10.0},
 	"Super Performance":{"render_scale":0.50,"scenery_m":12.0,"camera_far":23.0,"ground_cover_density":0.14,"target_fps":30,"enemy_visual_m":13.0,"corpse_limit":2,"enemy_anim_fps":12.0},
 	"Performance":{"render_scale":0.70,"scenery_m":19.0,"camera_far":30.0,"ground_cover_density":0.38,"target_fps":30,"enemy_visual_m":16.0,"corpse_limit":3},
 	"Balanced":{"render_scale":0.85,"scenery_m":27.0,"camera_far":42.0,"ground_cover_density":0.70,"target_fps":30,"enemy_visual_m":19.0,"corpse_limit":4},

@@ -238,3 +238,8 @@ Implemented in source; focused weapon/enhancement, corpse loot, player weapon, c
 
 ## v0.3.244 source implementation
 Local Godot 4.5.1 checks passed for PC/mobile chunk unload/reload, original tavern position, 415 deterministic scenery specs with 60 initially resident, 40 original vegetation variants and 1666 planned full-quality placements, merged vegetation draw calls, 81-or-fewer streamed terrain transforms with hard physics boundaries, and compact shared menu geometry. CI release and physical device visual/performance confirmation remain separate acceptance gates.
+
+
+## v0.3.253 - Android Ultra and loading gate
+
+Implemented in source: fifth phone preset Ultra Performance and delayed loading-overlay completion until starting enemies finish spawning, plus three render frames. Eleven targeted local Godot 4.5.1 simulated-Android tests passed; untouched authored content and original D&D combat preserved. CI signing, release, update manifests and real handset performance remain unverified. See docs/ultra-performance-loading-v0.3.253.md.

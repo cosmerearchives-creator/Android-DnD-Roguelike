@@ -143,8 +143,12 @@ var scenery_next := 0
 var scenery_scene_cache: Dictionary = {}
 var scenery_placed := 0
 var scenery_finished := false
+# Keep the loading overlay present until all initial Android enemy models have
+# finished their staggered spawn. Distant chunks still stream on approach.
+var _mobile_startup_enemies_scheduled := false
+var _mobile_startup_warmup_frames := 0
 # Android starts only the player and nearby scenery first. Load forest-floor
-# model groups next, then start enemy GLB requests after the scene is visible.
+# model groups next, then begin enemy GLB requests behind the loading overlay.
 # Keep the exact source models, textures, skeletons and full enemy population.
 const STARTUP_DIAGNOSTICS := "user://world_startup_diagnostics.cfg"
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
@@ -639,14 +643,31 @@ func _process(_delta: float) -> void:
 		# Update crash checkpoints by source group without repeated disk writes.
 		if not pc_mode and not DIAG_MODE.skip_cover(diagnostic_mode) and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
 			_startup_note("ground cover group %d/4" % mini(ground_cover_layer._next_group,4))
-			if ForestLoading.visible:ForestLoading.report(0.99,"Adding forest floor details...")
+			if ForestLoading.visible:ForestLoading.report(0.89,"Adding forest floor details...")
 			return
 		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
 			if not DIAG_MODE.skip_enemies(diagnostic_mode):
 				_startup_note("enemies scheduling")
 				enemies.setup(player)
+				_mobile_startup_enemies_scheduled = true
 			else:
 				_startup_note("enemies skipped for diagnostic run")
+		# Enemy source GLB decoding and staggered instantiation used to run after
+		# the loading overlay was hidden. On Android keep them behind the same
+		# loading screen, with the spawner's bounded work per physics frame.
+		if not pc_mode and _mobile_startup_enemies_scheduled and is_instance_valid(enemies):
+			if enemies.initial_remaining > 0 or not enemies.initial_population:
+				_startup_note("initial enemies %d/%d" % [enemies.STARTING_POPULATION-enemies.initial_remaining,enemies.STARTING_POPULATION])
+				if ForestLoading.visible:
+					var done:float=float(enemies.STARTING_POPULATION-enemies.initial_remaining)/float(enemies.STARTING_POPULATION)
+					ForestLoading.report(0.90+0.09*done,"Preparing nearby enemies... %d / %d" % [enemies.STARTING_POPULATION-enemies.initial_remaining,enemies.STARTING_POPULATION])
+				return
+			# Allow a few display frames for skinned meshes and scenery to reach
+			# the renderer before dismissing the overlay. No new assets are loaded.
+			if _mobile_startup_warmup_frames < 3:
+				_mobile_startup_warmup_frames += 1
+				if ForestLoading.visible:ForestLoading.report(0.99,"Finalizing forest rendering...")
+				return
 		_startup_note("ready")
 		_gameplay_started_at_usec = Time.get_ticks_usec()
 		if ForestLoading.visible:

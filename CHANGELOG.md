@@ -289,3 +289,10 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 - Android-only optimization: distant invisible enemies now update AI/physics once every four frames with accumulated elapsed time; nearby enemy combat/animation remains full-rate and 2014 D&D stats/population/source assets are unchanged.
 - Stream only the nearest ground-cover chunk on Android and avoid rebuilding its 40 source-variant GPU MultiMesh buffers for movement within the same chunk; full desktop ground cover remains unchanged.
 - Add mobile CPU budget regression to release workflow and verify desktop/mobile gameplay, world startup, head and cover tests. This is a CPU/workload optimization; physical-phone performance must still be checked. See docs/mobile-cpu-budget-v0.3.251.md.
+
+
+## v0.3.253 - Ultra Performance and complete initial Android loading
+
+- Added opt-in Ultra Performance ~15% below Super Performance in rendering scale, visibility, ground-cover density and non-combat enemy animation cadence, retaining the original assets and enemies.
+- Android loading overlay now waits for staged initial enemy spawning and three additional render frames; it no longer disappears when spawning is merely scheduled. Distant world chunks still stream later.
+- Extended regression tests for five graphics presets, Ultra initial loading gate and density-proportional source preservation. See docs/ultra-performance-loading-v0.3.253.md.

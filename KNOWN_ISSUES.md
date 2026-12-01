@@ -216,3 +216,8 @@ No complete class/ability-score creator, feat grants, weapon-specific secondary 
 
 ## v0.3.244 streaming limitations
 Current terrain is bounded to 220m; source mesh/texture resources and placement specifications remain cached even when distant 3D instances are freed. Current detailed 170x105-foot vegetation zone is fully resident at spawn (1666 full-quality placements), though vegetation batches unload when traveling away. Streaming radius is intentionally small (nearby 3x3 of 24m chunks), so inspect distant scenery pop-in and adjust common PC/Android view distance only when requested. Shader seams/ground boundaries/hitches need on-device verification. No persistent state for future generated/destructible world chunks yet.
+
+
+## v0.3.253 - Android loading/performance still needs handset measurement
+
+The main loading screen now stays visible through initial enemy creation and a short renderer warmup, so startup can take longer than v0.3.252. This addresses observed post-overlay staged spawning but does not prove that low-memory crashes, shader stutter or poor physical Android FPS are fixed. Some distant scenery and the tavern/campfire intentionally stream on approach. Performance comparison must use Normal world diagnostic with Super/Ultra and physical phone telemetry.

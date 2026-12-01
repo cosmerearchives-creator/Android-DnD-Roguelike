@@ -215,3 +215,8 @@ Approved source implementation: all 37 PHB 2014 weapon types, class/race profici
 
 ## v0.3.244 completed source work / QA
 Single shared PC/Android landscape main menu styling and scaling; chunk-owned 24m forest nodes and colliders with deterministic recreation; vegetation batch filtering and one tiled terrain draw batch; startup/scroll/travel QA and no-redownload gate. After device checks, future world expansions may replace precomputed job list with procedural chunks and persisted player edits. See docs/unified-ui-chunk-streaming-v0.3.244.md.
+
+
+## v0.3.253 - immediate QA follow-up
+
+Check CI Android/Windows production signing and artifacts, verify updater manifests, then compare phone gameplay on Super vs Ultra with the full Normal world diagnostic mode: total loading time, first seconds after overlay, frame stalls and thermal behavior. Confirm that nearby tavern/campfire still load on approach and that no enemy assets disappear. If Android remains slow, capture device logs/frame timings rather than assume further graphical reduction solves the bottleneck.

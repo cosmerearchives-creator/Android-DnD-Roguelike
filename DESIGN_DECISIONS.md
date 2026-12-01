@@ -177,3 +177,8 @@ Do not hash GB-scale existing PCKs on Android's main event/render thread on ever
 ## v0.3.231 - CI regression updated for staged hostile enemies (2026-11-30)
 
 World-enemy smoke tests must track the current Hostile Adventurer, not the legacy Bestiary Goblin Warrior; manual test setup through original enemy spawner API is separate from production mobile world startup staging. Retain rigorous skeleton/animation/HP/target checks. No runtime or user-supplied bone changes. Details: docs/ci-lean-cast-recovery-v0.3.231.md.
+
+
+## v0.3.253 - loading strategy and Ultra phone preset
+
+Accept a longer upfront Android loading overlay to stage nine starting enemy models before gameplay becomes visible, with three rendering frames after spawning. Do not preload all 415 world objects, as chunk streaming is essential to memory stability. Ultra Performance is an opt-in reduction from Super of around 15% on adjustable linear visual budgets, not a blanket reduction of source fidelity or enemy population. PC and previous graphics presets remain unchanged.
