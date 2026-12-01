@@ -11,6 +11,14 @@ const HEAD_FILES := ["", "res://assets/appearance/heads/female_goblin_head_only.
 ## Generated exclusively from real female body *back* skin UV samples.
 ## The original user head PBR atlas and all other maps stay unchanged.
 const HEAD_MATCHED_ALBEDO := "res://assets/appearance/heads/female_goblin_head_body_matched_basecolor.png"
+# UV samples of the users' untouched back/shoulder source skin:
+# female 2597 samples = RGB 240/159/114; male 1229 = RGB 253/184/146.
+# Race-head GLBs have no albedo texture, so WHITE tint mismatched the body.
+const HEAD_FEMALE_BODY_BASE := Color8(240,159,114)
+const HEAD_MALE_BODY_BASE := Color8(253,184,146)
+const FACIAL_COLORS_SHADER := preload("res://head_facial_colors.gdshader")
+const DEFAULT_EYE_COLOR := Color("#69836d")
+const DEFAULT_LIP_COLOR := Color("#9b6161")
 const HEAD_SOURCE_SCALES := [1.0, 0.85]
 const HEAD_SCALE_MIN := 0.5
 const HEAD_SCALE_MAX := 2.5
@@ -214,6 +222,8 @@ static func settings() -> Dictionary:
         "ear_rotation":ear_rotations[selected_ears],
         "ear_rotations":ear_rotations,
         "skin_color":cfg.get_value("appearance","skin_color",DEFAULT_SKIN_COLOR),
+        "eye_color":cfg.get_value("appearance","eye_color",DEFAULT_EYE_COLOR),
+        "lip_color":cfg.get_value("appearance","lip_color",DEFAULT_LIP_COLOR),
         "gender":str(cfg.get_value("appearance","gender","Female")),
         "gender_positions":cfg.get_value("appearance","gender_positions",{})}
     initialize_gender_profiles(loaded)
@@ -448,6 +458,8 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","ear_scale",clampf(float(data.get("ear_scale",1.0)),EAR_SCALE_MIN,EAR_SCALE_MAX))
     cfg.set_value("appearance","ear_spacing",clampf(float(data.get("ear_spacing",1.0)),EAR_SPACING_MIN,EAR_SPACING_MAX))
     cfg.set_value("appearance","skin_color",skin_color(data))
+    cfg.set_value("appearance","eye_color",face_color(data,"eye_color",DEFAULT_EYE_COLOR))
+    cfg.set_value("appearance","lip_color",face_color(data,"lip_color",DEFAULT_LIP_COLOR))
     cfg.set_value("appearance","skin_pattern",clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1))
     var pattern_color:Variant=data.get("skin_pattern_color",Color("#2e241e"))
     cfg.set_value("appearance","skin_pattern_color",pattern_color if pattern_color is Color else Color("#2e241e"))
@@ -481,6 +493,10 @@ static func save(data: Dictionary) -> void:
 static func skin_color(data: Dictionary) -> Color:
     var candidate:Variant=data.get("skin_color",DEFAULT_SKIN_COLOR)
     return candidate if candidate is Color else DEFAULT_SKIN_COLOR
+
+static func face_color(data:Dictionary,key:String,fallback:Color)->Color:
+    var value:Variant=data.get(key,fallback)
+    return value if value is Color else fallback
 
 static func body_scale(data: Dictionary) -> Vector3:
     var height:=clampf(float(data.get("height_scale",1.0)),BODY_HEIGHT_MIN,BODY_HEIGHT_MAX)
@@ -993,6 +1009,33 @@ static func _update_head_fur(character:Node3D,data:Dictionary,detail:Texture2D,f
             previous.set_shader_parameter("fur_tiling",clampf(float(data.get("fur_tiling",DEFAULT_FUR_TILING)),2.0,40.0))
             if i==0:FUR_SHELLS.configure(head,material,data)
 
+# Match untextured race-head albedo to actual torso-back skin, not white.
+# A separate transparent detail pass paints eyes and lips in head-local space,
+# allowing player-picked color changes without altering any supplied GLB/UV.
+static func _update_race_head_face(head:Node,data:Dictionary,male:bool)->void:
+    var base:Color=HEAD_MALE_BODY_BASE if male else HEAD_FEMALE_BODY_BASE
+    var tint:Color=skin_color(data)
+    var matched:=Color(base.r*tint.r,base.g*tint.g,base.b*tint.b,tint.a)
+    var meshes:Array[MeshInstance3D]=[]
+    _collect_ear_meshes(head,meshes)
+    for head_mesh in meshes:
+        if head_mesh.mesh==null:continue
+        for surface_idx in range(head_mesh.mesh.get_surface_count()):
+            var material:=head_mesh.get_surface_override_material(surface_idx) as BaseMaterial3D
+            # The original textured Goblin face retains its authored eyes/lips
+            # and 2048px matched albedo, normals and metallic/roughness maps.
+            if material==null or material.albedo_texture!=null:continue
+            material.albedo_color=matched
+            var overlay:=material.next_pass as ShaderMaterial
+            if overlay==null or overlay.shader!=FACIAL_COLORS_SHADER:
+                overlay=ShaderMaterial.new()
+                overlay.shader=FACIAL_COLORS_SHADER
+                overlay.set_meta("foh_race_facial_pigment",true)
+                material.next_pass=overlay
+            overlay.set_shader_parameter("iris_tint",face_color(data,"eye_color",DEFAULT_EYE_COLOR))
+            overlay.set_shader_parameter("lip_tint",face_color(data,"lip_color",DEFAULT_LIP_COLOR))
+            overlay.set_shader_parameter("gith_vertical_axis",1.0 if str(head.get_meta("appearance_asset_path","")).ends_with("female_gith.glb") else 0.0)
+
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var tint:=skin_color(data)
     var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
@@ -1010,6 +1053,11 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
     update_skin_pattern(character,data)
     update_fur(character,data)
+    if attach!=null:
+        var selected_head:=attach.get_node_or_null("Head")
+        if selected_head!=null:
+            var rig:=_skeleton(character)
+            _update_race_head_face(selected_head,data,rig!=null and rig.get_bone_count()==82)
 
 static func apply(character: Node3D,data: Dictionary={}) -> void:
     if data.is_empty():data=settings()

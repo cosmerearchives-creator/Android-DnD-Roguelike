@@ -10,6 +10,11 @@ func _run()->void:
 	var skeleton:=AP._skeleton(actor)
 	assert(skeleton!=null and skeleton.get_bone_count()==66)
 	var data:=AP.settings()
+	# Verify the original non-racial body shells, regardless of a saved race
+	# whose master sheet can force fur disabled.
+	data["race"]=""
+	data["subrace"]=""
+	data["head_family"]=""
 	data["hair"]=0
 	data["beard"]=0
 	data["ears"]=0

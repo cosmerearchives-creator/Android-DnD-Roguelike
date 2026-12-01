@@ -15,6 +15,10 @@ func _test()->void:
     assert(body!=null and body.mesh!=null)
     var original_body:Mesh=body.mesh
     var data:Dictionary=AP.settings().duplicate(true)
+    # Legacy original-head test must not inherit a saved modern race profile.
+    data["race"]=""
+    data["subrace"]=""
+    data["head_family"]=""
     data["gender"]="Female"
     data["skin_color"]=Color.WHITE
     data["skin_pattern"]=0

@@ -148,6 +148,8 @@ jobs:
           run_godot res://tests/hostile_races_v217_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/head_face_colors_v247_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/head_face_colors_v247_smoke.gd
           run_godot res://tests/inventory_smoke.gd
           run_godot res://tests/inventory_tabs_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/inventory_desktop_layout_smoke.gd

@@ -262,3 +262,9 @@ Use existing wide menu background on Android, 2014 5e stats/proficiencies for 37
 
 ## v0.3.244
 Unified the landscape menu geometry on PC and Android with smaller responsive type/buttons; added 24m spatial chunk creation/unload/reload for deterministic forest scenery and collisions, chunk-filtered merged MultiMesh vegetation, and one clipped streamed terrain GPU draw batch. Retained 415 original object positions and 1666 full-quality vegetation placements, no original model/texture/skeleton edits. Release requires all 12 PCKs reused.
+
+## v0.3.247 — body-matched head skin, adjustable eye and lip pigments
+
+- Matched the 23 untextured race-head source families to the actual original male/female body back-skin albedo baselines (sample medians RGB female 240/159/114, male 253/184/146); retained existing race skin selector and original source textures, UVs, skeletons and bone maps unchanged.
+- Added transparent, geometry-local facial pigment pass for eye whites, adjustable irises/pupils, and adjustable muted lips on race heads, with special source coordinate support for female Gith. Appearance > Eye Color and Appearance > Makeup contain saved live color pickers. Original textured female Goblin head keeps authored source eye/lip appearance untouched.
+- Added 52-option race/head/gender PC+simulated-mobile color validation, updated legacy non-racial head/fur regression tests to ignore unrelated saved race selection, and preserved all existing appearance presets. GPU OpenGL3 visual comparisons and live eye/lip recolor verified; physical Android visual and production release remain unverified until CI completes. See docs/head-face-colors-v0.3.247.md.

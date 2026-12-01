@@ -816,6 +816,29 @@ func _reset_ear_rotation() -> void:
 	if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
 	APPEARANCE.save(appearance)
 
+# The original race-head assets have no painted facial material. Offer two
+# optional saved pigment controls instead of forcing a single facial color.
+func _facial_color_controls(key:String,title:String,default_color:Color) -> void:
+	_control_label(title,51,27)
+	_control_label("Choose the color shown on your character's face",116,20)
+	var picker:=ColorPickerButton.new()
+	picker.name="EyeColorPicker" if key=="eye_color" else "LipColorPicker"
+	picker.position=Vector2(62,207)
+	picker.size=Vector2(520,72)
+	picker.text="Choose "+title
+	picker.color=APPEARANCE.face_color(appearance,key,default_color)
+	picker.edit_alpha=false
+	picker.add_theme_font_override("font",FONT)
+	picker.add_theme_font_size_override("font_size",23)
+	picker.add_theme_stylebox_override("normal",_style(false))
+	picker.add_theme_stylebox_override("hover",_style(true))
+	picker.color_changed.connect(func(color:Color):
+		appearance[key]=color
+		if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
+		APPEARANCE.save(appearance))
+	controls.add_child(picker)
+	_warning_label.text="Color controls apply to the new racial heads. The original textured Goblin head retains its authored facial detail."
+
 func _skin_color_controls() -> void:
 	_control_label("Skin Tone",51,27)
 	var hint:=_control_label("Six race colors  •  Two custom colors",108,19)
@@ -1118,6 +1141,10 @@ func _show_category(category:String) -> void:
 			_body_psd_controls()
 		"Skin Tone":
 			_skin_color_controls()
+		"Makeup":
+			_facial_color_controls("lip_color","Lip Color",APPEARANCE.DEFAULT_LIP_COLOR)
+		"Eye Color":
+			_facial_color_controls("eye_color","Eye Color",APPEARANCE.DEFAULT_EYE_COLOR)
 		"Heads":
 			_head_controls()
 		"Hair":

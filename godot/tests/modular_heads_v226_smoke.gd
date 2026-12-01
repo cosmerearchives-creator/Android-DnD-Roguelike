@@ -29,6 +29,10 @@ func _test()->void:
     var original_bones:PackedInt32Array=original_mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES]
     var original_weights:PackedFloat32Array=original_mesh.surface_get_arrays(0)[Mesh.ARRAY_WEIGHTS]
     var appearance:Dictionary=APPEARANCE.settings().duplicate(true)
+    # Legacy modular-head prototype must not inherit a saved race override.
+    appearance["race"]=""
+    appearance["subrace"]=""
+    appearance["head_family"]=""
     appearance["gender"]="Female"
     appearance["skin_pattern"]=0
     appearance["fur_enabled"]=false
