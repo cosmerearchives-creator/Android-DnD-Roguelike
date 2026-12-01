@@ -6,6 +6,9 @@ signal cancelled
 const APPEARANCE=preload("res://character_appearance.gd")
 const RACES=preload("res://race_catalog.gd")
 const RACIAL_RULES=preload("res://racial_rules.gd")
+const CORE=preload("res://character_rules.gd")
+const CHAR_PROFILE=preload("res://character_profile.gd")
+const WEAPON_STATS=preload("res://weapon_stats.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FONT:Font=FANTASY.LABEL_FONT
@@ -13,7 +16,7 @@ const TITLE_FONT:Font=FANTASY.HEADING_FONT
 const PSD_ROOT:="res://creator_ui/psd_theme/"
 const GOLD:=Color("#ae7b3f")
 const TEXT:=Color("#d8ba87")
-const PAGES:=["Race","Subrace","Class","Background","Abilities","Appearance","Review"]
+const PAGES:=["Race","Subrace","Class","Background","Abilities","Proficiencies","Appearance","Review"]
 const CATEGORIES:=["Body","Skin Tone","Makeup","Heads","Hair","Beard","Ears","Eye Color","Body Markings"]
 var tab_tex: Texture2D
 var title_tex:Texture2D
@@ -60,6 +63,10 @@ var _ui_root: Control
 var _preview: SubViewportContainer
 var _hero_name: String=""
 var _profile: ConfigFile=ConfigFile.new()
+var _rolled_scores:Array=[]
+var _assigned_scores:Array=[]
+var _racial_choices:Dictionary={}
+var _creator_roll_rng:=RandomNumberGenerator.new()
 func _ready() -> void:
 	tab_tex=_load_image(PSD_ROOT+"top_button.png")
 	title_tex=_load_image(PSD_ROOT+"title_frame.png")
@@ -80,7 +87,12 @@ func _ready() -> void:
 	arrow_tex=_load_image("res://creator_ui/creator_arrow_compact.png")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_race_rng.randomize()
+	_creator_roll_rng.randomize()
 	_profile.load("user://hero.cfg")
+	_rolled_scores=_profile.get_value("hero","rolled_scores",[])
+	_assigned_scores=_profile.get_value("hero","assigned_scores",[])
+	_racial_choices=_profile.get_value("hero","racial_choices",{})
+	if not _racial_choices is Dictionary:_racial_choices={}
 	_hero_name=str(_profile.get_value("hero","name","Avatar"))
 	appearance=APPEARANCE.settings()
 	gender_selection=str(_profile.get_value("hero","gender_display",appearance.get("gender","Female")))
@@ -231,8 +243,8 @@ func _build() -> void:
 	_race_header=_font_label("Appearance",Vector2(72,246),Vector2(280,52),30,true)
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
-		var x:=365.0+i*181.0
-		var button:=_button(page,Vector2(x,32),Vector2(169,87),func():_select_page(page),page=="Appearance")
+		var x:=365.0+i*155.0
+		var button:=_button(page,Vector2(x,32),Vector2(148,87),func():_select_page(page),page=="Appearance")
 		button.add_theme_stylebox_override("normal",_style(page=="Appearance","tab"))
 		button.add_theme_stylebox_override("hover",_style(true,"tab"))
 		button.add_theme_stylebox_override("pressed",_style(true,"tab"))
@@ -1172,8 +1184,12 @@ func _select_page(page:String) -> void:
 		_clear_controls()
 		for panel in body_panels:panel.visible=false
 		category_panel.visible=true
-		_control_label(page,50,27)
-		_warning_label.text=page+" will be restored in a later character-creation pass."
+		if page=="Abilities":_show_abilities_page()
+		elif page=="Proficiencies":_show_proficiencies_page()
+		elif page=="Review":_show_review_page()
+		else:
+			_control_label(page,50,27)
+			_warning_label.text=page+" will be restored in a later character-creation pass."
 	for name in page_controls.keys():
 		page_controls[name].add_theme_stylebox_override("normal",_style(name==page or page=="Subrace" and name=="Race","tab"))
 
@@ -1259,6 +1275,7 @@ func _apply_race_choice(race:String,subrace:String) -> void:
 		appearance[part]=chosen[part]
 	appearance["race"]=race
 	appearance["subrace"]=subrace
+	_racial_choices=CHAR_PROFILE.default_choices(RACIAL_RULES.profile(race,subrace))
 	APPEARANCE.RACE_HEADS.enforce(appearance)
 	selected_height_inches=clampf(float(appearance["height_scale"])*68.0,30.0,120.0)
 	selected_weight_lb=clampf(float(appearance["weight_scale"])*145.0,40.0,300.0)
@@ -1416,11 +1433,24 @@ func _handle_preview(event:InputEvent) -> void:
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:_zoom(1.1)
 
 func _finish() -> void:
+	var current_racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
+		_select_page("Abilities")
+		_warning_label.text="Roll and assign all six ability scores before proceeding."
+		return
+	if not CHAR_PROFILE.choices_valid(current_racial,_racial_choices):
+		var need_ability:bool=(_racial_choices.get("abilities",[]) as Array).size()!=int(current_racial.get("ability_choice_count",0))
+		_select_page("Abilities" if need_ability else "Proficiencies")
+		_warning_label.text="Complete all required racial choices before proceeding."
+		return
 	_profile.set_value("hero","name",_hero_name)
 	_profile.set_value("hero","model",0)
 	_profile.set_value("hero","gender_display",gender_selection)
 	_profile.set_value("hero","race",str(appearance.get("race","")))
 	_profile.set_value("hero","subrace",str(appearance.get("subrace","")))
+	_profile.set_value("hero","rolled_scores",_rolled_scores)
+	_profile.set_value("hero","assigned_scores",_assigned_scores)
+	_profile.set_value("hero","racial_choices",_racial_choices.duplicate(true))
 	_profile.save("user://hero.cfg")
 	_remember_race()
 	APPEARANCE.save(appearance)
@@ -1430,3 +1460,142 @@ func _finish() -> void:
 		loader.begin()
 		loader.prefetch_assets()
 	get_tree().change_scene_to_file("res://world.tscn")
+func _reroll_scores()->void:
+	_rolled_scores=CORE.roll_scores(_creator_roll_rng)
+	_assigned_scores=_rolled_scores.duplicate()
+	_show_abilities_page()
+
+func _swap_score(index:int,new_index:int)->void:
+	if index==new_index or index<0 or new_index<0 or index>=6 or new_index>=6:return
+	var previous:Variant=_assigned_scores[index]
+	_assigned_scores[index]=_assigned_scores[new_index]
+	_assigned_scores[new_index]=previous
+	_show_abilities_page()
+
+func _add_choice(field:String,value:String)->void:
+	var values:Array=_racial_choices.get(field,[]).duplicate()
+	if value in values:values.erase(value)
+	else:values.append(value)
+	_racial_choices[field]=values
+	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	if int(racial.get("skill_or_tool_choice_count",0))>0 and field in ["skills","tools"] and value in values:
+		_racial_choices["tools" if field=="skills" else "skills"]=[]
+	if active_page=="Proficiencies":_show_proficiencies_page()
+	else:_show_abilities_page()
+
+func _choice_row(title:String,field:String,options:Array,needed:int,starting_y:float,existing:Array=[])->float:
+	var y:float=starting_y
+	if needed<=0:return y
+	_control_label("%s (%d/%d)" % [title,(_racial_choices.get(field,[]) as Array).size(),needed],y,23)
+	y+=44.0
+	var chosen:Array=_racial_choices.get(field,[])
+	for option in options:
+		var name:String=str(option)
+		if name in existing:continue
+		var selected:bool=name in chosen
+		var disabled:bool=not selected and chosen.size()>=needed
+		var b:=_control_button(("Selected: " if selected else "Choose: ")+name,Vector2(48,y),Vector2(528,42),func():_add_choice(field,name),selected)
+		b.disabled=disabled
+		b.add_theme_font_size_override("font_size",18)
+		y+=46.0
+	return y+12.0
+
+func _show_abilities_page()->void:
+	if active_page!="Abilities":return
+	_clear_controls()
+	_warning_label.text=""
+	_control_label("Rolled Ability Scores",18,28)
+	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
+		_control_label("Roll all six scores using 4d6, discard lowest.",70,19)
+		_control_button("Roll Scores",Vector2(55,135),Vector2(500,62),_reroll_scores)
+		return
+	_control_button("Reroll Entire Set",Vector2(55,72),Vector2(500,52),_reroll_scores)
+	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	for i in 6:
+		var ability:String=str(CORE.ABILITIES[i])
+		var y:float=138.0+58.0*i
+		var score:int=int(_assigned_scores[i])
+		var racial_bonus:int=int(racial.get("bonus",{}).get(ability,0))
+		var choices:Array=_racial_choices.get("abilities",[])
+		if ability in choices:racial_bonus+=1
+		var final_score:int=score+racial_bonus
+		_control_label("%s  %d +%d = %d (%+d)" % [ability,score,racial_bonus,final_score,CORE.modifier(final_score)],y,20)
+		var popup:=OptionButton.new()
+		popup.position=Vector2(390,y)
+		popup.size=Vector2(175,44)
+		var values:Array=_rolled_scores.duplicate()
+		values.sort()
+		values.reverse()
+		var selected_index:int=0
+		for j in values.size():
+			var n:int=int(values[j])
+			popup.add_item(str(n),j)
+			if n==score:selected_index=j
+		popup.select(selected_index)
+		var ability_index:int=i
+		var menu_values:Array=values.duplicate()
+		popup.item_selected.connect(func(which:int):
+			var selected:int=int(menu_values[which])
+			var other_index:int=_assigned_scores.find(selected)
+			_swap_score(ability_index,other_index))
+		controls.add_child(popup)
+	var y:float=510.0
+	y=_choice_row("Racial Ability Bonuses","abilities",CORE.ABILITIES.filter(func(a):return not a in racial.get("excluded_ability_choices",[])),int(racial.get("ability_choice_count",0)),y)
+	_control_label("Choose other racial training on Proficiencies.",y+12,18)
+	controls.custom_minimum_size.y=maxf(620.0,y+100.0)
+	FANTASY.style_tree(controls)
+
+func _show_proficiencies_page()->void:
+	if active_page!="Proficiencies":return
+	_clear_controls()
+	_warning_label.text=""
+	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	if racial.is_empty():
+		_control_label("Choose your race before selecting proficiencies.",52,21)
+		return
+	_control_label("Racial Proficiencies",24,28)
+	var y:float=81.0
+	var skills_allowed:Array=CORE.SKILLS.keys()
+	skills_allowed.sort()
+	if int(racial.get("skill_or_tool_choice_count",0))>0:
+		_control_label("Select ONE skill OR tool (not both).",y,18)
+		y+=52.0
+		y=_choice_row("Additional Skill","skills",skills_allowed,1,y,racial.get("skills",[]))
+		y=_choice_row("Additional Tool","tools",CHAR_PROFILE.TOOLS,1,y,racial.get("tools",[]))
+	else:
+		y=_choice_row("Racial Skills","skills",skills_allowed,int(racial.get("skill_choice_count",0)),y,racial.get("skills",[]))
+		y=_choice_row("Racial Tools","tools",racial.get("tool_choices",[]),int(racial.get("tool_choice_count",0)),y,racial.get("tools",[]))
+	var martial:Array=[]
+	for name in WEAPON_STATS.RAW.keys():
+		if str(WEAPON_STATS.data(str(name)).get("category",""))=="martial":martial.append(name)
+	martial.sort()
+	y=_choice_row("Martial Weapon Training","weapons",martial,int(racial.get("martial_weapon_choice_count",0)),y,racial.get("weapons",[]))
+	y=_choice_row("Additional Languages","languages",CHAR_PROFILE.LANGUAGES,int(racial.get("language_choice_count",0)),y,racial.get("languages",[]))
+	_control_label("Every racial choice must be complete before starting.",y+8,18)
+	controls.custom_minimum_size.y=maxf(620.0,y+100.0)
+	FANTASY.style_tree(controls)
+
+func _show_review_page()->void:
+	_control_label("Character Statistics",28,28)
+	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
+		_control_label("Ability scores not yet rolled.",95,21)
+		_warning_label.text="Complete the Abilities page first."
+		return
+	var base:Dictionary={}
+	for i in 6:base[CORE.ABILITIES[i]]=int(_assigned_scores[i])
+	var final_scores:Dictionary=RACIAL_RULES.adjusted_abilities(base,str(appearance.get("race","")),str(appearance.get("subrace","")),_racial_choices.get("abilities",[]))
+	if final_scores.is_empty():
+		_warning_label.text="Complete racial ability choices on Abilities page."
+		return
+	var y:float=100.0
+	for ability in CORE.ABILITIES:
+		var score:int=int(final_scores[ability])
+		_control_label("%s  %d (%+d)" % [ability,score,CORE.modifier(score)],y,22)
+		y+=53.0
+	_control_label("Proficiency: +2    Speed: %d ft" % int(racial.get("speed_ft",30)),y+12,18)
+	_control_label("Training and damage defenses appear in Inventory.",y+64,17)
+	if not CHAR_PROFILE.choices_valid(racial,_racial_choices):
+		_warning_label.text="Finish racial proficiency choices on Proficiencies page."
+	controls.custom_minimum_size.y=maxf(618.0,y+145)
+	FANTASY.style_tree(controls)

@@ -8,7 +8,7 @@ const ABILITIES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
 const BASE := {
     "Aasimar": {"bonus":{"CHA":2}, "traits":["darkvision","celestial_resistance","healing_hands","light_bearer"],"languages":["Common","Celestial"]},
     "Bugbear": {"bonus":{"STR":2,"DEX":1}, "skills":["Stealth"],"traits":["darkvision","powerful_build","long_limbed","surprise_attack"],"languages":["Common","Goblin"]},
-    "Dwarf": {"bonus":{"CON":2}, "speed_ft":25,"weapons":["battleaxe","handaxe","light_hammer","warhammer"],"tool_choices":["Smith's Tools","Brewer's Supplies","Mason's Tools"],"traits":["darkvision","dwarven_resilience","stonecunning","dwarven_armor_movement"],"languages":["Common","Dwarvish"]},
+    "Dwarf": {"bonus":{"CON":2}, "speed_ft":25,"weapons":["battleaxe","handaxe","light_hammer","warhammer"],"tool_choices":["Smith's Tools","Brewer's Supplies","Mason's Tools"],"tool_choice_count":1,"traits":["darkvision","dwarven_resilience","stonecunning","dwarven_armor_movement"],"languages":["Common","Dwarvish"]},
     "Elf": {"bonus":{"DEX":2}, "skills":["Perception"],"traits":["darkvision","fey_ancestry","trance","keen_senses"],"languages":["Common","Elvish"]},
     "Firbolg": {"bonus":{"WIS":2,"STR":1}, "traits":["powerful_build","hidden_step","firbolg_magic","speech_of_beast_and_leaf"],"languages":["Common","Elvish","Giant"]},
     "Gith": {"languages":["Common","Gith"]},
@@ -60,7 +60,8 @@ static func profile(race:String,subrace:String="") -> Dictionary:
             var value:Variant=addition[key]
             if key=="bonus":
                 var merged:Dictionary=row.get("bonus",{}).duplicate()
-                merged.merge(value,true)
+                for ability in value:
+                    merged[ability]=int(merged.get(ability,0))+int(value[ability])
                 row[key]=merged
             elif key in ["weapons","armors","skills","tools","traits","languages"]:
                 var combined:Array=row.get(key,[]).duplicate()

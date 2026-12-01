@@ -2,6 +2,7 @@ extends RefCounted
 ## 2014 D&D 5e basic creature stats; imported GLBs do not contain gameplay stats.
 ## Gameplay uses these exact data fields; the Bestiary descriptions are not data.
 const FEET_TO_METERS := 0.3048
+const CORE=preload("res://character_rules.gd")
 const MONSTERS := {
     "Goblin Warrior": {
         "ac": 15, "hp": 7, "speed_ft": 30,
@@ -29,7 +30,7 @@ const MONSTERS := {
     "Fire Beetle": {
         "ac": 13, "hp": 4, "speed_ft": 30,
         "attack_bonus": 1, "damage_dice": 1, "damage_sides": 6,
-        "damage_bonus": -1, "attack_type": "slashing", "attack_label": "Bite",
+        "damage_bonus": -1, "attack_type": "piercing", "attack_label": "Bite",
         "reach_ft": 5, "aggressive": true, "notice_m": 6.0,
         "attack_interval": 1.5, "xp": 10
     },
@@ -53,6 +54,12 @@ static func attack_roll(rng: RandomNumberGenerator, bonus: int, ac: int) -> Dict
     return {"natural":natural, "total":natural+bonus,
         "hit":natural==20 or (natural!=1 and natural+bonus>=ac),
         "critical":natural==20}
+
+static func attack_roll_with_advantage(rng:RandomNumberGenerator,bonus:int,ac:int,advantage:bool=false,disadvantage:bool=false,halfling_lucky:bool=false)->Dictionary:
+    var roll:Dictionary=CORE.roll_d20(rng,bonus,advantage,disadvantage,halfling_lucky)
+    roll["hit"]=int(roll.natural)==20 or (int(roll.natural)!=1 and int(roll.total)>=ac)
+    roll["critical"]=int(roll.natural)==20
+    return roll
 
 static func d20_hit(rng: RandomNumberGenerator, bonus: int, ac: int) -> bool:
     return bool(attack_roll(rng,bonus,ac).hit)

@@ -190,3 +190,7 @@ Allow zero-copy fur shell layers on the original rigid, untextured race head in 
 
 ## 2026-12-01 — Approved complete level-one racial plan
 User approved 17 race families, selectable subraces, original fixed ability score increases, passive/active racial abilities, two character styles (monster stat block and class/level NPC), shared ability HUD and ten-phase order documented in [racial plan](docs/racial-level1-approved-2026-12-01.md). Special real-time adaptations: Orc Aggressive charge with six-second bonus-action cooldown; independent shared six-second bonus-action and reaction cooldowns; regular attacks retain weapon timings. No unique trait implementation should be claimed from approvals alone. Source Phase 1 may expose stats/proficiencies/speed while full class/ability allocation, spells, rest and lighting remain deferred.
+
+
+## v0.3.256 — approved rules now mapped into source
+2014 D&D 5e rolled-only six ability scores (4d6 drop lowest) with unlimited complete rerolls and swap assignments; base racial increases fixed except inherent choices. Race-specific proficiencies chosen separately with no duplicates and source-validated, then persist in hero.cfg. Damage types/resistance/AC/skill and save calculations use shared data; 15 status metadata entries are a future effect framework, not live conditions. Zero HP is immediate death, and resting is planned only in hub/designated areas. Legacy save fallback remains untouched. See docs/character-rules-v0.3.256.md.

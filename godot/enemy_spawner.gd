@@ -11,6 +11,7 @@ const SHARED = preload("res://humanoid_shared_animations.gd")
 const DEATH = preload("res://humanoid_death_animation.gd")
 const LAYERED = preload("res://layered_humanoid_attack.gd")
 const COMBAT = preload("res://creature_combat_stats.gd")
+const CORE = preload("res://character_rules.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const TRACE = preload("res://world_startup_diagnostics.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
@@ -55,6 +56,8 @@ var mobile_enemy_anim_fps:float = 0.0
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
 var player: CharacterBody3D
+var player_ac:int=COMBAT.TEST_PLAYER.ac
+var player_resistances:Array=[]
 var rng := RandomNumberGenerator.new()
 var mobs: Array[Dictionary] = []
 var corpses: Array[Dictionary] = []
@@ -447,11 +450,15 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		outcome.valid = true
 		outcome.kind = str(mob.kind)
 		mob.provoked = true
-		var roll: Dictionary = COMBAT.attack_roll(rng, int(attack_stats.attack_bonus), int(mob.stats.ac))
+		var roll: Dictionary = COMBAT.attack_roll_with_advantage(rng, int(attack_stats.attack_bonus), int(mob.stats.ac),
+			bool(attack_stats.get("advantage",false)),bool(attack_stats.get("disadvantage",false)),bool(attack_stats.get("halfling_lucky",false)))
 		outcome.hit = bool(roll.hit)
 		outcome.critical = bool(roll.critical)
 		if bool(roll.hit):
-			var damage := COMBAT.damage_roll(rng, attack_stats, bool(roll.critical))
+			var raw_damage:int=COMBAT.damage_roll(rng, attack_stats, bool(roll.critical))
+			var defending_race:Dictionary=mob.get("racial_profile",{})
+			var resist:Array=CORE.resistances(str(defending_race.get("race","")),str(defending_race.get("subrace","")))
+			var damage:int=CORE.apply_damage(raw_damage,str(attack_stats.get("attack_type","")),resist)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			outcome.damage = damage
 			outcome.remaining_hp = int(mob.hp)
@@ -535,9 +542,10 @@ func claim_corpse_weapon(body:Node3D) -> bool:
 
 func _enemy_attack(mob: Dictionary) -> void:
 	var stats: Dictionary = mob.stats
-	var roll: Dictionary = COMBAT.attack_roll(rng, int(stats.attack_bonus), COMBAT.TEST_PLAYER.ac)
+	var racial:Dictionary=mob.get("racial_profile",{})
+	var roll: Dictionary = COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus),player_ac,false,false,str(racial.get("race",""))=="Halfling")
 	var hit: bool = bool(roll.hit)
-	var damage := COMBAT.damage_roll(rng, stats, bool(roll.critical)) if hit else 0
+	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng, stats, bool(roll.critical)),str(stats.get("attack_type","")),player_resistances) if hit else 0
 	mob.attack_cooldown = float(stats.attack_interval)
 	attack_events += 1
 	_set_anim(mob, "attack")

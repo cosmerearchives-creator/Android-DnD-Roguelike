@@ -229,3 +229,7 @@ The previously missing fur on untextured race-head materials is fixed in runtime
 
 ## v0.3.255 racial planning/phase-1 limitations
 Current class/ability selection is a placeholder; race ability score grants and skill/tool/feat choices are modeled but cannot yet be allocated through the creator or proven in combat. Variant Human lacks a selection UI; generic Aasimar still needs its chosen subrace for a complete secondary ability score modifier. Character-based Hostile Adventurers are still Bandit-based combat fixtures, not levelled full-class NPCs. Darkvision, Trance, spells, racial combat traits and actions remain approved future phases. Current Android performance issues with non-Minimal world have not been resolved by adding race rules; monitor rendering and CPU on the actual device before increasing active actor complexity.
+
+
+## v0.3.256 deferred and runtime validation caveats
+No full condition effect engine, persisted temporary HP, spell concentration, active racial action buttons, encounter reset lifecycle, detailed character level-up/classes/backgrounds/feats, Variant Human, Aasimar subrace choice, racial spellcasting, Darkvision/daylight, resting or NPC full-class stat generation yet. Class creator retains Fighter baseline. Existing Android Normal-quality performance still unverified/unresolved. All rules smoke tests ran headless (not graphical human inspection). Prior resource-cleanup warnings can occur on world tests. Physical Android and signed CI pipeline must be checked. See docs/character-rules-v0.3.256.md.

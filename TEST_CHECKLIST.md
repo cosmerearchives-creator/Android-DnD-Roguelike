@@ -289,3 +289,14 @@ Run head_fur_face_mask_v254_smoke in both simulated Android and PC: six fur-bear
 - [ ] Ensure user appearance.cfg and unrelated front_menu/project.godot edits preserved.
 - [ ] Signed Android APK, Windows ZIP, published v0.3.255 tag and matching live version/checksum manifests.
 - [ ] Real Android handset FPS and interaction validation; known major performance issue persists until proven otherwise.
+
+
+## v0.3.256 release gates
+- [x] Godot 4.5.1 character-rules smoke: rolls, assignments, profiles, 18 skills, class saves, 13 damage types, 15 condition records, armor AC, 37 weapons, script parser.
+- [x] Godot 4.5.1 runtime creator UI smoke: full-set reroll, score swap, Half-Elf racial choice, proficiency tab, review and inventory full character sheet.
+- [x] Racial profile, weapon enchantments, hostile models, inventory layout, and mobile world-diagnostic regressions with required environment variables.
+- [ ] Confirm GitHub CI Linux import, tests, signing, official Android APK and Windows ZIP.
+- [ ] Confirm updater manifests, original content PCK hashes unchanged and update detection.
+- [ ] Physically verify Android startup/creator/character sheet and measure FPS in non-Minimal settings.
+- [ ] Verify keyboard/mouse and touch prof choice lists with actual display and confirm no UI clipping on each resolution.
+See docs/character-rules-v0.3.256.md.

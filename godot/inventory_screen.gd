@@ -18,6 +18,8 @@ const PLATFORM = preload("res://platform_layout.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const MODEL_ITEMS=preload("res://inventory_item_visual.gd")
 const WEAPON_STATS=preload("res://weapon_stats.gd")
+const CORE=preload("res://character_rules.gd")
+const CHAR_PROFILE=preload("res://character_profile.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 var data
 var active_tab := "Equipment"
@@ -55,6 +57,8 @@ var viewport_height := 1280.0
 var desktop_equipment: Control
 var desktop_item_grid: GridContainer
 var character_summary: Dictionary = {}
+var _sheet_overlay:Panel
+var _sheet_text:RichTextLabel
 var compare_visible := false
 var desktop_canvas: Control
 var tab_icons: Dictionary = {}
@@ -71,6 +75,8 @@ func _ready() -> void:
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	hero_model = PROFILE[clampi(int(profile.get_value("hero","model",0)),0,PROFILE.size()-1)]
+	var character:Dictionary=CHAR_PROFILE.read(profile)
+	if bool(character.get("complete",false)):data.strength=CHAR_PROFILE.score(character,"STR")
 	var settings:=ConfigFile.new()
 	if settings.load("user://tracked_quest.cfg")==OK:
 		quest_tracking=bool(settings.get_value("quest","tracking",false))
@@ -908,6 +914,10 @@ func _construct_desktop() -> void:
 	heading.position = Vector2(130,17)
 	heading.size = Vector2(352,36)
 	masthead.add_child(heading)
+	var sheet_button := _button("CHARACTER",func():_open_character_sheet(),19)
+	sheet_button.position=Vector2(1305,18)
+	sheet_button.size=Vector2(137,45)
+	canvas.add_child(sheet_button)
 	var close := _button("CLOSE",func():closed.emit(),19)
 	close.position = Vector2(1455,18)
 	close.size = Vector2(132,45)
@@ -1141,41 +1151,32 @@ func set_character_summary(summary: Dictionary) -> void:
 	if desktop_layout and is_inside_tree(): _update_character_stats()
 
 func _update_character_stats() -> void:
-	if not desktop_layout: return
-	var stats: Dictionary = character_summary
-	var str_score := int(data.strength)
-	var ability := "STR    %d (%+d)
-" % [str_score,floori((str_score-10)/2.0)]
-	for stat in ["DEX","CON","INT","WIS","CHA"]:
-		if stats.has(stat):
-			var score := int(stats[stat])
-			ability += "%s    %d (%+d)
-" % [stat,score,floori((score-10)/2.0)]
-		else:
-			ability += "%s    —
-" % stat
-	var blocks := [
-		"Level —
-Race —
-Fighter (test)
-BG —",
-		ability,
-		"AC:  %s
-HP:  %s / %s
-Speed:  30 ft
-Initiative:  —" % [str(stats.get("AC","—")),str(stats.get("HP","—")),str(stats.get("MaxHP","—"))],
-		"Weapons: Not recorded
-Armor: Not recorded
-Skills: Not recorded
-Saves: Not recorded"
+	if not desktop_layout:return
+	var stats:Dictionary=character_summary
+	var abilities:Dictionary=stats.get("Abilities",{})
+	var ability_lines:Array=[]
+	for index in range(0,6,2):
+		var pair:Array=[]
+		for i in 2:
+			var key:String=CORE.ABILITIES[index+i]
+			var score:int=int(abilities.get(key,data.strength if key=="STR" else 10))
+			pair.append("%s %d (%+d)" % [key,score,CORE.modifier(score)] if abilities.has(key) else key+" --")
+		ability_lines.append("  ".join(pair))
+	ability_lines.append("Proficiency +%d" % int(stats.get("Proficiency",2)))
+	var attack:Dictionary=stats.get("Attack",{})
+	var blocks:Array=[
+		"Level %d\n%s\n%s\n%s" % [int(stats.get("Level",1)),str(stats.get("Race","-")),str(stats.get("Subrace","")),str(stats.get("Class","Fighter"))],
+		"\n".join(ability_lines),
+		"AC %s    HP %s/%s\nTemp HP %s\nSpeed %s ft\nAttack %+d" % [str(stats.get("AC","?")),str(stats.get("HP","?")),str(stats.get("MaxHP","?")),str(stats.get("TempHP",0)),str(stats.get("Speed","?")),int(attack.get("attack_bonus",0))],
+		"Skills: %d trained\nTraits: %d\nResistances: %s\nOpen CHARACTER for details" % [int((stats.get("Proficiencies",[]) as Array).size()),int((stats.get("Features",[]) as Array).size()),",".join(stats.get("Resistances",[])) if not (stats.get("Resistances",[]) as Array).is_empty() else "None"]
 	]
 	for i in 4:
-		var block := find_child("CharacterStatBlock%d"%i,true,false) as Control
-		if block != null:
-			var lines := str(blocks[i]).strip_edges().split("\n")
-			for row in block.get_child_count():
-				var line := block.get_child(row) as Label
-				line.text = lines[row] if row<lines.size() else ""
+		var block:=find_child("CharacterStatBlock%d"%i,true,false) as Control
+		if block==null:continue
+		var lines:Array=str(blocks[i]).split("\n")
+		for row in block.get_child_count():
+			var line:=block.get_child(row) as Label
+			line.text=str(lines[row]) if row<lines.size() else ""
 
 func _make_list_layout_desktop() -> void:
 	var canvas := get_node("InventoryCanvas") as Control
@@ -1611,3 +1612,86 @@ func _item_property_text(id: String) -> String:
 		"torch": return "Light source"
 		"rope_hemp": return "50 feet long"
 	return "Quantity: %d" % data.count_of(id)
+
+func _open_character_sheet()->void:
+	if not is_instance_valid(desktop_canvas):return
+	if not is_instance_valid(_sheet_overlay):
+		_sheet_overlay=Panel.new()
+		_sheet_overlay.name="FullCharacterSheet"
+		_sheet_overlay.position=Vector2(431,89)
+		_sheet_overlay.size=Vector2(760,770)
+		_sheet_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+		var style:=StyleBoxFlat.new()
+		style.bg_color=Color(0.10,0.07,0.045,0.99)
+		style.border_color=GOLD
+		style.set_border_width_all(3)
+		_sheet_overlay.add_theme_stylebox_override("panel",style)
+		desktop_canvas.add_child(_sheet_overlay)
+		var heading:=_label("CHARACTER SHEET",29,HORIZONTAL_ALIGNMENT_CENTER)
+		heading.position=Vector2(65,14)
+		heading.size=Vector2(610,43)
+		_sheet_overlay.add_child(heading)
+		var close_button:=_button("CLOSE",func():_sheet_overlay.hide(),18)
+		close_button.position=Vector2(618,15)
+		close_button.size=Vector2(125,45)
+		_sheet_overlay.add_child(close_button)
+		_sheet_text=RichTextLabel.new()
+		_sheet_text.position=Vector2(28,73)
+		_sheet_text.size=Vector2(701,663)
+		_sheet_text.scroll_active=true
+		_sheet_text.add_theme_color_override("default_color",PALE)
+		_sheet_text.add_theme_font_override("normal_font",FONT)
+		_sheet_text.add_theme_font_size_override("normal_font_size",19)
+		_sheet_overlay.add_child(_sheet_text)
+	_sheet_text.text=_character_sheet_text()
+	_sheet_overlay.show()
+	_sheet_overlay.move_to_front()
+
+func _character_sheet_text()->String:
+	var info:Dictionary=character_summary
+	var abilities:Dictionary=info.get("Abilities",{})
+	var sections:Array=[]
+	sections.append("ATTRIBUTES")
+	sections.append("Level %d   %s %s   %s   Proficiency +%d" % [int(info.get("Level",1)),
+		str(info.get("Race","Unknown")),str(info.get("Subrace","")),str(info.get("Class","Fighter")),
+		int(info.get("Proficiency",2))])
+	for ability in CORE.ABILITIES:
+		if not abilities.has(ability):continue
+		var score:int=int(abilities[ability])
+		sections.append("%s: %d (%+d)" % [ability,score,CORE.modifier(score)])
+	sections.append("")
+	sections.append("COMBAT")
+	sections.append("HP %s/%s   Temporary HP %s   AC %s   Movement %s ft" % [
+		str(info.get("HP","?")),str(info.get("MaxHP","?")),str(info.get("TempHP",0)),
+		str(info.get("AC","?")),str(info.get("Speed","?"))])
+	var weapon:Dictionary=info.get("Attack",{})
+	if not weapon.is_empty():
+		sections.append("Weapon: %s   Attack %+d   Damage %dd%d %+d   %s" % [
+			str(weapon.get("attack_label","Unarmed")),int(weapon.get("attack_bonus",0)),
+			int(weapon.get("damage_dice",0)),int(weapon.get("damage_sides",0)),
+			int(weapon.get("damage_bonus",0)),str(weapon.get("attack_type",""))])
+	sections.append("")
+	sections.append("SKILLS")
+	var profs:Array=info.get("Proficiencies",[])
+	var skills:Dictionary=info.get("Skills",{})
+	var names:Array=skills.keys()
+	names.sort()
+	for skill in names:
+		sections.append("%s: %+d%s" % [str(skill),int(skills[skill]),"  (proficient)" if skill in profs else ""])
+	sections.append("")
+	sections.append("SAVING THROWS")
+	var saves:Dictionary=info.get("Saving Throws",{})
+	for ability in CORE.ABILITIES:
+		sections.append("%s: %+d" % [ability,int(saves.get(ability,CORE.modifier(int(abilities.get(ability,10)))))])
+	sections.append("")
+	sections.append("DEFENSES")
+	var resistance:Array=info.get("Resistances",[])
+	sections.append("Resistances: "+(", ".join(resistance) if not resistance.is_empty() else "None"))
+	sections.append("Conditions: None active; status integration pending")
+	sections.append("")
+	sections.append("FEATURES")
+	for feature in info.get("Features",[]):sections.append(" - "+str(feature).replace("_"," ").capitalize())
+	sections.append("")
+	sections.append("TRAINING")
+	for proficiency in profs:sections.append(" - "+str(proficiency).replace("_"," ").capitalize())
+	return "\n".join(sections)

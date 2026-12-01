@@ -14,8 +14,17 @@ const PHONE_QUALITY = preload("res://phone_quality.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
+const CORE = preload("res://character_rules.gd")
+const CHAR_PROFILE = preload("res://character_profile.gd")
+const ARMOR = preload("res://armor_rules.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
+var player_character:Dictionary={}
+var player_max_hp:=int(COMBAT.TEST_PLAYER.hp)
+var player_temp_hp:=0
+var player_speed_penalty_ft:=0
+var player_cached_ac:=int(COMBAT.TEST_PLAYER.ac)
+var _hero_class:String="Fighter"
 var enemies
 var camera: Camera3D
 var stick := Vector2.ZERO
@@ -74,6 +83,9 @@ func _player_asset() -> String:
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if not is_instance_valid(player):return
+	if slot=="Body":_refresh_player_armor_speed()
+	if slot in ["Body","Off Hand"]:_refresh_player_ac()
+	if is_instance_valid(enemies):enemies.player_ac=_current_player_ac()
 	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
 	if visual==null:return
 	if slot=="Body":
@@ -330,6 +342,18 @@ func _ready():
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
+	player_character=CHAR_PROFILE.read(profile)
+	_hero_class=str(profile.get_value("hero","class","Fighter"))
+	if bool(player_character.get("complete",false)):
+		# Existing class placeholder defaults to Fighter; honor a previously saved class.
+		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
+		player_hp=player_max_hp
+		var saved_gear=INVENTORY.new()
+		var old_strength:int=int(saved_gear.strength)
+		saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
+		if saved_gear.strength!=old_strength:saved_gear._save()
+	_refresh_player_armor_speed()
+	_refresh_player_ac()
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
 	player_weapon_item=INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset := _player_asset()
@@ -349,6 +373,8 @@ func _ready():
 	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
 	# otherwise 3 heavy model imports compete with startup GPU allocations.
 	enemies.on_player_hit = _on_enemy_attack
+	enemies.player_ac=_current_player_ac()
+	enemies.player_resistances=CORE.resistances(str(player_character.get("race","")),str(player_character.get("subrace","")))
 	enemies.on_kill=func(count: int):
 		quest_goblin_kills=mini(count,10)
 		var quest_writer:=ConfigFile.new()
@@ -758,7 +784,7 @@ func toggle_inventory(tab: String = "") -> void:
 	overlay.equipment_changed.connect(_on_equipment_changed)
 	overlay.set_model(MODELS[model_index])
 	overlay.set_goblin_kills(quest_goblin_kills)
-	overlay.set_character_summary({"HP":player_hp,"MaxHP":int(COMBAT.TEST_PLAYER.hp),"AC":int(COMBAT.TEST_PLAYER.ac)})
+	overlay.set_character_summary(_character_sheet_summary())
 	if tab != "": overlay._select_tab(tab)
 	overlay.closed.connect(_inventory_closed)
 	_sync_pc_mouse_mode()
@@ -1009,7 +1035,12 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 		if damage>0 and is_instance_valid(damage_feedback) and is_instance_valid(player) and is_instance_valid(camera):
 			var source:Vector3=attacker_position if attacker_position.is_finite() else player.global_position
 			damage_feedback.indicate(source,player.global_position,camera.global_transform.basis)
-		player_hp = maxi(0,player_hp-damage)
+		var remaining:int=damage
+		if player_temp_hp>0:
+			var absorbed:int=mini(player_temp_hp,remaining)
+			player_temp_hp-=absorbed
+			remaining-=absorbed
+		player_hp = maxi(0,player_hp-remaining)
 		_show_combat_notice("%s %s: -%d HP" % [kind, attack_name, damage])
 		if player_hp == 0:
 			var dead_visual:=player.get_node_or_null("CharacterVisual") as Node3D
@@ -1051,21 +1082,24 @@ func _player_attack_profile()->Dictionary:
 	var id:String=gear.equipped_id("Main Hand")
 	var rules:Dictionary=WEAPON_STATS.data(id)
 	if rules.is_empty():return COMBAT.TEST_PLAYER.duplicate()
-	var hero:=ConfigFile.new()
-	hero.load("user://hero.cfg")
-	# The current creator has no operative class/ability selection; Fighter test baseline.
-	var chosen_class:String=str(hero.get_value("hero","class","Fighter"))
-	var race:String=str(hero.get_value("hero","race",""))
-	var subrace:String=str(hero.get_value("hero","subrace",""))
-	var strength_mod:int=floori((int(gear.strength)-10)/2.0)
-	var dexterity_mod:int=0 # DEX remains 10 until actual character ability scores exist.
+	var race:String=str(player_character.get("race",""))
+	var subrace:String=str(player_character.get("subrace",""))
+	var strength_mod:int=CORE.modifier(CHAR_PROFILE.score(player_character,"STR")) if bool(player_character.get("complete",false)) else CORE.modifier(int(gear.strength))
+	var dexterity_mod:int=CORE.modifier(CHAR_PROFILE.score(player_character,"DEX")) if bool(player_character.get("complete",false)) else 0
 	var ability:int=strength_mod
 	if (rules.properties as Array).has("finesse"):
 		ability=maxi(strength_mod,dexterity_mod)
 	if (rules.properties as Array).has("ammunition"):
 		ability=dexterity_mod
-	return WEAPON_STATS.attack_profile(id,ability,2,
-		WEAPON_STATS.is_proficient(id,chosen_class,race,subrace),gear.equipped_enhancement("Main Hand"))
+	var chosen:Array=player_character.get("choices",{}).get("weapons",[])
+	var result:Dictionary=WEAPON_STATS.attack_profile(id,ability,CORE.proficiency_bonus(1),
+		WEAPON_STATS.is_proficient(id,_hero_class,race,subrace,chosen),gear.equipped_enhancement("Main Hand"))
+	if bool(player_character.get("complete",false)):
+		result["halfling_lucky"]=race=="Halfling"
+		var small_heavy:bool=str(player_racial_profile.get("size","Medium"))=="Small" and (rules.properties as Array).has("heavy")
+		var nonproficient_armor:bool=not ARMOR.proficient(gear.equipped_id("Body"),gear.equipped_id("Off Hand")=="shield",_hero_class,player_racial_profile.get("armors",[]))
+		result["disadvantage"]=small_heavy or nonproficient_armor
+	return result
 
 func _player_attack_range()->float:
 	# Called each physics frame during auto-attack; avoid loading inventory saves.
@@ -1117,8 +1151,8 @@ func _attack_once() -> void:
 
 func _update_combat_hud() -> void:
 	if not is_instance_valid(hud): return
-	var value := "HP %d/%d   AC %d" % [
-		player_hp,int(COMBAT.TEST_PLAYER.hp),int(COMBAT.TEST_PLAYER.ac)]
+	var value := "HP %d/%d%s   AC %d" % [
+		player_hp,player_max_hp,(" +%d" % player_temp_hp if player_temp_hp>0 else ""),_current_player_ac()]
 	if auto_attack_enabled: value += "   AUTO"
 	if lock_enabled: value += "   LOCK"
 	if hud.combat_status != value or hud.combat_notice != combat_notice:
@@ -1152,7 +1186,8 @@ func _physics_process(dt):
 	var is_running := (running or stick_running) and not sneaking
 	var vertical := player.velocity.y
 	var speed_multiplier := SNEAK_SPEED_FACTOR if sneaking else 2.0 if is_running else 1.0
-	var walking_speed:float=float(player_racial_profile.get("speed_ft",30))*FOOT/6.0
+	var speed_ft:int=int(player_racial_profile.get("speed_ft",30))-player_speed_penalty_ft
+	var walking_speed:float=float(speed_ft)*FOOT/6.0
 	player.velocity.x = direction.x * walking_speed * speed_multiplier
 	player.velocity.z = direction.z * walking_speed * speed_multiplier
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
@@ -1220,3 +1255,50 @@ func _physics_process(dt):
 			_attack_once()
 	_update_combat_hud()
 
+
+func _refresh_player_armor_speed()->void:
+	player_speed_penalty_ft=0
+	if not bool(player_character.get("complete",false)):return
+	var equipment=INVENTORY.new()
+	player_speed_penalty_ft=ARMOR.heavy_speed_penalty(equipment.equipped_id("Body"),CHAR_PROFILE.score(player_character,"STR"),str(player_character.get("race","")))
+
+func _current_player_ac()->int:
+	return player_cached_ac
+
+func _refresh_player_ac()->void:
+	player_cached_ac=int(COMBAT.TEST_PLAYER.ac)
+	if not bool(player_character.get("complete",false)):return
+	var equipment=INVENTORY.new()
+	player_cached_ac=ARMOR.ac(equipment.equipped_id("Body"),equipment.equipped_id("Off Hand")=="shield",
+		CHAR_PROFILE.score(player_character,"DEX"),
+		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"))
+
+func _character_sheet_summary()->Dictionary:
+	var result:Dictionary={"HP":player_hp,"MaxHP":player_max_hp,"TempHP":player_temp_hp,
+		"AC":_current_player_ac(),"Level":1,"Class":_hero_class,
+		"Race":str(player_character.get("race","")),"Subrace":str(player_character.get("subrace","")),
+		"Speed":int(player_racial_profile.get("speed_ft",30))-player_speed_penalty_ft,
+		"Proficiency":CORE.proficiency_bonus(1),"Abilities":{},
+		"Skills":{},"Saving Throws":{},"Resistances":[],"Features":[],"Proficiencies":[]}
+	if not bool(player_character.get("complete",false)):return result
+	var skills:Array=CHAR_PROFILE.skills_for(player_character)
+	var racial:Dictionary=player_racial_profile
+	var features:Array=racial.get("traits",[]).duplicate()
+	var profs:Array=skills.duplicate()
+	for key in ["weapons","armors","tools"]:
+		for item in racial.get(key,[]):
+			if item not in profs:profs.append(item)
+	for key in ["weapons","tools"]:
+		for item in player_character.get("choices",{}).get(key,[]):
+			if item not in profs:profs.append(item)
+	for ability in CORE.ABILITIES:
+		var score:int=CHAR_PROFILE.score(player_character,ability)
+		result["Abilities"][ability]=score
+		result["Saving Throws"][ability]=CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,ability,1)
+	for skill in CORE.SKILLS:
+		result["Skills"][skill]=CORE.skill_modifier(skill,player_character.scores,skills,1)
+	result["Resistances"]=CORE.resistances(str(player_character.race),str(player_character.subrace))
+	result["Features"]=features
+	result["Proficiencies"]=profs
+	result["Attack"]=_player_attack_profile()
+	return result

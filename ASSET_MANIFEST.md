@@ -201,3 +201,7 @@ No supplied GLB, mesh, UV, skeleton, rig, bone map, animation, texture, PBR map 
 
 ## v0.3.255 racial data / asset gate
 This milestone adds only scripts, a focused Godot test and documentation. No GLB/FBX, skeleton, bone map, animation, model or texture source file is created, imported, compressed, removed or modified. Previously approved user-provided art and the asset-manifest provenance remain unchanged; the usual mandatory rig/material validation gates still apply when new assets are required.
+
+
+## v0.3.256 source-only artifact preservation
+No authored GLB/FBX mesh, rig/skeleton, bone map, animation, PBR or UI texture, original artwork, content-pack asset or checksum changed. New scripts and UI controls reuse existing Godot scenes, models and art. Content packs must be reused by release pipeline without large re-download. No compression, source texture reduction or import-policy changes. See docs/character-rules-v0.3.256.md.
