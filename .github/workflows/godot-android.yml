@@ -41,7 +41,9 @@ jobs:
             ~/.local/share/godot/export_templates/4.5.1.stable
           key: forests-godot-linux-4.5.1-toolchain-v1
       - name: Install Godot and Blender
-        timeout-minutes: 15
+        # Ubuntu package mirrors can be slow when installing Blender and its large
+        # dependency tree. Keep retries, but allow an actual toolchain install.
+        timeout-minutes: 35
         run: |
           set -euo pipefail
           V=4.5.1
