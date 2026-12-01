@@ -1,4 +1,5 @@
 extends RefCounted
+const RACIAL_RULES=preload("res://racial_rules.gd")
 ## 2014 D&D 5e (PHB) ordinary weapon statistics. IDs mirror item_catalog.gd.
 ## Rules data and enhancements live in the small application, never downloaded GLBs.
 ## Fields: dice count/sides (0/0 for net; 1/1 for blowgun), damage type,
@@ -85,7 +86,8 @@ static func is_proficient(id:String,character_class:String="Fighter",race:String
     var rule:Dictionary=data(id)
     if rule.is_empty():return false
     var options:Array=CLASSES.get(character_class,[])
-    var inherited:Array=RACE_WEAPONS.get(subrace,RACE_WEAPONS.get(race,[]))
+    var racial:Dictionary=RACIAL_RULES.profile(race,subrace)
+    var inherited:Array=racial.get("weapons",[])
     return options.has(str(rule.category)) or options.has(id) or inherited.has(id) or granted.has(id)
 
 static func attack_profile(id:String,ability_modifier:int,proficiency_bonus:int=2,proficient:bool=true,enhancement:int=0,two_handed:bool=false)->Dictionary:

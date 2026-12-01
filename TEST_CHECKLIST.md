@@ -280,3 +280,12 @@ Passed local Godot 4.5.1 simulated Android tests: ultra_performance_loading_v253
 ## v0.3.254 — Race head fur tests
 
 Run head_fur_face_mask_v254_smoke in both simulated Android and PC: six fur-bearing head combinations, original untextured materials, face pigment colors, both fur shaders' face masks, eight shell layers, fur disable/re-enable. Existing head_face_colors_v247_smoke, hair_scalp_v248_smoke, head_body_palette_v228_smoke, race_heads_death_v245_smoke, fur_shell_v220_smoke and android_post_ready_v234_smoke passed locally. Remaining: CI signed binary release and real GPU eye/lip close-up with fur on/off; Android draw-call/performance check.
+
+## v0.3.255 level-1 racial Phase 1 validation
+- [x] Godot4.5.1 parser/import: racial_rules, creator, weapon_stats, world, spawner (focused/race/hostile/mobile scripts loaded successfully).
+- [x] racial_phase1_smoke: all 30 current race/subrace choices, size, speed, modifiers, choice-dependent validation, weapon proficiency (Godot 4.5.1 success).
+- [x] race_v215_smoke, weapon_enhancements_v243_smoke, hostile_races_v217_smoke, world_diagnostic_v239_smoke and ultra_performance_loading_v253_smoke successful. Mobile-simulation environment FOH_TEST_MOBILE_STARTUP=1 required; preexisting dummy renderer cleanup warnings persist.
+- [ ] Real world player 25/30/35-ft speed and existing run/sneak multipliers, PC and Android gameplay parity.
+- [ ] Ensure user appearance.cfg and unrelated front_menu/project.godot edits preserved.
+- [ ] Signed Android APK, Windows ZIP, published v0.3.255 tag and matching live version/checksum manifests.
+- [ ] Real Android handset FPS and interaction validation; known major performance issue persists until proven otherwise.

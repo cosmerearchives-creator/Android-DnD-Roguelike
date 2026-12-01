@@ -198,3 +198,6 @@ No GLB, texture, animation, skeleton, bone map, source model, material or extern
 ## v0.3.254 — Head fur material integration
 
 No supplied GLB, mesh, UV, skeleton, rig, bone map, animation, texture, PBR map or downloadable content pack changed. New shader parameters and shared original mesh references provide fur across rigid race heads with protected eye/lip regions. Existing original source files remain byte-identical.
+
+## v0.3.255 racial data / asset gate
+This milestone adds only scripts, a focused Godot test and documentation. No GLB/FBX, skeleton, bone map, animation, model or texture source file is created, imported, compressed, removed or modified. Previously approved user-provided art and the asset-manifest provenance remain unchanged; the usual mandatory rig/material validation gates still apply when new assets are required.

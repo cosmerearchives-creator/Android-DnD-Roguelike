@@ -13,7 +13,9 @@ const DAMAGE_FEEDBACK = preload("res://damage_feedback.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
+const RACIAL_RULES = preload("res://racial_rules.gd")
 var player: CharacterBody3D
+var player_racial_profile:Dictionary={}
 var enemies
 var camera: Camera3D
 var stick := Vector2.ZERO
@@ -327,6 +329,7 @@ func _ready():
 	_refresh_streamed_scenery(Vector3.ZERO,true)
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
+	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
 	player_weapon_item=INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset := _player_asset()
@@ -1149,8 +1152,9 @@ func _physics_process(dt):
 	var is_running := (running or stick_running) and not sneaking
 	var vertical := player.velocity.y
 	var speed_multiplier := SNEAK_SPEED_FACTOR if sneaking else 2.0 if is_running else 1.0
-	player.velocity.x = direction.x * WALK_SPEED * speed_multiplier
-	player.velocity.z = direction.z * WALK_SPEED * speed_multiplier
+	var walking_speed:float=float(player_racial_profile.get("speed_ft",30))*FOOT/6.0
+	player.velocity.x = direction.x * walking_speed * speed_multiplier
+	player.velocity.z = direction.z * walking_speed * speed_multiplier
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	player.move_and_slide()
 	_refresh_mobile_scenery(dt)

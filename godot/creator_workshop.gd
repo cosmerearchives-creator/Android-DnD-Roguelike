@@ -5,6 +5,7 @@ signal completed
 signal cancelled
 const APPEARANCE=preload("res://character_appearance.gd")
 const RACES=preload("res://race_catalog.gd")
+const RACIAL_RULES=preload("res://racial_rules.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FONT:Font=FANTASY.LABEL_FONT
@@ -1325,7 +1326,18 @@ func _draw_race_profile(race:String,subrace:String,y:float) -> void:
 		swatch.size=Vector2(73,40)
 		swatch.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		controls.add_child(swatch)
-	controls.custom_minimum_size.y=maxf(618.0,y+150.0)
+	var stats:=_control_label(RACIAL_RULES.summary(race,subrace),y+142,17)
+	stats.position.x=39
+	stats.size.x=568
+	var racial:Dictionary=RACIAL_RULES.profile(race,subrace)
+	var profs:Array=[]
+	for skill in racial.get("skills",[]):profs.append(str(skill))
+	for weapon in racial.get("weapons",[]):profs.append(str(weapon).replace("_"," ").capitalize())
+	if not profs.is_empty():
+		var line:=_control_label("Training: "+", ".join(profs),y+172,16)
+		line.position.x=39
+		line.size.x=568
+	controls.custom_minimum_size.y=maxf(618.0,y+228.0)
 
 func _bounds(node:Node3D,parent:Transform3D) -> Vector2:
 	var t:=parent*node.transform

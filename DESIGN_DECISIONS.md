@@ -187,3 +187,6 @@ Accept a longer upfront Android loading overlay to stage nine starting enemy mod
 ## v0.3.254 — Race-head fur exclusion
 
 Allow zero-copy fur shell layers on the original rigid, untextured race head in addition to body and ears. Use head-local analytical coverage anchored to the existing adjustable eye and lip pigment shapes so facial details stay fur-free. Do not modify any authored mesh, texture, UV, skeleton, animation or source-file fidelity. Keep a separate, opt-in runtime fur control and retain the source facial colors underneath.
+
+## 2026-12-01 — Approved complete level-one racial plan
+User approved 17 race families, selectable subraces, original fixed ability score increases, passive/active racial abilities, two character styles (monster stat block and class/level NPC), shared ability HUD and ten-phase order documented in [racial plan](docs/racial-level1-approved-2026-12-01.md). Special real-time adaptations: Orc Aggressive charge with six-second bonus-action cooldown; independent shared six-second bonus-action and reaction cooldowns; regular attacks retain weapon timings. No unique trait implementation should be claimed from approvals alone. Source Phase 1 may expose stats/proficiencies/speed while full class/ability allocation, spells, rest and lighting remain deferred.

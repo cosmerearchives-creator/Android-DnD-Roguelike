@@ -226,3 +226,6 @@ The main loading screen now stays visible through initial enemy creation and a s
 ## v0.3.254 — Face fur still needs physical GPU inspection
 
 The previously missing fur on untextured race-head materials is fixed in runtime material-chain code and PC/mobile simulated Godot tests. The face-space eye and lip exclusions use the same analytic geometry as the existing pigment shader, with additional padding, but must be visually checked on actual user-supplied meshes in a hardware render. Extra head shell draws can affect already-slow Android; compare Normal vs Ultra preset and monitor actual device frame time.
+
+## v0.3.255 racial planning/phase-1 limitations
+Current class/ability selection is a placeholder; race ability score grants and skill/tool/feat choices are modeled but cannot yet be allocated through the creator or proven in combat. Variant Human lacks a selection UI; generic Aasimar still needs its chosen subrace for a complete secondary ability score modifier. Character-based Hostile Adventurers are still Bandit-based combat fixtures, not levelled full-class NPCs. Darkvision, Trance, spells, racial combat traits and actions remain approved future phases. Current Android performance issues with non-Minimal world have not been resolved by adding race rules; monitor rendering and CPU on the actual device before increasing active actor complexity.

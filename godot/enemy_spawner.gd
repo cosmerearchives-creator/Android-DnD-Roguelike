@@ -4,6 +4,7 @@ extends Node3D
 const FOOT := 0.3048
 const GOBLINS = preload("res://goblin_variants.gd") # legacy bestiary/test resources, no world spawns
 const RACES = preload("res://race_catalog.gd")
+const RACIAL_RULES = preload("res://racial_rules.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
@@ -313,9 +314,13 @@ func _spawn(path: String, kind: String) -> void:
 		push_error("Unregistered enemy combat stats: " + kind)
 		body.queue_free()
 		return
+	if kind==HOSTILE_KIND:
+		# Character-based humanoids use racial walking speed; creature monsters keep their stat block.
+		stats["speed_ft"]=int(RACIAL_RULES.profile(race_name,subrace_name).get("speed_ft",stats.speed_ft))
 	mobs.append({
 		"body":body, "animator":animator, "layered":layered, "kind":kind,
 		"race":race_name, "subrace":subrace_name,
+		"racial_profile":RACIAL_RULES.profile(race_name,subrace_name) if kind==HOSTILE_KIND else {},
 		"gender":"Male" if kind==HOSTILE_KIND and path==MALE_HOSTILE_MODEL else "Female",
 		"head_family":str(race_roll.get("head_family","")),
 		"fur_enabled":bool(race_roll.get("fur_enabled",false)),

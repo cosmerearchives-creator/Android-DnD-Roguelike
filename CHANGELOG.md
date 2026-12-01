@@ -303,3 +303,10 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 - Fix textureless race-head materials silently skipping the original fur shader and 3D shell layers. Fur follows the existing attached head without changing original geometry or rigging.
 - Exclude eye and lip areas from both fur coating and raised shell layers with the head facial-color shader's local-space coordinates. Preserve independent eye and lip colors and allow fur on/off without stale layers.
 - Add dedicated PC/Android head-fur regression tests and preserve original head meshes, textures and animations. See docs/race-head-fur-face-masking-v0.3.254.md.
+
+## v0.3.255 — Level-one racial planning and Phase-1 rules foundation
+
+- Recorded the fully accepted 17-family racial traits, all current subraces, shared action economy, NPC/monster division and ten-phase implementation plan (docs/racial-level1-approved-2026-12-01.md).
+- Added a reusable racial_rules.gd profile for all 30 existing selectable race/subrace combinations: fixed ability bonuses, size, base movement, permanent proficiencies, languages, choice-dependent grants and trait metadata. Unselected feats and subrace choices remain intentionally pending.
+- Wired selected player race into the 25/30/35-ft walking speed in real-time movement; NPC Hostile Adventurers now inherit chosen race base walking speed without overriding standard monster stat blocks. Shared weapon training reads the same racial profile; creator Race page displays informational racial stats and proficiencies.
+- New racial_phase1_smoke.gd and targeted race/weapon/hostile/mobile regressions. Character-sheet ability allocation, magical traits, racial combat mechanics, Darkvision, rest, class leveling and Android device performance remain separate pending phases. No original meshes, rigs, textures or animations changed.
