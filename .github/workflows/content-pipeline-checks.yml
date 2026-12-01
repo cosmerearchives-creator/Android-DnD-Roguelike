@@ -42,7 +42,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           text=Path('.github/workflows/godot-android.yml').read_text()
-          assert "paths: ['godot/**', 'blender/create_character.py', 'version.properties']" in text
+          assert "paths: ['godot/**', 'blender/create_character.py', 'version.properties', '.github/workflows/godot-android.yml']" in text
           assert 'python3 scripts/export_changed_content_packs_v223.py' in text
           assert 'python3 scripts/verify_incremental_content_v223.py' in text
           assert 'ci_incremental_pack_mount_v223.gd' in text
