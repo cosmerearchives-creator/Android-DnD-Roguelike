@@ -48,6 +48,9 @@ var mobile_ai_tick := 0
 var mobile_visual_range := MOBILE_ANIMATION_RANGE
 var mobile_visual_wake_range := MOBILE_ANIMATION_WAKE_RANGE
 var mobile_corpse_limit := CORPSE_LIMIT_MOBILE
+# Super Performance uses Godot animation callbacks at a lower visual cadence;
+# physics, combat rolls, movement and attack timing remain full fidelity.
+var mobile_enemy_anim_fps:float = 0.0
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
 var player: CharacterBody3D
@@ -71,6 +74,7 @@ func configure_phone_quality(settings:Dictionary) -> void:
 	mobile_visual_range=float(settings.get("enemy_visual_m",MOBILE_ANIMATION_RANGE))
 	mobile_visual_wake_range=mobile_visual_range-2.0
 	mobile_corpse_limit=int(settings.get("corpse_limit",CORPSE_LIMIT_MOBILE))
+	mobile_enemy_anim_fps=float(settings.get("enemy_anim_fps",0.0))
 
 func _ready() -> void:
 	rng.randomize()
@@ -325,6 +329,7 @@ func _spawn(path: String, kind: String) -> void:
 		"attack_anim":0.0,
 		"visual_rest_position":mesh.position,
 		"mobile_anim_sleeping":false,
+		"mobile_anim_elapsed":0.0,
 		"last_anim_state":"",
 		"direction":Vector3.ZERO,"timer":rng.randf_range(0.2,2.0),
 		"speed":float(stats.speed_ft)*FOOT/6.0*rng.randf_range(0.9,1.0),
@@ -599,6 +604,27 @@ func _physics_process(delta: float) -> void:
 					if should_sleep: animation.pause()
 					elif not is_instance_valid(track): animation.play()
 				if not should_sleep: mob.last_anim_state = ""
+		var should_sleep:bool=bool(mob.get("mobile_anim_sleeping",false))
+		# Limit only low-priority idle/walking animation evaluation. Attacks
+		# remain continuous at the original rate near combat, and time advances
+		# by the accumulated delta when the visual is updated again.
+		if phone and mobile_enemy_anim_fps>0.0 and not should_sleep:
+			var anim_tree:AnimationTree=mob.get("layered",null) as AnimationTree
+			var idle_visual:bool=not bool((mob.get("stats",{}) as Dictionary).get("aggressive",false)) or distance>3.5
+			var attack_active:bool=float(mob.get("attack_anim",0.0))>0.0
+			if is_instance_valid(anim_tree) and idle_visual and not attack_active:
+				# Throttle the tree itself rather than leaving it active at 60Hz.
+				# MANUAL mode means Godot cannot evaluate it between our updates.
+				anim_tree.process_callback=AnimationTree.ANIMATION_PROCESS_MANUAL
+				mob.mobile_anim_elapsed=float(mob.get("mobile_anim_elapsed",0.0))+delta
+				if float(mob.mobile_anim_elapsed)>=1.0/mobile_enemy_anim_fps:
+					anim_tree.advance(float(mob.mobile_anim_elapsed))
+					mob.mobile_anim_elapsed=0.0
+			elif is_instance_valid(anim_tree):
+				if anim_tree.process_callback==AnimationTree.ANIMATION_PROCESS_MANUAL:
+					anim_tree.advance(float(mob.get("mobile_anim_elapsed",0.0)))
+					mob.mobile_anim_elapsed=0.0
+					anim_tree.process_callback=AnimationTree.ANIMATION_PROCESS_IDLE
 		if distance > MAX_RANGE:
 			body.queue_free()
 			mobs.remove_at(index)

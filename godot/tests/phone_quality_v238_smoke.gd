@@ -43,16 +43,16 @@ func _run()->void:
 	menu.settings()
 	await process_frame
 	var control:=menu.find_child("PhoneQualityPreset",true,false) as OptionButton
-	if control==null or control.item_count!=3 or control.selected!=0:
+	if control==null or control.item_count!=4 or control.selected!=1:
 		_fail("Settings selector missing or incorrect")
 		return
-	control.select(1)
-	control.item_selected.emit(1)
+	control.select(2)
+	control.item_selected.emit(2)
 	if PHONE.current()!=PHONE.BALANCED:
 		_fail("Settings menu did not persist changed quality")
 		return
-	control.select(0)
-	control.item_selected.emit(0)
+	control.select(1)
+	control.item_selected.emit(1)
 	if PHONE.current()!=PHONE.PERFORMANCE:
 		_fail("Settings menu could not restore Performance quality")
 		return

@@ -165,7 +165,7 @@ func settings():
 		var help:=Label.new()
 		help.name="PhoneQualityHelp"
 		help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		help.text="Performance (recommended): fewer 3D details. Balanced: medium. Quality: full detail. Applies when the forest is next opened; HUD stays sharp."
+		help.text="Super Performance: fastest, shorter draw distance, sparse cover and less frequent idle enemy animations. Performance: low detail. Balanced: medium. Quality: full. Applies when the forest is next opened; HUD stays sharp."
 		help.add_theme_font_size_override("font_size",20)
 		content.add_child(help)
 		var status:=Label.new()
