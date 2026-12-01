@@ -238,15 +238,21 @@ func _run() -> void:
         return
     # Confirm real ground contact and jump action; failing to find the floor
     # is a test setup error, not permission to skip the jump regression.
-    world.player.global_position = Vector3(0, 0.95, 0)
-    world.player.velocity = Vector3(0, -0.1, 0)
-    for tick in 20:
-        world.player.velocity.y -= 9.8 / 60.0
+    # Place the capsule well above the ground, then advance actual physics
+    # frames. Repeated move_and_slide() inside one headless idle frame does
+    # not give PhysicsServer3D a reliable collision synchronization point.
+    world.player.global_position = Vector3(0, 2.5, 0)
+    world.player.velocity = Vector3(0, -1.0, 0)
+    var grounded:bool=false
+    for tick in 160:
+        await physics_frame
+        world.player.velocity.y -= 9.8 / float(Engine.physics_ticks_per_second)
         world.player.move_and_slide()
         if world.player.is_on_floor():
+            grounded=true
             break
-    if not world.player.is_on_floor():
-        _fail("Jump test could not establish ground contact")
+    if not grounded:
+        _fail("Jump test could not establish ground contact after physics frames")
         return
     world.hud_action("Jump")
     if absf(world.jump_cooldown - 1.0) > 0.0001 or world.player.velocity.y <= 0.0:

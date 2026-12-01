@@ -275,3 +275,7 @@ Unified the landscape menu geometry on PC and Android with smaller responsive ty
 - Soft scalp-hair pigment on race-head surfaces fills bald patches under asymmetric supplied hairstyles. Original models, user hair settings, hair/face colors and rigs preserved. 52 race/head/gender tests cover on/off and recolor; detailed geometry refit remains future work.
 - Phone streaming now keeps one active 24m chunk instead of allocating nine, two scenery jobs per frame instead of eight, with a small eviction ring. Tavern and original full-res 29-card animated campfire load only when approached and unload far away. Campfire GLB moved from script preload to runtime load. All 415 authored scenery jobs and 1,666 ground-cover placements retained, Windows unchanged.
 - Added No Scenery and Scenery Only crash isolation modes in phone settings. Local PC and simulated mobile tests pass; physical-device stability requires confirmation. See docs/menu-hair-mobile-v0.3.248.md.
+
+## v0.3.249 — CI jump physics-frame regression correction
+
+- Fixed a headless CI smoke failure that attempted 20 character collision moves without advancing the physics engine. The test now checks actual ground contact after physics frames and still verifies original jump impulse and one-second cooldown. Production collision/gameplay unchanged. Seven local regression tests passed; see docs/jump-regression-v0.3.249.md.
