@@ -23,6 +23,11 @@ func _run()->void:
             fail("Compact responsive menu dimensions diverge at "+str(screen));return
         if not is_equal_approx(menu.content.custom_minimum_size.x,target_w-10.0):
             fail("Shared button width inconsistent");return
+        await process_frame
+        var expected_center:=Vector2(screen)*0.5
+        var actual_center:=scroll.get_global_rect().get_center()
+        if actual_center.distance_to(expected_center)>2.0:
+            fail("Main menu not centered on full PC/Android viewport: "+str(screen)+" actual="+str(actual_center));return
         var found:=0
         var titles:=0
         for item in menu.content.get_children():

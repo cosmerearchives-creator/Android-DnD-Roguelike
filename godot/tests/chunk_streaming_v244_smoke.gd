@@ -34,11 +34,19 @@ func _run()->void:
         fail("Original full-resolution terrain material not streamed in one GPU batch");return
     var start_chunk:Node3D=world.chunk_nodes[Vector2i(0,0)]
     var start_tavern:Node3D=start_chunk.get_node_or_null("Tavern")
+    if not world.pc_mode:
+        if world.mobile_landmark_jobs.size()!=2 or is_instance_valid(start_tavern):
+            fail("Mobile must defer large original landmark assets until approached");return
+        world.player.global_position=Vector3(12,0,0)
+        world._sync_mobile_landmarks()
+        start_tavern=world.mobile_landmark_nodes.get("tavern") as Node3D
+        world.player.global_position=Vector3.ZERO
     if not is_instance_valid(start_tavern) or start_tavern.position.distance_to(Vector3(21,0,0))>0.01:
-        fail("Tavern original placement not present");return
+        fail("Tavern original placement not present on approach");return
     var initial_ground_batches:int=world.ground_cover_layer.batches.size()
     var previous_instances:int=world.scenery_placed
     world.player.global_position=Vector3(100,0,0)
+    world._sync_mobile_landmarks()
     world._refresh_streamed_scenery(world.player.global_position,true)
     _drain(world)
     await process_frame
@@ -65,6 +73,11 @@ func _run()->void:
     _drain(world)
     await process_frame
     var restored:Node3D=(world.chunk_nodes[Vector2i(0,0)] as Node3D).get_node_or_null("Tavern")
+    if not world.pc_mode:
+        world.player.global_position=Vector3(12,0,0)
+        world._sync_mobile_landmarks()
+        restored=world.mobile_landmark_nodes.get("tavern") as Node3D
+        world.player.global_position=Vector3.ZERO
     if not is_instance_valid(restored) or restored.position.distance_to(Vector3(21,0,0))>0.01:
         fail("Reload changed deterministic tavern transform");return
     if world.ground_cover_layer.batches.size()!=initial_ground_batches or world.chunk_pending.size()>0:

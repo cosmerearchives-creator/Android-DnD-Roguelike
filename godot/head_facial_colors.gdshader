@@ -7,6 +7,11 @@ render_mode blend_mix, depth_draw_never, cull_back;
 uniform vec4 iris_tint : source_color = vec4(0.40, 0.49, 0.39, 1.0);
 uniform vec4 lip_tint : source_color = vec4(0.61, 0.38, 0.38, 1.0);
 uniform float gith_vertical_axis = 0.0;
+// Close gaps in the source hairstyle's scalp coverage by tinting the original
+// head surface itself. No synthetic bones, mesh, or extra downloadable texture.
+uniform vec4 hair_tint : source_color = vec4(0.62,0.37,0.24,1.0);
+uniform float hair_present = 0.0;
+uniform float hairline_height = 0.38;
 
 varying vec3 source_position;
 
@@ -40,7 +45,20 @@ void fragment() {
     vec3 lip_color = mix(lip_tint.rgb, lip_tint.rgb * 0.46, mouth * 0.75);
     float eye_alpha = eye * face;
     float lip_alpha = lip * face * 0.66;
-    ALBEDO = mix(lip_color, eye_color, step(lip_alpha, eye_alpha));
+    // Paint the crown directly on its actual sculpted surface so open areas
+    // below the supplied imported hair geometry are never skin-colored bald
+    // patches. A softly feathered front hairline ends above the irises.
+    float hairline = smoothstep(hairline_height - 0.042, hairline_height + 0.055, elevation);
+    float temple = 1.0 - smoothstep(0.43, 0.61, abs(x));
+    float hair_alpha = hair_present * hairline * temple * 0.97;
+    // Fine layered root strands follow the actual head rather than drawing a
+    // smooth, helmet-like patch over exposed source scalp geometry.
+    float root_strand = sin(155.0 * x + 35.0 * elevation + 21.0 * forward);
+    float fine_strand = sin(275.0 * x - 44.0 * elevation + 11.0 * forward);
+    vec3 scalp_hair = hair_tint.rgb * (0.93 + 0.09 * root_strand + 0.035 * fine_strand);
+    vec3 pigment = mix(lip_color, eye_color, step(lip_alpha, eye_alpha));
+    pigment = mix(pigment, scalp_hair, step(max(eye_alpha, lip_alpha), hair_alpha));
+    ALBEDO = pigment;
     ROUGHNESS = 0.72;
-    ALPHA = max(eye_alpha, lip_alpha);
+    ALPHA = max(max(eye_alpha, lip_alpha), hair_alpha);
 }

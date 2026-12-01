@@ -135,6 +135,10 @@ var mobile_scenery_limit_m := MOBILE_SCENERY_VISIBLE_M
 var _mobile_scenery_last_pos := Vector3.INF
 var _mobile_scenery_refresh_left := 0.0
 var scenery_jobs: Array[Dictionary] = []
+# On phones the tavern/campfire source models are loaded only when approached.
+# They remain in scenery_jobs as authored placements, never downscaled.
+var mobile_landmark_jobs:Array[Dictionary]=[]
+var mobile_landmark_nodes:Dictionary={}
 var scenery_next := 0
 var scenery_scene_cache: Dictionary = {}
 var scenery_placed := 0
@@ -304,6 +308,12 @@ func _ready():
 	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
 		scenery_jobs.clear()
 	for job in scenery_jobs:
+		if not pc_mode and str(job.kind) in ["tavern","campfire"]:
+			# At spawn both authored landmarks are past the Performance draw
+			# distance. The old code nevertheless allocated their full HD PBR
+			# assets in the first scene frame, even when both were hidden.
+			mobile_landmark_jobs.append(job)
+			continue
 		var chunk:Vector2i=_scenery_chunk_at(job.position)
 		if not chunk_jobs.has(chunk):chunk_jobs[chunk]=[]
 		(chunk_jobs[chunk] as Array).append(job)
@@ -480,6 +490,33 @@ func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
 			created.visible=offset.length_squared()<=mobile_scenery_limit_m*mobile_scenery_limit_m
 	return created
 
+func _sync_mobile_landmarks()->void:
+	if pc_mode or not is_instance_valid(player):return
+	# The tavern (~21 m from the spawn) and campfire (~22 m) were previously
+	# created, textured and animated before they entered the phone's draw
+	# distance. Keep the same models/colliders, but allocate only on approach.
+	# Apply a separation so both large imports never occur on the same frame.
+	for job in mobile_landmark_jobs:
+		var id:String=str(job.kind)
+		var pos:Vector3=job.position
+		var radius:float=minf(mobile_scenery_limit_m,16.0) if id=="tavern" else minf(mobile_scenery_limit_m,10.0)
+		var displacement:=Vector2(pos.x-player.global_position.x,pos.z-player.global_position.z)
+		var distance:float=displacement.length()
+		var existing:Node3D=mobile_landmark_nodes.get(id) as Node3D
+		if distance<=radius and not is_instance_valid(existing):
+			BOOT_DIAGNOSTICS.note_event("approaching "+id+": streaming original source")
+			var spawned:=_place_scenery(job,scenery_root)
+			if spawned!=null:
+				mobile_landmark_nodes[id]=spawned
+				BOOT_DIAGNOSTICS.note_event(id+" imported and ready")
+			return
+		if distance>=radius+12.0 and is_instance_valid(existing):
+			mobile_scenery.erase(existing)
+			scenery_root.remove_child(existing)
+			existing.queue_free()
+			mobile_landmark_nodes.erase(id)
+			BOOT_DIAGNOSTICS.note_event(id+" unloaded when distant")
+
 static func _scenery_chunk_at(pos:Vector3)->Vector2i:
 	return Vector2i(floori(pos.x/SCENERY_CHUNK_METERS),floori(pos.z/SCENERY_CHUNK_METERS))
 
@@ -488,8 +525,13 @@ func _refresh_streamed_scenery(pos:Vector3,force:bool=false)->void:
 	if not force and center==chunk_center:return
 	chunk_center=center
 	chunk_keep.clear()
-	for dz in range(-SCENERY_UNLOAD_RADIUS,SCENERY_UNLOAD_RADIUS+1):
-		for dx in range(-SCENERY_UNLOAD_RADIUS,SCENERY_UNLOAD_RADIUS+1):
+	# Phone Performance previously allocated all nine 24m scenery chunks
+	# while merely hiding far meshes. Keep only the current chunk active and
+	# a one-chunk eviction buffer, so hidden 3D assets do not occupy memory.
+	var keep_radius:int=SCENERY_UNLOAD_RADIUS if pc_mode else 1
+	var active_radius:int=SCENERY_ACTIVE_RADIUS if pc_mode else 0
+	for dz in range(-keep_radius,keep_radius+1):
+		for dx in range(-keep_radius,keep_radius+1):
 			chunk_keep[center+Vector2i(dx,dz)]=true
 	# Remove collision, meshes and their runtime instances, not merely hide them.
 	for key in chunk_nodes.keys():
@@ -503,8 +545,8 @@ func _refresh_streamed_scenery(pos:Vector3,force:bool=false)->void:
 			chunk_ready.erase(key)
 	for key in chunk_pending_ids.keys():
 		if not chunk_keep.has(key):chunk_pending_ids.erase(key)
-	for dz in range(-SCENERY_ACTIVE_RADIUS,SCENERY_ACTIVE_RADIUS+1):
-		for dx in range(-SCENERY_ACTIVE_RADIUS,SCENERY_ACTIVE_RADIUS+1):
+	for dz in range(-active_radius,active_radius+1):
+		for dx in range(-active_radius,active_radius+1):
 			var key:=center+Vector2i(dx,dz)
 			if not chunk_jobs.has(key) or chunk_pending_ids.has(key):continue
 			if chunk_nodes.has(key) and int(chunk_ready.get(key,0))>=(chunk_jobs[key] as Array).size():continue
@@ -542,9 +584,10 @@ func _update_terrain_tiles(center:Vector2i)->void:
 	terrain_chunk_mesh.multimesh=multi
 
 func _process_chunk_queue()->void:
-	var deadline:int=Time.get_ticks_usec()+SCENERY_FRAME_BUDGET_USEC
+	var deadline:int=Time.get_ticks_usec()+(SCENERY_FRAME_BUDGET_USEC if pc_mode else 1500)
 	var spawned:=0
-	while chunk_pending.size()>0 and spawned<SCENERY_MAX_PER_FRAME:
+	var max_per_frame:int=SCENERY_MAX_PER_FRAME if pc_mode else 2
+	while chunk_pending.size()>0 and spawned<max_per_frame:
 		if Time.get_ticks_usec()>=deadline:break
 		var request:Dictionary=chunk_pending.pop_front()
 		var key:Vector2i=request.chunk
@@ -577,6 +620,7 @@ func _refresh_mobile_scenery(dt:float)->void:
 	chunk_update_left-=dt
 	if chunk_update_left>0.0:return
 	chunk_update_left=SCENERY_UPDATE_SECONDS
+	_sync_mobile_landmarks()
 	if chunk_last_pos!=Vector3.INF and player.global_position.distance_squared_to(chunk_last_pos)<SCENERY_UPDATE_METERS*SCENERY_UPDATE_METERS and _scenery_chunk_at(player.global_position)==chunk_center:return
 	chunk_last_pos=player.global_position
 	_refresh_streamed_scenery(player.global_position)

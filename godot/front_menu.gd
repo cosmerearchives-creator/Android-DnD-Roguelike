@@ -45,8 +45,8 @@ func _ready():
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.custom_minimum_size = Vector2.ZERO
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	# One shared composition for Android and PC, independent of input device.
-	center.anchor_right = 0.54
+	# Both PC and Android main menus use the entire screen; the CenterContainer
+	# places the compact scroll panel in the actual viewport center.
 	var scroll := ScrollContainer.new()
 	menu_scroll=scroll
 	scroll.custom_minimum_size = Vector2(350, 500)
@@ -107,7 +107,7 @@ func clear():
 	_remove_preview()
 	if menu_scroll != null:
 		_refresh_menu_geometry()
-		menu_scroll.position=Vector2.ZERO
+		menu_scroll.scroll_vertical=0
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()
@@ -133,7 +133,8 @@ func button(value: String, callback: Callable):
 	b.pressed.connect(callback)
 func main_menu():
 	clear()
-	menu_scroll.get_parent().anchor_right = 0.54
+	# The panel itself stays compact, but its parent spans the full screen.
+	menu_scroll.get_parent().set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_refresh_menu_geometry()
 	heading("FORESTS OF HELL",34)
 	heading("An adventure awaits",18)
@@ -196,7 +197,7 @@ func settings():
 		content.add_child(debug_choice)
 		var debug_hint:=Label.new()
 		debug_hint.name="WorldDiagnosticHint"
-		debug_hint.text="Normal restores everything. Try No Enemies first; if the crash continues, try No Ground Cover, then Minimal World. Only affects the next world load."
+		debug_hint.text="Mobile crash test: No Scenery keeps enemies and ground cover; Scenery Only keeps trees, tavern and campfire without enemies or cover. Minimal World removes all three. Normal restores everything. Only affects the next world load."
 		debug_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		debug_hint.add_theme_font_size_override("font_size",18)
 		content.add_child(debug_hint)

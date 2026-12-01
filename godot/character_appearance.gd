@@ -19,6 +19,9 @@ const HEAD_MALE_BODY_BASE := Color8(253,184,146)
 const FACIAL_COLORS_SHADER := preload("res://head_facial_colors.gdshader")
 const DEFAULT_EYE_COLOR := Color("#69836d")
 const DEFAULT_LIP_COLOR := Color("#9b6161")
+# Match the existing supplied hairstyle atlases; no original hair texture is
+# recolored or replaced. Crown pigment is drawn on the head's real sculpt.
+const HAIR_SCALP_BASE := [Color.TRANSPARENT,Color8(161,99,64),Color8(118,96,82),Color8(72,44,89)]
 const HEAD_SOURCE_SCALES := [1.0, 0.85]
 const HEAD_SCALE_MIN := 0.5
 const HEAD_SCALE_MAX := 2.5
@@ -603,6 +606,10 @@ static func update_hair_color(character: Node3D,data: Dictionary) -> void:
     if attach==null:return
     var hair:=attach.get_node_or_null("Hair")
     if hair!=null:_tint_hair_meshes(hair,hair_color(data))
+    var head:=attach.get_node_or_null("Head")
+    if head!=null:
+        var rig:=_skeleton(character)
+        _update_race_head_face(head,data,rig!=null and rig.get_bone_count()==82)
 
 ## Ear geometry stays as a complete left/right pair. Attach the same pair to
 ## the verified original head bone as hair; no new bone or skeleton is created.
@@ -1034,6 +1041,12 @@ static func _update_race_head_face(head:Node,data:Dictionary,male:bool)->void:
                 material.next_pass=overlay
             overlay.set_shader_parameter("iris_tint",face_color(data,"eye_color",DEFAULT_EYE_COLOR))
             overlay.set_shader_parameter("lip_tint",face_color(data,"lip_color",DEFAULT_LIP_COLOR))
+            var style:int=clampi(int(data.get("hair",0)),0,HAIR_SCALP_BASE.size()-1)
+            var source_color:Color=HAIR_SCALP_BASE[style]
+            var hair_pick:Color=hair_color(data)
+            overlay.set_shader_parameter("hair_present",1.0 if style>0 else 0.0)
+            overlay.set_shader_parameter("hair_tint",Color(source_color.r*hair_pick.r,source_color.g*hair_pick.g,source_color.b*hair_pick.b,1.0))
+            overlay.set_shader_parameter("hairline_height",0.38)
             overlay.set_shader_parameter("gith_vertical_axis",1.0 if str(head.get_meta("appearance_asset_path","")).ends_with("female_gith.glb") else 0.0)
 
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:

@@ -1,7 +1,9 @@
 extends StaticBody3D
 ## The supplied Blender/FBX animated campfire: 29 independent flame cards,
 ## original 120-frame transforms, original HD color/normal/roughness maps.
-const SCENE:PackedScene=preload("res://assets/campfire/campfire_animated.glb")
+# Full-quality 29-card animated fire is heavy on mobile. Do not preload the
+# source while parsing world.gd; load only when the player approaches.
+const SCENE_PATH := "res://assets/campfire/campfire_animated.glb"
 const SCALE_FACTOR:=1.4
 # The original FBX has three flame cards whose transforms omitted their
 # 0.01 static scale on export. Their position/rotation animation tracks are
@@ -16,7 +18,7 @@ func _ready() -> void:
     name="TavernCampfire"
     collision_layer=1
     collision_mask=1
-    visual=SCENE.instantiate()
+    visual=(load(SCENE_PATH) as PackedScene).instantiate()
     visual.name="OriginalAnimatedCampfire"
     add_child(visual)
     visual.scale=Vector3.ONE*SCALE_FACTOR
