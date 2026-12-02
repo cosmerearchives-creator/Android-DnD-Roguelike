@@ -570,7 +570,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		var distance_ft:float=flat_distance(player.global_position,target.global_position)/FOOT
 		var modifiers:Dictionary=CONDITIONS.attack_modifiers(attacker_status,defender_status,distance_ft,
 			world_lighting._player_can_see(target) if is_instance_valid(world_lighting) else not CONDITIONS.has_condition(defender_status,"invisible"),
-			mob_can_see_player(mob),true,
+			mob_can_see_player(mob),bool(attack_stats.get("melee",true)),
 			float((mob.get("actions",{}) as Dictionary).get("dodge",0.0))>0.0)
 		var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
 			bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage),

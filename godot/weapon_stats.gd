@@ -82,6 +82,13 @@ static func data(id:String)->Dictionary:
         "reach_ft":10 if (row[5] as Array).has("reach") else 5
     }
 
+static func ammunition_for(id:String)->String:
+    if not (data(id).get("properties",[]) as Array).has("ammunition"):return ""
+    if id.ends_with("crossbow"):return "crossbow_bolt"
+    if id=="sling":return "sling_bullet"
+    if id=="blowgun":return "blowgun_needle"
+    return "arrow"
+
 static func is_proficient(id:String,character_class:String="Fighter",race:String="",subrace:String="",granted:Array=[])->bool:
     var rule:Dictionary=data(id)
     if rule.is_empty():return false

@@ -1,4 +1,4 @@
-﻿extends Control
+extends Control
 ## Landscape workshop presentation using the original supplied UI element atlas.
 ## All controls use the approved 66-bone female character without modifying the rig.
 signal completed
@@ -1855,7 +1855,9 @@ func _show_class_page()->void:
 		y+=44.0
 		for style in CHAR_PROFILE.FIGHTING_STYLES:
 			var chosen:String=str(style)
-			_control_button(chosen,Vector2(48,y),Vector2(528,42),func():_choose_style(chosen),chosen==_fighting_style)
+			var label:=chosen+" (deferred)" if chosen=="Protection" else chosen
+			var style_button:=_control_button(label,Vector2(48,y),Vector2(528,42),func():_choose_style(chosen),chosen==_fighting_style)
+			style_button.disabled=chosen=="Protection"
 			y+=47.0
 	else:
 		y+=12.0

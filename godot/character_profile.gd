@@ -140,9 +140,9 @@ static func class_choice_valid(record:Dictionary)->bool:
 # explicit catalog entries before production export.
 const STARTING_EQUIPMENT_OPTIONS={
     "Fighter":[
-        [{"chain_mail":1},{"leather_armor":1,"longbow":1}],
+        [{"chain_mail":1},{"leather_armor":1,"longbow":1,"arrow":20}],
         [{"longsword":1,"shield":1},{"greatsword":1}],
-        [{"light_crossbow":1},{"handaxe":2}],
+        [{"light_crossbow":1,"crossbow_bolt":20},{"handaxe":2}],
         [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1,"rope_hemp":1}]
     ],
     "Wizard":[
@@ -153,7 +153,7 @@ const STARTING_EQUIPMENT_OPTIONS={
     "Cleric":[
         [{"mace":1},{"warhammer":1}],
         [{"scale_mail":1},{"leather_armor":1}],
-        [{"light_crossbow":1},{"javelin":1}],
+        [{"light_crossbow":1,"crossbow_bolt":20},{"javelin":1}],
         [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1}]
     ]
 }

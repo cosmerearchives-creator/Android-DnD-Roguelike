@@ -242,3 +242,6 @@ Approved 2014-style Hide (action, Dexterity Stealth vs observer Perception), Sea
 
 ## 2026-12-02 — Build 1 class creator (v0.3.263 candidate; tested locally, publication pending)
 Selectable Fighter, Wizard and War Cleric level-one identities, Soldier/Sage/Acolyte backgrounds, class/racial/background skills, duplicate handling, starting gear, generation-specific save keys and one-time gear grants. New catalog-only spellbook/pouch/focus; no GLB, skeleton, bone map or texture changes. Tests: BUILD1_CLASSES_CREATOR_INVENTORY_PASS isolated, CHARACTER_RUNTIME_V256_OK, REST_WORLD_V261_SMOKE_PASS, STEALTH_WORLD_V262_PASS, character rules/inventory tab checks. Combat-class abilities and spell effects remain deferred Builds 2-5. Physical Android/Windows checks and release verification pending. Important: early tests overwrote Windows Godot local test hero.cfg and inventory_v1.json; current state backed up .build1-private-save-backup, exact prior save unrecoverable from verified sources; subsequent tests isolated. See docs/class-creator-build1-v0.3.263.md.
+
+## v0.3.264 Fighter Build 2
+Second Wind and five Fighting Styles source-connected. User approved deferring Protection pending an allied combat target. See docs/fighter-build2-v0.3.264.md for scope and verification.

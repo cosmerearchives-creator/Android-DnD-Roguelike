@@ -1,6 +1,10 @@
 extends RefCounted
 ## Exported from the legacy Equipment.java catalog.
 const ITEMS = {
+  "arrow": {"id":"arrow","name":"Arrow","weight":0.05,"type":"Gear","icon":-1},
+  "crossbow_bolt": {"id":"crossbow_bolt","name":"Crossbow Bolt","weight":0.075,"type":"Gear","icon":-1},
+  "sling_bullet": {"id":"sling_bullet","name":"Sling Bullet","weight":0.075,"type":"Gear","icon":-1},
+  "blowgun_needle": {"id":"blowgun_needle","name":"Blowgun Needle","weight":0.02,"type":"Gear","icon":-1},
   "spellbook": {"id":"spellbook","name":"Spellbook","weight":3.0,"type":"Gear","icon":-1},
   "component_pouch": {"id":"component_pouch","name":"Component Pouch","weight":2.0,"type":"Gear","icon":-1},
   "arcane_focus": {"id":"arcane_focus","name":"Arcane Focus","weight":1.0,"type":"Gear","icon":-1},

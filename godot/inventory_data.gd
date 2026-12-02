@@ -101,13 +101,22 @@ func _load_saved() -> bool:
 	for legacy in ["Ranged","Ears","Legs"]: equipped.erase(legacy)
 	strength=clampi(int(parsed.get("strength",10)),1,30)
 	gold=maxi(0,int(parsed.get("gold",10)))
-	if int(parsed.get("starter_revision",1))<2:
-		if count_of("leather_armor")==0: items.append({"id":"leather_armor","count":1})
+	var revision:=int(parsed.get("starter_revision",1))
+	if revision<2 and count_of("leather_armor")==0:
+		items.append({"id":"leather_armor","count":1})
+	if revision<3:
+		# Existing characters could own these weapons before ammunition existed.
+		var ammo_types:Array[String]=[]
+		for item in items:
+			var ammo:=WEAPON_STATS.ammunition_for(str(item.id))
+			if ammo!="" and ammo not in ammo_types:ammo_types.append(ammo)
+		for ammo in ammo_types:
+			if count_of(ammo)==0:items.append({"id":ammo,"count":20,"variant":0,"enhancement":0})
 		_save()
 	return true
 func _save() -> void:
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":2,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
+	if f!=null: f.store_string(JSON.stringify({"starter_revision":3,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)

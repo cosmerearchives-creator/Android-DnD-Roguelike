@@ -75,5 +75,9 @@ static func damage_roll(rng: RandomNumberGenerator, profile: Dictionary,
     # 2014 5e critical hit: double the damage dice, NOT the modifier.
     var count := int(profile.get("damage_dice", 1))*(2 if critical else 1)
     for die in count:
-        damage += rng.randi_range(1, int(profile.get("damage_sides", 4)))
+        var sides:=int(profile.get("damage_sides",4))
+        var rolled:=rng.randi_range(1,sides)
+        if rolled<=2 and bool(profile.get("reroll_low_weapon_dice",false)):
+            rolled=rng.randi_range(1,sides)
+        damage+=rolled
     return maxi(damage, 0)

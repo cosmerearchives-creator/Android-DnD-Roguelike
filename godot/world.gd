@@ -26,6 +26,7 @@ const STEALTH = preload("res://stealth_rules.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
+const SECOND_WIND_RESOURCE := "fighter_second_wind"
 var player_max_hp:=int(COMBAT.TEST_PLAYER.hp)
 var player_temp_hp:=0
 var player_speed_penalty_ft:=0
@@ -61,6 +62,8 @@ const WALK_SPEED := 30.0 * FOOT / 6.0
 var attack := 0.0
 var player_conditions:Array=[]
 var player_actions:Dictionary=ACTIONS.initial()
+var offhand_followup_left:=0.0
+var offhand_followup_weapon:=""
 var world_clock = CLOCK.new()
 var _sun:DirectionalLight3D
 var _world_environment:WorldEnvironment
@@ -124,6 +127,7 @@ func _player_asset() -> String:
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if not is_instance_valid(player):return
+	if slot in ["Main Hand","Off Hand"]:offhand_followup_left=0.0
 	if slot=="Body":_refresh_player_armor_speed()
 	if slot in ["Body","Off Hand"]:_refresh_player_ac()
 	if is_instance_valid(enemies):enemies.player_ac=_current_player_ac()
@@ -387,6 +391,7 @@ func _ready():
 	world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
 	rest_state=REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
+	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
 	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
 		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
@@ -1055,7 +1060,20 @@ func _refresh_condition_icons()->void:
 		concentration_button.pressed.connect(func():_show_combat_notice(concentration_button.tooltip_text))
 		_condition_icons.add_child(concentration_button)
 
+func _is_player_fighter()->bool:
+	return _hero_class=="Fighter" and bool(player_character.get("complete",false))
+
+func _fighter_style()->String:
+	return str(player_character.get("fighting_style","Defense")) if _is_player_fighter() else ""
+
+func _second_wind_uses()->int:
+	return int(rest_state.get("resources",{}).get(SECOND_WIND_RESOURCE,{}).get("remaining",0))
+
 func _general_ability_available(name:String)->bool:
+	if name=="Off-Hand Attack":
+		return offhand_followup_left>0.0 and player_hp>0 and ACTIONS.available(player_actions,player_conditions,"bonus") and _offhand_weapon()==offhand_followup_weapon and is_instance_valid(_selected_enemy())
+	if name=="Second Wind":
+		return _is_player_fighter() and player_hp>0 and player_hp<_effective_player_max_hp() and _second_wind_uses()>0 and ACTIONS.available(player_actions,player_conditions,"bonus")
 	if name=="Release Grapple":
 		return is_instance_valid(player_grappled_enemy)
 	if name=="Stand Up":
@@ -1101,9 +1119,12 @@ func _open_general_abilities()->void:
 	var heading:=Label.new()
 	heading.text="General Combat Abilities"
 	_abilities_list.add_child(heading)
-	for name in ACTIONS.GENERAL:
+	var abilities:Array=ACTIONS.GENERAL.duplicate()
+	if _is_player_fighter():abilities.append("Second Wind")
+	if _offhand_weapon()!="":abilities.append("Off-Hand Attack")
+	for name in abilities:
 		var item:=Button.new()
-		item.text=name
+		item.text=name if name!="Second Wind" else "Second Wind (%d/1)" % _second_wind_uses()
 		item.disabled=not _general_ability_available(name)
 		if name in ["Dodge","Dash","Disengage"]:
 			item.text+="  (%ds active)" % ceili(float(player_actions.get(name.to_lower(),0.0))) if float(player_actions.get(name.to_lower(),0.0))>0.0 else ""
@@ -1123,6 +1144,15 @@ func _use_general_ability(name:String)->void:
 		_show_combat_notice(name+" unavailable")
 		return
 	match name:
+		"Off-Hand Attack":
+			_offhand_attack()
+		"Second Wind":
+			if not spend_rest_resource(SECOND_WIND_RESOURCE):return
+			player_actions=ACTIONS.spend(player_actions,"bonus")
+			var healing:=mini(rng.randi_range(1,10)+1,_effective_player_max_hp()-player_hp)
+			player_hp+=healing
+			_save_combat_status()
+			_show_combat_notice("Second Wind restored %d HP" % healing)
 		"Release Grapple":
 			if is_instance_valid(enemies):
 				enemies.clear_grapple_from_player(player_grappled_enemy)
@@ -1353,6 +1383,7 @@ func _advance_combat_status(dt:float)->void:
 	player_conditions=CONDITIONS.advance(player_conditions,dt)
 	player_conditions=CONDITIONS.resolve_repeat_saves(player_conditions,dt,_player_repeat_save)
 	player_actions=ACTIONS.tick(player_actions,dt)
+	offhand_followup_left=maxf(0.0,offhand_followup_left-dt)
 	attack=float(player_actions.get("action",0.0))
 	if CONDITIONS.ends_concentration(player_conditions) and not player_concentration.is_empty():
 		player_concentration.clear()
@@ -1653,6 +1684,8 @@ func _player_reaction_attack(target:CharacterBody3D)->void:
 	if not is_instance_valid(enemies) or not enemies.target_is_alive(target):return
 	if not ACTIONS.available(player_actions,player_conditions,"reaction"):return
 	if CONDITIONS.has_condition(player_conditions,"blinded"):return
+	var properties:Array=WEAPON_STATS.data(player_weapon_item).get("properties",[])
+	if properties.has("ammunition") or player_weapon_item in ["dart","net"]:return
 	var info:Dictionary=enemies.get_target_stats(target)
 	if str(info.get("conditions","")).contains("Invisible"):return
 	for charm in CONDITIONS.sources(player_conditions,"charmed"):
@@ -1733,9 +1766,31 @@ func _refresh_target() -> void:
 				target_marker.text = "LOCK  %s  %d/%d HP" % [
 					str(info.kind),int(info.hp),int(info.max_hp)]
 
-func _player_attack_profile()->Dictionary:
+func _offhand_weapon()->String:
 	var gear=INVENTORY.new()
-	var id:String=gear.equipped_id("Main Hand")
+	var main:Dictionary=WEAPON_STATS.data(gear.equipped_id("Main Hand"))
+	var off_id:String=gear.equipped_id("Off Hand")
+	var off:Dictionary=WEAPON_STATS.data(off_id)
+	for weapon in [main,off]:
+		var properties:Array=weapon.get("properties",[])
+		if not properties.has("light") or properties.has("ammunition"):return ""
+	return off_id
+
+func _offhand_attack()->void:
+	var target:=_selected_enemy()
+	if not is_instance_valid(target) or _line_blocked(player,target) or not _can_attack_target(target):return
+	var strike:=_player_attack_profile("Off Hand")
+	if enemies.flat_distance(player.global_position,target.global_position)>maxf(AUTO_ATTACK_RANGE,float(strike.get("reach_ft",5))*FOOT):
+		_show_combat_notice("Target out of melee range")
+		return
+	player_actions=ACTIONS.spend(player_actions,"bonus")
+	offhand_followup_left=0.0
+	if jump_animation_left<=0.0:play_imported_animation("attack")
+	_resolve_player_strike(target,strike)
+
+func _player_attack_profile(slot:String="Main Hand")->Dictionary:
+	var gear=INVENTORY.new()
+	var id:String=gear.equipped_id(slot)
 	var rules:Dictionary=WEAPON_STATS.data(id)
 	if rules.is_empty():return COMBAT.TEST_PLAYER.duplicate()
 	var race:String=str(player_character.get("race",""))
@@ -1748,8 +1803,21 @@ func _player_attack_profile()->Dictionary:
 	if (rules.properties as Array).has("ammunition"):
 		ability=dexterity_mod
 	var chosen:Array=player_character.get("choices",{}).get("weapons",[])
+	var style:=_fighter_style()
+	var properties:Array=rules.properties
+	var off_hand:String=gear.equipped_id("Off Hand")
+	var melee:=not properties.has("ammunition") and id!="net" and id!="dart"
+	var two_handed:=properties.has("two-handed") or (style=="Great Weapon Fighting" and off_hand=="" and properties.has("versatile"))
 	var result:Dictionary=WEAPON_STATS.attack_profile(id,ability,CORE.proficiency_bonus(1),
-		WEAPON_STATS.is_proficient(id,_hero_class,race,subrace,chosen),gear.equipped_enhancement("Main Hand"))
+		WEAPON_STATS.is_proficient(id,_hero_class,race,subrace,chosen),gear.equipped_enhancement(slot),two_handed)
+	if slot=="Off Hand" and style!="Two-Weapon Fighting" and ability>0:
+		result["damage_bonus"]=int(result.damage_bonus)-ability
+	if style=="Archery" and not melee:
+		result["attack_bonus"]=int(result.attack_bonus)+2
+	if melee and style=="Dueling" and not two_handed and (off_hand=="" or off_hand=="shield"):
+		result["damage_bonus"]=int(result.damage_bonus)+2
+	if melee and style=="Great Weapon Fighting" and two_handed and off_hand=="":
+		result["reroll_low_weapon_dice"]=true
 	if bool(player_character.get("complete",false)):
 		result["halfling_lucky"]=race=="Halfling"
 		var small_heavy:bool=str(player_racial_profile.get("size","Medium"))=="Small" and (rules.properties as Array).has("heavy")
@@ -1759,7 +1827,11 @@ func _player_attack_profile()->Dictionary:
 
 func _player_attack_range()->float:
 	# Called each physics frame during auto-attack; avoid loading inventory saves.
-	return maxf(AUTO_ATTACK_RANGE,float(WEAPON_STATS.data(player_weapon_item).get("reach_ft",5))*FOOT)
+	var rules:Dictionary=WEAPON_STATS.data(player_weapon_item)
+	var properties:Array=rules.get("properties",[])
+	if properties.has("ammunition") or player_weapon_item=="dart":
+		return float(rules.get("range_long",0))*FOOT
+	return maxf(AUTO_ATTACK_RANGE,float(rules.get("reach_ft",5))*FOOT)
 
 func _reveal_attack_noise()->void:
 	# A swing with no target is still an audible action and ends hiding.
@@ -1785,13 +1857,13 @@ func _attack_once() -> void:
 		_reveal_attack_noise()
 		return
 	var horizontal_distance: float = enemies.flat_distance(player.global_position,target.global_position)
-	var reach:float=float(_player_attack_profile().get("reach_ft",5))*FOOT
+	var reach:=_player_attack_range()
 	if _line_blocked(player,target):
 		_show_combat_notice("Target behind solid cover")
 		_reveal_attack_noise()
 		return
-	if horizontal_distance > maxf(AUTO_ATTACK_RANGE,reach):
-		_show_combat_notice("Target out of melee range")
+	if horizontal_distance > reach:
+		_show_combat_notice("Target out of weapon range")
 		_reveal_attack_noise()
 		return
 	var facing := target.global_position-player.global_position
@@ -1803,20 +1875,52 @@ func _attack_once() -> void:
 		_show_combat_notice("This weapon requires two free hands")
 		_reveal_attack_noise()
 		return
-	if not weapon_rules.is_empty() and (weapon_rules.properties as Array).has("ammunition"):
-		_show_combat_notice("Ranged ammunition and firing mechanics not yet implemented")
-		_reveal_attack_noise()
-		return
 	if not weapon_rules.is_empty() and player_weapon_item=="net":
 		_show_combat_notice("Net special attack not yet implemented")
 		_reveal_attack_noise()
 		return
+	if not _can_attack_target(target):
+		_reveal_attack_noise()
+		return
+	var strike:Dictionary=_player_attack_profile()
+	if (weapon_rules.get("properties",[]) as Array).has("ammunition") or player_weapon_item=="dart":
+		var gear=INVENTORY.new()
+		var dart:=player_weapon_item=="dart"
+		var ammo:="dart" if dart else WEAPON_STATS.ammunition_for(player_weapon_item)
+		if not dart and not (weapon_rules.properties as Array).has("two-handed") and gear.equipped_id("Off Hand")!="":
+			_show_combat_notice("A free hand is needed to load this weapon")
+			return
+		if not gear.remove_item(ammo):
+			_show_combat_notice("Out of ammunition")
+			return
+		if dart and gear.count_of("dart")==0:
+			gear.equipped.erase("Main Hand")
+			gear.equipped_variants.erase("Main Hand")
+			gear.equipped_enhancements.erase("Main Hand")
+			gear._save()
+			_on_equipment_changed("Main Hand","")
+		var adjacent:=_has_adjacent_ranged_threat()
+		strike["melee"]=false
+		strike["disadvantage"]=bool(strike.get("disadvantage",false)) or horizontal_distance>float(weapon_rules.range_normal)*FOOT or adjacent
+	else:
+		offhand_followup_weapon=_offhand_weapon()
+		offhand_followup_left=float(player_actions.action) if offhand_followup_weapon!="" else 0.0
+	_resolve_player_strike(target,strike)
+
+func _has_adjacent_ranged_threat()->bool:
+	for mob in enemies.mobs:
+		var body:CharacterBody3D=mob.body
+		if is_instance_valid(body) and enemies.target_is_alive(body) and enemies.flat_distance(player.global_position,body.global_position)<=5.0*FOOT and CONDITIONS.can_act(mob.get("conditions",[])) and enemies.mob_can_see_player(mob):
+			return true
+	return false
+func _can_attack_target(target:CharacterBody3D)->bool:
 	for charm in CONDITIONS.sources(player_conditions,"charmed"):
 		if str(charm.get("source",""))=="enemy:%d" % target.get_instance_id():
 			_show_combat_notice("Cannot attack the creature charming you")
-			_reveal_attack_noise()
-			return
-	var strike:Dictionary=_player_attack_profile()
+			return false
+	return true
+
+func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->void:
 	strike["conditions"]=player_conditions
 	strike["advantage"]=bool(strike.get("advantage",false)) or not enemies.mob_can_see_player(enemies.mob_for_target(target))
 	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not _player_can_see(target) or LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),_sunlight_at(target.global_position))
@@ -2131,9 +2235,11 @@ func _refresh_player_ac()->void:
 	player_cached_ac=int(COMBAT.TEST_PLAYER.ac)
 	if not bool(player_character.get("complete",false)):return
 	var equipment=INVENTORY.new()
-	player_cached_ac=ARMOR.ac(equipment.equipped_id("Body"),equipment.equipped_id("Off Hand")=="shield",
+	var body_id:String=equipment.equipped_id("Body")
+	var defense:int=1 if _fighter_style()=="Defense" and not ARMOR.data(body_id).is_empty() else 0
+	player_cached_ac=ARMOR.ac(body_id,equipment.equipped_id("Off Hand")=="shield",
 		CHAR_PROFILE.score(player_character,"DEX"),
-		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"))
+		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"),defense)
 
 func _character_sheet_summary()->Dictionary:
 	var result:Dictionary={"HP":player_hp,"MaxHP":player_max_hp,"TempHP":player_temp_hp,

@@ -365,3 +365,6 @@ Workflow run 46960985889 failed in import-and-export test stage on es://tests/i
 
 ## 2026-12-02 — v0.3.263 CI toolchain timeout and Blender portable recovery
 GitHub production run 46966785154 for commit 4fe17a3 failed at Install Godot and Blender before any Godot game tests, after 35-minute step timeout, while Ubuntu 24.04 apt fetched Blender's large dependency tree. This is separate from the earlier inventory regression fixed in 4fe17a3. Updated .github/workflows/godot-android.yml to use the Blender Foundation official pinned 4.5.17 Linux portable archive verified using published SHA-256 and cached via actions/cache. Godot 4.5.1, game assets, skeletons, full bone maps, textures, Android signing and gameplay unchanged. Git diff --check and Git Bash syntax validation PASS. Full new CI, exports, signed installers, release and updater verification PENDING until GitHub success. Version still 0.3.263/code284. Run https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/actions/runs/46966785154.
+
+## v0.3.264 Fighter Build 2
+Second Wind and five Fighting Styles source-connected. User approved deferring Protection pending an allied combat target. See docs/fighter-build2-v0.3.264.md for scope and verification.

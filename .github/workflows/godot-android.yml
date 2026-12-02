@@ -195,6 +195,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/build1-userdata/Godot/app_userdata"
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_PC=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/build2-pc" FOH_TEST_PC=1 run_godot res://tests/fighter_build2_foundation_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/build2-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/fighter_build2_foundation_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           run_godot res://tests/creator_platform_v259_smoke.gd
