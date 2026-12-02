@@ -135,3 +135,6 @@ User approved the grouped Phase 8 package: Orc Aggressive, Goblin Nimble Escape,
 
 ## 2026-12-02 - Phase 10 class roster APPROVED
 User approved all 12 original 2014 PHB classes as the target level-one roster: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard. Shared character stats, proficiencies, ability menus, resources, rest and spellcasting foundations; level-one subclasses where required. Prioritize functional abilities over unique VFX and specialized interactions. Detailed shared class mechanics and individual gameplay groups remain planning proposals, not implemented.
+
+## 2026-12-02 - Phase 10.1 shared class mechanics APPROVED
+User approved class selection, starting HP equal to maximum class Hit Die plus Constitution modifier, class proficiencies and required skill choices, two class saving throw proficiencies, shared ability menu, resource/slot/rest tracking, level-one subclasses for Cleric/Sorcerer/Warlock, and standard starting equipment choices. Approved creator order: Race > Appearance > Class > Ability Scores > Proficiencies > Background > Starting Equipment > Review. Preserve 2014 rules and existing shared systems. Planning only; next proposed group is level-one martial class abilities.
