@@ -289,3 +289,9 @@ Before any **new planning or implementation**, read `MASTER_DEVELOPMENT_PLAN.md`
 
 ### Docs-only publication evidence (2026-12-02)
 Master plan and nine companion documentation updates committed as `b6bf875379c51c3e7451b5edf5fc104186cab824`, pushed to `origin/main` and verified with `git ls-remote`; version remains 0.3.261/code282. `TEST_CHECKLIST.md` receives final confirmation in a follow-up documentation-only commit. No new binary release; future gameplay updates still require normal test/build/sign/publish/verify gates.
+
+## 2026-12-02 - Phase 8 core active racial abilities APPROVED
+User approved the grouped Phase 8 package: Orc Aggressive, Goblin Nimble Escape, Firbolg Hidden Step, Eladrin Fey Step, Shadar-kai Blessing of the Raven Queen, Aasimar Healing Hands and Shifter Shifting. Reuse shared racial menu, action/bonus/reaction budgets, rest recharge, remaining-use indicators, movement/healing/condition systems and PC/Android parity. Unique new animations/VFX are not required for initial functionality. Preserve previously approved 2014-era trait rules. Planning only; no implementation claimed. Phase 9 casting already approved; next planning is Phase 10 level-one classes, scope pending approval.
+
+## 2026-12-02 - Phase 10 class roster APPROVED
+User approved all 12 original 2014 PHB classes as the target level-one roster: Barbarian, Bard, Cleric, Druid, Fighter, Monk, Paladin, Ranger, Rogue, Sorcerer, Warlock, Wizard. Shared character stats, proficiencies, ability menus, resources, rest and spellcasting foundations; level-one subclasses where required. Prioritize functional abilities over unique VFX and specialized interactions. Detailed shared class mechanics and individual gameplay groups remain planning proposals, not implemented.
