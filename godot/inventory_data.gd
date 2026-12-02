@@ -40,6 +40,47 @@ func _init() -> void:
 			items.append(entry.duplicate(true))
 		equipped={"Body":"chain_mail","Main Hand":"longsword","Off Hand":"shield"}
 		_save()
+# Apply a just-created character's chosen gear exactly once. Do not touch
+# inventories from existing saves; the old test chest remains separate.
+func initialize_character(starting:Dictionary,owner:String,character_class:String,background:String,strength_score:int)->bool:
+	if owner.is_empty() or starting.is_empty():return false
+	var marker:=ConfigFile.new()
+	var marker_path:="user://character_inventory_origin.cfg"
+	var marked:bool=marker.load(marker_path)==OK
+	if marked and str(marker.get_value("origin","owner",""))==owner:return false
+	# Only an explicitly newly created generation may reset the current
+	# single-character inventory. Existing legacy saves have no generation.
+	var hero:=ConfigFile.new()
+	if hero.load("user://hero.cfg")!=OK or str(hero.get_value("hero","generation",""))!=owner:return false
+	if str(hero.get_value("hero","class",""))!=character_class:return false
+	for item_id in starting:
+		if not catalog.has(str(item_id)):return false
+		if int(starting[item_id])<1:return false
+	items.clear()
+	equipped.clear()
+	equipped_variants.clear()
+	equipped_enhancements.clear()
+	for item_id in starting:
+		items.append({"id":str(item_id),"count":int(starting[item_id]),"variant":0,"enhancement":0})
+	var armor_candidates:Array=["chain_mail","scale_mail","leather_armor","ring_mail","hide_armor"]
+	for id in armor_candidates:
+		if count_of(id)>0:
+			equipped["Body"]=id
+			break
+	var hand_candidates:Array=["longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier"]
+	for id in hand_candidates:
+		if count_of(id)>0:
+			equipped["Main Hand"]=id
+			break
+	if count_of("shield")>0 and count_of("greatsword")==0:equipped["Off Hand"]="shield"
+	strength=clampi(strength_score,1,30)
+	gold=int(preload("res://character_profile.gd").BACKGROUNDS.get(background,{}).get("gold",10))
+	_save()
+	marker.set_value("origin","owner",owner)
+	marker.set_value("origin","class",character_class)
+	marker.save(marker_path)
+	return true
+
 func _load_saved() -> bool:
 	if not FileAccess.file_exists(STORAGE): return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STORAGE))

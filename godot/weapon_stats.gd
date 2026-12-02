@@ -47,7 +47,7 @@ const RAW := {
 const CLASSES := {
     "Barbarian":["simple","martial"],
     "Bard":["simple","hand_crossbow","longsword","rapier","shortsword"],
-    "Cleric":["simple"],
+    "Cleric":["simple","martial"],
     "Druid":["club","dagger","dart","javelin","mace","quarterstaff","scimitar","sickle","sling","spear"],
     "Fighter":["simple","martial"],
     "Monk":["simple","shortsword"],

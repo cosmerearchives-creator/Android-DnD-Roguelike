@@ -20,8 +20,21 @@ static func read(profile:ConfigFile)->Dictionary:
     if valid_scores:
         for i in 6:base[CORE.ABILITIES[i]]=int(assigned[i])
     var final_scores:Dictionary=RACE.adjusted_abilities(base,race,subrace,choices.get("abilities",[])) if valid_scores and valid_choices else {}
+    var selected_class:String=str(profile.get_value("hero","class","Fighter"))
+    var background:String=str(profile.get_value("hero","background","Soldier"))
+    var class_skills:Array=profile.get_value("hero","class_skills",[])
+    var extra_skills:Array=profile.get_value("hero","background_skill_replacements",[])
+    var fighting_style:String=str(profile.get_value("hero","fighting_style","Defense"))
+    var spells:Array=profile.get_value("hero","spellbook",[])
+    var cantrips:Array=profile.get_value("hero","cantrips",[])
+    var prepared:Array=profile.get_value("hero","prepared_spells",[])
+    var equipment:Dictionary=profile.get_value("hero","starting_equipment",{})
+    var background_languages:Array=profile.get_value("hero","background_languages",[])
+    var generation:String=str(profile.get_value("hero","generation",""))
     return {"race":race,"subrace":subrace,"rolled":rolled,"assigned":assigned,"choices":choices,
-        "scores":final_scores,"valid_scores":valid_scores,"valid_choices":valid_choices,"complete":not final_scores.is_empty()}
+        "scores":final_scores,"valid_scores":valid_scores,"valid_choices":valid_choices,"complete":not final_scores.is_empty(),
+        "class":selected_class,"background":background,"class_skills":class_skills,"background_skill_replacements":extra_skills,
+        "fighting_style":fighting_style,"spellbook":spells,"cantrips":cantrips,"prepared_spells":prepared,"starting_equipment":equipment,"background_languages":background_languages,"generation":generation}
 
 static func choices_valid(racial:Dictionary,choices:Dictionary)->bool:
     if not CORE.validate_choice(racial,choices):return false
@@ -44,6 +57,13 @@ static func skills_for(record:Dictionary)->Array:
     var racial:Dictionary=RACE.profile(str(record.get("race","")),str(record.get("subrace","")))
     var result:Array=racial.get("skills",[]).duplicate()
     for skill in record.get("choices",{}).get("skills",[]):
+        if skill not in result:result.append(skill)
+    for skill in record.get("class_skills",[]):
+        if skill not in result:result.append(skill)
+    var background:Dictionary=BACKGROUNDS.get(str(record.get("background","Soldier")),{})
+    for skill in background.get("skills",[]):
+        if skill not in result:result.append(skill)
+    for skill in record.get("background_skill_replacements",[]):
         if skill not in result:result.append(skill)
     return result
 
@@ -70,4 +90,98 @@ static func level_one_max_hp(record:Dictionary,character_class:String)->int:
     var maximum:int=int(CLASS_HIT_DICE.get(character_class,10))
     var result:int=maxi(1,maximum+CORE.modifier(score(record,"CON")))
     if str(record.get("subrace",""))=="Hill Dwarf":result+=1
+    return result
+
+# Level-one playable class and background data. Other class definitions remain deferred.
+const CLASS_SKILLS={
+    "Fighter":["Acrobatics","Animal Handling","Athletics","History","Insight","Intimidation","Perception","Survival"],
+    "Wizard":["Arcana","History","Insight","Investigation","Medicine","Religion"],
+    "Cleric":["History","Insight","Medicine","Persuasion","Religion"]
+}
+const FIGHTING_STYLES=["Archery","Defense","Dueling","Great Weapon Fighting","Protection","Two-Weapon Fighting"]
+const BACKGROUNDS={
+    "Soldier":{"skills":["Athletics","Intimidation"],"tools":["gaming set","land vehicles"],"languages":0,"gold":10,
+        "items":{"rank_insignia":1,"common_clothes":1,"dice_set":1}},
+    "Sage":{"skills":["Arcana","History"],"tools":[],"languages":2,"gold":10,
+        "items":{"common_clothes":1}},
+    "Acolyte":{"skills":["Insight","Religion"],"tools":[],"languages":2,"gold":15,
+        "items":{"holy_symbol":1,"common_clothes":1,"incense":5,"vestments":1}}
+}
+static func class_choice_valid(record:Dictionary)->bool:
+    var name:String=str(record.get("class",""))
+    if name not in CLASS_SKILLS:return false
+    if str(record.get("background","")) not in BACKGROUNDS:return false
+    var selected:Array=record.get("class_skills",[])
+    if selected.size()!=2 or selected[0]==selected[1]:return false
+    for skill in selected:
+        if skill not in CLASS_SKILLS[name]:return false
+    var replacement_count:int=duplicate_background_skills(record).size()
+    var replacements:Array=record.get("background_skill_replacements",[])
+    if replacements.size()!=replacement_count:return false
+    var taken:Array=selected.duplicate()
+    for racial_skill in record.get("racial_skills",[]):
+        if racial_skill not in taken:taken.append(racial_skill)
+    taken.append_array(BACKGROUNDS[str(record.get("background","Soldier"))]["skills"])
+    for replacement in replacements:
+        if not CORE.SKILLS.has(str(replacement)) or replacement in taken:return false
+        taken.append(replacement)
+    if name=="Fighter" and str(record.get("fighting_style","")) not in FIGHTING_STYLES:return false
+    var prepared:Array=record.get("prepared_spells",[])
+    if name=="Wizard":
+        if (record.get("cantrips",[]) as Array).size()!=3 or (record.get("spellbook",[]) as Array).size()!=6:return false
+        for spell in prepared:
+            if spell not in record.get("spellbook",[]):return false
+    elif name=="Cleric":
+        if (record.get("cantrips",[]) as Array).size()!=3:return false
+    return true
+
+# 2014 equipment choices use item IDs from the existing inventory catalog.
+# Non-item PHB tools/items (component pouch, spellbook, arcane focus) require
+# explicit catalog entries before production export.
+const STARTING_EQUIPMENT_OPTIONS={
+    "Fighter":[
+        [{"chain_mail":1},{"leather_armor":1,"longbow":1}],
+        [{"longsword":1,"shield":1},{"greatsword":1}],
+        [{"light_crossbow":1},{"handaxe":2}],
+        [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1,"rope_hemp":1}]
+    ],
+    "Wizard":[
+        [{"quarterstaff":1},{"dagger":1}],
+        [{"component_pouch":1},{"arcane_focus":1}],
+        [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1}]
+    ],
+    "Cleric":[
+        [{"mace":1},{"warhammer":1}],
+        [{"scale_mail":1},{"leather_armor":1}],
+        [{"light_crossbow":1},{"javelin":1}],
+        [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1}]
+    ]
+}
+static func duplicate_background_skills(record:Dictionary)->Array:
+    var background:Dictionary=BACKGROUNDS.get(str(record.get("background","Soldier")),{})
+    var previous:Array=record.get("racial_skills",[]).duplicate()
+    for skill in record.get("class_skills",[]):
+        if skill not in previous:previous.append(skill)
+    var duplicates:Array=[]
+    for skill in background.get("skills",[]):
+        if skill in previous:duplicates.append(skill)
+        else:previous.append(skill)
+    return duplicates
+
+static func equipment_from_choices(character_class:String,selection:Array,background:String)->Dictionary:
+    var groups:Array=STARTING_EQUIPMENT_OPTIONS.get(character_class,[])
+    if selection.size()!=groups.size():return {}
+    var result:Dictionary={}
+    for i in groups.size():
+        var options:Array=groups[i]
+        var index:int=int(selection[i])
+        if index<0 or index>=options.size():return {}
+        for item in options[index]:
+            result[item]=int(result.get(item,0))+int(options[index][item])
+    if character_class=="Wizard":result["spellbook"]=1
+    if character_class=="Cleric":
+        result["shield"]=int(result.get("shield",0))+1
+        result["holy_symbol"]=int(result.get("holy_symbol",0))+1
+    for item in BACKGROUNDS.get(background,{}).get("items",{}):
+        result[item]=int(result.get(item,0))+int(BACKGROUNDS[background]["items"][item])
     return result

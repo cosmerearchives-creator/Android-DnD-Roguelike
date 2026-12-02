@@ -32,7 +32,7 @@ static func stealth_disadvantage(body_id:String)->bool:
     return bool(data(body_id).get("stealth_disadvantage",false))
 const CLASS_PROFICIENCIES={
     "Barbarian":["light","medium","shield"],"Bard":["light"],
-    "Cleric":["light","medium","shield"],"Druid":["light","medium","shield"],
+    "Cleric":["light","medium","heavy","shield"],"Druid":["light","medium","shield"],
     "Fighter":["light","medium","heavy","shield"],"Monk":[],
     "Paladin":["light","medium","heavy","shield"],"Ranger":["light","medium","shield"],
     "Rogue":["light"],"Sorcerer":[],"Warlock":["light"],"Wizard":[]

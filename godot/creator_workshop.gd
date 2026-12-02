@@ -1,4 +1,4 @@
-extends Control
+﻿extends Control
 ## Landscape workshop presentation using the original supplied UI element atlas.
 ## All controls use the approved 66-bone female character without modifying the rig.
 signal completed
@@ -9,6 +9,7 @@ const RACIAL_RULES=preload("res://racial_rules.gd")
 const CORE=preload("res://character_rules.gd")
 const CHAR_PROFILE=preload("res://character_profile.gd")
 const WEAPON_STATS=preload("res://weapon_stats.gd")
+const SPELLS=preload("res://level_one_spells.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FONT:Font=FANTASY.LABEL_FONT
@@ -16,7 +17,7 @@ const TITLE_FONT:Font=FANTASY.HEADING_FONT
 const PSD_ROOT:="res://creator_ui/psd_theme/"
 const GOLD:=Color("#ae7b3f")
 const TEXT:=Color("#d8ba87")
-const PAGES:=["Race","Subrace","Class","Background","Abilities","Proficiencies","Appearance","Review"]
+const PAGES:=["Race","Appearance","Class","Abilities","Proficiencies","Background","Equipment","Review"]
 const CATEGORIES:=["Body","Skin Tone","Makeup","Heads","Hair","Beard","Ears","Eye Color","Body Markings"]
 var tab_tex: Texture2D
 var title_tex:Texture2D
@@ -58,6 +59,7 @@ var page_controls: Dictionary={}
 var category_controls: Dictionary={}
 var selected_widget: Control
 var _warning_label: Label
+var _next_button:Button
 var body_panels: Array[NinePatchRect]=[]
 var category_panel: NinePatchRect
 var _ui_root: Control
@@ -69,6 +71,18 @@ var _rolled_scores:Array=[]
 var _assigned_scores:Array=[]
 var _racial_choices:Dictionary={}
 var _creator_roll_rng:=RandomNumberGenerator.new()
+var _selected_class:String="Fighter"
+var _selected_background:String="Soldier"
+var _class_skills:Array=[]
+var _background_replacements:Array=[]
+var _fighting_style:String="Defense"
+var _cantrips:Array=[]
+var _spellbook:Array=[]
+var _prepared_spells:Array=[]
+var _background_languages:Array=[]
+var _starting_equipment:Dictionary={}
+var _equipment_choices:Array=[]
+
 func _ready() -> void:
 	tab_tex=_load_image(PSD_ROOT+"top_button.png")
 	title_tex=_load_image(PSD_ROOT+"title_frame.png")
@@ -94,6 +108,18 @@ func _ready() -> void:
 	_assigned_scores=_profile.get_value("hero","assigned_scores",[])
 	_racial_choices=_profile.get_value("hero","racial_choices",{})
 	if not _racial_choices is Dictionary:_racial_choices={}
+	_selected_class=str(_profile.get_value("hero","class","Fighter"))
+	if _selected_class not in CHAR_PROFILE.CLASS_SKILLS:_selected_class="Fighter"
+	_selected_background=str(_profile.get_value("hero","background","Soldier"))
+	_class_skills=_profile.get_value("hero","class_skills",[])
+	_background_replacements=_profile.get_value("hero","background_skill_replacements",[])
+	_fighting_style=str(_profile.get_value("hero","fighting_style","Defense"))
+	_cantrips=_profile.get_value("hero","cantrips",[])
+	_spellbook=_profile.get_value("hero","spellbook",[])
+	_prepared_spells=_profile.get_value("hero","prepared_spells",[])
+	_background_languages=_profile.get_value("hero","background_languages",[])
+	_starting_equipment=_profile.get_value("hero","starting_equipment",{})
+	_equipment_choices=_profile.get_value("hero","equipment_choices",[])
 	_hero_name=str(_profile.get_value("hero","name","Avatar"))
 	appearance=APPEARANCE.settings()
 	gender_selection=str(_profile.get_value("hero","gender_display",appearance.get("gender","Female")))
@@ -243,8 +269,8 @@ func _build() -> void:
 	_race_header=_font_label("Appearance",Vector2(72,246),Vector2(280,52),30,true)
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
-		var x:=365.0+i*155.0
-		var button:=_button(page,Vector2(x,32),Vector2(148,87),func():_select_page(page),page=="Appearance")
+		var x:=365.0+i*161.0
+		var button:=_button(page,Vector2(x,32),Vector2(154,87),func():_select_page(page),page=="Appearance")
 		button.add_theme_stylebox_override("normal",_style(page=="Appearance","tab"))
 		button.add_theme_stylebox_override("hover",_style(true,"tab"))
 		button.add_theme_stylebox_override("pressed",_style(true,"tab"))
@@ -310,8 +336,9 @@ func _build() -> void:
 	_preview.resized.connect(_fit_preview)
 	_refresh_model()
 	_preview.gui_input.connect(_handle_preview)
-	var back:=_button("Previous",Vector2(1011,832),Vector2(264,88),func():cancelled.emit())
-	var next:=_button("Next",Vector2(1346,832),Vector2(264,88),_finish)
+	var back:=_button("Previous",Vector2(1011,832),Vector2(264,88),_previous_creation_page)
+	var next:=_button("Next",Vector2(1346,832),Vector2(264,88),_advance_creation_page)
+	_next_button=next
 	for action in [back,next]:
 		action.add_theme_stylebox_override("normal",_style(false,"action"))
 		action.add_theme_stylebox_override("hover",_style(true,"action"))
@@ -429,7 +456,7 @@ func _slider(label:String,key:String,at_y:float,min_value:float,max_value:float,
 	update.call(value)
 	for side in [-1,1]:
 		var x:=30 if side<0 else 462
-		var arrow:=_control_button("◀" if side<0 else "▶",Vector2(x,at_y+55),Vector2(59,53),func():slider.value=clampf(slider.value+side*(max_value-min_value)/20.0,min_value,max_value))
+		var arrow:=_control_button("ΓùÇ" if side<0 else "Γû╢",Vector2(x,at_y+55),Vector2(59,53),func():slider.value=clampf(slider.value+side*(max_value-min_value)/20.0,min_value,max_value))
 		arrow.add_theme_stylebox_override("normal",_style(false,"arrow"))
 		arrow.add_theme_stylebox_override("hover",_style(true,"arrow"))
 
@@ -837,7 +864,7 @@ func _ear_controls() -> void:
 			appearance["ear_rotation"]=rotation
 			if is_instance_valid(model):APPEARANCE.update_ear_placement(model,appearance)
 			APPEARANCE.save(appearance)
-		var slider:=_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"EarRotationSlider%d" % axis,765+float(axis)*108,-APPEARANCE.EAR_ROTATION_LIMIT,APPEARANCE.EAR_ROTATION_LIMIT,1.0,angles[axis],"°",changed)
+		var slider:=_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"EarRotationSlider%d" % axis,765+float(axis)*108,-APPEARANCE.EAR_ROTATION_LIMIT,APPEARANCE.EAR_ROTATION_LIMIT,1.0,angles[axis],"┬░",changed)
 		var readout:=controls.get_node_or_null("EarRotationSlider%dValue" % axis)
 		if readout!=null:readout.name="EarRotation%d" % axis
 	var reset:=_control_button("Reset Rotation",Vector2(332,1100),Vector2(273,41),func():
@@ -883,7 +910,7 @@ func _facial_color_controls(key:String,title:String,default_color:Color) -> void
 
 func _skin_color_controls() -> void:
 	_control_label("Skin Tone",51,27)
-	var hint:=_control_label("Six race colors  •  Two custom colors",108,19)
+	var hint:=_control_label("Six race colors  ΓÇó  Two custom colors",108,19)
 	hint.position.x=39
 	var active:int=clampi(int(appearance.get("skin_slot",6)),0,7)
 	var custom:Array=appearance.get("custom_skin",APPEARANCE.DEFAULT_CUSTOM_SKIN.duplicate())
@@ -1214,12 +1241,17 @@ func _select_page(page:String) -> void:
 		_clear_controls()
 		for panel in body_panels:panel.visible=false
 		category_panel.visible=true
-		if page=="Abilities":_show_abilities_page()
+		if page=="Class":_show_class_page()
+		elif page=="Background":_show_background_page()
+		elif page=="Equipment":_show_equipment_page()
+		elif page=="Abilities":_show_abilities_page()
 		elif page=="Proficiencies":_show_proficiencies_page()
 		elif page=="Review":_show_review_page()
 		else:
 			_control_label(page,50,27)
 			_warning_label.text=page+" will be restored in a later character-creation pass."
+	if is_instance_valid(_next_button):
+		_next_button.text="Create Character" if page=="Review" else "Next"
 	for name in page_controls.keys():
 		page_controls[name].add_theme_stylebox_override("normal",_style(name==page or page=="Subrace" and name=="Race","tab"))
 
@@ -1359,7 +1391,7 @@ func _draw_race_profile(race:String,subrace:String,y:float) -> void:
 	if data.is_empty():return
 	var min_inches:int=int(data["height_min"])
 	var max_inches:int=int(data["height_max"])
-	var range_label:String="Height %d'%d\"–%d'%d\"  |  Weight %d lb  |  Frame %.2f" % [
+	var range_label:String="Height %d'%d\"ΓÇô%d'%d\"  |  Weight %d lb  |  Frame %.2f" % [
 		mini(10,min_inches/12),min_inches%12,mini(10,max_inches/12),max_inches%12,int(data["weight_lb"]),float(data["frame"])]
 	var label:=_control_label(range_label,y,17)
 	label.position.x=39
@@ -1480,12 +1512,12 @@ func _draw_ruler() -> void:
 		var y:=zero-inch*unit
 		var length:=14.0 if foot else (9.0 if inch%6==0 else 4.0)
 		ruler.draw_line(Vector2(x,y),Vector2(x+length,y),GOLD,1.5)
-		if foot:ruler.draw_string(FONT,Vector2(x+18,y+5),"%d′"%floori(inch/12.0),HORIZONTAL_ALIGNMENT_LEFT,-1,15,TEXT)
+		if foot:ruler.draw_string(FONT,Vector2(x+18,y+5),"%dΓÇ▓"%floori(inch/12.0),HORIZONTAL_ALIGNMENT_LEFT,-1,15,TEXT)
 	var marker:=zero-selected_height_inches*unit
 	if marker>=12.0 and marker<=height-12.0:
 		var inches:=roundi(selected_height_inches)
 		ruler.draw_line(Vector2(x-8,marker),Vector2(x+17,marker),TEXT,2.0)
-		ruler.draw_string(FONT,Vector2(x+20,marker-8),"%d′ %d″"%[floori(inches/12.0),inches%12],HORIZONTAL_ALIGNMENT_LEFT,-1,17,TEXT)
+		ruler.draw_string(FONT,Vector2(x+20,marker-8),"%dΓÇ▓ %dΓÇ│"%[floori(inches/12.0),inches%12],HORIZONTAL_ALIGNMENT_LEFT,-1,17,TEXT)
 
 func _update_appearance() -> void:
 	if not is_instance_valid(model):return
@@ -1538,6 +1570,20 @@ func _handle_preview(event:InputEvent) -> void:
 		if event.button_index==MOUSE_BUTTON_WHEEL_UP:_zoom(0.9)
 		if event.button_index==MOUSE_BUTTON_WHEEL_DOWN:_zoom(1.1)
 
+func _advance_creation_page()->void:
+	if active_page=="Review":
+		_finish()
+		return
+	var current:int=PAGES.find(active_page)
+	_select_page(str(PAGES[clampi(current+1,0,PAGES.size()-1)]))
+
+func _previous_creation_page()->void:
+	var current:int=PAGES.find(active_page)
+	if current<=0:
+		cancelled.emit()
+		return
+	_select_page(str(PAGES[current-1]))
+
 func _finish() -> void:
 	var current_racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
 	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
@@ -1549,6 +1595,50 @@ func _finish() -> void:
 		_select_page("Abilities" if need_ability else "Proficiencies")
 		_warning_label.text="Complete all required racial choices before proceeding."
 		return
+	var candidate:Dictionary={"class":_selected_class,"background":_selected_background,
+		"class_skills":_class_skills,"fighting_style":_fighting_style,
+		"cantrips":_cantrips,"spellbook":_spellbook,"prepared_spells":_prepared_spells}
+	var base_skills:Array=current_racial.get("skills",[]).duplicate()
+	for skill in _racial_choices.get("skills",[]):
+		if skill not in base_skills:base_skills.append(skill)
+	candidate["racial_skills"]=base_skills
+	candidate["background_skill_replacements"]=_background_replacements
+	if not CHAR_PROFILE.class_choice_valid(candidate):
+		_select_page("Proficiencies")
+		_warning_label.text="Choose replacements for duplicate background skills."
+		return
+	if _background_languages.size()!=int(CHAR_PROFILE.BACKGROUNDS[_selected_background].get("languages",0)):
+		_select_page("Background")
+		_warning_label.text="Complete background language choices."
+		return
+	var computed_equipment:Dictionary=CHAR_PROFILE.equipment_from_choices(_selected_class,_equipment_choices,_selected_background)
+	if computed_equipment.is_empty():
+		_select_page("Equipment")
+		_warning_label.text="Finish your starting equipment choices."
+		return
+	_starting_equipment=computed_equipment
+	# Every completed New Game receives a fresh persistent identity.
+	_profile.set_value("hero","generation","%d-%d" % [Time.get_unix_time_from_system(),_creator_roll_rng.randi()])
+	_profile.set_value("hero","equipment_choices",_equipment_choices.duplicate())
+	_profile.set_value("hero","class",_selected_class)
+	_profile.set_value("hero","background",_selected_background)
+	_profile.set_value("hero","class_skills",_class_skills.duplicate())
+	_profile.set_value("hero","background_skill_replacements",_background_replacements.duplicate())
+	_profile.set_value("hero","fighting_style",_fighting_style)
+	_profile.set_value("hero","cantrips",_cantrips.duplicate())
+	_profile.set_value("hero","spellbook",_spellbook.duplicate())
+	var base_scores:Dictionary={}
+	for index in 6:base_scores[CORE.ABILITIES[index]]=int(_assigned_scores[index])
+	var final_scores:Dictionary=RACIAL_RULES.adjusted_abilities(base_scores,
+		str(appearance.get("race","")),str(appearance.get("subrace","")),_racial_choices.get("abilities",[]))
+	var prepared_for_save:Array=_prepared_spells.duplicate()
+	if _selected_class=="Wizard":
+		prepared_for_save=_spellbook.slice(0,mini(_spellbook.size(),maxi(1,1+CORE.modifier(int(final_scores.get("INT",10))))))
+	elif _selected_class=="Cleric":
+		prepared_for_save=SPELLS.first_level("Cleric").slice(0,maxi(1,1+CORE.modifier(int(final_scores.get("WIS",10)))))
+	_profile.set_value("hero","prepared_spells",prepared_for_save.duplicate())
+	_profile.set_value("hero","background_languages",_background_languages.duplicate())
+	_profile.set_value("hero","starting_equipment",_starting_equipment.duplicate(true))
 	_profile.set_value("hero","name",_hero_name)
 	_profile.set_value("hero","model",0)
 	_profile.set_value("hero","gender_display",gender_selection)
@@ -1677,12 +1767,32 @@ func _show_proficiencies_page()->void:
 	martial.sort()
 	y=_choice_row("Martial Weapon Training","weapons",martial,int(racial.get("martial_weapon_choice_count",0)),y,racial.get("weapons",[]))
 	y=_choice_row("Additional Languages","languages",CHAR_PROFILE.LANGUAGES,int(racial.get("language_choice_count",0)),y,racial.get("languages",[]))
-	_control_label("Every racial choice must be complete before starting.",y+8,18)
+	var racial_skills:Array=racial.get("skills",[]).duplicate()
+	for skill in _racial_choices.get("skills",[]):
+		if skill not in racial_skills:racial_skills.append(skill)
+	var existing:Array=racial_skills.duplicate()
+	for skill in _class_skills:
+		if skill not in existing:existing.append(skill)
+	var remaining:Array=CHAR_PROFILE.CLASS_SKILLS.get(_selected_class,[]).duplicate()
+	for entry in racial_skills:
+		remaining.erase(entry)
+	y=_selected_row("Class Skills",_class_skills,remaining,2,y,_toggle_class_skill)
+	var duplicate_record:Dictionary={"class":_selected_class,"background":_selected_background,
+		"class_skills":_class_skills,"racial_skills":racial_skills}
+	var duplicate_count:int=CHAR_PROFILE.duplicate_background_skills(duplicate_record).size()
+	if duplicate_count>0:
+		var alternatives:Array=CORE.SKILLS.keys()
+		for entry in existing:alternatives.erase(entry)
+		for entry in CHAR_PROFILE.BACKGROUNDS[_selected_background]["skills"]:alternatives.erase(entry)
+		y=_selected_row("Replace Duplicate Background Skill",_background_replacements,alternatives,
+			duplicate_count,y,func(n:String):_toggle_list("_background_replacements",n,duplicate_count))
+	_control_label("Complete all required racial and class choices before starting.",y+8,18)
 	controls.custom_minimum_size.y=maxf(620.0,y+100.0)
 	FANTASY.style_tree(controls)
 
 func _show_review_page()->void:
 	_control_label("Character Statistics",28,28)
+	_control_label("%s | %s | %s" % [_selected_class,"War Domain" if _selected_class=="Cleric" else "Level 1",_selected_background],71,18)
 	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
 	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
 		_control_label("Ability scores not yet rolled.",95,21)
@@ -1705,3 +1815,124 @@ func _show_review_page()->void:
 		_warning_label.text="Finish racial proficiency choices on Proficiencies page."
 	controls.custom_minimum_size.y=maxf(618.0,y+145)
 	FANTASY.style_tree(controls)
+
+func _selected_row(heading:String,chosen:Array,options:Array,limit:int,start_y:float,handler:Callable)->float:
+	var y:float=start_y
+	_control_label("%s (%d/%d)" % [heading,chosen.size(),limit],y,22)
+	y+=43.0
+	for option in options:
+		var name:String=str(option)
+		var active:bool=name in chosen
+		var button:=_control_button(("Selected: " if active else "Choose: ")+name,Vector2(48,y),Vector2(528,41),handler.bind(name),active)
+		button.disabled=not active and chosen.size()>=limit
+		button.add_theme_font_size_override("font_size",18)
+		y+=45.0
+	return y+14.0
+
+func _toggle_list(list_name:String,name:String,maximum:int)->void:
+	var chosen:Array=get(list_name).duplicate()
+	if name in chosen:chosen.erase(name)
+	elif chosen.size()<maximum:chosen.append(name)
+	set(list_name,chosen)
+	var previous_y:int=control_scroll.scroll_vertical
+	_select_page(active_page)
+	control_scroll.set_deferred("scroll_vertical",previous_y)
+
+func _toggle_class_skill(name:String)->void:
+	_toggle_list("_class_skills",name,2)
+
+func _show_class_page()->void:
+	_control_label("Choose Class (Level 1)",20,26)
+	var y:float=84.0
+	for name in CHAR_PROFILE.CLASS_SKILLS:
+		var choice:String=str(name)
+		_control_button(choice+(" - War Domain" if choice=="Cleric" else ""),Vector2(48,y),Vector2(528,49),
+			func():_choose_class(choice),choice==_selected_class)
+		y+=54.0
+	if _selected_class=="Fighter":
+		y+=10.0
+		_control_label("Fighting Style",y,22)
+		y+=44.0
+		for style in CHAR_PROFILE.FIGHTING_STYLES:
+			var chosen:String=str(style)
+			_control_button(chosen,Vector2(48,y),Vector2(528,42),func():_choose_style(chosen),chosen==_fighting_style)
+			y+=47.0
+	else:
+		y+=12.0
+		y=_selected_row("Cantrips",_cantrips,SPELLS.cantrips(_selected_class),3,y,func(n:String):_toggle_list("_cantrips",n,3))
+		if _selected_class=="Wizard":
+			y=_selected_row("Spellbook",_spellbook,SPELLS.first_level("Wizard"),6,y,func(n:String):_toggle_list("_spellbook",n,6))
+		else:
+			_prepared_spells=SPELLS.first_level("Cleric").duplicate()
+	controls.custom_minimum_size.y=maxf(620.0,y+55.0)
+	FANTASY.style_tree(controls)
+
+func _choose_class(value:String)->void:
+	if value==_selected_class:return
+	_selected_class=value
+	_equipment_choices.clear()
+	_background_replacements.clear()
+	_class_skills.clear()
+	_cantrips.clear()
+	_spellbook.clear()
+	_prepared_spells.clear()
+	_select_page("Class")
+
+func _choose_style(value:String)->void:
+	_fighting_style=value
+	_select_page("Class")
+
+func _show_background_page()->void:
+	_control_label("Choose Background",20,26)
+	var y:float=89.0
+	for name in CHAR_PROFILE.BACKGROUNDS:
+		var choice:String=str(name)
+		_control_button(choice,Vector2(48,y),Vector2(528,48),func():_choose_background(choice),choice==_selected_background)
+		y+=54.0
+	var data:Dictionary=CHAR_PROFILE.BACKGROUNDS[_selected_background]
+	_control_label("Skills: "+", ".join(data.get("skills",[])),y+10,19)
+	y+=62.0
+	if int(data.get("languages",0))>0:
+		y=_selected_row("Languages",_background_languages,CHAR_PROFILE.LANGUAGES,
+			int(data.get("languages",0)),y,func(n:String):_toggle_list("_background_languages",n,2))
+	controls.custom_minimum_size.y=maxf(620.0,y+60.0)
+	FANTASY.style_tree(controls)
+
+func _choose_background(value:String)->void:
+	_selected_background=value
+	_equipment_choices.clear()
+	_background_replacements.clear()
+	_background_languages.clear()
+	_select_page("Background")
+
+func _show_equipment_page()->void:
+	_control_label("Starting Equipment",20,26)
+	var groups:Array=CHAR_PROFILE.STARTING_EQUIPMENT_OPTIONS.get(_selected_class,[])
+	var y:float=94.0
+	for index in groups.size():
+		var i:int=index
+		var options:Array=groups[i]
+		_control_label("Choice %d" % (i+1),y,19)
+		y+=43.0
+		for option_index in options.size():
+			var j:int=option_index
+			var items:Dictionary=options[j]
+			var fragments:Array=[]
+			for id in items:fragments.append("%dx %s" % [int(items[id]),str(id).replace("_"," ").capitalize()])
+			var selected:bool=_equipment_choices.size()>i and int(_equipment_choices[i])==j
+			_control_button(", ".join(fragments),Vector2(48,y),Vector2(528,44),
+				func():_choose_equipment(i,j),selected)
+			y+=49.0
+		y+=24.0
+	controls.custom_minimum_size.y=maxf(620.0,y+60.0)
+	FANTASY.style_tree(controls)
+
+func _choose_equipment(group_index:int,option_index:int)->void:
+	var groups:Array=CHAR_PROFILE.STARTING_EQUIPMENT_OPTIONS.get(_selected_class,[])
+	if group_index<0 or group_index>=groups.size():return
+	if option_index<0 or option_index>=(groups[group_index] as Array).size():return
+	while _equipment_choices.size()<groups.size():_equipment_choices.append(-1)
+	_equipment_choices[group_index]=option_index
+	var previous_y:int=control_scroll.scroll_vertical
+	_select_page("Equipment")
+	control_scroll.set_deferred("scroll_vertical",previous_y)

@@ -383,9 +383,9 @@ func _ready():
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	player_character=CHAR_PROFILE.read(profile)
+	_hero_class=str(profile.get_value("hero","class","Fighter"))
 	world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
-	_hero_class=str(profile.get_value("hero","class","Fighter"))
 	rest_state=REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
 	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
@@ -393,11 +393,15 @@ func _ready():
 		player_hp=player_max_hp
 		var saved_gear=INVENTORY.new()
 		var old_strength:int=int(saved_gear.strength)
+		var start_gear:Dictionary=player_character.get("starting_equipment",{})
+		if not start_gear.is_empty():
+			saved_gear.initialize_character(start_gear,str(profile.get_value("hero","generation","")),_hero_class,
+				str(player_character.get("background","Soldier")),CHAR_PROFILE.score(player_character,"STR"))
 		saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
 		if saved_gear.strength!=old_strength:saved_gear._save()
 	_refresh_player_armor_speed()
 	_refresh_player_ac()
-	if _saved_player_hp>=0:player_hp=_saved_player_hp
+	if _saved_player_hp>=0:player_hp=mini(_saved_player_hp,player_max_hp)
 	player_hp=mini(player_hp,_effective_player_max_hp())
 	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
@@ -523,7 +527,7 @@ func _ready():
 	var releases: VBoxContainer = preload("res://pc_release_updates.gd").new() if pc_mode else preload("res://release_updates.gd").new()
 	menu.add_child(releases)
 	angle_button = Button.new()
-	angle_button.text = "Mouse: Look Around" if pc_mode else "Camera: 60°"
+	angle_button.text = "Mouse: Look Around" if pc_mode else "Camera: 60┬░"
 	angle_button.disabled = pc_mode
 	menu.add_child(angle_button)
 	angle_button.pressed.connect(toggle_angle)
@@ -889,7 +893,9 @@ func _inventory_closed() -> void:
 	_sync_pc_mouse_mode()
 
 func _combat_owner_key()->String:
-	return str(player_character.get("race",""))+"|"+str(player_character.get("subrace",""))+"|"+str(player_character.get("rolled",[]))+"|"+str(player_character.get("assigned",[]))
+	var legacy_key:String=str(player_character.get("race",""))+"|"+str(player_character.get("subrace",""))+"|"+str(player_character.get("rolled",[]))+"|"+str(player_character.get("assigned",[]))
+	var generation:String=str(player_character.get("generation",""))
+	return legacy_key if generation.is_empty() else "generation:"+generation
 
 func _load_combat_status() -> void:
 	var cfg:=ConfigFile.new()
@@ -897,7 +903,8 @@ func _load_combat_status() -> void:
 		return
 	if str(cfg.get_value("combat","owner_key",""))!=_combat_owner_key():
 		return
-	_saved_player_hp=int(cfg.get_value("combat","hp",-1))
+	var saved_class:String=str(cfg.get_value("combat","class",_hero_class))
+	_saved_player_hp=int(cfg.get_value("combat","hp",-1)) if saved_class==_hero_class else -1
 	var stored:Variant=cfg.get_value("combat","conditions",[])
 	if stored is Array:
 		player_conditions=CONDITIONS.advance(stored,0.0)
@@ -918,6 +925,7 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
 	cfg.set_value("combat","hp",player_hp)
+	cfg.set_value("combat","class",_hero_class)
 	cfg.set_value("combat","hidden",player_hidden)
 	cfg.set_value("combat","stealth_total",player_stealth_total)
 	cfg.save("user://combat_status.cfg")
@@ -1629,7 +1637,7 @@ func play_imported_animation(state: String) -> void:
 func toggle_angle():
 	camera_angle = 75.0 if camera_angle == 60.0 else 60.0
 	_save_camera_preferences()
-	angle_button.text = "Camera: %d°" % int(camera_angle)
+	angle_button.text = "Camera: %d┬░" % int(camera_angle)
 func action(title: String):
 	if title == "Run": running = not running
 	elif title == "Turn": yaw += PI/4
@@ -2141,6 +2149,13 @@ func _character_sheet_summary()->Dictionary:
 	var skills:Array=CHAR_PROFILE.skills_for(player_character)
 	var racial:Dictionary=player_racial_profile
 	var features:Array=racial.get("traits",[]).duplicate()
+	if _hero_class=="Fighter":
+		features.append("Fighting Style: "+str(player_character.get("fighting_style","Defense")))
+	elif _hero_class=="Wizard":
+		features.append("Spellbook")
+	elif _hero_class=="Cleric":
+		features.append("War Domain")
+	result["Background"]=str(player_character.get("background","Soldier"))
 	var profs:Array=skills.duplicate()
 	for key in ["weapons","armors","tools"]:
 		for item in racial.get(key,[]):
@@ -2148,6 +2163,8 @@ func _character_sheet_summary()->Dictionary:
 	for key in ["weapons","tools"]:
 		for item in player_character.get("choices",{}).get(key,[]):
 			if item not in profs:profs.append(item)
+	for tool in CHAR_PROFILE.BACKGROUNDS.get(str(player_character.get("background","Soldier")),{}).get("tools",[]):
+		if tool not in profs:profs.append(tool)
 	for ability in CORE.ABILITIES:
 		var score:int=CHAR_PROFILE.score(player_character,ability)
 		result["Abilities"][ability]=score
