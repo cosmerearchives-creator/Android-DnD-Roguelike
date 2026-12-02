@@ -205,3 +205,6 @@ This milestone adds only scripts, a focused Godot test and documentation. No GLB
 
 ## v0.3.256 source-only artifact preservation
 No authored GLB/FBX mesh, rig/skeleton, bone map, animation, PBR or UI texture, original artwork, content-pack asset or checksum changed. New scripts and UI controls reuse existing Godot scenes, models and art. Content packs must be reused by release pipeline without large re-download. No compression, source texture reduction or import-policy changes. See docs/character-rules-v0.3.256.md.
+
+## v0.3.259 creator platform
+Supplied CC Platform.glb is included byte-for-byte as godot/creator_ui/cc_platform.glb. Runtime scales its footprint with Height and Frame and aligns its top to the preview standing plane.

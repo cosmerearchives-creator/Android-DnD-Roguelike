@@ -319,3 +319,8 @@ Created rolled-only 4d6-drop-lowest character ability creator with unlimited ful
 - Implemented 15 condition effects/status metadata, per-source removal, timed expiration and repeat saves only when effect-specified; cumulative 2014 exhaustion and player save status.
 - Added shared six-second action/reaction/bonus economy, hostile parity, grapple/escape/shove/prone, Dodge/Dash/Disengage, opportunity attack handling, concentration rules and General/Racial abilities HUD on PC and Android.
 - Added player status icon/tooltips, racial save advantage hooks and v257 Godot regression gates. Advanced senses, spellcasting, active racial powers, full NPC persistence and real-phone QA remain pending. Details: docs/conditions-combat-v0.3.257.md.
+
+## v0.3.259 — Character creator preview and controls
+- Use the supplied 3D platform, scaled with character Height and Frame, with feet aligned to its standing surface.
+- Reframe the full character when switching races and body models. Add a height ruler that tracks zoom and pan, and clickable slider ends that move by one step.
+- Race portrait and neck-fit experiments are deferred to a later update.

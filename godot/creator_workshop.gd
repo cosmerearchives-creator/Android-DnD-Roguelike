@@ -30,7 +30,9 @@ var button_tex: Texture2D
 var compact_tex: Texture2D
 var compact_active_tex: Texture2D
 var arrow_tex: Texture2D
-var stone_tex: Texture2D
+var platform:Node3D
+var platform_bounds:AABB
+var ruler:Control
 var model: Node3D
 var appearance: Dictionary={}
 var gender_selection: String="Female"
@@ -42,7 +44,6 @@ var _race_rng:=RandomNumberGenerator.new()
 var camera: Camera3D
 var _preview_camera_height:=1.18
 var _preview_camera_target_height:=1.18
-var _preview_body_height:=1.0
 var _preview_auto_frame:=true
 var model_root: Node3D
 var model_base_scale:=1.0
@@ -82,7 +83,6 @@ func _ready() -> void:
 		"weight":_load_image(PSD_ROOT+"girth_slider.png")
 	}
 	gender_art={"Female":_load_image(PSD_ROOT+"female_icon.png"),"Male":_load_image(PSD_ROOT+"male_icon.png")}
-	stone_tex=_load_image("res://creator_ui/creator_stone_oval.png")
 	compact_tex=_load_image("res://creator_ui/creator_button_compact.png")
 	compact_active_tex=_load_image("res://creator_ui/creator_button_compact_active.png")
 	arrow_tex=_load_image("res://creator_ui/creator_arrow_compact.png")
@@ -236,7 +236,6 @@ func _build() -> void:
 	body_panels.append(_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41))
 	category_panel=_nine_slice(panel_tex,Vector2(972,123),Vector2(686,690),41)
 	category_panel.visible=false
-	_tex(stone_tex,Vector2(516,719),Vector2(357,118))
 	_nine_slice(title_tex,Vector2(15,8),Vector2(345,168),31)
 	_font_label("Forests of Hell",Vector2(31,51),Vector2(315,51),31,true)
 	_font_label("Character Creation",Vector2(66,103),Vector2(245,29),20,true)
@@ -297,6 +296,18 @@ func _build() -> void:
 	model_root.add_child(camera)
 	camera.current=true
 	camera.look_at(Vector3(0,_preview_camera_target_height,0))
+	platform=Node3D.new()
+	model_root.add_child(platform)
+	platform.add_child(preload("res://creator_ui/cc_platform.glb").instantiate())
+	platform_bounds=_mesh_bounds(platform)
+	ruler=Control.new()
+	ruler.name="HeightRuler"
+	ruler.z_index=1
+	ruler.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_preview.add_child(ruler)
+	ruler.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ruler.draw.connect(_draw_ruler)
+	_preview.resized.connect(_fit_preview)
 	_refresh_model()
 	_preview.gui_input.connect(_handle_preview)
 	var back:=_button("Previous",Vector2(1011,832),Vector2(264,88),func():cancelled.emit())
@@ -572,6 +583,22 @@ func _style_scrollbar(bar:ScrollBar) -> void:
 	bar.add_theme_stylebox_override("grabber_highlight",grip)
 	bar.add_theme_stylebox_override("grabber_pressed",grip)
 
+func _add_slider_ends(rail:TextureRect,slider:HSlider) -> void:
+	for direction:int in [-1,1]:
+		var button:=Button.new()
+		button.flat=true
+		button.name="%s%s"%[slider.name,"Decrease" if direction<0 else "Increase"]
+		button.tooltip_text="Decrease" if direction<0 else "Increase"
+		button.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+		var right:=rail.position.x+rail.size.x
+		var slider_right:=slider.position.x+slider.size.x
+		var left_width:=slider.position.x-rail.position.x
+		var right_width:=right-slider_right
+		button.position=Vector2(rail.position.x if direction<0 else slider_right,rail.position.y)
+		button.size=Vector2(left_width if direction<0 else right_width,rail.size.y)
+		button.pressed.connect(func():slider.value+=direction*slider.step)
+		controls.add_child(button)
+
 func _psd_adjust_slider(label:String,name:String,y:float,lo:float,hi:float,step:float,value:float,units:String,callback:Callable) -> HSlider:
 	var heading:=_control_label(label,y,20)
 	heading.position.x=39
@@ -599,6 +626,7 @@ func _psd_adjust_slider(label:String,name:String,y:float,lo:float,hi:float,step:
 	slider.add_theme_icon_override("grabber",grip)
 	slider.add_theme_icon_override("grabber_highlight",grip)
 	controls.add_child(slider)
+	_add_slider_ends(rail,slider)
 	var changed:Callable=func(v:float):
 		readout.text=("%+.2f" if lo<0.0 else "%.2f") % v
 		if units!="":readout.text+=units
@@ -1096,7 +1124,7 @@ func _body_psd_controls() -> void:
 		var kind:String="girth" if i==2 else key
 		var icon_path:String=PSD_ROOT+kind+"_icon.png"
 		_tex(_load_image(icon_path),Vector2(43,y+38),Vector2(72,72),controls)
-		_tex(slider_art[key],Vector2(127,y+42),Vector2(358,66),controls)
+		var rail:=_tex(slider_art[key],Vector2(127,y+42),Vector2(358,66),controls)
 		_tex(value_box_tex,Vector2(517,y+34),Vector2(89,89),controls)
 		var value:=_control_label("",y+54,20)
 		value.name="PSD"+key.capitalize()+"Value"
@@ -1116,6 +1144,7 @@ func _body_psd_controls() -> void:
 		slider.add_theme_icon_override("grabber",_load_image(PSD_ROOT+["height_marker.png","frame_marker.png","girth_marker.png"][i]))
 		slider.add_theme_icon_override("grabber_highlight",_load_image(PSD_ROOT+["height_marker.png","frame_marker.png","girth_marker.png"][i]))
 		controls.add_child(slider)
+		_add_slider_ends(rail,slider)
 		var update:Callable=func(v:float):
 			match key:
 				"height":
@@ -1278,6 +1307,7 @@ func _apply_race_choice(race:String,subrace:String) -> void:
 	appearance["subrace"]=subrace
 	_racial_choices=CHAR_PROFILE.default_choices(RACIAL_RULES.profile(race,subrace))
 	APPEARANCE.RACE_HEADS.enforce(appearance)
+	_preview_auto_frame=true
 	selected_height_inches=clampf(float(appearance["height_scale"])*68.0,30.0,120.0)
 	selected_weight_lb=clampf(float(appearance["weight_scale"])*145.0,40.0,300.0)
 	_update_model_scale()
@@ -1375,7 +1405,11 @@ func _bounds(node:Node3D,parent:Transform3D) -> Vector2:
 	return Vector2(low,high)
 
 func _refresh_model() -> void:
-	if is_instance_valid(model): model.queue_free()
+	var yaw:=0.0
+	if is_instance_valid(model):
+		yaw=model.rotation.y
+		model.queue_free()
+	_preview_auto_frame=true
 	var path:=WEARABLE.asset("male_no_race" if gender_selection=="Male" else WEARABLE.MODELS[0])
 	if not ResourceLoader.exists(path):return
 	model=(load(path) as PackedScene).instantiate()
@@ -1383,8 +1417,9 @@ func _refresh_model() -> void:
 	WEARABLE.apply(model,false)
 	var b:=_bounds(model,Transform3D.IDENTITY)
 	if is_finite(b.x) and b.y>b.x:
-		model_base_scale=1.85/(b.y-b.x)
+		model_base_scale=(68.0*0.0254)/(b.y-b.x)
 		model_bottom=b.x
+	model.rotation.y=yaw
 	_update_model_scale()
 	_update_appearance()
 
@@ -1393,33 +1428,84 @@ func _update_model_scale() -> void:
 	var scale_factor:Vector3=APPEARANCE.body_scale(appearance)
 	model.scale=scale_factor*model_base_scale
 	model.position.y=-model_bottom*model.scale.y
-	# Keep the entire 2ft6–10ft model in frame without discarding a user's
-	# independent right-drag height offset. Manual wheel zoom disables auto-fit.
-	var camera_shift:float=1.18*(scale_factor.y-_preview_body_height)
-	_preview_camera_height=clampf(_preview_camera_height+camera_shift,0.35,2.8)
-	_preview_camera_target_height=clampf(_preview_camera_target_height+camera_shift,0.35,2.8)
-	_preview_body_height=scale_factor.y
-	if is_instance_valid(camera):
-		camera.position.y=_preview_camera_height
-		camera.look_at(Vector3(0,_preview_camera_target_height,0))
-		if _preview_auto_frame:camera.size=clampf(2.48*scale_factor.y,1.35,5.0)
+	if is_instance_valid(platform):
+		var footprint:=maxf(0.55*scale_factor.y,0.75*maxf(scale_factor.x,scale_factor.z))
+		var factor:=footprint/maxf(0.001,maxf(platform_bounds.size.x,platform_bounds.size.z))
+		platform.scale=Vector3(factor,0.10/maxf(0.001,platform_bounds.size.y),factor)
+		var center:=platform_bounds.get_center()
+		platform.position=-Vector3(center.x,platform_bounds.end.y,center.z)*platform.scale
+	_fit_preview()
+
+func _mesh_bounds(root:Node3D) -> AABB:
+	var bounds:=AABB()
+	var first:=true
+	for child in root.find_children("*","MeshInstance3D",true,false):
+		var mesh:=child as MeshInstance3D
+		if mesh.mesh==null or not mesh.is_visible_in_tree():continue
+		var part: AABB=(root.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+		bounds=part if first else bounds.merge(part)
+		first=false
+	return bounds
+
+func _fit_preview() -> void:
+	if not is_instance_valid(camera) or not is_instance_valid(model):return
+	ruler.queue_redraw()
+	if not _preview_auto_frame:return
+	var bounds:=model.transform*_mesh_bounds(model)
+	bounds=bounds.merge(platform.transform*platform_bounds)
+	var aspect:=_preview.size.x/maxf(1.0,_preview.size.y)
+	camera.size=maxf(0.48,maxf(bounds.size.y*1.15,bounds.size.x*1.35/maxf(0.1,aspect)))
+	_preview_camera_height=bounds.get_center().y
+	_preview_camera_target_height=_preview_camera_height
+	_position_preview_camera()
+
+func _position_preview_camera() -> void:
+	camera.position.y=_preview_camera_height
+	camera.look_at(Vector3(0,_preview_camera_target_height,0))
+	ruler.queue_redraw()
+
+func _draw_ruler() -> void:
+	if not is_instance_valid(camera):return
+	var height:=ruler.size.y
+	var unit:=height*0.0254/camera.size
+	if height<24.0 or unit<=0.0:return
+	var zero:=height*0.5+camera.position.y*height/camera.size
+	var start:=maxi(0,ceili((zero-height+12.0)/unit))
+	var stop:=floori((zero-12.0)/unit)
+	var x:=ruler.size.x*0.10
+	ruler.draw_line(Vector2(x,12),Vector2(x,clampf(zero,12.0,height-12.0)),GOLD,1.5)
+	for inch in range(start,stop+1):
+		var foot:=inch%12==0
+		if not foot and inch%6!=0 and unit<5.0:continue
+		var y:=zero-inch*unit
+		var length:=14.0 if foot else (9.0 if inch%6==0 else 4.0)
+		ruler.draw_line(Vector2(x,y),Vector2(x+length,y),GOLD,1.5)
+		if foot:ruler.draw_string(FONT,Vector2(x+18,y+5),"%d′"%floori(inch/12.0),HORIZONTAL_ALIGNMENT_LEFT,-1,15,TEXT)
+	var marker:=zero-selected_height_inches*unit
+	if marker>=12.0 and marker<=height-12.0:
+		var inches:=roundi(selected_height_inches)
+		ruler.draw_line(Vector2(x-8,marker),Vector2(x+17,marker),TEXT,2.0)
+		ruler.draw_string(FONT,Vector2(x+20,marker-8),"%d′ %d″"%[floori(inches/12.0),inches%12],HORIZONTAL_ALIGNMENT_LEFT,-1,17,TEXT)
 
 func _update_appearance() -> void:
-	if is_instance_valid(model):APPEARANCE.apply(model,appearance)
+	if not is_instance_valid(model):return
+	APPEARANCE.apply(model,appearance)
+	_fit_preview()
 
 func _rotate(amount:float) -> void:
 	if is_instance_valid(model):model.rotation.y+=amount
 
 func _zoom(factor:float) -> void:
 	_preview_auto_frame=false
-	if is_instance_valid(camera):camera.size=clampf(camera.size*factor,0.48,5.0)
+	if is_instance_valid(camera):
+		camera.size=clampf(camera.size*factor,0.48,5.0)
+		ruler.queue_redraw()
 
 func _adjust_camera_height(dy:float) -> void:
-	_preview_camera_height=clampf(_preview_camera_height+dy*0.008,0.35,2.8)
-	_preview_camera_target_height=clampf(_preview_camera_target_height+dy*0.008,0.35,2.8)
-	if is_instance_valid(camera):
-		camera.position.y=_preview_camera_height
-		camera.look_at(Vector3(0,_preview_camera_target_height,0))
+	_preview_auto_frame=false
+	_preview_camera_height=clampf(_preview_camera_height+dy*0.008,-0.5,4.5)
+	_preview_camera_target_height=_preview_camera_height
+	if is_instance_valid(camera):_position_preview_camera()
 
 func _handle_preview(event:InputEvent) -> void:
 	if event is InputEventScreenTouch:

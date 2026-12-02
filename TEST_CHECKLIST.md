@@ -308,3 +308,8 @@ See docs/character-rules-v0.3.256.md.
 - [ ] Signed Android APK, Windows ZIP, content manifests and updater JSON verified on published v0.3.257 tag
 - [ ] Physical Android gameplay timing/graphics/performance and updated desktop visuals validated
 Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
+
+## v0.3.259 creator preview
+- [x] Godot 4.5.1 desktop creator platform, ruler, race-frame and slider-step smoke.
+- [ ] Verify public Android APK, Windows ZIP and updater manifests.
+- [ ] Physical Android creator performance.
