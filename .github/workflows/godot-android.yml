@@ -43,10 +43,15 @@ jobs:
             ~/.local/share/forests-toolchain/godot
             ~/.local/share/godot/export_templates/4.5.1.stable
           key: forests-godot-linux-4.5.1-toolchain-v1
-      - name: Install Godot and Blender
-        # Ubuntu package mirrors can be slow when installing Blender and its large
-        # dependency tree. Keep retries, but allow an actual toolchain install.
-        timeout-minutes: 35
+      # Cache the official Blender LTS portable binary; avoid multi-GB apt Blender
+      # dependency downloads that repeatedly exceed the 35-minute runner gate.
+      - name: Restore pinned Blender LTS
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/forests-toolchain/blender-4.5.17-linux-x64
+          key: forests-blender-4.5.17-linux-x64-v1
+      - name: Install pinned Godot and Blender
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           V=4.5.1
@@ -65,8 +70,27 @@ jobs:
           fi
           sudo ln -sf "$HOME/.local/share/forests-toolchain/godot" /usr/local/bin/godot
           godot --headless --version
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 install -y blender libegl1 python3-numpy
+          # Use Blender Foundation's standalone, version-pinned official Linux
+          # binary instead of Ubuntu's large apt dependency graph. Verify the
+          # upstream SHA-256 manifest before extracting; never alter game assets.
+          BLENDER_VERSION=4.5.17
+          BLENDER_NAME=blender-${BLENDER_VERSION}-linux-x64
+          BLENDER_HOME="$HOME/.local/share/forests-toolchain/$BLENDER_NAME"
+          if [ ! -x "$BLENDER_HOME/blender" ]; then
+            BLENDER_BASE=https://download.blender.org/release/Blender4.5
+            curl -fL --retry 3 --retry-delay 5 --connect-timeout 25 --max-time 900 \
+              "$BLENDER_BASE/$BLENDER_NAME.tar.xz" -o "$BLENDER_NAME.tar.xz"
+            curl -fL --retry 3 --retry-delay 5 --connect-timeout 25 --max-time 120 \
+              "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" -o blender.sha256
+            awk -v name="$BLENDER_NAME.tar.xz" '$2 == name || $2 == "*" name {print $1 "  " name}' blender.sha256 | sha256sum --check --status
+            tar -xJf "$BLENDER_NAME.tar.xz" -C "$HOME/.local/share/forests-toolchain"
+            test -x "$BLENDER_HOME/blender"
+            echo '::notice::BLENDER_OFFICIAL_BINARY_DOWNLOADED_AND_VERIFIED'
+          else
+            echo '::notice::BLENDER_OFFICIAL_BINARY_REUSED_FROM_CACHE'
+          fi
+          sudo ln -sf "$BLENDER_HOME/blender" /usr/local/bin/blender
+          blender -b --factory-startup --python-exit-code 1 --python-expr 'import bpy; print("BLENDER_CI_READY", bpy.app.version_string)'
       - name: Export models
         run: |
           blender -b -t 2 --python-exit-code 1 --python godot/export_models.py
