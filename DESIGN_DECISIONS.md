@@ -230,3 +230,6 @@ User narrowed first playable level-one build to Fighter, Wizard and Cleric (War 
 
 ## 2026-12-02 - Initial background roster APPROVED
 User approved Soldier, Sage and Acolyte as first playable build backgrounds, available to Fighter, Wizard and War Cleric without class restrictions. Other backgrounds deferred. Detailed background proficiency, equipment and feature handling is the next planning proposal. Level one only; no gameplay implementation authorized.
+
+## 2026-12-02 - Phase 11 backgrounds and starting equipment APPROVED
+Soldier: Athletics/Intimidation, gaming set and land vehicles. Sage: Arcana/History and two chosen languages. Acolyte: Insight/Religion and two chosen languages. All three available to every initial class; standard 2014 background gear/gold and alternate proficiency choices for duplicates. Record background social features, defer NPC/social interactions. Standard 2014 class starting equipment choices for Fighter, Wizard and War Cleric; add background gear, reuse inventory/equipment/proficiency systems and retain development testing chest. Planning only. Next: Phase 12 integrated playable level-one acceptance and testing.
