@@ -322,3 +322,11 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 - [ ] Confirm GitHub production CI all strict tests, Android signed APK, Windows ZIP, update manifests, unchanged external PCKs and no hidden redownload.
 - [ ] Real PC and Android visual inspection: 8AM sun/noon, dim dawn/evening, night darkness, RGB vs grayscale races, 1?/2?/3? action and interruption, Drow direct sun/shade, tree cover/LOS, persistent game time after pause/restart.
 - [ ] Actual Android Normal-world frame-time, memory/thermal, startup and battery cost.
+
+## v0.3.261 Phase 4 resting acceptance
+- [x] Source read AGENTS.md, HANDOFF.md, ROADMAP.md, IMPLEMENTATION_STATUS.md, DESIGN_DECISIONS.md, ASSET_MANIFEST.md and KNOWN_ISSUES.md; release 0.3.260 GitHub workflow success confirmed before changes.
+- [x] Godot 4.5.1 rest_recovery_v261_smoke.gd rules-only returns zero with REST_V261_SMOKE_PASS.
+- [x] Godot 4.5.1 rest_world_v261_smoke.gd desktop and simulated Android return REST_WORLD_V261_SMOKE_PASS; Windows headless renderer shutdown still exits with legacy RID/resource warnings.
+- [x] CI workflow updated to run new rules and desktop/mobile rest tests.
+- [ ] Confirm 0.3.261 GitHub Actions production signing, Android APK, Windows ZIP, both updater manifests and original external pack reuse.
+- [ ] Physical Android, graphical Windows UI and longer-term food/water/sleep interactions; normal-world performance remains unverified.

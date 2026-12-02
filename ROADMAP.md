@@ -238,3 +238,6 @@ Next approved phase: world clock, sunlight/dim/darkness schedule and Darkvision 
 
 ## After v0.3.260 Phase 3
 Next: Phase 4 short/long rest, elf Trance, exhaustion recovery, short/long recharge and interaction with continuous world clock. Subsequent stealth/hearing/Perception, active racial abilities, innate spellcasting and future light source inventory/magic and weather. Improve localized Darkvision grayscale, detailed enclosed-area cover, lighting map and Android performance after hardware profiling. Verify signed official PC/Android release, updater manifests and unchanged external content assets.
+
+## After v0.3.261 Phase 4 core rest and recovery
+Core short/long rests, Elven Trance, Hit Dice, saved resource/recharge backend, 24-hour recovery limit, daily food/water and exhaustion are source-integrated. Next roadmap priority: Phase 5 stealth/hearing/Perception, then passive/active racial features and racial spellcasting, then race-by-race audit, then level-one class abilities. Deferred Phase 4 extension: renewable water/refill, environmental/encounter interruptions and bed/inn interaction; these must not block the approved core progression. Validate release binaries, updater manifests, Android/PC device UI, and existing Android Normal-world performance before marking production verified. See docs/rest-recovery-phase4-v0.3.261.md.

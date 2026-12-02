@@ -80,6 +80,19 @@ func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	_save()
 	return true
 
+func remove_item(id:String,count:int=1)->bool:
+	if count<1 or count_of(id)<count:return false
+	var remaining:int=count
+	for index in range(items.size()-1,-1,-1):
+		if str(items[index].get("id",""))!=id:continue
+		var take:int=mini(remaining,int(items[index].get("count",0)))
+		items[index]["count"]=int(items[index]["count"])-take
+		remaining-=take
+		if int(items[index]["count"])<=0:items.remove_at(index)
+		if remaining==0:break
+	_save()
+	return true
+
 func equipped_variant(slot:String) -> int:
 	return maxi(0,int(equipped_variants.get(slot,0)))
 

@@ -330,3 +330,8 @@ Created rolled-only 4d6-drop-lowest character ability creator with unlimited ful
 - Day/dusk/night, canopy shade, Darkvision/120-foot Superior Darkvision, sunlight sensitivity, physical sight/occlusion, enemy visibility/targeting and generic artificial-light rules. PC/mobile speed controls and waiting in pause menu.
 - Android-compatible low-cost visual transitions and screen desaturation, separate mechanical illumination. Source rigs, full textures, content packs unchanged; hardware QA and fully localized grayscale, actual portable lighting/casting and rest recharge remain deferred.
 - Phase 3 tests added to PC/mobile CI; details docs/world-clock-lighting-vision-v0.3.260.md.
+
+## v0.3.261 — 2026-12-02 — Phase 4 core resting/recovery
+- Added shared persisted 2014 D&D 5e rest/recharge logic: 1h short rests with individual Hit Dice rolls, 8h long rests, 4h qualified Elven Trance, once-per-24h long recovery, class-specific Hit Dice pools, exhaustion recovery and optional escalating sleep-deprivation saving throws.
+- Added accessible Rest screen from existing Android and Windows game menu, existing ration consumption and half-gallon waterskin tracking, food/water exhaustion, and persistent current HP. Rest and survival use the existing clock and condition timers without hours of simulated rendering.
+- Added focused Godot tests and CI hooks. No modified user skeleton, bone map, model, animation or source texture; incomplete water refill, encounter interruptions and per-class ability integrations remain explicitly deferred. Details docs/rest-recovery-phase4-v0.3.261.md.

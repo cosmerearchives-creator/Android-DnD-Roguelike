@@ -1664,6 +1664,7 @@ func _character_sheet_text()->String:
 	sections.append("HP %s/%s   Temporary HP %s   AC %s   Movement %s ft" % [
 		str(info.get("HP","?")),str(info.get("MaxHP","?")),str(info.get("TempHP",0)),
 		str(info.get("AC","?")),str(info.get("Speed","?"))])
+	sections.append("Hit Dice %s   Exhaustion %d" % [str(info.get("Hit Dice","--")),int(info.get("Exhaustion",0))])
 	var weapon:Dictionary=info.get("Attack",{})
 	if not weapon.is_empty():
 		sections.append("Weapon: %s   Attack %+d   Damage %dd%d %+d   %s" % [

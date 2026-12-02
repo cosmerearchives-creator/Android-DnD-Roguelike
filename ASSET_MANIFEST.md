@@ -208,3 +208,6 @@ No authored GLB/FBX mesh, rig/skeleton, bone map, animation, PBR or UI texture, 
 
 ## v0.3.259 creator platform
 Supplied CC Platform.glb is included byte-for-byte as godot/creator_ui/cc_platform.glb. Runtime scales its footprint with Height and Frame and aligns its top to the preview standing plane.
+
+## v0.3.261 Phase 4 logic-only gate
+Only source scripts, inventory data behavior, Godot test scripts, CI test references and documentation were altered; original character/creature GLBs, all user-supplied skeletons and bone maps, animations, images/PBR textures, asset quality and external content-pack assets were untouched. No new rig or substitute source was needed. Verify incremental update manifests reuse existing content packs without wholesale redownload.

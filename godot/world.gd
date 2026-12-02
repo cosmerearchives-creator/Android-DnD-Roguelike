@@ -20,6 +20,7 @@ const ARMOR = preload("res://armor_rules.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
 const CLOCK = preload("res://gameplay_clock.gd")
+const REST = preload("res://rest_rules.gd")
 const LIGHTING = preload("res://world_illumination.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
@@ -29,6 +30,11 @@ var player_temp_hp:=0
 var player_speed_penalty_ft:=0
 var player_cached_ac:=int(COMBAT.TEST_PLAYER.ac)
 var _hero_class:String="Fighter"
+var rest_state:Dictionary={}
+var _rest_popup:PopupPanel
+var _rest_details:Label
+var _rest_hit_dice:Button
+var _short_rest_in_progress:=false
 var enemies
 var camera: Camera3D
 var stick := Vector2.ZERO
@@ -44,6 +50,7 @@ var pc_camera_distance := PC_CAMERA_DISTANCE
 var camera_ortho_size := 15.0
 var camera_fov := 72.0
 var first_person_meshes: Array[Dictionary] = []
+const REST_DANGER_RADIUS_METERS:=12.0
 const TEST_ATTACK_COOLDOWN_SECONDS := ACTIONS.ROUND_SECONDS
 const TEST_JUMP_COOLDOWN_SECONDS := 1.0
 const JUMP_VELOCITY := 4.8
@@ -88,6 +95,7 @@ var lock_enabled := false
 var locked_target: CharacterBody3D
 var target_marker: Label3D
 var player_hp := int(COMBAT.TEST_PLAYER.hp)
+var _saved_player_hp:int=-1
 var combat_notice := ""
 var combat_notice_left := 0.0
 var yaw := 0.0
@@ -375,6 +383,7 @@ func _ready():
 	world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
 	_hero_class=str(profile.get_value("hero","class","Fighter"))
+	rest_state=REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
 	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
 		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
@@ -385,6 +394,7 @@ func _ready():
 		if saved_gear.strength!=old_strength:saved_gear._save()
 	_refresh_player_armor_speed()
 	_refresh_player_ac()
+	if _saved_player_hp>=0:player_hp=_saved_player_hp
 	player_hp=mini(player_hp,_effective_player_max_hp())
 	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
 	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
@@ -516,6 +526,11 @@ func _ready():
 	angle_button.pressed.connect(toggle_angle)
 	var time_row:=HBoxContainer.new()
 	menu.add_child(time_row)
+	var rest_button:=Button.new()
+	rest_button.text="Rest"
+	rest_button.name="OpenRest"
+	rest_button.pressed.connect(_open_rest_menu)
+	menu.add_child(rest_button)
 	var wait_row:=HBoxContainer.new()
 	menu.add_child(wait_row)
 	var wait_time:=OptionButton.new()
@@ -572,6 +587,7 @@ func _ready():
 			elif title == "Main Menu": _leave_world()
 			else: action(title))
 	menu_panel.hide()
+	_build_rest_menu(ui)
 	_sync_pc_mouse_mode()
 	_startup_note("scenery placing")
 func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
@@ -830,13 +846,14 @@ func _process(_delta: float) -> void:
 
 func _sync_pc_mouse_mode() -> void:
 	if not pc_mode: return
-	var ui_open := ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible)
+	var ui_open := ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible) or (is_instance_valid(_rest_popup) and _rest_popup.visible)
 	mouse_looking = not ui_open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
 
 func _leave_world() -> void:
 	world_clock.save_state(_combat_owner_key())
+	REST.save_state(_combat_owner_key(),rest_state)
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	get_tree().paused = false
 	if pc_mode:
@@ -847,7 +864,9 @@ func _leave_world() -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_gameplay_active=false
-		if _gameplay_started_once:world_clock.save_state(_combat_owner_key())
+		if _gameplay_started_once:
+			world_clock.save_state(_combat_owner_key())
+			REST.save_state(_combat_owner_key(),rest_state)
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_gameplay_active=true
 	if not pc_mode: return
@@ -875,6 +894,7 @@ func _load_combat_status() -> void:
 		return
 	if str(cfg.get_value("combat","owner_key",""))!=_combat_owner_key():
 		return
+	_saved_player_hp=int(cfg.get_value("combat","hp",-1))
 	var stored:Variant=cfg.get_value("combat","conditions",[])
 	if stored is Array:
 		player_conditions=CONDITIONS.advance(stored,0.0)
@@ -892,6 +912,7 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","conditions",player_conditions)
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
+	cfg.set_value("combat","hp",player_hp)
 	cfg.save("user://combat_status.cfg")
 
 func apply_player_condition(id:String,source:String="",duration:float=-1.0,
@@ -1090,6 +1111,8 @@ func advance_wait(seconds:float)->void:
 	if amount<=0.0:return
 	world_clock.wait_seconds(amount)
 	_advance_combat_status(amount)
+	var exhaustion:int=REST.advance_survival(rest_state,world_clock.elapsed,CORE.modifier(CHAR_PROFILE.score(player_character,"CON")),rng,false,CONDITIONS.exhaustion_level(player_conditions))
+	if exhaustion>0:_gain_survival_exhaustion(exhaustion)
 	if is_instance_valid(enemies):
 		for mob in enemies.mobs:
 			mob["attack_cooldown"]=maxf(0.0,float(mob.get("attack_cooldown",0.0))-amount)
@@ -1098,7 +1121,149 @@ func advance_wait(seconds:float)->void:
 			mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.get("conditions",[]),amount,enemies._mob_repeat_save.bind(mob))
 	world_clock.save_state(_combat_owner_key())
 	_save_combat_status()
+	REST.save_state(_combat_owner_key(),rest_state)
 	_update_world_lighting()
+
+func _gain_survival_exhaustion(levels:int)->void:
+	player_conditions=CONDITIONS.add_exhaustion(player_conditions,levels,"survival")
+	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
+	player_hp=mini(player_hp,_effective_player_max_hp())
+	_refresh_condition_icons()
+	_update_combat_hud()
+	_save_combat_status()
+
+func _build_rest_menu(layer:CanvasLayer)->void:
+	_rest_popup=PopupPanel.new()
+	_rest_popup.name="RestMenu"
+	layer.add_child(_rest_popup)
+	var container:=VBoxContainer.new()
+	container.custom_minimum_size=Vector2(350,0)
+	_rest_popup.add_child(container)
+	var heading:=Label.new()
+	heading.text="Rest and Recovery"
+	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	container.add_child(heading)
+	_rest_details=Label.new()
+	_rest_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	container.add_child(_rest_details)
+	for entry in [["Short Rest (1 hour)","short"],["Long Rest (8 hours)","long"],["Elven Trance (4 hours)","trance"]]:
+		var b:=Button.new()
+		b.name="Rest_"+str(entry[1])
+		b.text=str(entry[0])
+		b.pressed.connect(_begin_rest.bind(str(entry[1])))
+		container.add_child(b)
+	_rest_hit_dice=Button.new()
+	_rest_hit_dice.name="SpendHitDie"
+	_rest_hit_dice.text="Spend Hit Die"
+	_rest_hit_dice.pressed.connect(_spend_rest_hit_die)
+	container.add_child(_rest_hit_dice)
+	for entry in [["Eat ration","eat"],["Drink from waterskin","drink"]]:
+		var b:=Button.new()
+		b.name="Rest_"+str(entry[1])
+		b.text=str(entry[0])
+		b.pressed.connect(_consume_rest_supply.bind(str(entry[1])))
+		container.add_child(b)
+	var close:=Button.new()
+	close.text="Close"
+	close.pressed.connect(func():_rest_popup.hide())
+	container.add_child(close)
+	_rest_popup.popup_hide.connect(_sync_pc_mouse_mode)
+
+func _rest_safe()->bool:
+	if not is_instance_valid(player) or player_hp<1:return false
+	if CONDITIONS.has_condition(player_conditions,"incapacitated") or CONDITIONS.has_condition(player_conditions,"unconscious"):return false
+	if is_instance_valid(enemies) and enemies.nearest_target(player.global_position,REST_DANGER_RADIUS_METERS)!=null:return false
+	return true
+
+func _refresh_rest_menu(message:String="")->void:
+	if not is_instance_valid(_rest_details):return
+	var available:int=REST.available_dice(rest_state,_hero_class)
+	_rest_details.text="%s\nHP %d/%d | Hit Dice %d/%d (d%d) | Exhaustion %d\nFood %.1f lb | Water %.1f gal\n%s" % [
+		world_clock.formatted(),player_hp,_effective_player_max_hp(),available,
+		int(rest_state.get("hit_dice",{}).get(_hero_class,1)),REST.hit_die(_hero_class),
+		CONDITIONS.exhaustion_level(player_conditions),float(rest_state.get("food",0.0)),
+		float(rest_state.get("water",0.0)),message]
+	_rest_hit_dice.disabled=not _short_rest_in_progress or available<=0 or player_hp>=_effective_player_max_hp()
+	var trance:Button=_rest_popup.find_child("Rest_trance",true,false)
+	trance.visible=REST.can_trance(str(player_character.get("race","")),str(player_character.get("subrace","")))
+	var food:Button=_rest_popup.find_child("Rest_eat",true,false)
+	food.disabled=INVENTORY.new().count_of("ration")<1
+	var drink:Button=_rest_popup.find_child("Rest_drink",true,false)
+	drink.disabled=INVENTORY.new().count_of("waterskin")<1 or float(rest_state.get("water_storage",0.5))<=0.0
+
+func _open_rest_menu()->void:
+	_short_rest_in_progress=false
+	_refresh_rest_menu()
+	_rest_popup.popup_centered()
+	_sync_pc_mouse_mode()
+
+func _begin_rest(kind:String)->void:
+	if not _rest_safe():
+		_refresh_rest_menu("Cannot rest: enemies, danger, incapacity or 0 HP.")
+		return
+	var trance:bool=kind=="trance"
+	if trance and not REST.can_trance(str(player_character.get("race","")),str(player_character.get("subrace",""))):
+		_refresh_rest_menu("Trance unavailable for this race.")
+		return
+	var long_rest:bool=kind!="short"
+	if long_rest and not REST.can_long_rest(rest_state,world_clock.elapsed):
+		_refresh_rest_menu("Long rest recovery is available once per 24 game hours.")
+		return
+	if long_rest and not trance and INVENTORY.new().count_of("bedroll")<1:
+		_refresh_rest_menu("A bedroll or bed is required for a long rest.")
+		return
+	_short_rest_in_progress=false
+	var duration:float=REST.SHORT_SECONDS if not long_rest else REST.TRANCE_SECONDS if trance else REST.LONG_SECONDS
+	var nourished:bool=float(rest_state.get("food",0.0))>=1.0 and float(rest_state.get("water",0.0))>=1.0
+	advance_wait(duration)
+	var report:String=""
+	if long_rest:
+		var result:Dictionary=REST.finish_long(rest_state,world_clock.elapsed,nourished,duration)
+		if bool(result.get("recover_exhaustion",false)):
+			player_conditions=CONDITIONS.recover_exhaustion(player_conditions)
+		player_hp=_effective_player_max_hp()
+		report="%s complete. HP restored; %d Hit Dice recovered." % ["Trance" if trance else "Long rest",int(result.get("hit_dice",0))]
+	else:
+		REST.finish_short(rest_state)
+		_short_rest_in_progress=true
+		report="Short rest complete. Spend individual Hit Dice below."
+	_save_combat_status()
+	REST.save_state(_combat_owner_key(),rest_state)
+	_refresh_condition_icons()
+	_update_combat_hud()
+	_refresh_rest_menu(report)
+
+func _spend_rest_hit_die()->void:
+	if not _short_rest_in_progress:return
+	var result:Dictionary=REST.spend_die(rest_state,_hero_class,CORE.modifier(CHAR_PROFILE.score(player_character,"CON")),player_hp,_effective_player_max_hp(),rng)
+	if bool(result.get("success",false)):
+		player_hp=int(result.get("hp",player_hp))
+		_refresh_rest_menu("Rolled %d + CON: %d healing (%d HP restored)." % [int(result.roll),int(result.rolled_healing),int(result.healing)])
+		REST.save_state(_combat_owner_key(),rest_state)
+		_update_combat_hud()
+
+func _consume_rest_supply(kind:String)->void:
+	var bag:=INVENTORY.new()
+	if kind=="eat":
+		if not bag.remove_item("ration"):return
+		REST.eat(rest_state,1.0)
+		_refresh_rest_menu("Consumed one daily ration.")
+	else:
+		if bag.count_of("waterskin")<1 or float(rest_state.get("water_storage",0.5))<=0.0:return
+		var quantity:float=float(rest_state.get("water_storage",0.5))
+		REST.drink(rest_state,quantity)
+		rest_state["water_storage"]=0.0
+		_refresh_rest_menu("Drank %.1f gallon from waterskin. Refill support pending." % quantity)
+	REST.save_state(_combat_owner_key(),rest_state)
+
+func register_rest_resource(id:String,maximum:int,recharge_type:String)->void:
+	REST.register_resource(rest_state,id,maximum,recharge_type)
+	REST.save_state(_combat_owner_key(),rest_state)
+
+func spend_rest_resource(id:String)->bool:
+	if not REST.spend_resource(rest_state,id):return false
+	REST.save_state(_combat_owner_key(),rest_state)
+	return true
 
 func _player_repeat_save(row:Dictionary)->bool:
 	var ability:String=str(row.get("save_ability",""))
@@ -1453,6 +1618,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			if not bool(focus_save.get("success",false)):
 				player_concentration.clear()
 				_show_combat_notice("Concentration lost (CON DC %d)" % int(focus_save.dc))
+		_save_combat_status()
 		if player_hp==0:
 			player_conditions.clear()
 			player_concentration.clear()
@@ -1591,7 +1757,7 @@ func _simulation_blocked()->bool:
 	return _gameplay_started_once and not _simulation_active()
 
 func _simulation_active()->bool:
-	return _gameplay_active and not ForestLoading.visible and not is_instance_valid(inventory_panel) and not is_instance_valid(loot_dialog) and not menu_panel.visible and not get_tree().paused
+	return _gameplay_active and not ForestLoading.visible and not is_instance_valid(inventory_panel) and not is_instance_valid(loot_dialog) and not menu_panel.visible and not (is_instance_valid(_rest_popup) and _rest_popup.visible) and not get_tree().paused
 
 func _nearest_visible_target(max_distance:float)->CharacterBody3D:
 	if not is_instance_valid(enemies) or not is_instance_valid(player):return null
@@ -1706,6 +1872,8 @@ func _physics_process(dt):
 	var time_delta:float=world_clock.advance(dt,active)
 	if is_instance_valid(enemies):enemies.gameplay_speed=world_clock.speed if active else 0
 	if time_delta>0.0:
+		var exhaustion:int=REST.advance_survival(rest_state,world_clock.elapsed,CORE.modifier(CHAR_PROFILE.score(player_character,"CON")),rng,false,CONDITIONS.exhaustion_level(player_conditions))
+		if exhaustion>0:_gain_survival_exhaustion(exhaustion)
 		_clock_save_elapsed+=dt
 		_light_update_elapsed+=dt
 		if _light_update_elapsed>=0.25:
@@ -1714,6 +1882,7 @@ func _physics_process(dt):
 		if _clock_save_elapsed>=5.0:
 			_clock_save_elapsed=0.0
 			world_clock.save_state(_combat_owner_key())
+			REST.save_state(_combat_owner_key(),rest_state)
 	if _gameplay_started_at_usec > 0 and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1"):
 		var elapsed := int((Time.get_ticks_usec() - _gameplay_started_at_usec) / 1000000)
 		if elapsed != _gameplay_sample_previous and (elapsed <= 12 or elapsed % 5 == 0):
@@ -1864,6 +2033,8 @@ func _refresh_player_ac()->void:
 func _character_sheet_summary()->Dictionary:
 	var result:Dictionary={"HP":player_hp,"MaxHP":player_max_hp,"TempHP":player_temp_hp,
 		"AC":_current_player_ac(),"Level":1,"Class":_hero_class,
+		"Hit Dice":"%d/%d d%d" % [REST.available_dice(rest_state,_hero_class),int(rest_state.get("hit_dice",{}).get(_hero_class,1)),REST.hit_die(_hero_class)],
+		"Exhaustion":CONDITIONS.exhaustion_level(player_conditions),
 		"Race":str(player_character.get("race","")),"Subrace":str(player_character.get("subrace","")),
 		"Speed":int(player_racial_profile.get("speed_ft",30))-player_speed_penalty_ft,
 		"Proficiency":CORE.proficiency_bonus(1),"Abilities":{},

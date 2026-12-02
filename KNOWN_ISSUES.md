@@ -243,3 +243,9 @@ The condition/action engine is integrated but the following remain: line-of-sigh
 - Lamp/torch/candle/cone/source ranges and obstruction have mechanical registry only. No equip/unequip, fuel, portable visual point lights, long-term magical darkness or Daylight/Light cast UI.
 - Roofs and comprehensive interior zone lighting require future area geometry; current active forest has canopy shade and campfire. Detailed Perception and hearing checks deferred to later phase.
 - Real-device energy/thermal and Android Normal-world performance still unverified; older headless Godot scene cleanup warnings may occur.
+
+## v0.3.261 Phase 4 follow-up gaps (2026-12-02)
+- Renewable water/refill, water collection and environmental food sources not yet provided. The tracked original waterskin is only initially half a gallon; do not treat long-term thirst sustainment as implemented. Rations are consumed from existing inventory.
+- Rest safety currently checks nearby hostiles, incapacity and sleeping equipment. Real encounter interruptions, hazards, bed/inn interactions and resuming interrupted rests are deferred.
+- Generic recharge registration works but unique racial/class ability use, spell slots and multiclass UI are pending future phases.
+- Godot 4.5.1 Windows headless world smoke prints success markers but can exit nonzero due historical dummy-renderer allocation leaks. Real Android/device graphics and performance not verified; inspect separately.
