@@ -339,5 +339,5 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 - [x] Verify `MASTER_DEVELOPMENT_PLAN.md` exists and contains already approved racial combat 6.1–6.8, movement/Hide 7.1–7.4, stealth/perception/surprise, and racial spellcasting, with explicit implementation caveats.
 - [x] Verify `AGENTS.md` requires reviewing/updating master plan before new planning.
 - [x] Verify only intended Markdown documents staged; no version.properties, models, rigs, bone maps, textures, scenes, scripts, saves or binaries.
-- [ ] Verify documentation commit on main and matching `origin/main`.
-- [ ] Physical tests / APK / Windows ZIP / update manifests: **not applicable** to docs-only consolidation; future gameplay releases still require every publication gate.
+- [x] Verify documentation commit on main and matching `origin/main` (b6bf875379c51c3e7451b5edf5fc104186cab824 confirmed 2026-12-02).
+- [x] Physical tests / APK / Windows ZIP / update manifests: **not applicable** to docs-only consolidation; future gameplay releases still require every publication gate.
