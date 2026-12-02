@@ -1,0 +1,38 @@
+extends SceneTree
+const S=preload("res://stealth_rules.gd")
+const L=preload("res://world_illumination.gd")
+const A=preload("res://combat_action_rules.gd")
+
+func _initialize()->void:
+    call_deferred("_run")
+
+func _run()->void:
+    assert(S.passive(16,false)==13)
+    assert(S.passive(16,true)==15)
+    assert(S.passive(16,true,true)==17)
+    assert(S.passive(16,true,false,true)==10)
+    assert(S.passive(16,true,false,true,true)==15)
+    assert(S.notice_hidden(17,17))
+    assert(not S.notice_hidden(18,17))
+    assert(not S.can_hide(true,L.BRIGHT))
+    assert(S.can_hide(true,L.DIM))
+    assert(S.can_hide(false,L.BRIGHT))
+    assert(S.can_hide(true,L.BRIGHT,true,true))
+    assert(S.can_hide(true,L.BRIGHT,false,false,true,true))
+    assert(S.sound_heard("sneak",7.0))
+    assert(not S.sound_heard("sneak",10.0))
+    assert(not S.sound_heard("run",40.0,true))
+    assert(S.sound_heard("run",20.0,true))
+    assert(not S.sound_heard("attack",2.0,false,true))
+    assert(not S.sound_reveals_hidden("sneak",18,10))
+    assert(S.sound_reveals_hidden("attack",18,10))
+    assert(S.next_awareness("unaware",false,true)=="suspicious")
+    assert(S.next_awareness("detected",false,false)=="searching")
+    assert(S.next_awareness("searching",true,false)=="detected")
+    var rng:=RandomNumberGenerator.new()
+    rng.seed=456
+    var hiding:Dictionary=S.hide(rng,4,true)
+    assert(int(hiding.get("natural",0))>=1 and int(hiding.get("natural",0))<=20)
+    assert(A.GENERAL.has("Hide") and A.GENERAL.has("Search"))
+    print("STEALTH_RULES_V262_PASS passive/expertise, advantage, Hide, hearing, awareness, shared actions")
+    quit(0)

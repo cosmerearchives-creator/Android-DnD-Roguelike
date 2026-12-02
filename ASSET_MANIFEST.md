@@ -217,3 +217,5 @@ Documentation-only review: no new assets, skeletons, rigs, bone maps, animations
 
 ## 2026-12-02 — Docs-only planning consolidation asset gate
 This operation changes Markdown planning/contract/status documents only. It does not import, alter or omit any original user models, source skeletons, bone maps, animations, original-resolution textures, PBR channels, content PCKs or runtime scene resources. All original asset gates remain mandatory for future feature development. No new asset provenance claim made.
+## v0.3.262 logic-only asset gate
+Stealth/Perception/awareness uses shared rules, existing HUD, collider/raycast and already imported character animations. No original model, skeleton, full bone map, rig, texture resolution, material channel, shader, animation or externally hosted asset pack changed. Preserve prior asset provenance and import settings.

@@ -5,7 +5,7 @@ const CONDITIONS=preload("res://condition_rules.gd")
 const ROUND_SECONDS:=6.0
 const SIZES=["Tiny","Small","Medium","Large","Huge","Gargantuan"]
 const GENERAL=["Grapple","Escape Grapple","Release Grapple","Shove","Knock Prone",
-    "Stand Up","Dodge","Dash","Disengage","Hide"]
+    "Stand Up","Dodge","Dash","Disengage","Hide","Search"]
 
 static func initial()->Dictionary:
     return {"action":0.0,"bonus":0.0,"reaction":0.0,

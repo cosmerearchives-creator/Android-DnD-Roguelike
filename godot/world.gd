@@ -22,6 +22,7 @@ const ACTIONS = preload("res://combat_action_rules.gd")
 const CLOCK = preload("res://gameplay_clock.gd")
 const REST = preload("res://rest_rules.gd")
 const LIGHTING = preload("res://world_illumination.gd")
+const STEALTH = preload("res://stealth_rules.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
@@ -79,6 +80,8 @@ var player_grappled_enemy:CharacterBody3D
 var player_grappled_by:CharacterBody3D
 var player_stand_left:=0.0
 var player_hidden:=false
+var player_stealth_total:int=-1
+var _footstep_noise_elapsed:=0.0
 var _combat_save_elapsed:=0.0
 var _status_refresh_elapsed:=0.0
 var _condition_icons:HBoxContainer
@@ -902,6 +905,8 @@ func _load_combat_status() -> void:
 	if timers is Dictionary:
 		for field in player_actions:
 			player_actions[field]=maxf(0.0,float(timers.get(field,0.0)))
+	player_hidden=bool(cfg.get_value("combat","hidden",false))
+	player_stealth_total=int(cfg.get_value("combat","stealth_total",-1))
 	var casting:Variant=cfg.get_value("combat","concentration",{})
 	if casting is Dictionary:
 		player_concentration=casting.duplicate(true)
@@ -913,6 +918,8 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
 	cfg.set_value("combat","hp",player_hp)
+	cfg.set_value("combat","hidden",player_hidden)
+	cfg.set_value("combat","stealth_total",player_stealth_total)
 	cfg.save("user://combat_status.cfg")
 
 func apply_player_condition(id:String,source:String="",duration:float=-1.0,
@@ -950,6 +957,47 @@ func _player_skill_bonus(skill:String)->int:
 	return CORE.skill_modifier(skill,player_character.get("scores",{}),
 		CHAR_PROFILE.skills_for(player_character),1)
 
+func _player_passive_perception()->int:
+	if not bool(player_character.get("complete",false)):return 10
+	var skills:Array=CHAR_PROFILE.skills_for(player_character)
+	return CORE.passive_check("Perception",player_character.get("scores",{}),
+		skills,1,[],false,false)
+
+func _can_hide_now()->bool:
+	if not is_instance_valid(enemies) or not is_instance_valid(player):return false
+	var natural:bool=_cover_at(player.global_position)=="canopy"
+	var light:int=_light_at(player.global_position)
+	var mask:bool=(player_racial_profile.get("traits",[]) as Array).has("mask_of_the_wild")
+	for mob in enemies.mobs:
+		if int(mob.get("hp",0))<=0:continue
+		if enemies.mob_raw_can_see_player(mob):
+			var body:CharacterBody3D=mob.get("body",null)
+			if is_instance_valid(body):
+				var distance_ft:float=enemies.flat_distance(body.global_position,player.global_position)/FOOT
+				if float(mob.get("stats",{}).get("blindsight_ft",0.0))>=distance_ft and distance_ft>0.0:return false
+			if not STEALTH.can_hide(true,light,natural,mask):return false
+	return true
+
+func _player_perception_search()->void:
+	var disadvantage:bool=LIGHTING.perception_disadvantage(
+		_light_at(player.global_position),0.0,player_racial_profile)
+	var check:Dictionary=STEALTH.perception(rng,_player_skill_bonus("Perception"),
+		false,disadvantage,str(player_character.get("race",""))=="Halfling")
+	var found:int=0
+	if is_instance_valid(enemies):
+		for mob in enemies.mobs:
+			if not bool(mob.get("hidden",false)) or int(mob.get("hp",0))<=0:continue
+			var body:CharacterBody3D=mob.get("body",null)
+			if not is_instance_valid(body) or _line_blocked(player,body):continue
+			if not LIGHTING.visible(_light_at(body.global_position),
+				enemies.flat_distance(player.global_position,body.global_position)/FOOT,
+				player_racial_profile):continue
+			if STEALTH.notice_hidden(int(mob.get("stealth_total",0)),int(check.total)):
+				mob["spotted_by_player"]=true
+				found+=1
+	player_actions=ACTIONS.spend(player_actions)
+	_show_combat_notice("Search %d: detected %d hiding creature(s)" % [int(check.total),found])
+
 func _player_size()->String:
 	return str(player_racial_profile.get("size","Medium"))
 
@@ -979,6 +1027,12 @@ func _refresh_condition_icons()->void:
 	for child in _condition_icons.get_children():
 		_condition_icons.remove_child(child)
 		child.queue_free()
+	if player_hidden:
+		var hidden_label:=Button.new()
+		hidden_label.text="Hidden"
+		hidden_label.tooltip_text="Stealth %d; enemies compare Perception." % player_stealth_total
+		hidden_label.pressed.connect(func():_show_combat_notice(hidden_label.tooltip_text))
+		_condition_icons.add_child(hidden_label)
 	for id in CONDITIONS.names(player_conditions):
 		var button:=Button.new()
 		button.text=id.capitalize()+(" %d" % CONDITIONS.exhaustion_level(player_conditions) if id=="exhaustion" else "")
@@ -1003,7 +1057,7 @@ func _general_ability_available(name:String)->bool:
 	if name in ["Grapple","Shove","Knock Prone"]:
 		return ACTIONS.available(player_actions,player_conditions) and is_instance_valid(_selected_enemy())
 	if name=="Hide":
-		return ACTIONS.available(player_actions,player_conditions) and is_instance_valid(enemies) and enemies.nearest_target(player.global_position,9.0)==null
+		return ACTIONS.available(player_actions,player_conditions) and _can_hide_now()
 	return ACTIONS.available(player_actions,player_conditions)
 
 func _open_racial_abilities()->void:
@@ -1098,9 +1152,19 @@ func _use_general_ability(name:String)->void:
 			player_actions=ACTIONS.spend(player_actions)
 			_show_combat_notice("Escaped grapple" if escaped else "Escape failed")
 		"Hide":
+			var gear:=INVENTORY.new()
+			var armor_disadvantage:bool=ARMOR.stealth_disadvantage(gear.equipped_id("Body"))
+			var roll:Dictionary=STEALTH.hide(rng,_player_skill_bonus("Stealth"),
+				armor_disadvantage,str(player_character.get("race",""))=="Halfling")
 			player_actions=ACTIONS.spend(player_actions)
 			player_hidden=true
-			_show_combat_notice("Hidden while out of enemy sight")
+			player_stealth_total=int(roll.total)
+			if is_instance_valid(enemies):enemies.player_hides()
+			_refresh_condition_icons()
+			_show_combat_notice("Hide (Stealth %d%s)" % [player_stealth_total,
+				", armor disadvantage" if armor_disadvantage else ""])
+		"Search":
+			_player_perception_search()
 	_save_combat_status()
 	_update_combat_hud()
 
@@ -1689,6 +1753,13 @@ func _player_attack_range()->float:
 	# Called each physics frame during auto-attack; avoid loading inventory saves.
 	return maxf(AUTO_ATTACK_RANGE,float(WEAPON_STATS.data(player_weapon_item).get("reach_ft",5))*FOOT)
 
+func _reveal_attack_noise()->void:
+	# A swing with no target is still an audible action and ends hiding.
+	player_hidden=false
+	player_stealth_total=-1
+	if is_instance_valid(enemies):enemies.register_player_noise("attack")
+	_refresh_condition_icons()
+
 func _attack_once() -> void:
 	if player_hp<=0 or not ACTIONS.available(player_actions,player_conditions):return
 	# A swing still consumes an action if it misses or no creature is in reach.
@@ -1696,18 +1767,24 @@ func _attack_once() -> void:
 	attack=float(player_actions.action)
 	punch_left=1.0 if MODELS[model_index]=="female_goblin" else 0.5
 	if jump_animation_left<=0.0:play_imported_animation("attack")
-	if not is_instance_valid(enemies): return
+	if not is_instance_valid(enemies):
+		_reveal_attack_noise()
+		return
 	var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else null
 	if target == null:
 		target = _nearest_visible_target(_player_attack_range()) if auto_attack_enabled else enemies.nearest_target(player.global_position,_player_attack_range())
-	if not is_instance_valid(target): return
+	if not is_instance_valid(target):
+		_reveal_attack_noise()
+		return
 	var horizontal_distance: float = enemies.flat_distance(player.global_position,target.global_position)
 	var reach:float=float(_player_attack_profile().get("reach_ft",5))*FOOT
 	if _line_blocked(player,target):
 		_show_combat_notice("Target behind solid cover")
+		_reveal_attack_noise()
 		return
 	if horizontal_distance > maxf(AUTO_ATTACK_RANGE,reach):
 		_show_combat_notice("Target out of melee range")
+		_reveal_attack_noise()
 		return
 	var facing := target.global_position-player.global_position
 	facing.y = 0.0
@@ -1716,23 +1793,27 @@ func _attack_once() -> void:
 	var weapon_rules:Dictionary=WEAPON_STATS.data(player_weapon_item)
 	if not weapon_rules.is_empty() and (weapon_rules.properties as Array).has("two-handed") and INVENTORY.new().equipped_id("Off Hand")!="":
 		_show_combat_notice("This weapon requires two free hands")
+		_reveal_attack_noise()
 		return
 	if not weapon_rules.is_empty() and (weapon_rules.properties as Array).has("ammunition"):
 		_show_combat_notice("Ranged ammunition and firing mechanics not yet implemented")
+		_reveal_attack_noise()
 		return
 	if not weapon_rules.is_empty() and player_weapon_item=="net":
 		_show_combat_notice("Net special attack not yet implemented")
+		_reveal_attack_noise()
 		return
 	for charm in CONDITIONS.sources(player_conditions,"charmed"):
 		if str(charm.get("source",""))=="enemy:%d" % target.get_instance_id():
 			_show_combat_notice("Cannot attack the creature charming you")
+			_reveal_attack_noise()
 			return
 	var strike:Dictionary=_player_attack_profile()
 	strike["conditions"]=player_conditions
 	strike["advantage"]=bool(strike.get("advantage",false)) or not enemies.mob_can_see_player(enemies.mob_for_target(target))
 	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not _player_can_see(target) or LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),_sunlight_at(target.global_position))
 	var result:Dictionary=enemies.damage_target(target,strike)
-	player_hidden=false
+	_reveal_attack_noise()
 	if not bool(result.get("valid",false)):return
 	if not bool(result.get("hit",false)):
 		_show_combat_notice("Miss: %s (AC %d)" % [str(result.kind),
@@ -1853,8 +1934,18 @@ func _player_can_see(target:CharacterBody3D)->bool:
 	if not is_instance_valid(target) or not is_instance_valid(player):return false
 	var distance_ft:float=enemies.flat_distance(player.global_position,target.global_position)/FOOT
 	var blocked:bool=_line_blocked(player,target)
-	if CONDITIONS.has_condition(enemies.mob_for_target(target).get("conditions",[]),"invisible"):return false
-	return LIGHTING.visible(_light_at(target.global_position),distance_ft,player_racial_profile,blocked)
+	var mob:Dictionary=enemies.mob_for_target(target)
+	if CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"):return false
+	var target_light:int=_light_at(target.global_position)
+	if not LIGHTING.visible(target_light,distance_ft,player_racial_profile,blocked):return false
+	if bool(mob.get("hidden",false)) and not bool(mob.get("spotted_by_player",false)):
+		var natural:bool=_cover_at(target.global_position)=="canopy"
+		var traits:Array=mob.get("racial_profile",{}).get("traits",[])
+		if not STEALTH.can_hide(true,target_light,natural,traits.has("mask_of_the_wild")):
+			mob["spotted_by_player"]=true
+		elif not STEALTH.notice_hidden(int(mob.get("stealth_total",0)),_player_passive_perception()):
+			return false
+	return true
 
 func _update_combat_hud() -> void:
 	if not is_instance_valid(hud): return
@@ -1862,6 +1953,7 @@ func _update_combat_hud() -> void:
 		player_hp,_effective_player_max_hp(),(" +%d" % player_temp_hp if player_temp_hp>0 else ""),_current_player_ac()]
 	if auto_attack_enabled: value += "   AUTO"
 	if lock_enabled: value += "   LOCK"
+	if player_hidden: value += "   HIDDEN"
 	if hud.combat_status != value or hud.combat_notice != combat_notice:
 		hud.combat_status = value
 		hud.combat_notice = combat_notice
@@ -1931,6 +2023,11 @@ func _physics_process(dt):
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	var before_step:Vector3=player.global_position
 	player.move_and_slide()
+	if is_instance_valid(enemies) and time_delta>0.0:
+		_footstep_noise_elapsed+=dt
+		if direction.length_squared()>0.02 and _footstep_noise_elapsed>=0.7:
+			_footstep_noise_elapsed=0.0
+			enemies.register_player_noise("sneak" if sneaking else "run" if is_running else "walk")
 	if is_instance_valid(enemies):
 		enemies.resolve_player_movement(before_step,player.global_position,
 			float(player_actions.get("disengage",0.0))>0.0)
@@ -2033,6 +2130,7 @@ func _refresh_player_ac()->void:
 func _character_sheet_summary()->Dictionary:
 	var result:Dictionary={"HP":player_hp,"MaxHP":player_max_hp,"TempHP":player_temp_hp,
 		"AC":_current_player_ac(),"Level":1,"Class":_hero_class,
+		"Passive Perception":_player_passive_perception(),
 		"Hit Dice":"%d/%d d%d" % [REST.available_dice(rest_state,_hero_class),int(rest_state.get("hit_dice",{}).get(_hero_class,1)),REST.hit_die(_hero_class)],
 		"Exhaustion":CONDITIONS.exhaustion_level(player_conditions),
 		"Race":str(player_character.get("race","")),"Subrace":str(player_character.get("subrace","")),

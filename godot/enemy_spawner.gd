@@ -17,6 +17,7 @@ const TRACE = preload("res://world_startup_diagnostics.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
 const LIGHTING = preload("res://world_illumination.gd")
+const STEALTH = preload("res://stealth_rules.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
@@ -353,6 +354,10 @@ func _spawn(path: String, kind: String) -> void:
 		"base_max_hp":int(stats.hp),
 		"grappling_player":false,
 		"provoked":false, "attack_cooldown":rng.randf_range(0.4,1.1),
+		"hidden":false,"stealth_total":-1,"spotted_by_player":false,
+		"player_detected":false,"awareness":"unaware",
+		"awareness_timer":0.0,"last_known":Vector3.ZERO,
+		"search_cooldown":0.0,
 		"attack_anim":0.0,
 		"visual_rest_position":mesh.position,
 		"mobile_anim_sleeping":false,
@@ -467,7 +472,19 @@ func mob_for_target(target:CharacterBody3D)->Dictionary:
 		if mob.get("body",null)==target:return mob
 	return {}
 
-func mob_can_see_player(mob:Dictionary)->bool:
+func mob_passive_perception(mob:Dictionary,hearing:bool=false)->int:
+	var stats:Dictionary=mob.get("stats",{})
+	var racial:Dictionary=mob.get("racial_profile",{})
+	var proficient:bool=(racial.get("skills",[]) as Array).has("Perception")
+	var body:CharacterBody3D=mob.get("body",null)
+	var light_penalty:bool=false
+	if not hearing and is_instance_valid(body) and is_instance_valid(world_lighting) and is_instance_valid(player):
+		var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
+		light_penalty=LIGHTING.perception_disadvantage(
+			world_lighting._light_at(player.global_position),distance_ft,racial)
+	return STEALTH.passive(int(stats.get("wisdom",10)),proficient,false,light_penalty)
+
+func mob_raw_can_see_player(mob:Dictionary)->bool:
 	if not is_instance_valid(world_lighting) or not is_instance_valid(player):return true
 	if CONDITIONS.has_condition(player_conditions,"invisible"):return false
 	var body:CharacterBody3D=mob.get("body",null)
@@ -476,6 +493,68 @@ func mob_can_see_player(mob:Dictionary)->bool:
 	return LIGHTING.senses_visible(world_lighting._light_at(player.global_position),
 		distance_ft,mob.get("racial_profile",{}),mob.get("stats",{}),
 		world_lighting._line_blocked(body,player))
+
+func mob_can_see_player(mob:Dictionary)->bool:
+	if not mob_raw_can_see_player(mob):return false
+	if not is_instance_valid(world_lighting) or not bool(world_lighting.player_hidden):
+		return true
+	if bool(mob.get("player_detected",false)):return true
+	var body:CharacterBody3D=mob.get("body",null)
+	if is_instance_valid(body):
+		var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
+		if float(mob.get("stats",{}).get("blindsight_ft",0.0))>=distance_ft and distance_ft>0.0:
+			mob["player_detected"]=true
+			return true
+	var light:int=world_lighting._light_at(player.global_position)
+	var cover:bool=world_lighting._cover_at(player.global_position)=="canopy"
+	var traits:Array=world_lighting.player_racial_profile.get("traits",[])
+	if not STEALTH.can_hide(true,light,cover,traits.has("mask_of_the_wild")):
+		mob["player_detected"]=true
+		return true
+	if STEALTH.notice_hidden(int(world_lighting.player_stealth_total),mob_passive_perception(mob)):
+		mob["player_detected"]=true
+		return true
+	return false
+
+func player_hides()->void:
+	for mob in mobs:
+		mob["player_detected"]=false
+		if str(mob.get("awareness",""))=="detected":
+			mob["awareness"]="searching"
+			mob["awareness_timer"]=STEALTH.AWARENESS_SECONDS
+
+func register_player_noise(kind:String)->void:
+	if not is_instance_valid(player):return
+	for mob in mobs:
+		if int(mob.get("hp",0))<=0:continue
+		var body:CharacterBody3D=mob.get("body",null)
+		if not is_instance_valid(body):continue
+		var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
+		var blocked:bool=is_instance_valid(world_lighting) and world_lighting._line_blocked(body,player)
+		var deaf:bool=CONDITIONS.has_condition(mob.get("conditions",[]),"deafened")
+		if not STEALTH.sound_heard(kind,distance_ft,blocked,deaf):continue
+		if is_instance_valid(world_lighting) and bool(world_lighting.player_hidden):
+			if not STEALTH.sound_reveals_hidden(kind,int(world_lighting.player_stealth_total),
+					mob_passive_perception(mob,true)):continue
+		mob["last_known"]=player.global_position
+		mob["awareness"]=STEALTH.next_awareness(str(mob.get("awareness","unaware")),false,true)
+		mob["awareness_timer"]=STEALTH.AWARENESS_SECONDS
+
+func mob_hide(mob:Dictionary)->bool:
+	# Future NPC actions reuse the same roll and action cost. No auto-hide in sight.
+	var body:CharacterBody3D=mob.get("body",null)
+	if not is_instance_valid(body) or not is_instance_valid(world_lighting):return false
+	if world_lighting._player_can_see(body):return false
+	if not ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):return false
+	var score:int=int(mob.get("stats",{}).get("dexterity",10))
+	var proficiency:bool=(mob.get("racial_profile",{}).get("skills",[]) as Array).has("Stealth")
+	var bonus:int=CORE.modifier(score)+(CORE.proficiency_bonus(1) if proficiency else 0)
+	var roll:Dictionary=STEALTH.hide(rng,bonus,false,str(mob.get("race",""))=="Halfling")
+	mob["stealth_total"]=int(roll.total)
+	mob["hidden"]=true
+	mob["spotted_by_player"]=false
+	mob["actions"]=ACTIONS.spend(mob.get("actions",{}))
+	return true
 
 func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
 	var outcome := {"valid":false, "hit":false, "damage":0, "defeated":false}
@@ -794,6 +873,9 @@ func _enemy_attack(mob: Dictionary) -> void:
 			# actual playback duration, not its unscaled source length.
 			var rate:float=maxf(absf(animator.get_playing_speed()),0.01)
 			mob.attack_anim=maxf(animator.get_animation(clip_name).length/rate,0.01)
+	if bool(mob.get("hidden",false)):
+		mob["hidden"]=false
+		mob["spotted_by_player"]=true
 	if on_player_hit.is_valid():
 		on_player_hit.call(str(mob.kind), hit, damage, str(stats.attack_label),(mob.body as CharacterBody3D).global_position)
 
@@ -909,9 +991,18 @@ func _physics_process(delta: float) -> void:
 			var move_angle := rng.randf_range(0.0,TAU)
 			mob.direction = Vector3(cos(move_angle),0,sin(move_angle)) if rng.randf()>0.18 else Vector3.ZERO
 		var stats: Dictionary = mob.stats
-		var hostile := (bool(stats.aggressive) or bool(mob.provoked)) and distance <= float(stats.notice_m)
-		if hostile and is_instance_valid(world_lighting):
-			hostile=mob_can_see_player(mob)
+		var hostile:bool=(bool(stats.aggressive) or bool(mob.provoked)) and distance<=float(stats.notice_m)
+		var contact:bool=mob_can_see_player(mob) if is_instance_valid(world_lighting) else true
+		if hostile:hostile=contact
+		mob["awareness_timer"]=maxf(0.0,float(mob.get("awareness_timer",0.0))-tick_delta*float(gameplay_speed))
+		mob["search_cooldown"]=maxf(0.0,float(mob.get("search_cooldown",0.0))-tick_delta*float(gameplay_speed))
+		if hostile:
+			mob["awareness"]="detected"
+			mob["last_known"]=player.global_position
+			mob["awareness_timer"]=STEALTH.AWARENESS_SECONDS
+		elif str(mob.get("awareness",""))=="detected":
+			mob["awareness"]="searching"
+		if float(mob.awareness_timer)<=0.0 and not hostile:mob["awareness"]="unaware"
 		var direction: Vector3 = mob.direction
 		if hostile:
 			direction = player.global_position-body.global_position
@@ -926,10 +1017,25 @@ func _physics_process(delta: float) -> void:
 					elif str(mob.kind)==HOSTILE_KIND and rng.randf()<0.06:
 						if not _enemy_shove(mob):_enemy_attack(mob)
 					else:_enemy_attack(mob)
+		elif str(mob.get("awareness","")) in ["suspicious","searching"]:
+			var investigate:Vector3=mob.get("last_known",body.global_position)-body.global_position
+			investigate.y=0.0
+			direction=investigate.normalized() if investigate.length()>1.3 else Vector3.ZERO
+			if investigate.length()<=5.0 and float(mob.search_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
+				mob["awareness"]="searching"
+				mob["actions"]=ACTIONS.spend(mob.get("actions",{}))
+				mob["search_cooldown"]=ACTIONS.ROUND_SECONDS
+				var die:Dictionary=STEALTH.perception(rng,CORE.modifier(int(stats.get("wisdom",10))),
+					false,false,str(mob.get("race",""))=="Halfling")
+				if mob_raw_can_see_player(mob) and is_instance_valid(world_lighting) and bool(world_lighting.player_hidden) and STEALTH.notice_hidden(int(world_lighting.player_stealth_total),int(die.total)):
+					mob["player_detected"]=true
+					mob["awareness"]="detected"
 		elif distance > 24.0:
 			direction = player.global_position-body.global_position
 			direction.y=0.0
 			direction=direction.normalized()
+		if str(mob.get("awareness",""))=="searching" and not bool(mob.get("hidden",false)) and distance<10.0 and float(mob.get("search_cooldown",0.0))<=0.0 and rng.randf()<0.04:
+			mob_hide(mob)
 		var condition_state:Array=mob.get("conditions",[])
 		var npc_actions:Dictionary=mob.get("actions",{})
 		if CONDITIONS.has_condition(condition_state,"frightened"):

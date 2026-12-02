@@ -344,3 +344,12 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 
 ## 2026-12-02 - Phase 12 acceptance APPROVED; first playable planning complete
 User approved integrated level-one acceptance: character creation with existing approved race, Fighter/Wizard/War Cleric and Soldier/Sage/Acolyte; correct stats/HP/AC/proficiencies/saves/abilities; selected starting gear; combat and racial/class abilities; cantrips/level-one spells/slots/concentration; movement/stealth/perception/lighting/vision; rest recovery; persistence; stable responsive Android/Windows gameplay. Gameplay loop: create, equip, enter world, explore/fight, loot/manage resources, rest, save/continue. Defer level two+, additional classes/domains/backgrounds, multiclassing, feats, advanced quests/crafting/dialogue and specialized racial/environmental interactions. Planning scope complete; no gameplay implementation authorized by this approval. Before publishing reconcile Phase 5 source/release discrepancy, reuse existing verified systems, implement missing approved phases in dependency order, test and verify each gameplay release per AGENTS. First playable scope is level one only; do not expand it without user approval.
+## v0.3.262 acceptance / gates
+- [x] Shared rules smoke: passive Perception, expertise, +/-5, Hide eligibility, hearing/occlusion, awareness.
+- [x] World-level smoke: active Hide/Search, action use, saved Hidden state, noise and NPC response under simulated Android and PC.
+- [ ] Confirm full CI regression, Android production signing, Windows ZIP, manifest validity and unchanged external packs before marking release verified.
+- [ ] Perform physical Android Normal-world performance and graphical Windows input/visibility tests.
+- [ ] Later Phase-5 package: surprise, complex racial Hide eligibility and full NPC active stealth coverage. This release is partial.
+
+### Local regression evidence for v0.3.262
+Godot 4.5.1 on Stormfather: 16/16 tests pass after final attack-reveal change. Covered stealth rules, world stealth PC+simulated Android, rest rules/world PC+mobile, world clock/lighting PC+mobile, combat PC+mobile, condition/action, character rules/runtime PC+mobile, and enemy spawn. All tests printed their expected pass marker and exited 0; historical headless renderer cleanup messages remain. This is not a physical handset test or signed production release confirmation.

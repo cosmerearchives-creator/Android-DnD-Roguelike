@@ -156,6 +156,9 @@ jobs:
           FOH_TEST_PC=1 run_godot res://tests/character_rules_v256_smoke.gd
           run_godot res://tests/condition_action_v257_smoke.gd
           run_godot res://tests/world_phase3_rules_v260_smoke.gd
+          run_godot res://tests/stealth_rules_v262_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/stealth_world_v262_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/stealth_world_v262_smoke.gd
           run_godot res://tests/rest_recovery_v261_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/rest_world_v261_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/rest_world_v261_smoke.gd
