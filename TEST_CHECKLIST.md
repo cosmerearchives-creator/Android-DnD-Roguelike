@@ -334,3 +334,10 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 ## 2026-12-02 source audit test evidence / future gates
 - Existing Godot 4.5.1 headless scripts `racial_phase1_smoke.gd`, `character_rules_v256_smoke.gd`, `condition_action_v257_smoke.gd` and `world_phase3_rules_v260_smoke.gd`: each exit 0 on Stormfather. These do NOT prove every racial trait, physical Android, Windows UI, build, signing or published release.
 - On implementing missing features, add deterministic checks for all passive traits and source-tagged charm/fear/poison/magic initial + repeat saves, damage interception and critical dice, carrying rules, stealth eligibility, player versus character-based NPC parity; run prior regressions plus Android/Windows and publishing gates. Reference docs/racial-passive-audit-2026-12-02.md.
+
+## 2026-12-02 — Docs-only plan consolidation acceptance
+- [x] Verify `MASTER_DEVELOPMENT_PLAN.md` exists and contains already approved racial combat 6.1–6.8, movement/Hide 7.1–7.4, stealth/perception/surprise, and racial spellcasting, with explicit implementation caveats.
+- [x] Verify `AGENTS.md` requires reviewing/updating master plan before new planning.
+- [x] Verify only intended Markdown documents staged; no version.properties, models, rigs, bone maps, textures, scenes, scripts, saves or binaries.
+- [ ] Verify documentation commit on main and matching `origin/main`.
+- [ ] Physical tests / APK / Windows ZIP / update manifests: **not applicable** to docs-only consolidation; future gameplay releases still require every publication gate.

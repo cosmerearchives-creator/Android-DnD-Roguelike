@@ -1,0 +1,132 @@
+# Forests of Hell — Master Development Plan
+
+**Updated:** 2026-12-02 | **Repository:** `cosmerearchives-creator/Android-DnD-Roguelike` / `main` | **Rules baseline:** 2014 D&D 5e and approved 2014-era supplements.
+
+## How to use this document (mandatory before proposing work)
+
+This is the **single index of approved gameplay planning** across chats. Read this file, `AGENTS.md`, `HANDOFF.md`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md`, `DESIGN_DECISIONS.md` and relevant topic documentation **before planning or development**. Search existing approved entries first; do not ask to reapprove settled decisions, and do not restart completed work. Append a dated decision here during each approved planning session. User preference: **get a playable level-one game working; avoid exhaustive edge cases and repeated individual approval of minor racial/environmental traits**.
+
+**Statuses are independent:**
+- **APPROVED** = user agreed on design; not proof of source implementation.
+- **SOURCE-CONNECTED** = a runtime caller is documented/audited; not a complete hardware/release guarantee.
+- **PARTIAL** = some calls or rules exist; remaining gaps explicitly listed.
+- **TESTED** = named tests passed in a recorded environment; not a phone verification.
+- **RELEASE-VERIFIED** = tagged signed Android APK, Windows ZIP and update manifests independently inspected.
+- **DEFERRED** = not a blocker to playable level-one scope.
+- **CONFLICT / UNVERIFIED** = reconcile source and published evidence before relying on it.
+
+Never use a phase number alone as an identifier: the original racial 10-phase order, the subsequent level-one gameplay sequence and this planning sequence differ. Use **mechanic names** and the dates below. Do not infer that a feature is implemented just because it appears in a racial trait catalog or character sheet.
+
+## Playable level-one milestone / priorities
+
+A playable level-one character must have selectable race/subrace, ability scores, proficiencies, meaningful stats, action/combat systems, racial effects that matter immediately, class and starting equipment, functional necessary spells/abilities, basic exploration/stealth/rest, and practical PC/Android controls. Prioritize class gameplay over obscure environmental edge cases. Preserve the existing update/download architecture and optimize Android performance without downscaling user textures or substituting rigs.
+
+**Near-term sequence (planning, NOT implementation authorization):**
+1. Reconcile Phase-5 stealth/detection repository discrepancy and any more recent code/release before relying on it.
+2. Implement only the approved **missing racial combat features** through existing shared combat/rest/actions; avoid duplicating connected features.
+3. Complete necessary basic racial mobility, Hide eligibility and core active racial features; defer specialized stone/terrain/animal/lore/crafting edge cases.
+4. Reuse the **already-approved racial spellcasting plan**; implement its minimum viable shared casting engine if missing.
+5. Plan and implement **level-one classes**, backgrounds and starting gear; test a full level-one play loop.
+6. Put follow-on environment, advanced spellcasting, environmental detection, and comprehensive interactions in backlog rather than blocking playable milestone.
+
+## Existing baseline and source evidence
+
+| Mechanic | Plan status | Implementation evidence / remaining work |
+| --- | --- | --- |
+| Full race/subrace roster, original fixed racial ASI, size/speed, racial choices/proficiencies | APPROVED | SOURCE-CONNECTED/PARTIAL, v0.3.255–256; some choice/feat/level pathways incomplete |
+| 2014 rolled ability scores (4d6 drop lowest), full rerolls and assignments; base scores/modifiers, proficiency, skills, AC and typed damage | APPROVED | SOURCE-CONNECTED, v0.3.256; class/background/feat and some NPC stats incomplete |
+| Advantage/disadvantage, saves, conditions, concentration, grapple/shove, Dodge/Dash/Disengage, opportunity attacks, separate action/bonus/reaction budgets | APPROVED | SOURCE-CONNECTED/PARTIAL v0.3.257; tests are not comprehensive UI/device verification |
+| Combat pacing: six game seconds per action at 1×/2×/3×; movement/animation remain real-speed, attacks may interrupt animations | APPROVED | SOURCE-CONNECTED v0.3.260, local smoke; 6/3/2 seconds wall-clock |
+| World clock: Day 1 8 AM, 1:1, pause when app/UI paused/offline; bright 8AM–4PM, dim 4–8AM/4–8PM, dark 8PM–4AM, shade, Darkvision 60/120 ft, Drow daylight | APPROVED | SOURCE-CONNECTED v0.3.260; precise localized grayscale, lamps/weather/interiors deferred |
+| Short rest 1h HD spending; long rest 8h HP/half spent HD recovery once/24h; eligible elven Trance 4h; food/water/exhaustion; shared rest resource recharge | APPROVED | SOURCE-CONNECTED v0.3.261, targeted smoke; water refill/encounter interruption and unique racial/class consumers incomplete |
+| Passive/active Perception, Hide/Sneak, sound, NPC awareness, surprise, feedback | APPROVED planning from `Check Development Status` | **UNVERIFIED/NOT FOUND on audited main** as of 2026-12-02; source audit showed main v0.3.261 and no Phase 5; do not call it published without concrete commit/release |
+| Character-based racial NPCs versus standard monster stat blocks | APPROVED | PARTIAL; hostiles use race visuals/some traits but mostly shared Bandit/test combat stats |
+| Existing Fey Ancestry, saves/resistances, Lucky, vision, Trance and proficiencies | APPROVED | SOURCE-CONNECTED or PARTIAL; detailed audit in `docs/racial-passive-audit-2026-12-02.md` |
+| Racial spellcasting | APPROVED planning from `Check Development Status` | **NOT YET VERIFIED IMPLEMENTED**; registered spells and generic concentration/rest backends alone do not equal playable casting |
+| Level-one class selection/abilities and full starting equipment | FUTURE CORE MILESTONE | NOT VERIFIED COMPLETE; current Fighter baseline/class metadata cannot be treated as full class implementation |
+
+## Approved stealth, perception, hearing and surprise — previously discussed, do not replan
+
+- Passive Perception = 10 + WIS modifier + proficiency (double for expertise; ±5 for advantage/disadvantage), automatic checks vs hiding. Dim light, Darkvision and LOS reuse existing systems; hearing independent of visual sight.
+- Active Search/Perception uses d20 + Wisdom/proficiency and action budget (6/3/2 seconds at 1×/2×/3×), versus Stealth or object DC; applies to player and NPC.
+- Sneak toggles cautious/quieter movement; **Hide is a separate action** with Dexterity (Stealth), armor disadvantage, per-observer visibility, and checks for being clearly seen. Hidden attack reveals location and applies existing unseen attack rules.
+- Visual detection depends on light, LOS and observer senses; hearing is event-driven for movement/attacks and does not automatically grant sight. NPC awareness: unaware → suspicious → searching → detected, investigate last known position.
+- Surprise is per creature at encounter start, first round only, prevents actions/movement/bonus actions until first turn ends and reactions until that turn ends. Unseen attack advantage/disadvantage uses existing resolution, not a special surprise round.
+- Existing racial stealth hooks planned: Wood Elf Mask of Wild, Lightfoot Halfling Naturally Stealthy, Goblin Nimble Escape, Bugbear Sneaky, Firbolg Hidden Step, etc. Shared NPC/player rules, performance-conscious caching and chunk-limited evaluation. No new art.
+- Phase-5 approval is **design evidence**, not proof a v0.3.262 or later build exists. Source was absent from audited main; resolve discrepancy first.
+
+## Approved racial combat features — Phase 6 (current conversation, 2026-12-02)
+
+All eight below are **APPROVED PLANS, NOT IMPLEMENTED BY THIS SESSION**. Reuse shared damage, attack, rest, reaction and NPC pipelines. Approved detail is retained here to prevent repeating eight separate planning discussions.
+
+| Feature | Approved gameplay contract | Implementation status |
+| --- | --- | --- |
+| 6.1 Half-Orc Relentless Endurance | Automatically survive eligible zero-HP damage at 1 HP except outright death; once/long rest; player and character-based NPC; persisted | CATALOG ONLY at audit |
+| 6.2 Half-Orc Savage Attacks | +1 **weapon damage die** on melee weapon critical hits (e.g. greatsword 4d6→5d6), normal modifier unchanged, automatic unlimited | CATALOG ONLY |
+| 6.3 Bugbear Long-Limbed | +5 ft reach on own-turn melee attacks including weapon's normal reach; not opportunity attacks; real-time action interpretation | CATALOG ONLY |
+| 6.4 Bugbear Surprise Attack | Qualifying surprise, successful attack during first turn +2d6 (4d6 on critical); first-turn window 6/3/2 seconds, missed hit doesn't consume; once per encounter | CATALOG ONLY; depends on Phase-5 encounter/surprise code |
+| 6.5 Halfling Lucky | Natural 1 reroll, must use new die; attacks, saves, checks, contested/concentration, opportunity and initiative where relevant; advantage/disadvantage one die; no damage dice | PARTIAL: attacks and repeated saves connected; other d20 call sites incomplete |
+| 6.6 Goblin Fury of the Small | Damage + character level vs larger target (level 1 +1); once short/long rest; toggleable automatic use on qualifying successful attack/spell, conserve when off; no critical doubling | CATALOG ONLY |
+| 6.7 Hobgoblin Saving Face | On failed attack/check/save, +1 per visible ally within 30 ft, max +5, short/long rest; optional auto toggle, spend only when can turn result into success; natural 1 attack still misses | CATALOG ONLY |
+| 6.8 Goliath Stone's Endurance | Reaction 1d12+CON damage reduction, floor zero, once short/long rest, shared reaction cooldown; auto toggle, adjustable incoming-damage threshold, try vs lethal eligible damage | CATALOG ONLY |
+
+**2014 comparison:** Core dice, restrictions, recharge and action costs are 2014-era race rules; auto-use/toggles and real-time 6/3/2 windows are game adaptations. Verify exact damage order/source editions during implementation, including feature triggers, and record any deviation rather than asserting identical tabletop behavior.
+
+## Approved racial movement and environmental features — trimmed Phase 7
+
+- **7.1 Powerful Build — APPROVED:** Orc, Bugbear, Firbolg, Goliath count one size larger for carrying, pushing, dragging and lifting. Use standard carrying capacity (STR × 15 lb, double for Medium Powerful Build); push/drag/lift (STR × 30 lb, doubled), inventory weight display; no optional variant encumbrance, no changes to actual size/grapple/reach.
+- **7.2 Halfling Nimbleness — APPROVED:** All Halflings pass through larger creature spaces, difficult terrain cost, cannot intentionally finish inside occupied space; real-time collisions; no immunity to opportunity attacks.
+- **7.3 Wood Elf Mask of the Wild — APPROVED:** may Hide while lightly obscured by *natural* phenomena (initially foliage); requires Stealth roll, no automatic advantage/invisibility; future rain/snow/mist weather deferred.
+- **7.4 Lightfoot Naturally Stealthy — APPROVED:** Hide when obscured by a creature ≥1 size larger, observer-relative; still roll Stealth; movement can reveal.
+- **7.5 Deep Gnome Stone Camouflage — DEFERRED by user priority:** no detailed terrain-by-terrain rule planning now; appropriate rocky-terrain Stealth advantage remains in source racial catalog for later.
+- **7.6 Sea Elf Child of the Sea and 7.7 Goliath Mountain Born — BACKLOG for special environment interactions** unless required for near-term playable environment; preserve existing Goliath cold resistance as an approved project deviation and do not undo it.
+- **Other minor environmental/stonework/animal/language/crafting mechanics — BACKLOG**, not level-one playable blockers. User specifically said: 'We are getting a playable game, not covering every edge case.'
+- Features 7.1–7.4 are planned, **not proven source-implemented**. Avoid reopening their approval.
+
+## Racial active abilities — approved roster and implementation dependency
+
+These level-one traits are already accepted in `docs/racial-level1-approved-2026-12-01.md`; prioritize combat/exploration activations, use one shared racial HUD selector (one button if only one ability, expanded menu otherwise; passives never on button), spent resources greyed, recharge via existing rest engine and real-time action/bonus/reaction budgets.
+- Orc Aggressive: bonus-action charge toward enemy, no extra attack.
+- Goblin Nimble Escape: bonus-action Hide/Disengage. Firbolg Hidden Step: temporary invisibility.
+- Eladrin Fey Step: 30-ft visible-location bonus-action teleport, short/long rest; Shadar-kai Blessing of Raven Queen: 30-ft teleport, long rest.
+- Aasimar Healing Hands: healing equal to level once/long rest; racial Light cantrip uses spellcasting.
+- Shifter Shifting: one minute, temporary HP and subrace effects (Beasthide, Longtooth, Swiftstride, Wildhunt); active action and conditions as previously approved.
+- Goliath Stone's Endurance, Goblin Fury of the Small and Hobgoblin Saving Face are specifically documented above.
+- Levels 3+ upgrades, advanced creature interaction, crafting and purely descriptive racial abilities are not blockers to playable level one.
+**Status:** trait catalog exists; activated behavior generally unimplemented/unaudited as of latest racial audit. Do not reinvent established save/vision/trance/proficiency rules.
+
+## Racial spellcasting — ALREADY APPROVED, do NOT repeat Phase 9 planning
+
+From prior conversation **`Check Development Status`** (December 1, 2026), user approved:
+1. A racial spellcasting ability for each eligible race/trait; the appropriate ability modifier feeds spell attack and spell save DC.
+2. Spell range, duration, valid targets and concentration handled by shared spell mechanics.
+3. Racial cantrips have unlimited uses; level-gated racial spells use the approved short/long rest recharge as applicable.
+4. Racial spells do **not** consume class spell slots and do not depend on a spellcasting class.
+5. Spellcasting UI integrates racial spells alongside class spells; preserve action economy and existing concentration framework.
+
+At level one the approved racial catalog includes High Elf chosen Wizard cantrip (INT), Drow Dancing Lights, Tiefling Thaumaturgy, Aasimar Light, Forest Gnome Minor Illusion, Githyanki/Githzerai invisible Mage Hand (INT/WIS respectively), and Firbolg Detect Magic/Disguise Self where eligible. Do not assume source spells can be cast merely because trait IDs and concentration code exist. More advanced/later racial spells stay level-gated/deferred. **Plan approved; source implementation not verified.**
+
+## Level-one class development — upcoming core planning, not yet approved in detail
+
+Next major design work after minimal racial/combat/casting integration: class selection and class-specific level-one abilities, Hit Dice/recharge and proficiencies, starting inventory/equipment and backgrounds, class spell slots/cantrips if applicable, basic level-one combat and rest smoke loop. Use 2014 rules, existing weapon/armor rules, character creation and class-keyed Hit Dice; confirm which classes/individual features need new approval before implementation. **Do not invent exact class decisions not previously settled.**
+
+## Open discrepancies, publication and testing requirements
+
+- **Remote truth at document consolidation:** locally inspected `main` at `aaf85e6`, v0.3.261/versionCode 282. Most recent commit was a **documentation-only racial audit**. The earlier user-reported Phase-5 release was not on audited local/remote main; verify remote/CI/tag before assuming source presence.
+- Existing connected Fey Ancestry must **not** be reimplemented. Halfling Lucky and initial racial save tags need completion; racial NPCs are not yet fully levelled/class-based.
+- Android Normal-world lag/crash and real PC/phone visual/runtime validation remain separate issues; no theoretical plan claims they were fixed.
+- No asset work or gameplay implementation is authorized merely by updating this planning document. Skeletons and bone maps are user-supplied; missing/incompatible appropriate rig blocks any future required asset integration. Never downscale/compress original textures.
+- **Documentation consolidation itself:** files/instructions only; no version bump, gameplay commit, APK, PC ZIP or updater changes. A verified docs-only push is sufficient for this administrative task.
+
+## Historical sources and precedence
+
+1. `AGENTS.md` — permanent mandatory development/asset/test/publishing contract.
+2. **This file** — consolidated approved planning index; newest explicit user decisions supersede earlier schedule suggestions while retaining history.
+3. `docs/racial-level1-approved-2026-12-01.md` — original full racial roster/features and 10-phase historical order.
+4. `docs/racial-passive-audit-2026-12-02.md` — source-grounded connected/partial/catalog-only traits.
+5. `docs/character-rules-v0.3.256.md`, `docs/conditions-combat-v0.3.257.md`, `docs/world-clock-lighting-vision-v0.3.260.md`, `docs/rest-recovery-phase4-v0.3.261.md` — verified design/source scopes and recorded limitations.
+6. Conversation **`Check Development Status`** — approved phase-5 stealth/perception plan and racial spellcasting; conversation details summarized here, but no repository implementation evidence implied.
+7. Conversation continuing **2026-12-02** — explicit approvals for Phase 6 sections 6.1–6.8 and Phase 7 sections 7.1–7.4; direct instruction to stop exhaustive minor-feature planning.
+8. `IMPLEMENTATION_STATUS.md`, `TEST_CHECKLIST.md`, `KNOWN_ISSUES.md`, release artifacts and Git history — objective proof of source/testing/publication, never inferred from planning.
+
+**Update protocol:** After each new user approval, append a dated entry to the relevant section here, update `DESIGN_DECISIONS.md` when decision changes, `ROADMAP.md` when priority changes, and `HANDOFF.md` for resumption. Do not silently turn an approved entry into implemented/published. In Publishing, verify actual source/tests/release separately and update `IMPLEMENTATION_STATUS.md`, `TEST_CHECKLIST.md`, `CHANGELOG.md`, `KNOWN_ISSUES.md`, `ASSET_MANIFEST.md` as applicable.

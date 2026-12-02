@@ -338,3 +338,6 @@ Created rolled-only 4d6-drop-lowest character ability creator with unlimited ful
 
 ## 2026-12-02 — passive racial audit (documentation only; no version bump)
 Audited source-level implementation against approved level-one racial roster, confirmed four pre-existing Godot smoke scripts pass, and documented connected/partial/catalog-only racial traits. No gameplay, assets, release or updater changes. docs/racial-passive-audit-2026-12-02.md.
+
+## 2026-12-02 — Documentation-only master plan consolidation
+Created `MASTER_DEVELOPMENT_PLAN.md` to preserve previously approved core mechanics across conversations; added mandatory consultation to AGENTS and updated handoff/roadmap/status/decisions/issues/test checklist. Previously approved racial spellcasting is no longer scheduled for redundant re-planning. No game release/version change, assets, scripts or gameplay modifications; no binary publication required.
