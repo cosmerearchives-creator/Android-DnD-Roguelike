@@ -11,16 +11,18 @@ func _run()->void:
 	await process_frame
 	assert(screen.slot_cells.size()==15 and screen.tab_controls.size()==4)
 	assert(screen.find_child("NewInventoryHeading",true,false)!=null)
-	assert(screen.data.count_of("ration")>0 and screen.data.count_of("longsword")>0)
-	var found_ration:=false
-	var found_sword:=false
-	for cell in screen.item_grid.get_children():
-		if cell is Button:
-			if cell.tooltip_text.to_lower().contains("ration"):
-				found_ration=cell.find_child("MissingItemImage",true,false)!=null
-			if cell.tooltip_text=="Longsword":
-				found_sword=cell.find_child("InventoryItemVisual",true,false)!=null
-	assert(found_ration and found_sword)
+	# Probe the original visual contract without assuming every newly created
+	# Fighter/Wizard/Cleric owns the historical Fighter test inventory.
+	var marker:=VISUAL.add_item_visual(Control.new(),"ration",Vector2.ZERO,Vector2(64,64))
+	assert(marker.find_child("MissingItemImage",true,false)!=null)
+	marker.free()
+	var weapon_holder:=Control.new()
+	var sword:=VISUAL.add_item_visual(weapon_holder,"longsword",Vector2.ZERO,Vector2(64,64))
+	assert(sword.name=="InventoryItemVisual")
+	weapon_holder.free()
+	assert(ITEMS.model_path("longsword").ends_with("longsword_1.glb"))
+	# Inventory grid is driven by current saved stacks, not a fixed starter set.
+	assert(screen.item_grid.get_child_count()>0)
 	for tab in ["Equipment","Items","Materials","Quest"]:
 		screen._select_tab(tab)
 		assert(screen.active_tab==tab)
