@@ -138,3 +138,6 @@ User approved all 12 original 2014 PHB classes as the target level-one roster: B
 
 ## 2026-12-02 - Phase 10.1 shared class mechanics APPROVED
 User approved class selection, starting HP equal to maximum class Hit Die plus Constitution modifier, class proficiencies and required skill choices, two class saving throw proficiencies, shared ability menu, resource/slot/rest tracking, level-one subclasses for Cleric/Sorcerer/Warlock, and standard starting equipment choices. Approved creator order: Race > Appearance > Class > Ability Scores > Proficiencies > Background > Starting Equipment > Review. Preserve 2014 rules and existing shared systems. Planning only; next proposed group is level-one martial class abilities.
+
+## 2026-12-02 - Phase 10.2 martial classes APPROVED
+User approved grouped level-one Barbarian Rage/Unarmored Defense, Fighter Fighting Style/Second Wind, Monk Martial Arts/Unarmored Defense, Paladin Lay on Hands/Divine Sense, Ranger Favored Enemy/Natural Explorer, Rogue Sneak Attack/Expertise/Thieves' Cant. Use 2014 rules and existing combat, healing, proficiency and detection systems. Specialized dialogue, language and advanced exploration deferred. Paladin and Ranger class casting starts at level two. Planning only; next proposed group is spellcasting classes.
