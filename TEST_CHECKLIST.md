@@ -313,3 +313,4 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 - [x] Godot 4.5.1 desktop creator platform, ruler, race-frame and slider-step smoke.
 - [ ] Verify public Android APK, Windows ZIP and updater manifests.
 - [ ] Physical Android creator performance.
+- [x] Repair and rerun the six post-tavern world tests, plus the PC chunk variant and creator test. Current plan has 259 trees, 160 rocks and one campfire.

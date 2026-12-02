@@ -41,7 +41,7 @@ func _run()->void:
 	loading.begin()
 	var world:Node3D=(load("res://world.tscn") as PackedScene).instantiate()
 	root.add_child(world)
-	if world.scenery_jobs.size()!=415 or world.enemies.MAX_ENEMIES!=18 or world.enemies.STARTING_POPULATION!=9:
+	if world.scenery_jobs.size()!=420 or world.enemies.MAX_ENEMIES!=18 or world.enemies.STARTING_POPULATION!=9:
 		_fail("Original enemy/scenery populations changed")
 		return
 	if absf(float(world.mobile_scenery_limit_m)-10.2)>0.01 or absf(float(world.ground_cover_layer.runtime_density)-0.119)>0.001:

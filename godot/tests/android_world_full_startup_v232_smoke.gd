@@ -7,8 +7,8 @@ func _fail(why:String)->void:
 func _run()->void:
     var world:Node3D=(load("res://world.tscn") as PackedScene).instantiate()
     root.add_child(world)
-    if world.pc_mode or world.scenery_jobs.size()!=415 or world.chunk_jobs.size()<40:
-        _fail("Original 415 deterministic scenery positions not preserved");return
+    if world.pc_mode or world.scenery_jobs.size()!=420 or world.chunk_jobs.size()<40:
+        _fail("Expected 420 deterministic scenery positions not preserved");return
     if world.enemies.player!=null or world.ground_cover_layer.is_processing():
         _fail("Enemy and vegetation startup staged incorrectly");return
     var frame:=0
@@ -44,7 +44,7 @@ func _run()->void:
     if OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1":
         if cfg.load(world.STARTUP_DIAGNOSTICS)!=OK or str(cfg.get_value("world","stage",""))!="ready":
             _fail("Mobile checkpoint not ready");return
-    print("ANDROID_WORLD_FULL_V232_OK planned=415 resident=%d cover=%d chunks=%d frames=%d enemies_gate=ready" % [resident,instances,world.chunk_nodes.size(),frame])
+    print("ANDROID_WORLD_FULL_V232_OK planned=420 resident=%d cover=%d chunks=%d frames=%d enemies_gate=ready" % [resident,instances,world.chunk_nodes.size(),frame])
     world.queue_free()
     await process_frame
     quit(0)

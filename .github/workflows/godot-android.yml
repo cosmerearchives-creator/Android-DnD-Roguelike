@@ -221,7 +221,7 @@ jobs:
           cat "$output"
           rm -f "$output"
           echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_OK'
-          # Full streaming gate: all 415 deterministic source positions retained,
+          # Full streaming gate: all 420 deterministic post-tavern positions retained,
           # only nearby chunks resident, full vegetation fidelity, and safe startup.
           output="$(mktemp)"
           echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_BEGIN'
