@@ -11,6 +11,7 @@ var font: Font = ThemeDB.fallback_font
 var hud_text := "FORESTS OF HELL"
 var combat_status := "HP 20/20   AC 10"
 var combat_notice := ""
+var gameplay_speed:int=1
 var buttons := {}
 var pc_mode := false
 var loot_available := false
@@ -93,6 +94,7 @@ func touch_layout() -> Dictionary:
 	var utility_width:=minf(176.0,maxf(45.0,(total_width-gap)*0.5))
 	var utility_group_width:=utility_width*2.0+gap
 	var center_x:=clampf((w-utility_group_width)*0.5,center_left,maxf(center_left,center_right-utility_group_width))
+	var abilities_left:float=maxf(420.0,minf(w*0.45,w-margin-350.0-425.0))
 	var controls:Dictionary={
 		"Jump":Rect2(right_x,combat_top_y,button_w,button_h),
 		"Crouch":Rect2(right_x+button_w+gap,combat_top_y,button_w,button_h),
@@ -100,8 +102,9 @@ func touch_layout() -> Dictionary:
 		"Attack Mode":Rect2(right_x+button_w+gap,combat_bottom_y,button_w,button_h),
 		"Inventory":Rect2(center_x,bottom_y,utility_width,bottom_height),
 		"Pause":Rect2(center_x+utility_width+gap,bottom_y,utility_width,bottom_height),
-		"Abilities":Rect2(w*0.48,top,150,56),
-		"Racial":Rect2(w*0.48+157,top,145,56),
+		"Abilities":Rect2(abilities_left,top,150,56),
+		"Racial":Rect2(abilities_left+157,top,145,56),
+		"Speed":Rect2(abilities_left+309,top,102,56),
 		"Lock":Rect2(w-margin-350,top,74,56),
 		"A":Rect2(w-margin-268,top,74,56),
 		"Menu":Rect2(w-margin-186,top,186,56)}
@@ -128,7 +131,7 @@ func _draw() -> void:
 	for i in range(4):
 		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
 	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
-	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU","Abilities":"ABILITIES","Racial":"RACIAL"}
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
 	for key in buttons:
 		var r:Rect2=buttons[key]
 		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")
@@ -155,11 +158,12 @@ func _draw_pc_hud() -> void:
 	buttons = {
 		"Abilities":Rect2(w*0.45,20,154,60),
 		"Racial":Rect2(w*0.45,87,154,50),
+		"Speed":Rect2(w*0.45+163,20,110,60),
 		"Lock":Rect2(w-330,20,76,60),
 		"A":Rect2(w-246,20,76,60),
 		"Menu":Rect2(w-162,20,145,60)}
 	if loot_available: buttons["Loot"]=Rect2(w-515,20,175,60)
-	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Loot":"SEARCH","Abilities":"ABILITIES","Racial":"RACIAL"}
+	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Loot":"SEARCH","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
 	for key in buttons:
 		var rect: Rect2 = buttons[key]
 		plate(rect,13,bool(toggles.get(key,false)))

@@ -314,3 +314,11 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 - [ ] Verify public Android APK, Windows ZIP and updater manifests.
 - [ ] Physical Android creator performance.
 - [x] Repair and rerun the six post-tavern world tests, plus the PC chunk variant and creator test. Current plan has 259 trees, 160 rocks and one campfire.
+
+## v0.3.260 Phase 3 acceptance gates
+- [x] Godot 4.5.1 local world_phase3_rules_v260_smoke: clock owner/restore, all day/night boundaries, gameplay rates, Darkvision 60/120, shade/direct sun, magical darkness, light source ranges/cone and monster special senses.
+- [x] Godot 4.5.1 local world_phase3_runtime_v260_smoke and world_combat_v257_smoke on desktop and simulated mobile: clock, speed HUD, combat budget and waiting.
+- [x] Local landscape mobile HUD, Android staged world boot/post-ready regression smoke.
+- [ ] Confirm GitHub production CI all strict tests, Android signed APK, Windows ZIP, update manifests, unchanged external PCKs and no hidden redownload.
+- [ ] Real PC and Android visual inspection: 8AM sun/noon, dim dawn/evening, night darkness, RGB vs grayscale races, 1?/2?/3? action and interruption, Drow direct sun/shade, tree cover/LOS, persistent game time after pause/restart.
+- [ ] Actual Android Normal-world frame-time, memory/thermal, startup and battery cost.

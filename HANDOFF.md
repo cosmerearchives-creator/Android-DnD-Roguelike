@@ -274,3 +274,6 @@ Approved 2014 5e condition and general combat action roadmap is source-implement
 
 ## v0.3.259 creator preview
 Creator platform, full-body camera, height ruler and decorated slider ends are the only feature changes. Portrait and neck-fit experiments were saved in a targeted local Git stash. Local creator smoke and public build verification are tracked independently.
+
+## v0.3.260 World clock, illumination and Darkvision handoff ? 2026-12-02
+Phase 3 implementation: new gameplay_clock.gd, world_illumination.gd, main world and enemy HUD/timers, condition unseen-attacker rule, monster darkvision/blindsight, PC/mobile speed selector, limited pause-menu waiting. Six game seconds per action at 1?, 2?, 3?. World time starts Day1 8AM per character; low-cost sun/dim/dark and shade/sunlit status; 60/120ft racial sight and cover and enemy target visibility. Actual portable light/item/casting support, local grayscale shader refinement, rest/recharge and advanced stealth remain deferred. Source GLBs/skeletons/PBR and user saves unchanged. v0.3.260/code281; details and QA in docs/world-clock-lighting-vision-v0.3.260.md. Public release requires independent CI signing/APK/Windows ZIP/manifests and physical Android validation. Preserve unrelated local edited godot/project.godot and front_menu.tscn, untracked user assets.

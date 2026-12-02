@@ -236,3 +236,10 @@ No full condition effect engine, persisted temporary HP, spell concentration, ac
 
 ## v0.3.257 follow-up dependencies (2026-12-01)
 The condition/action engine is integrated but the following remain: line-of-sight/sound/perception/true Invisible/Hidden/Charmed social interaction, spellcasting sources, effect-specific racial bonus/reaction costs, action economy for future class abilities, designated food/water rest UI, and persistence for individual roaming enemy conditions across world reload. Existing Android Normal-world lag cannot be considered solved; physical phone tests and graphics/performance telemetry required. Godot headless may report historical renderer resource leak diagnostics after successful tests. See docs/conditions-combat-v0.3.257.md.
+
+## v0.3.260 clock/light/vision caveats
+- Runtime rules tests on Windows Godot 4.5.1 are not a substitute for physical phone visual/performance checks. High-cost shadows must stay disabled on phone.
+- Darkvision gameplay range mechanics are present, but grayscale uses a lightweight whole-screen adjustment when standing in darkness, not yet a fully spatially localized shader around each viewer.
+- Lamp/torch/candle/cone/source ranges and obstruction have mechanical registry only. No equip/unequip, fuel, portable visual point lights, long-term magical darkness or Daylight/Light cast UI.
+- Roofs and comprehensive interior zone lighting require future area geometry; current active forest has canopy shade and campfire. Detailed Perception and hearing checks deferred to later phase.
+- Real-device energy/thermal and Android Normal-world performance still unverified; older headless Godot scene cleanup warnings may occur.

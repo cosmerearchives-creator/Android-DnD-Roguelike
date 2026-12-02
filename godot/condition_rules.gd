@@ -200,7 +200,7 @@ static func attack_modifiers(attacker:Array,defender:Array,distance_ft:float,
         disadvantage=true
     if exhaustion_level(attacker)>=3:
         disadvantage=true
-    if has_condition(attacker,"invisible") and not defender_sees_attacker:
+    if not defender_sees_attacker:
         advantage=true
     if not attacker_sees_defender:
         disadvantage=true

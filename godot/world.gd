@@ -19,6 +19,8 @@ const CHAR_PROFILE = preload("res://character_profile.gd")
 const ARMOR = preload("res://armor_rules.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
+const CLOCK = preload("res://gameplay_clock.gd")
+const LIGHTING = preload("res://world_illumination.gd")
 var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
@@ -51,6 +53,20 @@ const WALK_SPEED := 30.0 * FOOT / 6.0
 var attack := 0.0
 var player_conditions:Array=[]
 var player_actions:Dictionary=ACTIONS.initial()
+var world_clock = CLOCK.new()
+var _sun:DirectionalLight3D
+var _world_environment:WorldEnvironment
+var _light_update_elapsed:=0.0
+var _clock_save_elapsed:=0.0
+var _visibility_refresh_elapsed:=0.0
+var _gameplay_active:=false
+var _gameplay_started_once:=false
+var _world_time_label:Label
+var _sunlight_indicator:Label
+var _last_darkvision_visual:bool=false
+var _speed_selector:OptionButton
+var _weather:String="clear"
+var _light_sources:Array=[]
 var player_concentration:Dictionary={}
 var player_grappled_enemy:CharacterBody3D
 var player_grappled_by:CharacterBody3D
@@ -337,6 +353,7 @@ func _ready():
 	# Preserve all original deterministic world positions but instantiate
 	# only local chunk instances, even on desktop.
 	scenery_jobs.insert(0, {"kind":"campfire","position":Vector3(19,0,11.4)})
+	_light_sources.append({"position":Vector3(19,1,11.4),"bright_ft":10.0,"dim_ft":10.0})
 	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
 		scenery_jobs.clear()
 	for job in scenery_jobs:
@@ -355,6 +372,7 @@ func _ready():
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	player_character=CHAR_PROFILE.read(profile)
+	world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
 	_hero_class=str(profile.get_value("hero","class","Fighter"))
 	if bool(player_character.get("complete",false)):
@@ -397,6 +415,7 @@ func _ready():
 	enemies.player_size=_player_size()
 	enemies.player_ac=_current_player_ac()
 	enemies.player_resistances=CORE.resistances(str(player_character.get("race","")),str(player_character.get("subrace","")))
+	enemies.world_lighting=self
 	enemies.on_kill=func(count: int):
 		quest_goblin_kills=mini(count,10)
 		var quest_writer:=ConfigFile.new()
@@ -405,6 +424,7 @@ func _ready():
 		if is_instance_valid(inventory_panel):
 			inventory_panel.set_goblin_kills(count)
 	var sun := DirectionalLight3D.new()
+	_sun=sun
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-55,-35,0)
 	# Compatibility renderer shadow maps are expensive on midrange Android GPUs.
@@ -416,7 +436,9 @@ func _ready():
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
 	env.environment.ambient_light_energy = 0.7
+	_world_environment=env
 	add_child(env)
+	_update_world_clock_label()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -438,10 +460,24 @@ func _ready():
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.movement.connect(func(value): stick = value)
 	hud.command.connect(hud_action)
+	hud.gameplay_speed=world_clock.speed
 	_condition_icons=HBoxContainer.new()
 	_condition_icons.name="ConditionStatusIcons"
 	_condition_icons.position=Vector2(24,70)
 	ui.add_child(_condition_icons)
+	_world_time_label=Label.new()
+	_world_time_label.name="WorldTime"
+	_world_time_label.position=Vector2(30,80)
+	_world_time_label.add_theme_font_size_override("font_size",17)
+	ui.add_child(_world_time_label)
+	_sunlight_indicator=Label.new()
+	_sunlight_indicator.name="SunlightSensitivity"
+	_sunlight_indicator.position=Vector2(30,101)
+	_sunlight_indicator.add_theme_font_size_override("font_size",15)
+	_sunlight_indicator.text="SUNLIGHT SENSITIVITY"
+	_sunlight_indicator.visible=false
+	ui.add_child(_sunlight_indicator)
+	_update_world_clock_label()
 	_abilities_popup=PopupPanel.new()
 	_abilities_popup.name="GeneralCombatAbilities"
 	ui.add_child(_abilities_popup)
@@ -478,6 +514,36 @@ func _ready():
 	angle_button.disabled = pc_mode
 	menu.add_child(angle_button)
 	angle_button.pressed.connect(toggle_angle)
+	var time_row:=HBoxContainer.new()
+	menu.add_child(time_row)
+	var wait_row:=HBoxContainer.new()
+	menu.add_child(wait_row)
+	var wait_time:=OptionButton.new()
+	wait_time.name="WaitDuration"
+	for pair in [[60,"Wait 1 minute"],[600,"Wait 10 minutes"],[3600,"Wait 1 hour"]]:
+		wait_time.add_item(str(pair[1]),int(pair[0]))
+	wait_row.add_child(wait_time)
+	var wait_button:=Button.new()
+	wait_button.name="WaitButton"
+	wait_button.text="Wait"
+	wait_button.pressed.connect(func():
+		if is_instance_valid(enemies) and not enemies.nearest_target(player.global_position,12.0)==null:
+			_show_combat_notice("Cannot wait with nearby enemies")
+			return
+		advance_wait(float(wait_time.get_selected_id()))
+		_show_combat_notice(world_clock.formatted()))
+	wait_row.add_child(wait_button)
+	var time_heading:=Label.new()
+	time_heading.text="Gameplay Speed"
+	time_row.add_child(time_heading)
+	_speed_selector=OptionButton.new()
+	_speed_selector.name="GameplaySpeed"
+	for rate in [1,2,3]:_speed_selector.add_item("%dx" % rate,rate)
+	_speed_selector.select(world_clock.speed-1)
+	_speed_selector.item_selected.connect(func(index:int):
+		_apply_gameplay_speed(_speed_selector.get_item_id(index))
+		_update_world_clock_label())
+	time_row.add_child(_speed_selector)
 	# Live, saved edge-only terrain blending: 0-30 inches per neighboring edge.
 	var blending_row := HBoxContainer.new()
 	menu.add_child(blending_row)
@@ -726,6 +792,8 @@ func _process(_delta: float) -> void:
 				if ForestLoading.visible:ForestLoading.report(0.99,"Finalizing forest rendering...")
 				return
 		_startup_note("ready")
+		_gameplay_active=true
+		_gameplay_started_once=true
 		_gameplay_started_at_usec = Time.get_ticks_usec()
 		if ForestLoading.visible:
 			ForestLoading.finish()
@@ -753,6 +821,8 @@ func _process(_delta: float) -> void:
 				_startup_note("ground cover skipped for diagnostic run")
 		else:
 			_startup_note("ready")
+			_gameplay_active=true
+			_gameplay_started_once=true
 			if ForestLoading.visible:
 				ForestLoading.finish()
 				_sync_pc_mouse_mode()
@@ -766,6 +836,7 @@ func _sync_pc_mouse_mode() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
 
 func _leave_world() -> void:
+	world_clock.save_state(_combat_owner_key())
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	get_tree().paused = false
 	if pc_mode:
@@ -774,6 +845,11 @@ func _leave_world() -> void:
 	get_tree().change_scene_to_file("res://front_menu.tscn")
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_gameplay_active=false
+		if _gameplay_started_once:world_clock.save_state(_combat_owner_key())
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
+		_gameplay_active=true
 	if not pc_mode: return
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1007,6 +1083,23 @@ func _use_general_ability(name:String)->void:
 	_save_combat_status()
 	_update_combat_hud()
 
+func advance_wait(seconds:float)->void:
+	# Explicit waiting advances world and rule timers, but not movements or source
+	# animation playback. Rest-specific recharge belongs to Phase 4.
+	var amount:float=maxf(0.0,seconds)
+	if amount<=0.0:return
+	world_clock.wait_seconds(amount)
+	_advance_combat_status(amount)
+	if is_instance_valid(enemies):
+		for mob in enemies.mobs:
+			mob["attack_cooldown"]=maxf(0.0,float(mob.get("attack_cooldown",0.0))-amount)
+			mob["actions"]=ACTIONS.tick(mob.get("actions",{}),amount)
+			mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),amount)
+			mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.get("conditions",[]),amount,enemies._mob_repeat_save.bind(mob))
+	world_clock.save_state(_combat_owner_key())
+	_save_combat_status()
+	_update_world_lighting()
+
 func _player_repeat_save(row:Dictionary)->bool:
 	var ability:String=str(row.get("save_ability",""))
 	if ability=="":return false
@@ -1048,6 +1141,7 @@ func _advance_combat_status(dt:float)->void:
 		_refresh_condition_icons()
 
 func _exit_tree() -> void:
+	world_clock.save_state(_combat_owner_key())
 	_save_combat_status()
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	if get_tree() != null: get_tree().paused = false
@@ -1231,6 +1325,7 @@ func hud_action(name: String):
 	elif name == "Attack": action("Attack")
 	elif name == "Abilities": _open_general_abilities()
 	elif name == "Racial": _open_racial_abilities()
+	elif name == "Speed": _apply_gameplay_speed(world_clock.speed%3+1)
 	elif name == "Lock":
 		lock_enabled = not lock_enabled
 		if not lock_enabled:
@@ -1389,7 +1484,8 @@ func _refresh_target() -> void:
 	else:
 		if not enemies.target_is_alive(locked_target) or enemies.flat_distance(
 			player.global_position, locked_target.global_position) > AUTO_LOCK_RANGE*1.5:
-			locked_target = enemies.nearest_target(player.global_position,AUTO_LOCK_RANGE)
+			locked_target = _nearest_visible_target(AUTO_LOCK_RANGE)
+		if is_instance_valid(locked_target) and not _player_can_see(locked_target):locked_target=_nearest_visible_target(AUTO_LOCK_RANGE)
 	if is_instance_valid(target_marker):
 		target_marker.visible = is_instance_valid(locked_target)
 		if is_instance_valid(locked_target):
@@ -1437,10 +1533,13 @@ func _attack_once() -> void:
 	if not is_instance_valid(enemies): return
 	var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else null
 	if target == null:
-		target = enemies.nearest_target(player.global_position,_player_attack_range())
+		target = _nearest_visible_target(_player_attack_range()) if auto_attack_enabled else enemies.nearest_target(player.global_position,_player_attack_range())
 	if not is_instance_valid(target): return
 	var horizontal_distance: float = enemies.flat_distance(player.global_position,target.global_position)
 	var reach:float=float(_player_attack_profile().get("reach_ft",5))*FOOT
+	if _line_blocked(player,target):
+		_show_combat_notice("Target behind solid cover")
+		return
 	if horizontal_distance > maxf(AUTO_ATTACK_RANGE,reach):
 		_show_combat_notice("Target out of melee range")
 		return
@@ -1464,6 +1563,8 @@ func _attack_once() -> void:
 			return
 	var strike:Dictionary=_player_attack_profile()
 	strike["conditions"]=player_conditions
+	strike["advantage"]=bool(strike.get("advantage",false)) or not enemies.mob_can_see_player(enemies.mob_for_target(target))
+	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not _player_can_see(target) or LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),_sunlight_at(target.global_position))
 	var result:Dictionary=enemies.damage_target(target,strike)
 	player_hidden=false
 	if not bool(result.get("valid",false)):return
@@ -1477,6 +1578,118 @@ func _attack_once() -> void:
 			str(result.kind),int(result.damage),int(result.remaining_hp)])
 	_refresh_target()
 
+func _apply_gameplay_speed(rate:int)->void:
+	world_clock.set_speed(rate)
+	world_clock.save_state(_combat_owner_key())
+	if is_instance_valid(_speed_selector):_speed_selector.select(world_clock.speed-1)
+	if is_instance_valid(hud):
+		hud.gameplay_speed=world_clock.speed
+		hud.queue_redraw()
+	_update_world_clock_label()
+
+func _simulation_blocked()->bool:
+	return _gameplay_started_once and not _simulation_active()
+
+func _simulation_active()->bool:
+	return _gameplay_active and not ForestLoading.visible and not is_instance_valid(inventory_panel) and not is_instance_valid(loot_dialog) and not menu_panel.visible and not get_tree().paused
+
+func _nearest_visible_target(max_distance:float)->CharacterBody3D:
+	if not is_instance_valid(enemies) or not is_instance_valid(player):return null
+	var nearest:CharacterBody3D
+	var shortest:float=max_distance
+	for mob in enemies.mobs:
+		var target:CharacterBody3D=mob.get("body",null)
+		if not is_instance_valid(target) or not enemies.target_is_alive(target):continue
+		var distance:float=enemies.flat_distance(player.global_position,target.global_position)
+		if distance<shortest and _player_can_see(target):
+			shortest=distance
+			nearest=target
+	return nearest
+
+func _refresh_enemy_visibility()->void:
+	if not is_instance_valid(enemies):return
+	for mob in enemies.mobs:
+		var target:CharacterBody3D=mob.get("body",null)
+		if is_instance_valid(target):target.visible=_player_can_see(target)
+
+func _update_world_clock_label()->void:
+	if not is_instance_valid(_world_time_label):return
+	_world_time_label.text="%s   %dx" % [world_clock.formatted(),world_clock.speed]
+
+func _update_world_lighting()->void:
+	var hour:float=world_clock.hour()
+	if is_instance_valid(_sun):
+		_sun.light_energy=LIGHTING.visual_energy(hour)
+	if is_instance_valid(_world_environment):
+		var brightness:float=LIGHTING.visual_energy(hour)
+		_world_environment.environment.ambient_light_energy=0.13+0.57*brightness
+		_world_environment.environment.background_color=Color("#07101e").lerp(Color("#a5b8c2"),brightness)
+	# Cheap fullscreen grayscale when viewing real darkness with Darkvision.
+	# No extra shadow maps or full-resolution postprocess materials on Android.
+	var darkvision_active:bool=is_instance_valid(player) and LIGHTING.racial_range_ft(player_racial_profile)>0.0 and _light_at(player.global_position)==LIGHTING.DARK
+	_world_environment.environment.adjustment_enabled=darkvision_active
+	_world_environment.environment.adjustment_saturation=0.0 if darkvision_active else 1.0
+	_last_darkvision_visual=darkvision_active
+	if is_instance_valid(_sunlight_indicator):
+		_sunlight_indicator.visible=is_instance_valid(player) and LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),false)
+	_update_world_clock_label()
+
+func _cover_at(position:Vector3)->String:
+	# Read deterministic source placements, rather than inspecting/rendering
+	# thousands of source meshes or enabling GPU shadowmaps on Android.
+	var coord:Vector2i=_scenery_chunk_at(position)
+	for dx in [-1,0,1]:
+		for dz in [-1,0,1]:
+			var key:Vector2i=coord+Vector2i(dx,dz)
+			for job in chunk_jobs.get(key,[]):
+				if str(job.get("kind",""))!="tree":continue
+				var location:Vector3=job.get("position",Vector3.ZERO)
+				var radius:float=1.75*float(job.get("scale",1.0))
+				if Vector2(position.x-location.x,position.z-location.z).length_squared()<=radius*radius:
+					return "canopy"
+	return "open"
+
+func register_light_source(kind:String,position:Vector3,direction:Vector3=Vector3.FORWARD)->int:
+	var source:Dictionary=LIGHTING.source(kind,position,direction)
+	if source.is_empty():return -1
+	_light_sources.append(source)
+	return _light_sources.size()-1
+
+func unregister_light_source(index:int)->void:
+	if index>=0 and index<_light_sources.size():_light_sources[index]={}
+
+func _illumination_blocked(origin:Vector3,target:Vector3)->bool:
+	var ray:=PhysicsRayQueryParameters3D.create(origin+Vector3.UP*0.4,target+Vector3.UP*0.4)
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _light_at(position:Vector3)->int:
+	var reachable:Array=[]
+	for source in _light_sources:
+		if not source is Dictionary or (source as Dictionary).is_empty():continue
+		var origin:Vector3=source.get("position",Vector3.ZERO)
+		var length_ft:float=Vector2(origin.x-position.x,origin.z-position.z).length()/FOOT
+		if length_ft>float(source.get("bright_ft",0.0))+float(source.get("dim_ft",0.0)):continue
+		if not _illumination_blocked(origin,position):reachable.append(source)
+	return LIGHTING.local_light(LIGHTING.ambient(world_clock.hour()),_cover_at(position),reachable,position)
+
+func _sunlight_at(position:Vector3)->bool:
+	return LIGHTING.direct_sun(world_clock.hour(),_cover_at(position),_weather)
+
+func _line_blocked(observer:CharacterBody3D,target:CharacterBody3D)->bool:
+	if not is_instance_valid(observer) or not is_instance_valid(target):return true
+	var origin:Vector3=observer.global_position+Vector3.UP*1.2
+	var destination:Vector3=target.global_position+Vector3.UP*1.2
+	var query:=PhysicsRayQueryParameters3D.create(origin,destination)
+	query.exclude=[observer.get_rid(),target.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+func _player_can_see(target:CharacterBody3D)->bool:
+	if not is_instance_valid(target) or not is_instance_valid(player):return false
+	var distance_ft:float=enemies.flat_distance(player.global_position,target.global_position)/FOOT
+	var blocked:bool=_line_blocked(player,target)
+	if CONDITIONS.has_condition(enemies.mob_for_target(target).get("conditions",[]),"invisible"):return false
+	return LIGHTING.visible(_light_at(target.global_position),distance_ft,player_racial_profile,blocked)
+
 func _update_combat_hud() -> void:
 	if not is_instance_valid(hud): return
 	var value := "HP %d/%d%s   AC %d" % [
@@ -1489,6 +1702,18 @@ func _update_combat_hud() -> void:
 		hud.queue_redraw()
 
 func _physics_process(dt):
+	var active:bool=_simulation_active()
+	var time_delta:float=world_clock.advance(dt,active)
+	if is_instance_valid(enemies):enemies.gameplay_speed=world_clock.speed if active else 0
+	if time_delta>0.0:
+		_clock_save_elapsed+=dt
+		_light_update_elapsed+=dt
+		if _light_update_elapsed>=0.25:
+			_light_update_elapsed=0.0
+			_update_world_lighting()
+		if _clock_save_elapsed>=5.0:
+			_clock_save_elapsed=0.0
+			world_clock.save_state(_combat_owner_key())
 	if _gameplay_started_at_usec > 0 and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1"):
 		var elapsed := int((Time.get_ticks_usec() - _gameplay_started_at_usec) / 1000000)
 		if elapsed != _gameplay_sample_previous and (elapsed <= 12 or elapsed % 5 == 0):
@@ -1503,7 +1728,7 @@ func _physics_process(dt):
 		if checkpoint > _gameplay_checkpoint_second:
 			_gameplay_checkpoint_second = checkpoint
 			if checkpoint > 0: BOOT_DIAGNOSTICS.mark("gameplay %ds" % checkpoint,checkpoint)
-	_advance_combat_status(dt)
+	_advance_combat_status(time_delta)
 	var input_stick := stick
 	if pc_mode:
 		input_stick = Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),
@@ -1561,6 +1786,10 @@ func _physics_process(dt):
 			hud.loot_available=available
 			hud.queue_redraw()
 	_refresh_target()
+	_visibility_refresh_elapsed+=dt
+	if _visibility_refresh_elapsed>=0.30:
+		_visibility_refresh_elapsed=0.0
+		_refresh_enemy_visibility()
 	var look_at_target := is_instance_valid(locked_target) and lock_enabled
 	if look_at_target:
 		var facing := locked_target.global_position-player.global_position
@@ -1604,13 +1833,13 @@ func _physics_process(dt):
 	if not pc_mode:
 		camera.v_offset = 0.0
 		camera.h_offset = 0.0
-	jump_cooldown = maxf(0.0, jump_cooldown-dt)
+	jump_cooldown = maxf(0.0, jump_cooldown-time_delta)
 	combat_notice_left = maxf(0.0,combat_notice_left-dt)
 	if combat_notice_left == 0.0 and not combat_notice.is_empty():
 		combat_notice = ""
 	if auto_attack_enabled and attack <= 0.0 and player_hp > 0 and not is_instance_valid(inventory_panel) and not menu_panel.visible:
 		var target: CharacterBody3D = locked_target if enemies.target_is_alive(locked_target) else enemies.nearest_target(player.global_position,_player_attack_range())
-		if is_instance_valid(target) and enemies.flat_distance(player.global_position,target.global_position) <= _player_attack_range():
+		if is_instance_valid(target) and _player_can_see(target) and enemies.flat_distance(player.global_position,target.global_position) <= _player_attack_range():
 			_attack_once()
 	_update_combat_hud()
 

@@ -324,3 +324,9 @@ Created rolled-only 4d6-drop-lowest character ability creator with unlimited ful
 - Use the supplied 3D platform, scaled with character Height and Frame, with feet aligned to its standing surface.
 - Reframe the full character when switching races and body models. Add a height ruler that tracks zoom and pan, and clickable slider ends that move by one step.
 - Race portrait and neck-fit experiments are deferred to a later update.
+
+## v0.3.260 ? 2026-12-02 ? World clock, gameplay speed, lighting/vision Phase 3
+- New persistent Day 1 8AM clock with 1?/2?/3? gameplay time, six-second 5e actions (6/3/2 real seconds), uninterrupted movement/rendering and interruptible attack animations.
+- Day/dusk/night, canopy shade, Darkvision/120-foot Superior Darkvision, sunlight sensitivity, physical sight/occlusion, enemy visibility/targeting and generic artificial-light rules. PC/mobile speed controls and waiting in pause menu.
+- Android-compatible low-cost visual transitions and screen desaturation, separate mechanical illumination. Source rigs, full textures, content packs unchanged; hardware QA and fully localized grayscale, actual portable lighting/casting and rest recharge remain deferred.
+- Phase 3 tests added to PC/mobile CI; details docs/world-clock-lighting-vision-v0.3.260.md.

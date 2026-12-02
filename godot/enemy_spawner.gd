@@ -16,6 +16,7 @@ const WEAPON_STATS = preload("res://weapon_stats.gd")
 const TRACE = preload("res://world_startup_diagnostics.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
+const LIGHTING = preload("res://world_illumination.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
@@ -57,6 +58,8 @@ var mobile_corpse_limit := CORPSE_LIMIT_MOBILE
 var mobile_enemy_anim_fps:float = 0.0
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
+var world_lighting:Node3D
+var gameplay_speed:int=1
 var player: CharacterBody3D
 var player_ac:int=COMBAT.TEST_PLAYER.ac
 var player_resistances:Array=[]
@@ -404,7 +407,7 @@ func _set_anim(mob: Dictionary, state: String) -> void:
 		else:
 			LAYERED.locomote(layered,wanted,fit_rate)
 		return
-	if anim.current_animation != wanted or not anim.is_playing():
+	if state=="attack" or anim.current_animation != wanted or not anim.is_playing():
 		var resource := anim.get_animation(wanted)
 		resource.loop_mode = Animation.LOOP_NONE if state == "attack" and kind != "Fire Beetle" else Animation.LOOP_LINEAR
 		# Play every authored attack frame, but fit longer clips into the
@@ -459,6 +462,21 @@ func get_target_stats(target: CharacterBody3D) -> Dictionary:
 				"conditions":CONDITIONS.summary(mob.get("conditions",[]))}
 	return {}
 
+func mob_for_target(target:CharacterBody3D)->Dictionary:
+	for mob in mobs:
+		if mob.get("body",null)==target:return mob
+	return {}
+
+func mob_can_see_player(mob:Dictionary)->bool:
+	if not is_instance_valid(world_lighting) or not is_instance_valid(player):return true
+	if CONDITIONS.has_condition(player_conditions,"invisible"):return false
+	var body:CharacterBody3D=mob.get("body",null)
+	if not is_instance_valid(body):return false
+	var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
+	return LIGHTING.senses_visible(world_lighting._light_at(player.global_position),
+		distance_ft,mob.get("racial_profile",{}),mob.get("stats",{}),
+		world_lighting._line_blocked(body,player))
+
 func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
 	var outcome := {"valid":false, "hit":false, "damage":0, "defeated":false}
 	if not target_is_alive(target): return outcome
@@ -472,8 +490,8 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		var defender_status:Array=mob.get("conditions",[])
 		var distance_ft:float=flat_distance(player.global_position,target.global_position)/FOOT
 		var modifiers:Dictionary=CONDITIONS.attack_modifiers(attacker_status,defender_status,distance_ft,
-			not CONDITIONS.has_condition(defender_status,"invisible"),
-			not CONDITIONS.has_condition(attacker_status,"invisible"),true,
+			world_lighting._player_can_see(target) if is_instance_valid(world_lighting) else not CONDITIONS.has_condition(defender_status,"invisible"),
+			mob_can_see_player(mob),true,
 			float((mob.get("actions",{}) as Dictionary).get("dodge",0.0))>0.0)
 		var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
 			bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage),
@@ -748,10 +766,14 @@ func _enemy_attack(mob: Dictionary) -> void:
 	var racial:Dictionary=mob.get("racial_profile",{})
 	var modifiers:Dictionary=CONDITIONS.attack_modifiers(mob.get("conditions",[]),player_conditions,
 		flat_distance(mob.body.global_position,player.global_position)/FOOT,
-		not CONDITIONS.has_condition(player_conditions,"invisible"),
-		not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
+		mob_can_see_player(mob),
+		world_lighting._player_can_see(mob.body) if is_instance_valid(world_lighting) else not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
+	var vision_penalty:bool=false
+	if is_instance_valid(world_lighting):
+		var distance_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
+		vision_penalty=LIGHTING.sunlight_disadvantage(racial,world_lighting._sunlight_at(mob.body.global_position),world_lighting._sunlight_at(player.global_position))
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus),player_ac,
-		bool(modifiers.advantage),bool(modifiers.disadvantage),str(racial.get("race",""))=="Halfling")
+		bool(modifiers.advantage),bool(modifiers.disadvantage) or vision_penalty,str(racial.get("race",""))=="Halfling")
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
 	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng, stats, bool(roll.critical)),str(stats.get("attack_type","")),player_resistances) if hit else 0
@@ -795,13 +817,16 @@ func _advance_initial_spawn(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not initial_population or not is_instance_valid(player): return
-	ai_clock += delta
+	# Continue staged spawning under loading overlay; suspend combat, patrol and
+	# physics decisions whenever gameplay/menu/focus is paused.
+	if is_instance_valid(world_lighting) and world_lighting._simulation_blocked():return
+	ai_clock += delta*float(gameplay_speed)
 	var phone:bool=OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1"
 	if phone:mobile_ai_tick+=1
 	if initial_remaining > 0:
 		_advance_initial_spawn(delta)
 	else:
-		spawn_clock += delta
+		spawn_clock += delta*float(gameplay_speed)
 		if spawn_clock >= SPAWN_INTERVAL:
 			spawn_clock = 0.0
 			if mobs.size() < MAX_ENEMIES:
@@ -866,10 +891,10 @@ func _physics_process(delta: float) -> void:
 		elif mob.has("mobile_ai_accumulated"):
 			tick_delta+=float(mob.mobile_ai_accumulated)
 			mob.mobile_ai_accumulated=0.0
-		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-tick_delta)
-		mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),tick_delta)
-		mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.conditions,tick_delta,_mob_repeat_save.bind(mob))
-		mob["actions"]=ACTIONS.tick(mob.get("actions",{}),tick_delta)
+		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-tick_delta*float(gameplay_speed))
+		mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),tick_delta*float(gameplay_speed))
+		mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.conditions,tick_delta*float(gameplay_speed),_mob_repeat_save.bind(mob))
+		mob["actions"]=ACTIONS.tick(mob.get("actions",{}),tick_delta*float(gameplay_speed))
 		if bool(mob.get("grappling_player",false)) and distance>5.0*FOOT:
 			mob["grappling_player"]=false
 			if on_player_grapple_ended.is_valid():on_player_grapple_ended.call(body)
@@ -878,13 +903,15 @@ func _physics_process(delta: float) -> void:
 		# existing combat interval; lower-body locomotion never stops.
 		var motion_layer:AnimationTree=mob.get("layered",null) as AnimationTree
 		if is_instance_valid(motion_layer):LAYERED.step(motion_layer,tick_delta)
-		mob.timer = float(mob.timer)-tick_delta
+		mob.timer = float(mob.timer)-tick_delta*float(gameplay_speed)
 		if float(mob.timer)<=0.0:
 			mob.timer = rng.randf_range(1.5,4.0)
 			var move_angle := rng.randf_range(0.0,TAU)
 			mob.direction = Vector3(cos(move_angle),0,sin(move_angle)) if rng.randf()>0.18 else Vector3.ZERO
 		var stats: Dictionary = mob.stats
 		var hostile := (bool(stats.aggressive) or bool(mob.provoked)) and distance <= float(stats.notice_m)
+		if hostile and is_instance_valid(world_lighting):
+			hostile=mob_can_see_player(mob)
 		var direction: Vector3 = mob.direction
 		if hostile:
 			direction = player.global_position-body.global_position
@@ -892,7 +919,7 @@ func _physics_process(delta: float) -> void:
 			direction = direction.normalized()
 			if distance <= float(stats.reach_ft)*FOOT*0.90:
 				direction=Vector3.ZERO
-				if float(mob.attack_cooldown)<=0.0 and not _is_visual_attack_playing(mob) and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
+				if float(mob.attack_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
 					# NPCs use the same six-second action budget as player characters.
 					if str(mob.kind)==HOSTILE_KIND and not bool(mob.get("grappling_player",false)) and rng.randf()<0.10:
 						if not _enemy_grapple(mob):_enemy_attack(mob)
@@ -913,7 +940,7 @@ func _physics_process(delta: float) -> void:
 		if CONDITIONS.has_condition(condition_state,"prone") and walking_factor>0.0:
 			if float(mob.get("standing_left",0.0))<=0.0:mob["standing_left"]=3.0
 		if float(mob.get("standing_left",0.0))>0.0:
-			mob["standing_left"]=maxf(0.0,float(mob.standing_left)-tick_delta)
+			mob["standing_left"]=maxf(0.0,float(mob.standing_left)-tick_delta*float(gameplay_speed))
 			walking_factor=0.0
 			if float(mob.standing_left)<=0.0:mob["conditions"]=CONDITIONS.remove_condition(condition_state,"prone")
 		body.velocity.x = direction.x*float(mob.speed)*walking_factor

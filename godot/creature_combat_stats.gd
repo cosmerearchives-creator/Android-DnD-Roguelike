@@ -9,7 +9,7 @@ const MONSTERS := {
         "strength":8,"dexterity":14,"constitution":10,"intelligence":10,"wisdom":8,"charisma":8,
         "attack_bonus": 4, "damage_dice": 1, "damage_sides": 6,
         "damage_bonus": 2, "attack_type": "slashing", "attack_label": "Scimitar",
-        "reach_ft": 5, "aggressive": true, "notice_m": 9.0,
+        "reach_ft": 5, "aggressive": true, "notice_m": 9.0, "darkvision_ft":60.0,
         "attack_interval": 1.5, "xp": 50
     },
     # 2014 5e Bandit stat block for randomly generated playable-race hostiles;
@@ -27,7 +27,7 @@ const MONSTERS := {
         "strength":6,"dexterity":13,"constitution":12,"intelligence":4,"wisdom":8,"charisma":3,
         "attack_bonus": 3, "damage_dice": 1, "damage_sides": 4,
         "damage_bonus": 1, "attack_type": "piercing", "attack_label": "Claws",
-        "reach_ft": 5, "aggressive": true, "notice_m": 7.0,
+        "reach_ft": 5, "aggressive": true, "notice_m": 7.0, "blindsight_ft":60.0,
         "attack_interval": 1.5, "xp": 25
     },
     "Fire Beetle": {
@@ -35,7 +35,7 @@ const MONSTERS := {
         "strength":8,"dexterity":10,"constitution":12,"intelligence":1,"wisdom":7,"charisma":3,
         "attack_bonus": 1, "damage_dice": 1, "damage_sides": 6,
         "damage_bonus": -1, "attack_type": "piercing", "attack_label": "Bite",
-        "reach_ft": 5, "aggressive": true, "notice_m": 6.0,
+        "reach_ft": 5, "aggressive": true, "notice_m": 6.0, "blindsight_ft":30.0,
         "attack_interval": 1.5, "xp": 10
     },
     "Wolf": {

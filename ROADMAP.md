@@ -235,3 +235,6 @@ Validate signed APK/Windows ZIP, updater manifests/unchanged external packs, PC 
 
 ## After v0.3.257 condition/combat integration
 Next approved phase: world clock, sunlight/dim/darkness schedule and Darkvision (including shade/overcast/daylight dependencies), then designated rest/recharge, detection/stealth/perception and racial active abilities. Before moving on, independently confirm signed v0.3.257 Android APK, Windows ZIP, updater manifests and cached content pack reuse. Run physical phone startup/gameplay frame-time checks without reducing source texture or rig fidelity. Advanced status dependencies remain tracked in docs/conditions-combat-v0.3.257.md.
+
+## After v0.3.260 Phase 3
+Next: Phase 4 short/long rest, elf Trance, exhaustion recovery, short/long recharge and interaction with continuous world clock. Subsequent stealth/hearing/Perception, active racial abilities, innate spellcasting and future light source inventory/magic and weather. Improve localized Darkvision grayscale, detailed enclosed-area cover, lighting map and Android performance after hardware profiling. Verify signed official PC/Android release, updater manifests and unchanged external content assets.
