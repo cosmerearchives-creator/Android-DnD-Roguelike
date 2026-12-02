@@ -227,3 +227,6 @@ First playable build is level one ONLY: Fighter, Wizard and Cleric. The other ni
 
 ## 2026-12-02 - First playable Cleric domain APPROVED
 User narrowed first playable level-one build to Fighter, Wizard and Cleric (War Domain ONLY). Other six original Cleric domains and nine other classes deferred for gradual expansion. War Domain uses 2014 level-one martial weapon/heavy armor proficiency, War Priest bonus-action weapon attack after Attack action (Wisdom modifier uses, minimum one, long-rest recovery), always-prepared Divine Favor and Shield of Faith outside normal prepared limit. No Channel Divinity, Guided Strike or other level-two-plus features. Supersedes prior seven-domain proposal. Planning only; no gameplay implementation authorized.
+
+## 2026-12-02 - Initial background roster APPROVED
+User approved Soldier, Sage and Acolyte as first playable build backgrounds, available to Fighter, Wizard and War Cleric without class restrictions. Other backgrounds deferred. Detailed background proficiency, equipment and feature handling is the next planning proposal. Level one only; no gameplay implementation authorized.
