@@ -249,3 +249,9 @@ The condition/action engine is integrated but the following remain: line-of-sigh
 - Rest safety currently checks nearby hostiles, incapacity and sleeping equipment. Real encounter interruptions, hazards, bed/inn interactions and resuming interrupted rests are deferred.
 - Generic recharge registration works but unique racial/class ability use, spell slots and multiclass UI are pending future phases.
 - Godot 4.5.1 Windows headless world smoke prints success markers but can exit nonzero due historical dummy-renderer allocation leaks. Real Android/device graphics and performance not verified; inspect separately.
+
+## 2026-12-02 racial audit findings (unresolved)
+- Racial catalog lists combat passives without live runtime hooks: Relentless Endurance, Savage Attacks, Long-Limbed, Surprise Attack, Fury of the Small, Saving Face and Stone's Endurance. See docs/racial-passive-audit-2026-12-02.md.
+- Shared Halfling Lucky does not cover every d20 skill/contested/save path; racial charm/fear/poison/magic save tags and initial save application remain incompletely routed/verified.
+- Powerful Build, special Hide eligibility, stonework lore and environmental/aquatic traits remain catalog-only; active racial abilities/casting are deliberately deferred. Goliath cold damage resistance is approved in project planning but differs from older source-text Mountain Born and warrants explicit rules classification.
+- User-reported Phase 5 release and source were not visible on origin/main at the time of this audit (bbe7f2b / v0.3.261); verify before using Phase 5 as implemented dependency.

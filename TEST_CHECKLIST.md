@@ -330,3 +330,7 @@ Source/implementation distinctions: docs/conditions-combat-v0.3.257.md.
 - [x] CI workflow updated to run new rules and desktop/mobile rest tests.
 - [ ] Confirm 0.3.261 GitHub Actions production signing, Android APK, Windows ZIP, both updater manifests and original external pack reuse.
 - [ ] Physical Android, graphical Windows UI and longer-term food/water/sleep interactions; normal-world performance remains unverified.
+
+## 2026-12-02 source audit test evidence / future gates
+- Existing Godot 4.5.1 headless scripts `racial_phase1_smoke.gd`, `character_rules_v256_smoke.gd`, `condition_action_v257_smoke.gd` and `world_phase3_rules_v260_smoke.gd`: each exit 0 on Stormfather. These do NOT prove every racial trait, physical Android, Windows UI, build, signing or published release.
+- On implementing missing features, add deterministic checks for all passive traits and source-tagged charm/fear/poison/magic initial + repeat saves, damage interception and critical dice, carrying rules, stealth eligibility, player versus character-based NPC parity; run prior regressions plus Android/Windows and publishing gates. Reference docs/racial-passive-audit-2026-12-02.md.

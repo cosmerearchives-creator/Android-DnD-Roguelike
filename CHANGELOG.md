@@ -335,3 +335,6 @@ Created rolled-only 4d6-drop-lowest character ability creator with unlimited ful
 - Added shared persisted 2014 D&D 5e rest/recharge logic: 1h short rests with individual Hit Dice rolls, 8h long rests, 4h qualified Elven Trance, once-per-24h long recovery, class-specific Hit Dice pools, exhaustion recovery and optional escalating sleep-deprivation saving throws.
 - Added accessible Rest screen from existing Android and Windows game menu, existing ration consumption and half-gallon waterskin tracking, food/water exhaustion, and persistent current HP. Rest and survival use the existing clock and condition timers without hours of simulated rendering.
 - Added focused Godot tests and CI hooks. No modified user skeleton, bone map, model, animation or source texture; incomplete water refill, encounter interruptions and per-class ability integrations remain explicitly deferred. Details docs/rest-recovery-phase4-v0.3.261.md.
+
+## 2026-12-02 — passive racial audit (documentation only; no version bump)
+Audited source-level implementation against approved level-one racial roster, confirmed four pre-existing Godot smoke scripts pass, and documented connected/partial/catalog-only racial traits. No gameplay, assets, release or updater changes. docs/racial-passive-audit-2026-12-02.md.

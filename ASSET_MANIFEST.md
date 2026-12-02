@@ -211,3 +211,6 @@ Supplied CC Platform.glb is included byte-for-byte as godot/creator_ui/cc_platfo
 
 ## v0.3.261 Phase 4 logic-only gate
 Only source scripts, inventory data behavior, Godot test scripts, CI test references and documentation were altered; original character/creature GLBs, all user-supplied skeletons and bone maps, animations, images/PBR textures, asset quality and external content-pack assets were untouched. No new rig or substitute source was needed. Verify incremental update manifests reuse existing content packs without wholesale redownload.
+
+## 2026-12-02 racial rules audit
+Documentation-only review: no new assets, skeletons, rigs, bone maps, animations, textures or import-setting changes. Asset ownership/quality gates and pre-existing manifest entries unchanged. See docs/racial-passive-audit-2026-12-02.md.
