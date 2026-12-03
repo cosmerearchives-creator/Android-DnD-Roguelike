@@ -12,6 +12,8 @@ allowed = {
     "boulder.glb",
 }
 reviewed_players = {
+    "female_topology_quad.glb": "a512beac30253380f8837912139f3637a645a0faffbb85154000709ed112808a",
+    "male_topology_quad.glb": "603d32a9c389c5f1f6fc6850253c85ba64e78763466e4c325be6acaa55b45435",
     "male_no_race_base.glb": "f2177fca8f04bf70b76dd1ac32c0e69a44052de454e9cf34eb67d8ef89c12bc0",
     "female_no_race_base.glb": "739554a67c1a3d7be2b591f965751b8a41ab8f29aa1fccdc5d13eef8b19655f8",
     "femalegobsimpleskel.glb": "80867782a2771d4317db9c34f43891fa6bfd1b3fa6a58965847b5c5a5700e903",
@@ -63,9 +65,18 @@ import hashlib
 for name, expected in reviewed_players.items():
     assert hashlib.sha256((assets/name).read_bytes()).hexdigest() == expected, name
     info = gltf_info(name)
-    if name in ("femalegobsimpleskel.glb", "female_no_race_base.glb", "male_no_race_base.glb"):
-        expected_bones = {"femalegobsimpleskel.glb": 28, "female_no_race_base.glb": 66, "male_no_race_base.glb": 82}[name]
+    expected_bones = {
+        "femalegobsimpleskel.glb": 28,
+        "female_no_race_base.glb": 66,
+        "male_no_race_base.glb": 82,
+        "female_topology_quad.glb": 28,
+        "male_topology_quad.glb": 28,
+    }.get(name)
+    if expected_bones is not None:
         assert len(info["meshes"]) == 1 and len(info["skins"][0]["joints"]) == expected_bones, name
+        if name.endswith("_topology_quad.glb"):
+            assert {"Running", "Walking"} <= {clip["name"] for clip in info["animations"]}, name
+            assert len(info["images"]) == 2, name
     else:
         assert {"WearableLeather", "BootCoverage"} <= {n.get("name") for n in info["nodes"]}, name
 assert hashlib.sha256((assets/"human_adventurer.glb").read_bytes()).hexdigest() == "119496a7536e41fca167b8f1ce6162883cc37bf8d4db775b4322eb59362aac68"
