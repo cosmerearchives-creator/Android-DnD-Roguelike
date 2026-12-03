@@ -308,3 +308,7 @@ Life: heavy armor proficiency; Disciple of Life adds 2 + spell level HP when a l
 
 ## 2026-12-03 — Light Cleric Warding Flare APPROVED
 Automatic toggle triggers reaction before outcome of eligible attack by visible creature within 30 ft; impose disadvantage, skip already disadvantaged attacks and creatures immune to blindness. WIS modifier uses (minimum one), long-rest recovery. Adapted reaction automation. Planning only. Next: Tempest Wrath of the Storm reaction automation.
+
+
+## 2026-12-03 — Tempest Wrath of the Storm APPROVED
+Reaction when visible creature within 5 ft hits Cleric; 2d8 lightning or thunder, Dexterity save against spell save DC for half, WIS modifier uses minimum one per long rest. Automatic Off/Lightning/Thunder settings, require available reaction and use, respect resistance/immunity. Adapted reaction automation. Planning only. Next: shared reaction priority when multiple eligible reactions compete.
