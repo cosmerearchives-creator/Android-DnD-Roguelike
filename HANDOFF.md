@@ -531,3 +531,7 @@ Dedicated known/prepared/racial spellbook, shared assignable hotbar for availabl
 
 ## 2026-12-03 — Armor equipping and removal APPROVED
 Outside combat accelerate world clock for official don/doff times: light 1/1 min, medium 5/1 min, heavy 10/5 min; short animation. Clothing/robes immediate outside combat. No body armor/clothing changes during combat; shield don/doff one action. AC and bonuses update on completion; inventory management remains available. Adapted time and combat restrictions. Audit existing equipment timing. Planning only.
+
+
+## 2026-12-03 — Combat weapon switching APPROVED
+One free object interaction per 6/3/2-second combat cycle; draw, sheathe or combined main/secondary switch consumes it, dropping free, additional interactions action. Shield equip/remove action. Two-handed weapons require both hands available. No attack cooldown reset or extra attacks. Outside combat unrestricted. Adapted combined switch; audit attachment and animation compatibility. Planning only.
