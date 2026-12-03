@@ -507,3 +507,7 @@ Apply spell-specific creature selection, friendly fire, caster inclusion, cover 
 
 ## 2026-12-03 — Spell targeting and automatic aiming APPROVED
 Support self, individual creature, multiple creatures, directional area and ground location targeting. Offensive single target defaults to locked enemy; beneficial defaults to eligible self absent selected friendly target; directional defaults toward lock with manual adjustment; ground movable preview; multiple individual selections up to limit. Invalid targets consume no action or slot. Preserve spell-specific range, visibility, clear path, cover and creature requirements. PC and Android. Adapted interface; target-lock compatibility audit pending. Planning only.
+
+
+## 2026-12-03 — Persistent spell areas APPROVED
+Track world location, duration and caster independently of chunk visuals. Restore unexpired effects on reload; render only loaded areas. Apply spell-specific entry/exit/turn triggers, movement permissions, stacking, immediate concentration termination and elapsed duration outside combat. Rules-accurate effects with adapted chunk persistence/rendering. Audit existing spell areas and chunk persistence. Planning only.
