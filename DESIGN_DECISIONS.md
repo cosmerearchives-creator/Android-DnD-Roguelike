@@ -345,3 +345,7 @@ Automatic d20 check after eligible level-one-or-higher Sorcerer spell, maximum o
 
 ## 2026-12-03 — Sorcerer Tides of Chaos APPROVED
 Toggle reserves advantage for next eligible attack/check/save benefiting from it; preserve if already advantaged, cancel disadvantage when applicable. One use per long rest; next eligible level-one-or-higher Sorcerer spell after expenditure guarantees Wild Magic Surge and restores use. Adapted automatic DM discretion. Planning only. Next: Warlock Pact Magic.
+
+
+## 2026-12-03 — Warlock Pact Magic APPROVED
+CHA casting, two cantrips and two known spells at level one, one level-one Pact Magic slot separate from ordinary slots, recovered on short or long rest at permitted rest locations. Mandatory patron selection; expanded patron lists add choices, not automatically known spells. Distinct slot display; reuse targeting/concentration/casting infrastructure. No preparation. Invocations and Pact Boons deferred beyond level one. Rules-accurate 2014. Compatibility audit pending; planning only. Next: Archfey Fey Presence.
