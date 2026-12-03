@@ -400,3 +400,7 @@ Outside combat reuse accelerated ritual clock advancement for extended non-ritua
 
 ## 2026-12-03 — Area spell friendly fire APPROVED
 Apply spell-specific creature selection, friendly fire, caster inclusion, cover and feature exceptions. Preview affected area and highlight allegiance; warn but do not prevent manual harmful casts involving allies. Automatic casting avoids harmful area spells hitting allies or caster. Rules-accurate effects with adapted targeting assistance. Ally and area targeting audit pending. Planning only.
+
+
+## 2026-12-03 — Spell targeting and automatic aiming APPROVED
+Support self, individual creature, multiple creatures, directional area and ground location targeting. Offensive single target defaults to locked enemy; beneficial defaults to eligible self absent selected friendly target; directional defaults toward lock with manual adjustment; ground movable preview; multiple individual selections up to limit. Invalid targets consume no action or slot. Preserve spell-specific range, visibility, clear path, cover and creature requirements. PC and Android. Adapted interface; target-lock compatibility audit pending. Planning only.
