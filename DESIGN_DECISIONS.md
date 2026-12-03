@@ -317,3 +317,7 @@ Require one eligible creature type or two humanoid races during creation; one la
 
 ## 2026-12-03 — Ranger Natural Explorer APPROVED
 Require one favored terrain from Arctic, Coast, Desert, Forest, Grassland, Mountain, Swamp, Underdark, all selectable even before environments exist. Double proficiency for proficient Intelligence/Wisdom checks related to favored terrain (no duplicate doubling). For qualifying travel of at least one hour: difficult terrain does not slow group travel, cannot get lost except magically, remain alert during travel activities, solo stealth at normal pace, double food foraging, tracking reveals numbers/sizes/recency. Travel benefits not ordinary combat movement. Shared region terrain metadata; defer unsupported navigation/foraging/travel/tracking systems. Rules-accurate with digital adaptation. Planning only. Next: Rogue Expertise detailed integration.
+
+
+## 2026-12-03 — Rogue Expertise APPROVED
+After background/proficiency choices, select two distinct proficient skills or one proficient skill and proficient thieves' tools. Include race/class/background skills. Display Expertise separately, automatically double proficiency on applicable checks through shared nonstacking system. Store tool expertise pending tool interactions. Rules-accurate 2014. Planning only. Next: Rogue Sneak Attack detailed integration.
