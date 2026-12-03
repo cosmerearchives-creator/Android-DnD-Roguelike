@@ -291,3 +291,6 @@ Immediate publishing gate: rerun and verify v0.3.271 (code 292) after first-impo
 
 ## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
 Immediate v0.3.272 publishing gate: new Linux CI must reuse exact v0.3.269 PCK identity for all six Android and six Windows groups (without building/downloading 2GB). Verify signed APK, Windows ZIP, update manifests, installed Android original cache SHA reuse. If mismatch, stop release and investigate import metadata; do not publish packs with different SHA. Details docs/restore-content-cache-v0.3.272.md.
+
+## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
+v0.3.273 next gate: Linux CI new outfit rig/arena regression (PC and mobile simulated), signed Android/Windows exports, 12 original asset pack URL/SHA/size equality and updater manifest inspection. Then physical phone test character creation/inventory equipping three new outfits, visual clipping during moving/attacking, robe WIS +2 score and spell DC changes; do not replace old models or redownload pack content. Later optional advanced skinned armor requires user-supplied skeletons and complete bone maps. docs/outfit-placeholders-v0.3.273.md.

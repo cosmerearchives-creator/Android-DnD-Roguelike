@@ -7,6 +7,7 @@ const RACES = preload("res://race_catalog.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const LEATHER_PREVIEW=preload("res://placeholder_leather_armor.gd")
+const OUTFITS_PREVIEW=preload("res://placeholder_outfits.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
 const DEATH = preload("res://humanoid_death_animation.gd")
@@ -275,12 +276,15 @@ func _spawn(path: String, kind: String) -> void:
 		APPEARANCE.select_hair(appearance,rng.randi_range(0,APPEARANCE.HAIR.size()-1))
 		APPEARANCE.select_beard(appearance,rng.randi_range(0,APPEARANCE.BEARDS.size()-1))
 		APPEARANCE.apply(mesh,appearance)
-		# In the combat arena show the real leather placeholder on alternating
-		# humanoids. Bandit's existing AC 12 already equals 2014 leather+DEX.
-		if arena_mode and mobs.size()%2==0:
-			if not LEATHER_PREVIEW.apply(mesh,"leather_armor"):
+		# Arena enemies rotate through visual-fitting samples. Their existing
+		# creature stat blocks/AC remain unmodified; only the cosmetic test
+		# attachments change. Actual player-equipped armor uses normal rules.
+		if arena_mode:
+			var sample:String=["leather_armor","chain_shirt","chain_mail"][mobs.size()%3]
+			var compatible:bool=LEATHER_PREVIEW.apply(mesh,sample) if sample=="leather_armor" else OUTFITS_PREVIEW.apply(mesh,sample)
+			if not compatible:
 				body.queue_free()
-				push_error("STOP: enemy skeleton cannot accept leather placeholder")
+				push_error("STOP: enemy skeleton cannot accept original bone-attached armor sample "+sample)
 				return
 	var bounds := _skeletal_bounds(mesh,Transform3D.IDENTITY) if kind == "Fire Beetle" else _bounds(mesh,Transform3D.IDENTITY)
 	var desired_height := 0.52 if kind == "Fire Beetle" else 1.15 if kind == "Twig Blight" else 1.727*float(race_roll["height_scale"]) if kind==HOSTILE_KIND else 1.22

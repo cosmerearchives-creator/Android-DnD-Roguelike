@@ -618,7 +618,7 @@ func _load_model() -> void:
 	body.name="PortraitModel"
 	equipped_body.add_child(body)
 	APPEARANCE.apply(body)
-	WEARABLE.apply(body,data.equipped_id("Body")=="leather_armor")
+	WEARABLE.apply_item(body,data.equipped_id("Body"))
 	var bounds:=_find_bounds(body,Transform3D.IDENTITY)
 	if bounds.y>bounds.x and is_finite(bounds.x):
 		var scale:=1.85/(bounds.y-bounds.x)
@@ -1149,6 +1149,8 @@ func _desktop_slot(parent: Control, slot: String, location: Vector2, extent: Vec
 func set_character_summary(summary: Dictionary) -> void:
 	character_summary = summary.duplicate()
 	if desktop_layout and is_inside_tree(): _update_character_stats()
+	if is_instance_valid(_sheet_overlay) and _sheet_overlay.visible and is_instance_valid(_sheet_text):
+		_sheet_text.text=_character_sheet_text()
 
 func _update_character_stats() -> void:
 	if not desktop_layout:return
@@ -1570,6 +1572,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _item_description(id: String) -> String:
+	var authored:String=str(data.detail(id).get("description",""))
+	if not authored.is_empty():return authored
 	match id:
 		"longsword": return "A versatile, well-balanced sword favored by adventurers."
 		"chain_mail": return "Interlocking steel rings offer reliable protection."
@@ -1605,6 +1609,8 @@ func _item_property_text(id: String) -> String:
 		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")
 	match id:
 		"longsword": return "1d8 Slashing\nVersatile (1d10)"
+		"robe_of_wisdom": return "+2 Wisdom score while worn\nUnarmored; no proficiency requirement"
+		"chain_shirt": return "AC 13 + DEX (max +2)\nMedium Armor"
 		"chain_mail": return "AC 16\nHeavy Armor"
 		"shield": return "+2 AC when wielded"
 		"handaxe": return "1d6 Slashing\nLight, Thrown"

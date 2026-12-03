@@ -383,3 +383,6 @@ v0.3.271 CI repair candidate (same versionCode 292): fixed fresh Godot/Linux mus
 
 ## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
 v0.3.272 / code293 SOURCE-READY: hotfix source content reuse after v0.3.271 mistakenly invalidated every original content pack due to installer-only music inclusion. Preserve exact old packs already on devices, not a 2GB download; add strict 12-pack release gate. Source/local tests pass, signed published APK/PC ZIP and phone verification pending. docs/restore-content-cache-v0.3.272.md.
+
+## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
+v0.3.273/code294 SOURCE CHANGE: medium Chain Shirt and heavy Chain Mail low-poly rigid armor previews, new Robe of Wisdom +2 equipped Wisdom score (custom), visual fitting/actual gear grants in dedicated mobile combat zone, inventory live WIS stat refresh, three enemy armor cosmetic samples. Existing 2014 armor/cleric abilities preserved. Tests pass locally; signed GitHub release, updater manifests and phone remain to be verified. No original asset or cache pack changes. docs/outfit-placeholders-v0.3.273.md.

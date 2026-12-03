@@ -2,6 +2,7 @@ extends Node3D
 # Separate low-cost arena uses the same combat, inventory and character code.
 @export var combat_arena_mode:bool=false
 var arena_leather_preview:bool=false
+var arena_preview_item:String=""
 const FOOT = 0.3048
 const GOBLINS = preload("res://goblin_variants.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
@@ -143,6 +144,8 @@ var punch_left := 0.0
 var _last_fitted_clip := ""
 var _last_fitted_weapon := ""
 const WEARABLE = preload("res://player_equipment_visual.gd")
+const EQUIPMENT_ABILITIES=preload("res://equipment_ability_effects.gd")
+var _original_player_scores:Dictionary={}
 const MODELS = WEARABLE.MODELS
 const MODEL_NAMES = WEARABLE.NAMES
 func _player_asset() -> String:
@@ -153,13 +156,38 @@ func _player_asset() -> String:
 	return WEARABLE.asset(MODELS[model_index])
 
 func _toggle_arena_leather_preview()->void:
+	_toggle_arena_outfit_preview("leather_armor")
+
+func _toggle_arena_outfit_preview(item_id:String)->void:
 	if not combat_arena_mode or not is_instance_valid(player):return
-	arena_leather_preview=not arena_leather_preview
+	arena_preview_item="" if arena_preview_item==item_id else item_id
+	arena_leather_preview=arena_preview_item=="leather_armor"
 	var visual:Node3D=player.get_node_or_null("CharacterVisual") as Node3D
 	if visual!=null:
-		var equipped:bool=INVENTORY.new().equipped_id("Body")=="leather_armor"
-		WEARABLE.apply(visual,equipped or arena_leather_preview)
-	_show_combat_notice("Leather armor: visual preview only (AC unchanged)" if arena_leather_preview else "Leather preview disabled")
+		var original:String=INVENTORY.new().equipped_id("Body")
+		WEARABLE.apply_item(visual,original if arena_preview_item.is_empty() else arena_preview_item)
+	_show_combat_notice("Outfit preview: "+(arena_preview_item if not arena_preview_item.is_empty() else "disabled")+" (visual only, no stats)")
+
+func _grant_arena_outfits()->void:
+	if not combat_arena_mode or not is_instance_valid(player):return
+	var inventory=INVENTORY.new()
+	var given:int=0
+	for item_id in ["leather_armor","chain_shirt","chain_mail","robe_of_wisdom"]:
+		if inventory.count_of(item_id)==0 and inventory.add_item(item_id):given+=1
+	_show_combat_notice("Outfit test items in inventory: %d added. Equip to activate stats." % given)
+
+func _refresh_equipped_abilities(body_id:String)->void:
+	if not bool(player_character.get("complete",false)):return
+	if _original_player_scores.is_empty():
+		_original_player_scores=player_character.get("scores",{}).duplicate(true)
+	player_character["scores"]=EQUIPMENT_ABILITIES.adjusted_scores(_original_player_scores,body_id)
+	# War Priest uses the same WIS modifier. Adjust the maximum without
+	# refilling spent uses or permanently modifying hero.cfg.
+	if CLASS_CASTING.is_caster(_hero_class) and not rest_state.is_empty():
+		var old_max:int=int(rest_state.get("resources",{}).get(CLASS_CASTING.WAR_PRIEST,{}).get("max",0))
+		CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
+		var next_max:int=int(rest_state.get("resources",{}).get(CLASS_CASTING.WAR_PRIEST,{}).get("max",0))
+		if next_max!=old_max:_persist_rest_state()
 
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if not is_instance_valid(player):return
@@ -170,13 +198,16 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		_save_combat_status()
 	if slot=="Body":
 		if not ARMOR.data(item_id).is_empty():class_spell_effects.erase("Mage Armor")
+		_refresh_equipped_abilities(item_id)
 		_refresh_player_armor_speed()
 	if slot in ["Body","Off Hand"]:_refresh_player_ac()
+	if slot in ["Body","Off Hand"] and is_instance_valid(inventory_panel):
+		inventory_panel.set_character_summary(_character_sheet_summary())
 	if is_instance_valid(enemies):enemies.player_ac=_current_player_ac()
 	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
 	if visual==null:return
 	if slot=="Body":
-		WEARABLE.apply(visual,item_id=="leather_armor" or (combat_arena_mode and arena_leather_preview))
+		WEARABLE.apply_item(visual,arena_preview_item if combat_arena_mode and not arena_preview_item.is_empty() else item_id)
 	elif slot=="Main Hand":
 		player_weapon_item=item_id
 		_last_fitted_clip = ""
@@ -310,7 +341,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		ground_visual(model)
 		if not is_goblin:
 			APPEARANCE.apply(model)
-			WEARABLE.apply(model,INVENTORY.new().equipped_id("Body")=="leather_armor")
+			WEARABLE.apply_item(model,INVENTORY.new().equipped_id("Body"))
 			var animator:AnimationPlayer=SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
 			if animator!=null:
 				if not WEAPONS.attach_animations(model,animator):
@@ -466,13 +497,15 @@ func _ready():
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	player_character=CHAR_PROFILE.read(profile)
+	_original_player_scores=player_character.get("scores",{}).duplicate(true)
 	_hero_class=str(profile.get_value("hero","class","Fighter"))
 	if not combat_arena_mode:world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
 	rest_state=REST.new_state(_hero_class,1) if combat_arena_mode else REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
 	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
-	if bool(player_character.get("complete",false)):
-		CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
+	# Register spell resources only AFTER current Body gear has applied its
+	# equipment-derived scores. Otherwise an already-equipped Wisdom robe can
+	# lose a saved War Priest use to a brief lower-base-stat clamp on load.
 	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
 		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
@@ -485,6 +518,7 @@ func _ready():
 				str(player_character.get("background","Soldier")),CHAR_PROFILE.score(player_character,"STR"))
 		saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
 		if saved_gear.strength!=old_strength:saved_gear._save()
+		_refresh_equipped_abilities(saved_gear.equipped_id("Body"))
 	_refresh_player_armor_speed()
 	_refresh_player_ac()
 	if _saved_player_hp>=0:player_hp=mini(_saved_player_hp,player_max_hp)
@@ -689,6 +723,22 @@ func _ready():
 		preview_btn.tooltip_text="Show placeholder leather geometry without changing AC or inventory"
 		preview_btn.pressed.connect(_toggle_arena_leather_preview)
 		menu.add_child(preview_btn)
+		for outfit in [
+			{"id":"chain_shirt","label":"Preview: Chain Shirt (medium)"},
+			{"id":"chain_mail","label":"Preview: Chain Mail (heavy)"},
+			{"id":"robe_of_wisdom","label":"Preview: Robe of Wisdom"}]:
+			var visual_preview:=Button.new()
+			visual_preview.name="ArenaPreview_"+str(outfit["id"])
+			visual_preview.text=str(outfit["label"])
+			visual_preview.tooltip_text="Visual fitting only; spellcasting and AC are unchanged until actually equipped"
+			visual_preview.pressed.connect(_toggle_arena_outfit_preview.bind(str(outfit["id"])))
+			menu.add_child(visual_preview)
+		var grant:=Button.new()
+		grant.name="ArenaGrantOutfits"
+		grant.text="Add armor and robe samples to inventory"
+		grant.tooltip_text="Adds one missing Leather, Chain Shirt, Chain Mail and Robe of Wisdom. Equipping affects real inventory and combat stats."
+		grant.pressed.connect(_grant_arena_outfits)
+		menu.add_child(grant)
 	menu_panel.hide()
 	_build_rest_menu(ui)
 	_sync_pc_mouse_mode()
@@ -3378,6 +3428,8 @@ func _character_sheet_summary()->Dictionary:
 	var skills:Array=CHAR_PROFILE.skills_for(player_character)
 	var racial:Dictionary=player_racial_profile
 	var features:Array=racial.get("traits",[]).duplicate()
+	if INVENTORY.new().equipped_id("Body")==EQUIPMENT_ABILITIES.ROBE_ID:
+		features.append("Robe of Wisdom: +2 WIS while equipped (custom)")
 	if _hero_class=="Fighter":
 		features.append("Fighting Style: "+str(player_character.get("fighting_style","Defense")))
 	elif _hero_class=="Wizard":

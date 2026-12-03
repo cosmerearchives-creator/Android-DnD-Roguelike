@@ -300,6 +300,14 @@ const ITEMS = {
     "type": "Armor",
     "icon": 47
   },
+  "robe_of_wisdom": {
+    "id": "robe_of_wisdom",
+    "name": "Robe of Wisdom",
+    "weight": 4.0,
+    "type": "Armor",
+    "icon": -1,
+    "description": "Custom magical robe: +2 Wisdom score while worn. Unarmored AC; no armor proficiency required."
+  },
   "chain_shirt": {
     "id": "chain_shirt",
     "name": "Chain Shirt",

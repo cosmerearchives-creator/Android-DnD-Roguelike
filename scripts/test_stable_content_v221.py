@@ -31,7 +31,7 @@ if version["versionName"] in ("0.3.242","0.3.243","0.3.244"):
         assert all(v["release"] in ("v0.3.227","v0.3.228") for v in reused[platform].values()),(
             "v0.3.242 through v0.3.244 must reuse original verified PCKs")
     print("NO_REDOWNLOAD_V242_V244_GATE_OK 12 original hosted PCKs")
-if version["versionName"]=="0.3.272":
+if version["versionName"] in ("0.3.272","0.3.273"):
     # Repair the accidental v0.3.271 invalidation of every original pack.
     # Fail the release before any export if users would redownload even one.
     # All six source asset groups and their original import settings are
@@ -51,7 +51,7 @@ if version["versionName"]=="0.3.272":
             old=expected_by_id[group]
             assert all(entry[key]==old[key] for key in ("id","release","file","url","sha256","size")),(
                 "NO_REDOWNLOAD_RELEASE_BLOCKED: cached "+group+" changed identity")
-    print("NO_REDOWNLOAD_V272_GATE_OK both platforms retain exact 12 published pack IDs/URLs/SHA256/sizes")
+    print("NO_REDOWNLOAD_V272_V273_GATE_OK both platforms retain exact 12 published pack IDs/URLs/SHA256/sizes")
 
 if version["versionName"]=="0.3.221":
     # First migration must point to the 0.3.220 binaries already cached by

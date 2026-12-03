@@ -227,6 +227,11 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-armor" FOH_TEST_PC=1 run_godot res://tests/leather_placeholder_v271_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-pc" FOH_TEST_PC=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
+          # v273: unchanged user-supplied rigs and PBR, three outfit types,
+          # cleric casting derived from equipment-adjusted Wisdom.
+          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-rigs" FOH_TEST_PC=1 run_godot res://tests/outfit_sets_v273_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/outfit_arena_v273_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-pc" FOH_TEST_PC=1 run_godot res://tests/outfit_arena_v273_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-creator" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_creator_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-roster" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_roster_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-forest" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/quad_forest_entry_smoke.gd
