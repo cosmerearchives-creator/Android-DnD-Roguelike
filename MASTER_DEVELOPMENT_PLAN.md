@@ -348,3 +348,7 @@ Official eligible higher slots and spell-specific scaling, cantrip character-lev
 
 ## 2026-12-03 — Spell preparation interface APPROVED
 After long rest offer optional preparation interface; retain previous valid choices by default, display capacity and available spells, include mandatory domain spells outside capacity, advance clock for required preparation time when changing list, lock confirmed/skipped selections until next long rest. Preserve class-specific official preparation limits. Audit and reuse existing functionality. Planning only. User also approved finishing remaining racial, equipment and combat planning before development, with smaller testable publishing batches.
+
+
+## 2026-12-03 — Spellcasting focus equipment APPROVED
+Class-appropriate focuses: Bard instrument, Cleric holy symbol, Druid druidic focus, Sorcerer/Warlock/Wizard arcane focus; component pouch for all. Staff/wand/rod/orb and druidic focus appropriate hand, instrument required hands, holy symbol amulet neck or shield off hand, pouch waist. Preserve visible holy symbol exceptions, official component handling and dual-purpose focus weapons. Audit existing equipment; placeholders subject to asset restrictions. Planning only.
