@@ -293,3 +293,7 @@ Automatically grant/store/display Druidic at creation. Future hidden environment
 
 ## 2026-12-03 — Druid metal armor restriction APPROVED
 Separate material classification from equipment category. Prevent Druids equipping metallic armor/shields; allow carrying/selling them, metal weapons, clothing and nonmetallic armor/shields. Explain restriction in tooltips. Support future nonmetallic medium armor variants and reuse material data for crafting. Adapted enforcement of 2014 class tradition. Equipment material audit pending. Planning only. Next: Monk Unarmored Defense.
+
+
+## 2026-12-03 — Monk Unarmored Defense APPROVED
+AC = 10 + DEX modifier + WIS modifier when no armor or shield equipped. Clothing and magical robes compatible, including Robe of Wisdom. Reuse shared nonstacking base AC system and recalculate on equipment/ability changes. Rules-accurate. Planning only. Next: Monk Martial Arts.
