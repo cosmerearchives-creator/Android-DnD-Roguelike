@@ -27,3 +27,7 @@ Investigate failures and perform permitted repairs without repeated approval req
 
 ## Documentation contract
 `AGENTS.md` rules; `ROADMAP.md` priorities and acceptance; `IMPLEMENTATION_STATUS.md` evidence-qualified status; `DESIGN_DECISIONS.md` approved decisions; `ASSET_MANIFEST.md` per-asset source/rig/maps/material and gates; `CHANGELOG.md` chronological releases; `KNOWN_ISSUES.md` actionable defects; `TEST_CHECKLIST.md` gates; `HANDOFF.md` verified resume point. Existing `docs/` are historical and topic-specific references, not to be deleted or rewritten indiscriminately.
+
+
+## 2026-12-03 — Standing planning authorization
+User explicitly authorizes automatic approval of mechanics fully accurate to 2014 D&D 5e. Record each individually in permanent documentation without requesting confirmation. Continue requesting approval for meaningful adaptations, custom rules, balance changes and unresolved design choices. Preserve existing approvals; track unsupported dependencies separately. This does not authorize gameplay implementation or publication by itself.

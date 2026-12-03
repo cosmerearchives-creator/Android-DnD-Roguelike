@@ -296,6 +296,14 @@ Immediate v0.3.272 publishing gate: new Linux CI must reuse exact v0.3.269 PCK i
 v0.3.273 next gate: Linux CI new outfit rig/arena regression (PC and mobile simulated), signed Android/Windows exports, 12 original asset pack URL/SHA/size equality and updater manifest inspection. Then physical phone test character creation/inventory equipping three new outfits, visual clipping during moving/attacking, robe WIS +2 score and spell DC changes; do not replace old models or redownload pack content. Later optional advanced skinned armor requires user-supplied skeletons and complete bone maps. docs/outfit-placeholders-v0.3.273.md.
 
 
+## 2026-12-03 — Final character creation validation APPROVED
+Require all mandatory race/class/background choices, rolled score assignments, proficiency choices, starting equipment and applicable cantrip/spell selections before entering the world with a new character. Review highlights missing choices and links to the relevant creator section; appearance remains optional with defaults. Reuse existing validation and extend it for future classes. Rules-accurate requirements, adapted UI. Planning only; source coverage not yet audited, no gameplay implementation authorized. Next planning topic: detailed level-one Barbarian Rage integration (existing general martial approval retained).
+
+
+## 2026-12-03 — Expanded level-one planning cycle COMPLETE / development sequence APPROVED
+User approved seven publishing batches: (1) shared spellcasting systems; (2) remaining level-one martial classes; (3) remaining spellcasting classes and level-one subclasses; (4) outstanding racial abilities/passives; (5) equipment/inventory; (6) combat interactions, death saves and enemy AI; (7) comprehensive integration testing/fixes. Audit existing source and approved decisions before each batch; reuse completed work, implement missing approved mechanics, test, commit, build, publish and verify each gameplay update. Maintain permanent documentation and all supplied skeleton/bone map/texture restrictions, avoid unnecessary asset redownloads. Track companion interactions, specialized environmental spells, missing assets and physical Android performance as dependencies, not completed features. Level two+, multiclassing, advanced crafting, extensive dialogue and additional content deferred. Planning approval only, not implementation authorization. Next action upon explicit implementation request: audit and execute batch 1. No gameplay changes/tests in this planning cycle; release status must be freshly verified before development.
+
+
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Complete v0.3.274 release and updater verification before starting the approved next batch. Profile the asset residency priorities on the target Android handset before any texture or model quality change. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

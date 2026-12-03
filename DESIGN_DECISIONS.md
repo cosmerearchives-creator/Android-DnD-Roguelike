@@ -271,6 +271,209 @@ Content caching must be SHA-256 verified and anchored to actual source geometry,
 User approved medium armor sample, heavy armor sample and +2 cleric spellcasting-stat robe. Implement Chain Shirt (2014 medium), Chain Mail (2014 heavy) and custom Robe of Wisdom granting +2 WIS SCORE while actually equipped; robe is unarmored and may be worn by other classes, but Wizard spellcasting remains INT. Both normal armor rules remain 2014, robe is custom. Cosmetics use existing user-supplied compatible rig, no substitute skeleton/bone maps or original asset downsizing. Arena cosmetic previews never change combat stats; inventory equip does. v273 original 12 pack identities must remain unchanged. Full details docs/outfit-placeholders-v0.3.273.md.
 
 
+## 2026-12-03 — Final character creation validation APPROVED
+Require all mandatory race/class/background choices, rolled score assignments, proficiency choices, starting equipment and applicable cantrip/spell selections before entering the world with a new character. Review highlights missing choices and links to the relevant creator section; appearance remains optional with defaults. Reuse existing validation and extend it for future classes. Rules-accurate requirements, adapted UI. Planning only; source coverage not yet audited, no gameplay implementation authorized. Next planning topic: detailed level-one Barbarian Rage integration (existing general martial approval retained).
+
+
+## 2026-12-03 — Barbarian Rage detailed integration APPROVED
+Level 1: bonus action activation/voluntary termination, two uses per long rest, 10 combat cycles maximum (60/30/20 real seconds at 1x/2x/3x), +2 Strength-based melee weapon damage, resistance to bludgeoning/piercing/slashing, advantage on Strength checks/saves, no spellcasting/concentration, no benefits in heavy armor. Ends on unconsciousness or a completed cycle without hostile attack or damage taken since previous turn. Outside-combat activation permitted with same termination rules. Class ability UI shows uses/countdown. No unique animation/VFX required initially. Rules-accurate mechanics, adapted real-time handling. Planning only. Next: Barbarian Unarmored Defense integration.
+
+
+## 2026-12-03 — Barbarian Unarmored Defense and clothing classification APPROVED
+Unarmored AC = 10 + DEX modifier + CON modifier; shields compatible; no stacking base AC formulas; armor switches to applicable armor calculation; recalculate on equipment/ability changes; show calculation in stats; independent of Rage. Ordinary clothing, robes (including Robe of Wisdom), traveler's/common clothes and vestments are clothing, not armor. Apply classification consistently to future unarmored class features; shields separate. Rules-accurate. Planning only; no source implementation or testing. Next: Bard Bardic Inspiration detailed integration.
+
+
+## 2026-12-03 — Bardic Inspiration detailed integration APPROVED
+Bonus action, another creature able to hear within 60 ft, d6, 10 game minutes, CHA modifier uses (minimum one), long rest recovery, one die held per recipient, no self-target. Eligible ally selection and status countdown. Automatically expend on a failed attack/check/save when bonus can convert failure to success; never on already successful rolls. Adapted automatic expenditure. Full functionality depends on allies/companions. Planning only. Next: Druid Druidic language.
+
+
+## 2026-12-03 — Druidic APPROVED
+Automatically grant/store/display Druidic at creation. Future hidden environmental messages automatically detected and understood by Druidic speakers within detection range; others DC 15 Wisdom (Perception) to notice, no automatic translation. Environmental and dialogue interactions deferred. Wild Shape/subclasses outside level-one scope. Rules-accurate. Planning only. Next: Druid metal armor restriction.
+
+
+## 2026-12-03 — Druid metal armor restriction APPROVED
+Separate material classification from equipment category. Prevent Druids equipping metallic armor/shields; allow carrying/selling them, metal weapons, clothing and nonmetallic armor/shields. Explain restriction in tooltips. Support future nonmetallic medium armor variants and reuse material data for crafting. Adapted enforcement of 2014 class tradition. Equipment material audit pending. Planning only. Next: Monk Unarmored Defense.
+
+
+## 2026-12-03 — Monk Unarmored Defense APPROVED
+AC = 10 + DEX modifier + WIS modifier when no armor or shield equipped. Clothing and magical robes compatible, including Robe of Wisdom. Reuse shared nonstacking base AC system and recalculate on equipment/ability changes. Rules-accurate. Planning only. Next: Monk Martial Arts.
+
+
+## 2026-12-03 — Monk Martial Arts APPROVED
+While unarmored, without shield and using only unarmed strikes or monk weapons (shortswords/simple melee weapons lacking heavy and two-handed properties), automatically choose better STR/DEX modifier and normal damage or d4. After eligible main attack enable bonus-action unarmed strike, optionally automatic via existing combat automation, consuming cycle bonus action; use 6/3/2-second cycles. Disable on incompatible equipment. Rules-accurate with adapted automation. Verify provided unarmed animations before implementation. Ki/subclasses deferred beyond level one. Planning only. Next: Paladin Divine Sense.
+
+
+## 2026-12-03 — Paladin Divine Sense APPROVED
+Action, 60 ft circular radius, 1 + CHA modifier uses per long rest, lasts through end of next combat cycle. Detect celestial (gold), fiend (red), undead (purple) locations/types including hidden/invisible creatures not behind total cover, without revealing specific identity or alerting/initiating combat. Consecrated/desecrated objects/places deferred until environmental metadata exists. Rules-accurate with adapted visual feedback. Verify creature metadata and total cover during implementation. Planning only. Next: Paladin Lay on Hands.
+
+
+## 2026-12-03 — Paladin Lay on Hands APPROVED
+Action, touch, healing pool 5 HP per Paladin level, full long-rest recovery. Self or eligible nearby creature, no effect on undead/constructs. Automatically spend min(missing HP, remaining pool); separate cure disease/neutralize poison options costing 5 points per disease/poison. Show remaining pool in class ability UI. Companion healing and disease interactions depend on corresponding systems. Rules-accurate pool with adapted automatic expenditure. Planning only. Next: Ranger Favored Enemy detailed integration.
+
+
+## 2026-12-03 — Ranger Favored Enemy APPROVED
+Require one eligible creature type or two humanoid races during creation; one language spoken by favored enemies if applicable. Advantage on Survival tracking and Intelligence recall checks concerning favored enemies, no attack/damage bonus. Store/display selections and use shared creature/race metadata; connect existing applicable checks, defer unavailable tracking/knowledge interactions. Rules-accurate 2014. Planning only. Next: Ranger Natural Explorer.
+
+
+## 2026-12-03 — Ranger Natural Explorer APPROVED
+Require one favored terrain from Arctic, Coast, Desert, Forest, Grassland, Mountain, Swamp, Underdark, all selectable even before environments exist. Double proficiency for proficient Intelligence/Wisdom checks related to favored terrain (no duplicate doubling). For qualifying travel of at least one hour: difficult terrain does not slow group travel, cannot get lost except magically, remain alert during travel activities, solo stealth at normal pace, double food foraging, tracking reveals numbers/sizes/recency. Travel benefits not ordinary combat movement. Shared region terrain metadata; defer unsupported navigation/foraging/travel/tracking systems. Rules-accurate with digital adaptation. Planning only. Next: Rogue Expertise detailed integration.
+
+
+## 2026-12-03 — Rogue Expertise APPROVED
+After background/proficiency choices, select two distinct proficient skills or one proficient skill and proficient thieves' tools. Include race/class/background skills. Display Expertise separately, automatically double proficiency on applicable checks through shared nonstacking system. Store tool expertise pending tool interactions. Rules-accurate 2014. Planning only. Next: Rogue Sneak Attack detailed integration.
+
+
+## 2026-12-03 — Rogue Sneak Attack APPROVED
+Automatically apply 1d6 extra weapon-type damage on first qualifying finesse/ranged hit per turn: advantage, or another non-incapacitated enemy of target within 5 ft and no disadvantage. Misses do not consume; critical doubles dice; separate combat feedback. Regular reset at 6/3/2 seconds; future reactions may qualify on another creature's turn. Rules-accurate with adapted timing/automation. Ally positioning and reactions dependencies. Planning only. Next: Rogue Thieves' Cant.
+
+
+## 2026-12-03 — Rogue Thieves' Cant APPROVED
+Automatically grant/store/display Thieves' Cant at creation. Reuse shared language/hidden-message infrastructure for future secret dialogue and automatic recognition of coded environmental symbols within detection range. Spoken secret messages take four times ordinary speech duration under 2014 rules. Defer dialogue/environment interactions until supported. Rules-accurate. Planning only. Next: Sorcerer Draconic Bloodline ancestry.
+
+
+## 2026-12-03 — Sorcerer Dragon Ancestor APPROVED
+Mandatory Draconic Bloodline ancestry choice: Black/Copper acid, Blue/Bronze lightning, Brass/Gold/Red fire, Green poison, Silver/White cold. Automatically grant Draconic; double applicable proficiency on Charisma checks interacting with dragons; store/display ancestry and elemental metadata. No mandatory appearance changes, elemental resistance or bonus elemental damage at level one. Dragon dialogue deferred. Rules-accurate 2014. Planning only. Next: Draconic Resilience.
+
+
+## 2026-12-03 — Sorcerer Draconic Resilience APPROVED
+Automatically add 1 maximum HP per Sorcerer level, including first; unarmored base AC 13 + DEX modifier, compatible with clothing/robes, disabled by armor. HP bonus independent of armor. Shared nonstacking alternative AC formulas and stat recalculation. No mandatory cosmetic scales. Rules-accurate gameplay, adapted cosmetics. Planning only. Next: Wild Magic Surge.
+
+
+## 2026-12-03 — Sorcerer Wild Magic Surge APPROVED
+Automatic d20 check after eligible level-one-or-higher Sorcerer spell, maximum once per turn; natural 1 triggers random surge (5%). No cantrips or extra slot cost. Eventual original 50-effect table; initially random selection among supported effects only, defer unsupported effects. Combat log identifies results. Adapted DM discretion and initial table. Planning only. Next: Tides of Chaos.
+
+
+## 2026-12-03 — Sorcerer Tides of Chaos APPROVED
+Toggle reserves advantage for next eligible attack/check/save benefiting from it; preserve if already advantaged, cancel disadvantage when applicable. One use per long rest; next eligible level-one-or-higher Sorcerer spell after expenditure guarantees Wild Magic Surge and restores use. Adapted automatic DM discretion. Planning only. Next: Warlock Pact Magic.
+
+
+## 2026-12-03 — Warlock Pact Magic APPROVED
+CHA casting, two cantrips and two known spells at level one, one level-one Pact Magic slot separate from ordinary slots, recovered on short or long rest at permitted rest locations. Mandatory patron selection; expanded patron lists add choices, not automatically known spells. Distinct slot display; reuse targeting/concentration/casting infrastructure. No preparation. Invocations and Pact Boons deferred beyond level one. Rules-accurate 2014. Compatibility audit pending; planning only. Next: Archfey Fey Presence.
+
+
+## 2026-12-03 — Archfey Fey Presence APPROVED
+Action, directional 10-foot cube originating from Warlock, area preview, choose Charm or Frighten for affected creatures, individual Wisdom saves against spell save DC, respect immunities, duration through end of next turn. Shared one use per short/long rest; no concentration or slot. Reuse condition systems. Rules-accurate with adapted targeting. Verify area targeting and condition/friendly interactions. Planning only. Next: Fiend Dark One's Blessing.
+
+
+## 2026-12-03 — Fiend Dark One's Blessing APPROVED
+Automatically grant temporary HP equal to Warlock level + CHA modifier (minimum 1) when Warlock reduces hostile creature to zero HP, including attributed weapon/spell/damage-over-time kills. No cooldown or usage limit. Display temporary HP separately, absorb damage first, retain higher amount without stacking, clear on long rest. Rules-accurate with adapted automatic selection. Verify kill attribution and temporary HP handling. Planning only. Next: Great Old One Awakened Mind.
+
+
+## 2026-12-03 — Great Old One Awakened Mind APPROVED
+Automatically grant/store/display unlimited one-way telepathic communication to visible creatures within 30 ft that understand at least one language, no shared language or audible speech required. No mind reading/control, telepathic replies, hidden creature reveal, social advantage or hostility changes. Full dialogue integration deferred. Rules-accurate 2014. Planning only. Next: Cleric Knowledge Domain Blessings of Knowledge.
+
+
+## 2026-12-03 — Standing planning authorization
+User explicitly authorizes automatic approval of mechanics fully accurate to 2014 D&D 5e. Record each individually in permanent documentation without requesting confirmation. Continue requesting approval for meaningful adaptations, custom rules, balance changes and unresolved design choices. Preserve existing approvals; track unsupported dependencies separately. This does not authorize gameplay implementation or publication by itself.
+
+## 2026-12-03 — Knowledge Domain Blessings of Knowledge AUTO-APPROVED
+Two chosen languages and proficiency with doubled proficiency in two chosen skills from Arcana, History, Nature, Religion. Reuse shared Expertise and duplicate proficiency rules; require choices in creator. Domain spells Command and Identify always prepared, not counted against preparation limit. Rules-accurate 2014. Identify functionality pending verification. Planning only. Next: Life Domain.
+
+
+## 2026-12-03 — Remaining Cleric rules-accurate features AUTO-APPROVED
+Life: heavy armor proficiency; Disciple of Life adds 2 + spell level HP when a level-one-or-higher spell restores HP to a creature. Light: Light bonus cantrip if not already known. Nature: one chosen Druid cantrip counts as Cleric cantrip, proficiency in one of Animal Handling/Nature/Survival, heavy armor proficiency. Tempest: martial weapons and heavy armor proficiency. Trickery: action, touch willing creature other than self, advantage on Stealth checks for one hour or until reused. Level-one domain spells always prepared, excluded from normal preparation limit: Knowledge Command/Identify; Life Bless/Cure Wounds; Light Burning Hands/Faerie Fire; Nature Animal Friendship/Speak with Animals; Tempest Fog Cloud/Thunderwave; Trickery Charm Person/Disguise Self; War Divine Favor/Shield of Faith (existing approval retained). Preserve official mechanics; unsupported spells and ally interactions tracked as dependencies, not silently omitted. Planning only. Next unresolved adaptation: Light Warding Flare reaction automation, then Tempest Wrath of the Storm.
+
+
+## 2026-12-03 — Light Cleric Warding Flare APPROVED
+Automatic toggle triggers reaction before outcome of eligible attack by visible creature within 30 ft; impose disadvantage, skip already disadvantaged attacks and creatures immune to blindness. WIS modifier uses (minimum one), long-rest recovery. Adapted reaction automation. Planning only. Next: Tempest Wrath of the Storm reaction automation.
+
+
+## 2026-12-03 — Tempest Wrath of the Storm APPROVED
+Reaction when visible creature within 5 ft hits Cleric; 2d8 lightning or thunder, Dexterity save against spell save DC for half, WIS modifier uses minimum one per long rest. Automatic Off/Lightning/Thunder settings, require available reaction and use, respect resistance/immunity. Adapted reaction automation. Planning only. Next: shared reaction priority when multiple eligible reactions compete.
+
+
+## 2026-12-03 — Shared automatic reaction priorities APPROVED
+Per-character saved enable/disable and reorder settings for available reactions. Highest-priority enabled eligible reaction wins simultaneous triggers; one reaction until start of next turn. Preserve individual trigger timing and resource requirements. Adapted automatic handling; compatibility audit pending. Planning only. Next: spellcasting component handling audit and unresolved adaptations.
+
+
+## 2026-12-03 — Spellcasting components APPROVED
+Enforce verbal speech, somatic free hand and material requirements automatically; appropriate focus/pouch substitutes ordinary non-costly non-consumed materials, actual costly/consumed ingredients required and consumed quantities removed on cast. Respect racial exemptions and official same-hand somatic/material handling. Grey out unavailable spells with reason. Component pouch unlimited ordinary non-consumed materials. Audit metadata, hand occupancy and focus compatibility. Planning only. Next: ritual casting timing and interruption.
+
+
+## 2026-12-03 — Accelerated ritual casting APPROVED
+Outside combat only, no designated rest area required. Confirm total casting time (normal + 10 minutes), short animation and advance world clock by full duration, applying elapsed effects and lighting. No slot or upcasting; enforce components and concentration during casting. Wizard ritual in spellbook need not be prepared; Cleric/Druid prepared; Bard known. Adapted time acceleration and combat restriction. Audit clock/concentration integration. Planning only. Next: longer non-ritual spell casting time handling.
+
+
+## 2026-12-03 — Extended spellcasting times APPROVED
+Outside combat reuse accelerated ritual clock advancement for extended non-ritual casting. In combat one-minute casts require ten cycles, ten-minute or longer casts unavailable. Show progress, reserve action each cycle, permit movement and otherwise eligible bonus actions/reactions, enforce concentration and voluntary cancellation; expend slot only on successful completion. Scale progress with combat speed. Adapted time acceleration/combat restrictions. Planning only. Next: spell area friendly-fire targeting.
+
+
+## 2026-12-03 — Area spell friendly fire APPROVED
+Apply spell-specific creature selection, friendly fire, caster inclusion, cover and feature exceptions. Preview affected area and highlight allegiance; warn but do not prevent manual harmful casts involving allies. Automatic casting avoids harmful area spells hitting allies or caster. Rules-accurate effects with adapted targeting assistance. Ally and area targeting audit pending. Planning only.
+
+
+## 2026-12-03 — Spell targeting and automatic aiming APPROVED
+Support self, individual creature, multiple creatures, directional area and ground location targeting. Offensive single target defaults to locked enemy; beneficial defaults to eligible self absent selected friendly target; directional defaults toward lock with manual adjustment; ground movable preview; multiple individual selections up to limit. Invalid targets consume no action or slot. Preserve spell-specific range, visibility, clear path, cover and creature requirements. PC and Android. Adapted interface; target-lock compatibility audit pending. Planning only.
+
+
+## 2026-12-03 — Persistent spell areas APPROVED
+Track world location, duration and caster independently of chunk visuals. Restore unexpired effects on reload; render only loaded areas. Apply spell-specific entry/exit/turn triggers, movement permissions, stacking, immediate concentration termination and elapsed duration outside combat. Rules-accurate effects with adapted chunk persistence/rendering. Audit existing spell areas and chunk persistence. Planning only.
+
+
+## 2026-12-03 — Spell upcasting interface APPROVED
+Official eligible higher slots and spell-specific scaling, cantrip character-level scaling. Configurable Lowest Available (default), Highest Available and Manual slot selection; manual previews incremental benefits. Separate Pact Magic resources, official multiclass interactions deferred until multiclassing. Adapted interface; higher-level tests deferred. Planning only.
+
+
+## 2026-12-03 — Spell preparation interface APPROVED
+After long rest offer optional preparation interface; retain previous valid choices by default, display capacity and available spells, include mandatory domain spells outside capacity, advance clock for required preparation time when changing list, lock confirmed/skipped selections until next long rest. Preserve class-specific official preparation limits. Audit and reuse existing functionality. Planning only. User also approved finishing remaining racial, equipment and combat planning before development, with smaller testable publishing batches.
+
+
+## 2026-12-03 — Spellcasting focus equipment APPROVED
+Class-appropriate focuses: Bard instrument, Cleric holy symbol, Druid druidic focus, Sorcerer/Warlock/Wizard arcane focus; component pouch for all. Staff/wand/rod/orb and druidic focus appropriate hand, instrument required hands, holy symbol amulet neck or shield off hand, pouch waist. Preserve visible holy symbol exceptions, official component handling and dual-purpose focus weapons. Audit existing equipment; placeholders subject to asset restrictions. Planning only.
+
+
+## 2026-12-03 — Spellbook and combat hotbar APPROVED
+Dedicated known/prepared/racial spellbook, shared assignable hotbar for available spells, no assignment of unprepared spells, exhausted resources retain assignments but grey out, show slots/uses/cooldowns, save per character. Expandable Android hotbar and configurable PC shortcuts. Reaction entries open automation settings, not invalid manual casting. Reuse existing controls; layout and slot count subject to screen testing. Custom interface preserving 2014 rules. Planning only.
+
+
+## 2026-12-03 — Armor equipping and removal APPROVED
+Outside combat accelerate world clock for official don/doff times: light 1/1 min, medium 5/1 min, heavy 10/5 min; short animation. Clothing/robes immediate outside combat. No body armor/clothing changes during combat; shield don/doff one action. AC and bonuses update on completion; inventory management remains available. Adapted time and combat restrictions. Audit existing equipment timing. Planning only.
+
+
+## 2026-12-03 — Combat weapon switching APPROVED
+One free object interaction per 6/3/2-second combat cycle; draw, sheathe or combined main/secondary switch consumes it, dropping free, additional interactions action. Shield equip/remove action. Two-handed weapons require both hands available. No attack cooldown reset or extra attacks. Outside combat unrestricted. Adapted combined switch; audit attachment and animation compatibility. Planning only.
+
+
+## 2026-12-03 — Ammunition and thrown weapons APPROVED
+Consume compatible ammunition per attack including misses, auto draw from inventory, prevent firing without ammo. Thrown weapons leave hand/inventory, retrieve from ground/corpses, auto ready identical spare when action economy permits. Postcombat Recover Ammunition advances clock one minute and returns half eligible expended ammunition; respect individual magical item rules. Firearms retain custom rules. Adapted inventory/recovery interface. Audit existing ammo and items. Planning only.
+
+
+## 2026-12-03 — Magical equipment attunement APPROVED
+Three attunement slots, official prerequisites and exclusive creature ownership, focused short rest to attune or voluntarily end, designated rest locations only. Equipment interface shows slots; retain attunement when unequipped, apply bonuses only when equipped if required. Ordinary +1/+2/+3 weapons no attunement unless item specifies. Custom Robe of Wisdom +2 WIS now planned to require attunement. Preserve official involuntary termination rules. Adapted rest restriction/custom item requirement. Planning only.
+
+
+## 2026-12-03 — Consumable quick-use APPROVED
+Potions (self/administer), antitoxin, basic poison application and healer kit require action; scrolls use spell casting time and official item-specific restrictions. Configurable HUD quick-use menu, inventory quantities, identical stack reuse, eligible beneficial self default, targeting/availability checks, saved per character. Outside combat no combat cooldown but normal usage time. Rules-accurate costs with custom UI. Audit existing item effects. Planning only.
+
+
+## 2026-12-03 — Inventory carrying capacity enforcement APPROVED
+All carried/equipped items and stack quantities count by weight; no arbitrary slot cap or variant encumbrance. Standard STR x15 lb carrying and x30 push/drag/lift, Powerful Build doubles, preserve size rules. Prevent pickups exceeding capacity; if capacity decreases, limit movement to 5 ft per cycle while excess remains within push/drag limit. Quest items use defined weights. Adapted enforcement. Audit weights and inventory. Planning only.
+
+
+## 2026-12-03 — Equipment proficiency enforcement APPROVED
+Allow nonproficient gear with warning, tooltips and stats penalties. Weapon/tool lack proficiency bonus; nonproficient armor/shield imposes official STR/DEX check/save/attack disadvantage and blocks spellcasting. Heavy armor unmet STR reduces speed 10 ft subject to racial exceptions. Recalculate stats and spell availability; preserve approved class restrictions. Rules-accurate with adapted warning UI. Audit existing enforcement. Planning only.
+
+
+## 2026-12-03 — Death saving throws APPROVED (supersedes temporary immediate death)
+At zero HP unconscious unless outright death or eligible survival feature; automatic death saves each 6/3/2-second turn, DC10, three successes stabilize, three failures kill, natural 1 two failures, natural 20 restores 1 HP. Official damage/critical/massive damage rules, healing, stabilization, reset counters and racial exceptions. Enemies may attack downed characters. Stable recovery 1 HP after 1d4 hours, accelerated world time when safe. Adapted real-time rolls/recovery. Downed state, enemy targeting and healing dependencies pending. Planning only.
+
+
+## 2026-12-03 — NPC death saving throw policy APPROVED
+Player, companions and friendly named NPCs use death saves; ordinary hostile NPCs and monsters die at zero HP; important enemies/bosses individually configurable. Eligible racial survival features precede death. No corpse loot or kill rewards before actual death; revival does not reset resources. NPC definitions may override defaults. Adapted DM discretion. Companion/downed NPC dependencies pending. Planning only.
+
+
+## 2026-12-03 — Enemy action economy APPROVED
+Shared action, eligible bonus action, reaction, free object interaction and movement budgets; scale cycles with game speed and stagger enemy schedules. AI respects racial/class abilities, spell slots, limited uses, conditions, equipment, concentration and cooldowns. No resource reset on target switching; preserve monster-specific actions/Multiattack. Adapted AI scheduling. Audit existing enemy AI. Planning only.
+
+
+## 2026-12-03 — Combat resource persistence APPROVED
+Combat awareness transitions do not reset action/bonus/reaction cycles, attack cooldowns, HP, temporary HP, spell slots, class/racial uses or concentration/durations. Enemy HP and spent resources persist through awareness loss and chunk unload/reload; save/restart cannot refresh limited uses. Respawned enemies are new creatures. Preserve individual recovery rules. Adapted world persistence; audit save/chunk/enemy state. Planning only.
+
+
+## 2026-12-03 — Expanded level-one planning cycle COMPLETE / development sequence APPROVED
+User approved seven publishing batches: (1) shared spellcasting systems; (2) remaining level-one martial classes; (3) remaining spellcasting classes and level-one subclasses; (4) outstanding racial abilities/passives; (5) equipment/inventory; (6) combat interactions, death saves and enemy AI; (7) comprehensive integration testing/fixes. Audit existing source and approved decisions before each batch; reuse completed work, implement missing approved mechanics, test, commit, build, publish and verify each gameplay update. Maintain permanent documentation and all supplied skeleton/bone map/texture restrictions, avoid unnecessary asset redownloads. Track companion interactions, specialized environmental spells, missing assets and physical Android performance as dependencies, not completed features. Level two+, multiclassing, advanced crafting, extensive dialogue and additional content deferred. Planning approval only, not implementation authorization. Next action upon explicit implementation request: audit and execute batch 1. No gameplay changes/tests in this planning cycle; release status must be freshly verified before development.
+
+
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Named head fits are scoped to the mounted head asset. Save position, rotation and head scale. Loading is explicit and preserves color, other cosmetics, race and head choice. Existing alignment profile transfer shares saved fits. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
