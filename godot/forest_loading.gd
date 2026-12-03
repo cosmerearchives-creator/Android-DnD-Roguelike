@@ -11,8 +11,8 @@ var bar := ProgressBar.new()
 var panel := CenterContainer.new()
 # Persistent music survives menu/creator/world scene transitions without an
 # additional autoload or a second player. Original MP3 bytes remain untouched.
-const MENU_SONG: AudioStreamMP3 = preload("res://audio/menu_song.mp3")
-const ADVENTURE_SONG: AudioStreamMP3 = preload("res://audio/adventure_song_1.mp3")
+const MENU_SONG_PATH := "res://audio/menu_song.mp3"
+const ADVENTURE_SONG_PATH := "res://audio/adventure_song_1.mp3"
 const MUSIC_VOLUME_DB := -26.0
 var music_player: AudioStreamPlayer
 var music_context := ""
@@ -38,12 +38,12 @@ func toggle_mute()->void:
 	set_muted(not _audio_muted)
 
 func play_menu_music() -> void:
-	_play_music("menu", MENU_SONG)
+	_play_music("menu", MENU_SONG_PATH)
 
 func play_world_music() -> void:
-	_play_music("world", ADVENTURE_SONG)
+	_play_music("world", ADVENTURE_SONG_PATH)
 
-func _play_music(context: String, track: AudioStreamMP3) -> void:
+func _play_music(context: String, track_path: String) -> void:
 	if music_context==context and is_instance_valid(music_player) and music_player.playing:return
 	if not is_instance_valid(music_player):
 		music_player=AudioStreamPlayer.new()
@@ -52,6 +52,10 @@ func _play_music(context: String, track: AudioStreamMP3) -> void:
 		add_child(music_player)
 	music_context=context
 	music_player.stop()
+	var track := load(track_path) as AudioStreamMP3
+	if track == null:
+		push_warning("Music unavailable: " + track_path)
+		return
 	track.loop=true
 	music_player.stream=track
 	# Apply the saved mute *before* play(): Godot clears stream_paused
