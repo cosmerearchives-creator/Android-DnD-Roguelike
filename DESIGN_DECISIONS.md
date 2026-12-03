@@ -392,3 +392,7 @@ Enforce verbal speech, somatic free hand and material requirements automatically
 
 ## 2026-12-03 — Accelerated ritual casting APPROVED
 Outside combat only, no designated rest area required. Confirm total casting time (normal + 10 minutes), short animation and advance world clock by full duration, applying elapsed effects and lighting. No slot or upcasting; enforce components and concentration during casting. Wizard ritual in spellbook need not be prepared; Cleric/Druid prepared; Bard known. Adapted time acceleration and combat restriction. Audit clock/concentration integration. Planning only. Next: longer non-ritual spell casting time handling.
+
+
+## 2026-12-03 — Extended spellcasting times APPROVED
+Outside combat reuse accelerated ritual clock advancement for extended non-ritual casting. In combat one-minute casts require ten cycles, ten-minute or longer casts unavailable. Show progress, reserve action each cycle, permit movement and otherwise eligible bonus actions/reactions, enforce concentration and voluntary cancellation; expend slot only on successful completion. Scale progress with combat speed. Adapted time acceleration/combat restrictions. Planning only. Next: spell area friendly-fire targeting.
