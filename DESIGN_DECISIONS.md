@@ -440,3 +440,7 @@ Consume compatible ammunition per attack including misses, auto draw from invent
 
 ## 2026-12-03 — Magical equipment attunement APPROVED
 Three attunement slots, official prerequisites and exclusive creature ownership, focused short rest to attune or voluntarily end, designated rest locations only. Equipment interface shows slots; retain attunement when unequipped, apply bonuses only when equipped if required. Ordinary +1/+2/+3 weapons no attunement unless item specifies. Custom Robe of Wisdom +2 WIS now planned to require attunement. Preserve official involuntary termination rules. Adapted rest restriction/custom item requirement. Planning only.
+
+
+## 2026-12-03 — Consumable quick-use APPROVED
+Potions (self/administer), antitoxin, basic poison application and healer kit require action; scrolls use spell casting time and official item-specific restrictions. Configurable HUD quick-use menu, inventory quantities, identical stack reuse, eligible beneficial self default, targeting/availability checks, saved per character. Outside combat no combat cooldown but normal usage time. Rules-accurate costs with custom UI. Audit existing item effects. Planning only.
