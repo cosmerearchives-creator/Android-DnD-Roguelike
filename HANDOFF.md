@@ -483,3 +483,7 @@ Automatic toggle triggers reaction before outcome of eligible attack by visible 
 
 ## 2026-12-03 — Tempest Wrath of the Storm APPROVED
 Reaction when visible creature within 5 ft hits Cleric; 2d8 lightning or thunder, Dexterity save against spell save DC for half, WIS modifier uses minimum one per long rest. Automatic Off/Lightning/Thunder settings, require available reaction and use, respect resistance/immunity. Adapted reaction automation. Planning only. Next: shared reaction priority when multiple eligible reactions compete.
+
+
+## 2026-12-03 — Shared automatic reaction priorities APPROVED
+Per-character saved enable/disable and reorder settings for available reactions. Highest-priority enabled eligible reaction wins simultaneous triggers; one reaction until start of next turn. Preserve individual trigger timing and resource requirements. Adapted automatic handling; compatibility audit pending. Planning only. Next: spellcasting component handling audit and unresolved adaptations.
