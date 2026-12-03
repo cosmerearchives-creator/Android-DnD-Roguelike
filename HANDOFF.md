@@ -440,3 +440,7 @@ Mandatory Draconic Bloodline ancestry choice: Black/Copper acid, Blue/Bronze lig
 
 ## 2026-12-03 — Sorcerer Draconic Resilience APPROVED
 Automatically add 1 maximum HP per Sorcerer level, including first; unarmored base AC 13 + DEX modifier, compatible with clothing/robes, disabled by armor. HP bonus independent of armor. Shared nonstacking alternative AC formulas and stat recalculation. No mandatory cosmetic scales. Rules-accurate gameplay, adapted cosmetics. Planning only. Next: Wild Magic Surge.
+
+
+## 2026-12-03 — Sorcerer Wild Magic Surge APPROVED
+Automatic d20 check after eligible level-one-or-higher Sorcerer spell, maximum once per turn; natural 1 triggers random surge (5%). No cantrips or extra slot cost. Eventual original 50-effect table; initially random selection among supported effects only, defer unsupported effects. Combat log identifies results. Adapted DM discretion and initial table. Planning only. Next: Tides of Chaos.
