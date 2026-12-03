@@ -281,3 +281,7 @@ Level 1: bonus action activation/voluntary termination, two uses per long rest, 
 
 ## 2026-12-03 — Barbarian Unarmored Defense and clothing classification APPROVED
 Unarmored AC = 10 + DEX modifier + CON modifier; shields compatible; no stacking base AC formulas; armor switches to applicable armor calculation; recalculate on equipment/ability changes; show calculation in stats; independent of Rage. Ordinary clothing, robes (including Robe of Wisdom), traveler's/common clothes and vestments are clothing, not armor. Apply classification consistently to future unarmored class features; shields separate. Rules-accurate. Planning only; no source implementation or testing. Next: Bard Bardic Inspiration detailed integration.
+
+
+## 2026-12-03 — Bardic Inspiration detailed integration APPROVED
+Bonus action, another creature able to hear within 60 ft, d6, 10 game minutes, CHA modifier uses (minimum one), long rest recovery, one die held per recipient, no self-target. Eligible ally selection and status countdown. Automatically expend on a failed attack/check/save when bonus can convert failure to success; never on already successful rolls. Adapted automatic expenditure. Full functionality depends on allies/companions. Planning only. Next: Druid Druidic language.
