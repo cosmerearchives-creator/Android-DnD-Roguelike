@@ -2,7 +2,17 @@
 
 ## Shared level-one spellcasting
 
-The v0.3.265 foundation is already implemented and shipped in the v0.3.273 baseline. Keep the existing shared cast validation, action timing, attack/save math, targeting, slots, concentration, rests, ritual handling, and equipment checks. Wizard and War Cleric use those paths. The current scope and deferred Spare the Dying are documented in spellcasting-v0.3.265.md. Remaining classes, pact-specific gameplay, and racial abilities follow their approved later batches. This update adds no gameplay rules to the casting foundation.
+The v0.3.265 foundation is already implemented and shipped in the v0.3.273 baseline. Keep the existing shared cast validation, action timing, attack/save math, targeting, slots, concentration, rests, ritual handling, and equipment checks. Wizard and War Cleric use those paths. The current scope and deferred Spare the Dying are documented in spellcasting-v0.3.265.md. Remaining classes, pact-specific gameplay, and racial abilities follow their approved later batches. The expanded Batch 1 approval was incorporated from origin/main before integrating the following first increment.
+
+## Expanded Batch 1, first increment
+
+- Detect Magic rituals are explicitly confirmed outside combat and advance the world clock by ten minutes and one action. They spend no first-level slot. Wizards can ritual cast the spell from their spellbook, while Clerics must prepare it. A brief cast uses the existing authored self-cast animation and the shared concentration interruption path.
+- The post-rest preparation menu shows capacity and always-prepared domain spells. Keeping the same choices takes no time. A changed level-one list advances the clock by one minute per selectable prepared spell and closes the preparation window.
+- Unexpired Grease areas save world position, remaining duration and the caster save DC. Fog Cloud retains its existing concentration save and now gates its mesh by the same streamed-chunk visibility rule as Grease. Saved areas still expire and affect creatures independently of marker visibility.
+
+Locally validated in shared casting regressions on desktop and simulated Android. Remaining Batch 1 work includes the full component/equipped-focus rules, extended non-ritual casting, shared target and friendly-fire previews, spellbook and hotbar, general reaction priority controls, and the higher-slot selection interface. Companion and environmental interactions retain their approved dependency status. No later batch started.
+
+2014 references: [Spellcasting rules](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/spellcasting) and [Class preparation and rituals](https://www.dndbeyond.com/sources/dnd/basic-rules-2014/classes).
 
 ## Saving a head fit
 

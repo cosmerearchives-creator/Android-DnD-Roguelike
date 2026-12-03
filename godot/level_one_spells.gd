@@ -4,7 +4,7 @@ const WIZARD_CANTRIPS=["Acid Splash","Chill Touch","Fire Bolt","Poison Spray","R
 const CLERIC_CANTRIPS=["Sacred Flame","Guidance","Resistance","Spare the Dying","Light","Thaumaturgy"]
 const WIZARD_FIRST=["Burning Hands","Chromatic Orb","Magic Missile","Ray of Sickness","Thunderwave","Witch Bolt",
     "Mage Armor","Shield","False Life","Protection from Evil and Good","Sleep","Grease","Fog Cloud",
-    "Expeditious Retreat","Longstrider","Jump"]
+    "Expeditious Retreat","Longstrider","Jump","Detect Magic"]
 const CLERIC_FIRST=["Guiding Bolt","Inflict Wounds","Divine Favor","Cure Wounds","Healing Word","Bless",
     "Shield of Faith","Protection from Evil and Good","Sanctuary","Bane","Command","Detect Magic","Create or Destroy Water"]
 const DOMAIN=["Divine Favor","Shield of Faith"]

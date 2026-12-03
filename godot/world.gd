@@ -45,6 +45,7 @@ var _rest_arcane_recovery:Button
 var _rest_prepare_section:VBoxContainer
 var _rest_prepare_draft:Array=[]
 var _rest_preparation_open:=false
+var _ritual_pending := false
 var _short_rest_in_progress:=false
 var enemies
 var camera: Camera3D
@@ -1096,10 +1097,19 @@ func _load_combat_status() -> void:
 	if class_effect_active("False Life"):player_temp_hp=maxi(0,int(cfg.get_value("combat","temp_hp",0)))
 	last_action_spell_level=int(cfg.get_value("combat","last_action_spell_level",-1)) if same_class else -1
 	last_bonus_was_spell=bool(cfg.get_value("combat","last_bonus_was_spell",false)) and same_class
-	var casting:Variant=cfg.get_value("combat","concentration",{})
+	var restored_areas: Variant = cfg.get_value("combat", "grease_zones", []) if same_class else []
+	if restored_areas is Array:
+		for zone in restored_areas:
+			if not zone is Dictionary: continue
+			var point: Variant = zone.get("point")
+			var remaining := float(zone.get("remaining", 0.0))
+			var dc := int(zone.get("dc", 0))
+			if point is Vector3 and point.is_finite() and remaining > 0.0 and remaining <= 60.0 and dc > 0:
+				grease_zones.append({"point": point, "remaining": remaining, "dc": dc, "checks": {}})
+	var casting:Variant=cfg.get_value("combat","concentration",{}) if same_class else {}
 	if casting is Dictionary:
 		player_concentration=casting.duplicate(true)
-		if str(player_concentration.get("spell","")) in ["True Strike","Bane","Witch Bolt"]:player_concentration.clear()
+		if str(player_concentration.get("spell","")) in ["True Strike","Bane","Witch Bolt","Detect Magic ritual"]:player_concentration.clear()
 
 func _save_combat_status() -> void:
 	if combat_arena_mode:return
@@ -1108,6 +1118,10 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","conditions",player_conditions)
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
+	var stored_areas: Array[Dictionary] = []
+	for zone in grease_zones:
+		stored_areas.append({"point": zone.point, "remaining": zone.remaining, "dc": zone.dc})
+	cfg.set_value("combat", "grease_zones", stored_areas)
 	cfg.set_value("combat","class_spell_effects",class_spell_effects)
 	cfg.set_value("combat","campfire_extinguished",campfire_extinguished)
 	cfg.set_value("combat","temp_hp",player_temp_hp)
@@ -1389,12 +1403,13 @@ func _open_class_spells()->void:
 		elif CLASS_CASTING.is_ground_spell(spell):button.pressed.connect(_begin_ground_spell.bind(spell))
 		else:button.pressed.connect(_cast_class_spell.bind(spell))
 		_abilities_list.add_child(button)
-		if spell=="Detect Magic":
-			var ritual:=Button.new()
-			ritual.text="Detect Magic ritual (10 minutes)"
-			ritual.disabled=not _cast_blocker(spell,true).is_empty() or not _rest_safe()
-			ritual.pressed.connect(_cast_detect_magic_ritual)
-			_abilities_list.add_child(ritual)
+	for name in CLASS_CASTING.ritual_spells(_hero_class, player_character):
+		var spell := str(name)
+		var ritual := Button.new()
+		ritual.text = spell + " ritual (10 min + 1 action)"
+		ritual.disabled = not _cast_blocker(spell, true).is_empty()
+		ritual.pressed.connect(_confirm_spell_ritual.bind(spell))
+		_abilities_list.add_child(ritual)
 	var back:=Button.new()
 	back.text="Back"
 	back.pressed.connect(_open_general_abilities)
@@ -1402,7 +1417,10 @@ func _open_class_spells()->void:
 
 func _cast_blocker(spell:String,ritual:bool=false)->String:
 	if player_hp<=0:return "Cannot cast"
-	if spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Not prepared"
+	if ritual:
+		if spell not in CLASS_CASTING.ritual_spells(_hero_class, player_character): return "Ritual unavailable"
+		if _ritual_combat_active(): return "Ritual unavailable during combat"
+	elif spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Not prepared"
 	if spell=="Spare the Dying":return "Deferred until downed allies exist"
 	if spell not in CLASS_CASTING.LIVE:return "Effect pending"
 	var detail:=CLASS_CASTING.SPELLS.detail(spell)
@@ -1595,11 +1613,41 @@ func _assign_magic_missile(target:CharacterBody3D)->void:
 	_save_combat_status()
 	_abilities_popup.hide()
 
-func _cast_detect_magic_ritual()->void:
-	if _hero_class!="Cleric" or not _rest_safe() or not _cast_blocker("Detect Magic",true).is_empty():return
+func _ritual_combat_active() -> bool:
+	if not is_instance_valid(enemies) or not is_instance_valid(player): return false
+	for mob in enemies.mobs:
+		var hostile: CharacterBody3D = mob.get("body")
+		if not enemies.target_is_alive(hostile): continue
+		var distance := player.global_position.distance_to(hostile.global_position)
+		if str(mob.get("awareness", "")) == "detected" and distance <= float(mob.stats.notice_m):
+			return true
+	return false
+
+func _confirm_spell_ritual(spell: String) -> void:
+	if not _cast_blocker(spell, true).is_empty(): return
+	var confirm := ConfirmationDialog.new()
+	confirm.title = spell + " ritual"
+	confirm.dialog_text = "Cast as a ritual? The world advances by 10 minutes and one action."
+	confirm.ok_button_text = "Cast Ritual"
+	add_child(confirm)
+	confirm.confirmed.connect(_cast_detect_magic_ritual)
+	confirm.popup_hide.connect(confirm.queue_free)
+	confirm.popup_centered()
+
+func _cast_detect_magic_ritual() -> void:
+	if _ritual_pending or not _cast_blocker("Detect Magic", true).is_empty(): return
+	_ritual_pending = true
 	_abilities_popup.hide()
-	advance_wait(600.0)
-	start_concentration("Detect Magic",600.0)
+	start_concentration("Detect Magic ritual", 6.0)
+	play_imported_animation("ritual")
+	await get_tree().create_timer(0.35, false).timeout
+	_ritual_pending = false
+	if str(player_concentration.get("spell", "")) != "Detect Magic ritual": return
+	end_concentration()
+	if not _cast_blocker("Detect Magic", true).is_empty(): return
+	advance_wait(600.0 + ACTIONS.ROUND_SECONDS)
+	if player_hp<=0: return
+	start_concentration("Detect Magic", 600.0)
 	_scan_detect_magic(0.0)
 	_show_combat_notice("Detect Magic ritual complete")
 
@@ -1704,7 +1752,7 @@ func fog_obscures(origin:Vector3,destination:Vector3)->bool:
 
 func _sync_fog_cloud_visual()->void:
 	var active:=str(player_concentration.get("spell",""))=="Fog Cloud" and player_concentration.has("point")
-	if not active:
+	if not active or not _spell_area_visible(player_concentration.point):
 		if is_instance_valid(fog_cloud_visual):
 			fog_cloud_visual.queue_free()
 			fog_cloud_visual=null
@@ -1754,7 +1802,15 @@ func _resolve_sleep(point:Vector3,hp_pool:int)->int:
 	_show_combat_notice("Sleep affected %d creatures" % affected)
 	return affected
 
-func _create_grease(point:Vector3,dc:int)->void:
+func _spell_area_visible(point: Vector3) -> bool:
+	return combat_arena_mode or chunk_keep.has(_scenery_chunk_at(point))
+
+func _create_grease(point: Vector3, dc: int) -> void:
+	grease_zones.append({"point": point, "remaining": 60.0, "dc": dc, "checks": {}})
+	_advance_grease(0.0)
+	_show_combat_notice("Grease cast")
+
+func _grease_marker(point: Vector3) -> MeshInstance3D:
 	var marker:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2.ONE*10.0*FOOT
@@ -1766,9 +1822,7 @@ func _create_grease(point:Vector3,dc:int)->void:
 	marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(marker)
 	marker.global_position=point+Vector3.UP*0.025
-	grease_zones.append({"point":point,"remaining":60.0,"dc":dc,"marker":marker,"checks":{}})
-	_advance_grease(0.0)
-	_show_combat_notice("Grease cast")
+	return marker
 
 func _advance_grease(dt:float)->void:
 	if grease_zones.is_empty():return
@@ -1778,10 +1832,16 @@ func _advance_grease(dt:float)->void:
 	for index in range(grease_zones.size()-1,-1,-1):
 		var zone:=grease_zones[index]
 		zone.remaining=float(zone.remaining)-dt
+		var marker := zone.get("marker") as MeshInstance3D
 		if zone.remaining<=0.0:
-			zone.marker.queue_free()
+			if is_instance_valid(marker): marker.queue_free()
 			grease_zones.remove_at(index)
 			continue
+		if _spell_area_visible(zone.point):
+			if not is_instance_valid(marker): zone["marker"] = _grease_marker(zone.point)
+		elif is_instance_valid(marker):
+			marker.queue_free()
+			zone.erase("marker")
 		var checks:Dictionary=zone.checks
 		for body in bodies:
 			var id:=body.get_instance_id()
@@ -2310,10 +2370,14 @@ func _show_rest_preparation()->void:
 		_rest_prepare_section.remove_child(child)
 		child.queue_free()
 	var title:=Label.new()
-	title.text="Prepare spells after rest"
-	_rest_prepare_section.add_child(title)
 	var scores:Dictionary=player_character.get("scores",{})
 	var limit:=CLASS_CASTING.SPELLS.prepare_limit(_hero_class,int(scores.get(CLASS_CASTING.SPELLS.ability(_hero_class),10)))
+	title.text = "Prepare spells (%d/%d)" % [_rest_prepare_draft.size(), limit]
+	_rest_prepare_section.add_child(title)
+	if _hero_class == "Cleric":
+		var domain := Label.new()
+		domain.text = "Always prepared: " + ", ".join(CLASS_CASTING.SPELLS.DOMAIN)
+		_rest_prepare_section.add_child(domain)
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size.y=170
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -2333,6 +2397,13 @@ func _show_rest_preparation()->void:
 	apply.disabled=_rest_prepare_draft.is_empty()
 	apply.pressed.connect(_save_rest_preparation)
 	_rest_prepare_section.add_child(apply)
+	var skip := Button.new()
+	skip.text = "Keep Current Spells"
+	skip.pressed.connect(func():
+		_rest_preparation_open = false
+		_rest_prepare_section.hide()
+		_refresh_rest_menu("Current preparation kept."))
+	_rest_prepare_section.add_child(skip)
 	_rest_prepare_section.show()
 
 func _toggle_rest_preparation(chosen:bool,spell:String,limit:int)->void:
@@ -2355,9 +2426,12 @@ func _save_rest_preparation()->void:
 	if cfg.save("user://hero.cfg")!=OK:
 		_refresh_rest_menu("Unable to save prepared spells.")
 		return
+	var previous := CLASS_CASTING.prepared(_hero_class, player_character.get("scores", {}), player_character.get("spellbook", []), player_character.get("prepared_spells", []))
 	player_character["prepared_spells"]=selected
 	_rest_preparation_open=false
 	_rest_prepare_section.hide()
+	var elapsed := CLASS_CASTING.preparation_seconds(previous, selected)
+	if elapsed > 0.0: advance_wait(elapsed)
 	_refresh_rest_menu("Prepared spells saved.")
 
 func _use_arcane_recovery()->void:
@@ -2723,6 +2797,7 @@ func play_imported_animation(state: String) -> void:
 		"walk":clip=SHARED.gameplay_walk_clip(MODELS[model_index])
 		"sneak":clip="Movement_Sneak_01_Standard"
 		"jump":clip="Movement_Jump_01_Standard"
+		"ritual":clip="Cast_Self_01_Standard"
 		"attack":
 			clip=WEAPONS.attack_clip(player_weapon_item)
 			if clip=="" or not animator.has_animation(clip):
@@ -2742,7 +2817,7 @@ func play_imported_animation(state: String) -> void:
 		_last_fitted_weapon = player_weapon_item
 	var layered:=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
 	if layered!=null:
-		if state=="attack":
+		if state in ["attack", "ritual"]:
 			LAYERED.attack(layered,clip,speed)
 		else:
 			LAYERED.locomote(layered,clip,speed)

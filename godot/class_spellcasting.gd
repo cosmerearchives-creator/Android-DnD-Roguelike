@@ -46,6 +46,18 @@ static func available_spells(class_id:String,record:Dictionary)->Array:
 	cantrips.append_array(spells)
 	return cantrips
 
+static func ritual_spells(class_id: String, record: Dictionary) -> Array:
+	var candidates := available_spells(class_id, record)
+	if class_id == "Wizard":
+		candidates = listed(record.get("spellbook", []), SPELLS.WIZARD_FIRST)
+	return candidates.filter(func(spell): return bool(SPELLS.detail(spell).get("ritual", false)))
+
+static func preparation_seconds(previous: Array, selected: Array) -> float:
+	if previous.size() == selected.size() and selected.all(func(spell): return spell in previous):
+		return 0.0
+	# All spells selectable for these level-one preparations cost one minute.
+	return selected.size() * 60.0
+
 static func register_resources(class_id:String,scores:Dictionary,state:Dictionary)->void:
 	if not is_caster(class_id):return
 	REST.register_resource(state,FIRST_LEVEL_SLOTS,2,"long")

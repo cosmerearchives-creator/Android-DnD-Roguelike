@@ -156,16 +156,35 @@ func _run()->void:
 	world.player_actions=ACTIONS.initial()
 	world.clear_player_condition("unconscious","Sleep")
 	assert(world._cast_blocker("Detect Magic")=="No slots")
-	assert(world._cast_blocker("Detect Magic",true)=="")
 	world.enemies.mobs[0]["weapon_enhancement"]=1
 	assert(not world._nearby_magic(false).is_empty())
 	for mob in world.enemies.mobs:
 		mob.body.global_position=world.player.global_position+Vector3(30,0,30)
 	assert(world._rest_safe())
+	assert(world._cast_blocker("Detect Magic",true)=="")
 	var time_before:float=world.world_clock.elapsed
-	world._cast_detect_magic_ritual()
+	await world._cast_detect_magic_ritual()
 	assert(world.class_effect_active("Detect Magic"))
-	assert(is_equal_approx(world.world_clock.elapsed-time_before,600.0))
+	assert(world.world_clock.elapsed-time_before>=606.0 and world.world_clock.elapsed-time_before<608.0)
+	var studied := {"spellbook": ["Detect Magic"], "prepared_spells": [], "scores": {"INT": 16}}
+	assert("Detect Magic" not in CASTING.available_spells("Wizard",studied))
+	assert(CASTING.ritual_spells("Wizard",studied)==["Detect Magic"])
+	assert(CASTING.ritual_spells("Cleric",studied).is_empty())
+	assert(CASTING.preparation_seconds(["Bless","Detect Magic"],["Detect Magic","Bless"])==0.0)
+	assert(CASTING.preparation_seconds(["Bless"],["Bane","Detect Magic"])==120.0)
+	var distant_area := Vector3(95,0,95)
+	world._create_grease(distant_area,13)
+	world._save_combat_status()
+	for zone in world.grease_zones:
+		if is_instance_valid(zone.get("marker")): zone.marker.queue_free()
+	world.grease_zones.clear()
+	world._load_combat_status()
+	assert(is_equal_approx(world.grease_movement_factor(distant_area),0.5))
+	world._advance_grease(0.0)
+	assert(not is_instance_valid(world.grease_zones[-1].get("marker")))
+	world.advance_wait(61.0)
+	assert(is_equal_approx(world.grease_movement_factor(distant_area),1.0))
+
 	assert(CASTING.remaining(world.rest_state,CASTING.FIRST_LEVEL_SLOTS)==0)
 	world.start_concentration("Bless",60.0)
 	assert(world._spell_attack_bonus() in [1,2,3,4])
