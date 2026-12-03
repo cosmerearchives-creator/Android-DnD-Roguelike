@@ -294,3 +294,8 @@ Immediate v0.3.272 publishing gate: new Linux CI must reuse exact v0.3.269 PCK i
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 next gate: Linux CI new outfit rig/arena regression (PC and mobile simulated), signed Android/Windows exports, 12 original asset pack URL/SHA/size equality and updater manifest inspection. Then physical phone test character creation/inventory equipping three new outfits, visual clipping during moving/attacking, robe WIS +2 score and spell DC changes; do not replace old models or redownload pack content. Later optional advanced skinned armor requires user-supplied skeletons and complete bone maps. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Complete v0.3.274 release and updater verification before starting the approved next batch. Profile the asset residency priorities on the target Android handset before any texture or model quality change. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

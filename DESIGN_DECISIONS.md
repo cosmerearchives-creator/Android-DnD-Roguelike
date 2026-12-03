@@ -269,3 +269,8 @@ Content caching must be SHA-256 verified and anchored to actual source geometry,
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 User approved medium armor sample, heavy armor sample and +2 cleric spellcasting-stat robe. Implement Chain Shirt (2014 medium), Chain Mail (2014 heavy) and custom Robe of Wisdom granting +2 WIS SCORE while actually equipped; robe is unarmored and may be worn by other classes, but Wizard spellcasting remains INT. Both normal armor rules remain 2014, robe is custom. Cosmetics use existing user-supplied compatible rig, no substitute skeleton/bone maps or original asset downsizing. Arena cosmetic previews never change combat stats; inventory equip does. v273 original 12 pack identities must remain unchanged. Full details docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Named head fits are scoped to the mounted head asset. Save position, rotation and head scale. Loading is explicit and preserves color, other cosmetics, race and head choice. Existing alignment profile transfer shares saved fits. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

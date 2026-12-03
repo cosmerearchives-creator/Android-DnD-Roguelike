@@ -31,7 +31,7 @@ if version["versionName"] in ("0.3.242","0.3.243","0.3.244"):
         assert all(v["release"] in ("v0.3.227","v0.3.228") for v in reused[platform].values()),(
             "v0.3.242 through v0.3.244 must reuse original verified PCKs")
     print("NO_REDOWNLOAD_V242_V244_GATE_OK 12 original hosted PCKs")
-if version["versionName"] in ("0.3.272","0.3.273"):
+if version["versionName"] in ("0.3.272","0.3.273","0.3.274"):
     # Repair the accidental v0.3.271 invalidation of every original pack.
     # Fail the release before any export if users would redownload even one.
     # All six source asset groups and their original import settings are

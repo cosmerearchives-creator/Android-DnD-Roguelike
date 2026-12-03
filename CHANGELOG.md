@@ -386,3 +386,8 @@ v0.3.272 / code293 SOURCE-READY: hotfix source content reuse after v0.3.271 mist
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273/code294 SOURCE CHANGE: medium Chain Shirt and heavy Chain Mail low-poly rigid armor previews, new Robe of Wisdom +2 equipped Wisdom score (custom), visual fitting/actual gear grants in dedicated mobile combat zone, inventory live WIS stat refresh, three enemy armor cosmetic samples. Existing 2014 armor/cleric abilities preserved. Tests pass locally; signed GitHub release, updater manifests and phone remain to be verified. No original asset or cache pack changes. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Add named reusable head alignment presets. Audit high-cost models and textures. Reverify existing shared spellcasting before later class batches. Version 0.3.274/code295 candidate. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

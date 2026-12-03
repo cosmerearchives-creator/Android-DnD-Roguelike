@@ -372,3 +372,8 @@ Resume v0.3.272 code293: repair user-reported repeat heads/weapon content downlo
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273/code294 SOURCE-TESTED, signed release PENDING. New placeholder_outfits.gd supports Chain Shirt, Chain Mail, Robe of Wisdom on existing supplied validated 28/66/82-bone skeletons. Robe +2 effective WIS score only while equipped, original hero.cfg unmodified, with Cleric casting/DC/preparation/healing/War Priest connected; inventory character sheet live-updated. Arena adds previews and Add outfit samples to inventory, enemies show three different cosmetic armors (AC unchanged). No original source meshes/textures/music changed. Tests OUTFIT_RIG_V273_OK, OUTFIT_WISDOM_V273_OK, OUTFIT_ARENA_V273_OK, existing arena/leather/casting/inventory/rest/combat pass; PC OpenGL renders inspected. STRICT v273 no-redownload gate extended to 12 historically verified content entries. Next: verify GitHub production, signed APK/Windows ZIP/updater and physical handset. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Batch 1's shared casting foundation is existing release work. Windows and simulated Android casting regressions passed in separate profiles. v0.3.274 candidate adds head alignment presets and records the asset audit. Complete production release, pack reuse and updater verification before starting Batch 2. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

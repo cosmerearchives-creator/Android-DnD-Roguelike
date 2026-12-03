@@ -314,3 +314,8 @@ v0.3.272 content-cache hotfix SOURCE-IMPLEMENTED / LOCAL-TESTED; RELEASE-UNVERIF
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 local source IMPLEMENTED / TESTED, production RELEASE-UNVERIFIED. Chain Shirt and Chain Mail original 2014 rules, new Robe of Wisdom custom +2 Wisdom score while worn; player and inventory visuals plus arena preview/grant/three enemy samples. Four supplied original rig variations verified, twelve outfits tested; no bone/material/texture source changes. Cleric effective spell attack/DC, War Priest/rest and sheet tests passed. CI no-redownload v273 gate added; final Android/Windows build and device checks pending. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Shared level-one casting SOURCE-CONNECTED and regression-tested on desktop and simulated Android. New cross-race head fit storage and creator controls SOURCE-CONNECTED and locally tested. v0.3.274 CI and updater verification pending. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

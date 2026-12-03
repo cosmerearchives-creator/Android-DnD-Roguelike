@@ -201,3 +201,8 @@ No change to the approved character, arena or armor mechanics. Source-only relea
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 APPROVED and SOURCE-IMPLEMENTED: add medium Chain Shirt (AC 13+DEX max2), heavy Chain Mail (AC16/STR13 Stealth disadvantage), custom unarmored Wisdom Robe (+2 WIS SCORE when Body-equipped, not +2 directly to modifier). Shared original verified bone maps, per-instance low-poly rigid geometry; no source texture/rig changes or content-pack replacements. Arena includes cosmetic previews and explicit inventory grant for testing. Spell attack/DC, prepared limit, healing and War Priest use effective WIS, original hero scores never saved over. Local original 28/66/82-bone and 2014 spellcasting/arena/inventory/rest/combat regressions pass; CI, signed release and on-device animation QA remain pending. Full evidence: docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Batch 1 audit confirms the published Wizard/War Cleric shared casting foundation. The v0.3.274 work verifies that baseline, adds the approved per-head alignment presets, and records the asset audit. Keep subsequent batches gated on release verification. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

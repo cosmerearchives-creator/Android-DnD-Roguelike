@@ -243,3 +243,8 @@ v0.3.272: NO replacement asset files. All six published Android source content g
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 adds only procedural Godot primitive outfit meshes, no external source art: chain_shirt 8 rigid box/cylinder pieces; chain_mail 10; robe_of_wisdom 10; existing Leather 7. All directly attached to existing originally supplied mixamorig Hips, Spine1, Spine2, Arm and ForeArm bones of validated 28/66/82 original rigs, with complete original bone maps, rig parent/rest transforms, GLBs, import tex PBR/UV, and animations untouched. Male/female 960x540 OpenGL renders reviewed locally as placeholders. No source GLB, normal/roughness/albedo map, original texture resolution, song or pack SHA changes; v273 must reuse old original PCKs. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+The v0.3.274 audit records source texture dimensions, approximate decoded memory and triangles by runtime frequency. No GLB, rig, bone map, texture or import setting changed. All twelve published pack references remain under a strict reuse gate. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

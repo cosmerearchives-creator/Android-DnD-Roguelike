@@ -856,12 +856,13 @@ func _head_controls() -> void:
 				_show_category("Heads"),selected)
 			button.name="HeadStyle%d" % i
 			button.disabled=not available
+	_head_fit_preset_controls()
 	var change_scale:Callable=func(v:float):
 		appearance["head_scale"]=v
 		if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
 		APPEARANCE.save(appearance)
-	_psd_adjust_slider("Head Size","HeadSizeSlider",279,APPEARANCE.HEAD_SCALE_MIN,APPEARANCE.HEAD_SCALE_MAX,0.01,float(appearance.get("head_scale",1.0)),"",change_scale)
-	_control_label("Head Position",397,24)
+	_psd_adjust_slider("Head Size","HeadSizeSlider",431,APPEARANCE.HEAD_SCALE_MIN,APPEARANCE.HEAD_SCALE_MAX,0.01,float(appearance.get("head_scale",1.0)),"",change_scale)
+	_control_label("Head Position",549,24)
 	var off:Vector3=appearance.get("head_offset",Vector3.ZERO)
 	for axis in range(3):
 		var slot:int=axis
@@ -871,8 +872,8 @@ func _head_controls() -> void:
 			appearance["head_offset"]=position
 			if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
 			APPEARANCE.save(appearance)
-		_psd_adjust_slider(["X","Y","Z"][axis],"HeadAxisSlider%d" % axis,449+axis*105,-APPEARANCE.HEAD_OFFSET_LIMIT,APPEARANCE.HEAD_OFFSET_LIMIT,0.005,off[axis]," m",change)
-	_control_label("Head Rotation",786,24)
+		_psd_adjust_slider(["X","Y","Z"][axis],"HeadAxisSlider%d" % axis,601+axis*105,-APPEARANCE.HEAD_OFFSET_LIMIT,APPEARANCE.HEAD_OFFSET_LIMIT,0.005,off[axis]," m",change)
+	_control_label("Head Rotation",938,24)
 	var rotation:Vector3=appearance.get("head_rotation",Vector3.ZERO)
 	for axis in range(3):
 		var slot:int=axis
@@ -882,8 +883,8 @@ func _head_controls() -> void:
 			appearance["head_rotation"]=angles
 			if is_instance_valid(model):APPEARANCE.update_head_placement(model,appearance)
 			APPEARANCE.save(appearance)
-		_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"HeadRotationSlider%d" % axis,836+axis*105,-APPEARANCE.HEAD_ROTATION_LIMIT,APPEARANCE.HEAD_ROTATION_LIMIT,1.0,rotation[axis]," deg",change)
-	var reset:=_control_button("Reset Head Fit",Vector2(327,1202),Vector2(272,47),func():
+		_psd_adjust_slider(["Pitch X","Yaw Y","Roll Z"][axis],"HeadRotationSlider%d" % axis,988+axis*105,-APPEARANCE.HEAD_ROTATION_LIMIT,APPEARANCE.HEAD_ROTATION_LIMIT,1.0,rotation[axis]," deg",change)
+	var reset:=_control_button("Reset Head Fit",Vector2(327,1354),Vector2(272,47),func():
 		appearance["head_offset"]=Vector3.ZERO
 		appearance["head_rotation"]=Vector3.ZERO
 		appearance["head_scale"]=1.0
@@ -891,8 +892,68 @@ func _head_controls() -> void:
 		APPEARANCE.save(appearance)
 		_show_category("Heads"))
 	reset.name="HeadResetFit"
-	controls.custom_minimum_size.y=1300
+	controls.custom_minimum_size.y=1452
 	_warning_label.text="Head family is fixed by the race master sheet; XYZ and size fitting remain adjustable." if policy!="" else "Live bone-anchor fitting. Original head remains selectable; test head uses female rig only."
+
+func _head_fit_preset_controls() -> void:
+	var attachment := model.find_child("ModularAppearance", true, false) if is_instance_valid(model) else null
+	var head := attachment.get_node_or_null("Head") if attachment != null else null
+	if head == null: return
+	var asset := str(head.get_meta("appearance_asset_path", ""))
+	if asset.is_empty(): return
+	_control_label("Head Fit Presets", 250, 22)
+	var picker := OptionButton.new()
+	picker.name = "HeadFitPresets"
+	picker.position = Vector2(44, 297)
+	picker.size = Vector2(363, 42)
+	picker.clip_text = true
+	FANTASY.button(picker, 19)
+	controls.add_child(picker)
+	var load_button := _control_button("Load Fit", Vector2(420, 297), Vector2(169, 42), func():
+		var selection := picker.get_selected_id()
+		if selection < 0: return
+		var selected := picker.get_item_text(picker.selected)
+		if not APPEARANCE.load_head_fit_preset(appearance, asset, selected): return
+		APPEARANCE.update_head_placement(model, appearance)
+		APPEARANCE.save(appearance)
+		var scroll := control_scroll.scroll_vertical
+		_show_category("Heads")
+		var refreshed := controls.get_node("HeadFitPresets") as OptionButton
+		for i in refreshed.item_count:
+			if refreshed.get_item_text(i) == selected: refreshed.select(i)
+		control_scroll.set_deferred("scroll_vertical", scroll)
+		_warning_label.text = "Loaded head fit: " + selected)
+	load_button.name = "LoadHeadFit"
+	_populate_head_fit_presets(picker, load_button, asset)
+	var field := LineEdit.new()
+	field.name = "HeadFitName"
+	field.position = Vector2(44, 349)
+	field.size = Vector2(363, 42)
+	field.placeholder_text = "Preset name"
+	field.max_length = 48
+	field.add_theme_font_override("font", FONT)
+	field.add_theme_font_size_override("font_size", 19)
+	controls.add_child(field)
+	var save_button := _control_button("Save Fit", Vector2(420, 349), Vector2(169, 42), func():
+		var name := field.text.strip_edges()
+		if not APPEARANCE.save_head_fit_preset(appearance, asset, name):
+			_warning_label.text = "Enter a preset name, or replace a named fit if the list is full."
+			return
+		APPEARANCE.save(appearance)
+		_populate_head_fit_presets(picker, load_button, asset, name)
+		_warning_label.text = "Saved head fit: " + name)
+	save_button.name = "SaveHeadFit"
+
+func _populate_head_fit_presets(picker: OptionButton, load_button: Button, asset: String, selected := "") -> void:
+	picker.clear()
+	var names: Array = APPEARANCE.head_fit_presets(appearance, asset).keys()
+	names.sort()
+	for name in names:
+		picker.add_item(str(name))
+		if name == selected: picker.select(picker.item_count - 1)
+	load_button.disabled = names.is_empty()
+	picker.disabled = names.is_empty()
+	if names.is_empty(): picker.add_item("No saved fits for this head")
 
 func _ear_controls() -> void:
 	var label:=_control_label("Ear Style",46,26)

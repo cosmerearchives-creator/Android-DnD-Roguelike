@@ -211,6 +211,7 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/build2-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/fighter_build2_foundation_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/casting-pc" FOH_TEST_PC=1 run_godot res://tests/class_casting_candidate_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/casting-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/class_casting_candidate_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/head-fit-presets" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/head_fit_presets_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           run_godot res://tests/creator_platform_v259_smoke.gd

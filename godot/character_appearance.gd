@@ -184,6 +184,7 @@ static func settings() -> Dictionary:
         "head_offsets":head_offsets,
         "head_rotations":head_rotations,
         "head_scales":head_scales,
+        "head_fit_presets":cfg.get_value("appearance","head_fit_presets",{}),
         "hair":selected,
         "beard":selected_beard,
         "beard_scale":beard_scales[selected_beard],
@@ -437,6 +438,43 @@ static func select_ears(data: Dictionary,index: int) -> void:
     data["ear_spacing"]=data["ear_spacings"][selected]
     data["ear_rotation"]=data["ear_rotations"][selected]
 
+static func head_fit_presets(data: Dictionary, asset: String) -> Dictionary:
+    var all_presets: Variant = data.get("head_fit_presets", {})
+    if not all_presets is Dictionary: return {}
+    var fits: Variant = all_presets.get(asset, {})
+    return fits if fits is Dictionary else {}
+
+static func save_head_fit_preset(data: Dictionary, asset: String, preset_name: String) -> bool:
+    var name := preset_name.strip_edges()
+    if asset.is_empty() or name.is_empty() or name.length() > 48: return false
+    var fits := head_fit_presets(data, asset)
+    if not fits.has(name) and fits.size() >= 24: return false
+    fits[name] = {
+        "head_offset": data.get("head_offset", Vector3.ZERO),
+        "head_rotation": data.get("head_rotation", Vector3.ZERO),
+        "head_scale": data.get("head_scale", 1.0),
+    }
+    var all_presets: Variant = data.get("head_fit_presets", {})
+    if not all_presets is Dictionary: all_presets = {}
+    all_presets[asset] = fits
+    data["head_fit_presets"] = all_presets
+    return true
+
+static func load_head_fit_preset(data: Dictionary, asset: String, preset_name: String) -> bool:
+    var fit: Variant = head_fit_presets(data, asset).get(preset_name)
+    if not fit is Dictionary: return false
+    var offset: Variant = fit.get("head_offset")
+    var rotation: Variant = fit.get("head_rotation")
+    var scale: Variant = fit.get("head_scale")
+    if not offset is Vector3 or not rotation is Vector3 or not (scale is float or scale is int): return false
+    if not offset.is_finite() or not rotation.is_finite() or not is_finite(float(scale)): return false
+    var offset_limit := Vector3.ONE * HEAD_OFFSET_LIMIT
+    var rotation_limit := Vector3.ONE * HEAD_ROTATION_LIMIT
+    data["head_offset"] = offset.clamp(-offset_limit, offset_limit)
+    data["head_rotation"] = rotation.clamp(-rotation_limit, rotation_limit)
+    data["head_scale"] = clampf(float(scale), HEAD_SCALE_MIN, HEAD_SCALE_MAX)
+    return true
+
 static func save(data: Dictionary) -> void:
     remember_current_hair(data)
     remember_current_beard(data)
@@ -458,6 +496,7 @@ static func save(data: Dictionary) -> void:
     cfg.set_value("appearance","skin_slot",clampi(int(data.get("skin_slot",6)),0,7))
     cfg.set_value("appearance","gender",str(data.get("gender","Female")))
     cfg.set_value("appearance","gender_positions",data.get("gender_positions",{}))
+    cfg.set_value("appearance","head_fit_presets",data.get("head_fit_presets",{}))
     cfg.set_value("appearance","head",clampi(int(data.get("head",0)),0,HEADS.size()-1))
     for i in range(HEADS.size()):
         cfg.set_value("appearance","head_offset_%d" % i,data["head_offsets"][i])

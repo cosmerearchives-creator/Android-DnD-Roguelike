@@ -293,3 +293,8 @@ v0.3.271 published update prompts re-download of heads/character pack and all ot
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 new outfits are deliberately basic rigid placeholder shapes, not final skinned armor. Animated clipping, female/male appearance on real Android, performance and combat/inventory touch gestures require physical test after published build. Enemy arena outfits are cosmetic and do not change enemy Bandit AC. Robe is CUSTOM (+2 Wisdom score while equipped, +1 modifier for typical even WIS), not a PHB item. Existing mismatched old 66/84-bone skinned armor assets remain untouched; do not substitute for playable 28-bone quad rig. Source tests passing, production verification pending. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+The asset ranking gives memory estimates only. The Galaxy A15 5G hitch still needs a device trace. In particular, check hostile body maps, the weapon animation donor, the selected hair, and large weapon variants. See docs/batch1-head-fits-asset-audit-v0.3.274.md.

@@ -392,3 +392,8 @@ v0.3.272: PASS local Python syntax; DISPLAY_ONLY_FINGERPRINT_V242_OK; CONTENT_FI
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 LOCAL PASS: OUTFIT_RIG_V273_OK (12 variants, original 28/66/82 bones/rest unchanged, no duplicate meshes); OUTFIT_WISDOM_V273_OK (item inventory equip, +2 WIS but only derived +1 modifier for base14, Cleric spell DC/attack/prepared/War Priest and unarmored AC), OUTFIT_ARENA_V273_OK (arena previews cosmetic; actual equip stats, added items not duplicated, three enemy variants), MOBILE_COMBAT_ARENA_V271_OK, LEATHER_PLACEHOLDER_V271_OK, CLASS_CASTING_CANDIDATE_OK, REST_WORLD_V261_SMOKE_PASS, WORLD_COMBAT_V257_OK, inventory tabs/desktop, 6 GPU render captures, original content-fingerprint tests. CI PC/mobile tests now required; strict 12-pack SHA/URL/size reuse v273, signed APK/ZIP/update manifests and physical phone PENDING. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
+
+Local head fit smoke passed the Aasimar to Human transfer, persisted preset, unrelated-data isolation and a mismatched Dwarf head. Shared casting passed in independent desktop and simulated Android profiles. Production signing, pack reuse and updater detection require release verification. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
