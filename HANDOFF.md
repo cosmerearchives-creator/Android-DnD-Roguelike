@@ -511,3 +511,7 @@ Support self, individual creature, multiple creatures, directional area and grou
 
 ## 2026-12-03 — Persistent spell areas APPROVED
 Track world location, duration and caster independently of chunk visuals. Restore unexpired effects on reload; render only loaded areas. Apply spell-specific entry/exit/turn triggers, movement permissions, stacking, immediate concentration termination and elapsed duration outside combat. Rules-accurate effects with adapted chunk persistence/rendering. Audit existing spell areas and chunk persistence. Planning only.
+
+
+## 2026-12-03 — Spell upcasting interface APPROVED
+Official eligible higher slots and spell-specific scaling, cantrip character-level scaling. Configurable Lowest Available (default), Highest Available and Manual slot selection; manual previews incremental benefits. Separate Pact Magic resources, official multiclass interactions deferred until multiclassing. Adapted interface; higher-level tests deferred. Planning only.
