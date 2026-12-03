@@ -368,3 +368,7 @@ One free object interaction per 6/3/2-second combat cycle; draw, sheathe or comb
 
 ## 2026-12-03 — Ammunition and thrown weapons APPROVED
 Consume compatible ammunition per attack including misses, auto draw from inventory, prevent firing without ammo. Thrown weapons leave hand/inventory, retrieve from ground/corpses, auto ready identical spare when action economy permits. Postcombat Recover Ammunition advances clock one minute and returns half eligible expended ammunition; respect individual magical item rules. Firearms retain custom rules. Adapted inventory/recovery interface. Audit existing ammo and items. Planning only.
+
+
+## 2026-12-03 — Magical equipment attunement APPROVED
+Three attunement slots, official prerequisites and exclusive creature ownership, focused short rest to attune or voluntarily end, designated rest locations only. Equipment interface shows slots; retain attunement when unequipped, apply bonuses only when equipped if required. Ordinary +1/+2/+3 weapons no attunement unless item specifies. Custom Robe of Wisdom +2 WIS now planned to require attunement. Preserve official involuntary termination rules. Adapted rest restriction/custom item requirement. Planning only.
