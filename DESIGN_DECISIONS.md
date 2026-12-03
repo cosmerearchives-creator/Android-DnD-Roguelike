@@ -301,3 +301,7 @@ AC = 10 + DEX modifier + WIS modifier when no armor or shield equipped. Clothing
 
 ## 2026-12-03 — Monk Martial Arts APPROVED
 While unarmored, without shield and using only unarmed strikes or monk weapons (shortswords/simple melee weapons lacking heavy and two-handed properties), automatically choose better STR/DEX modifier and normal damage or d4. After eligible main attack enable bonus-action unarmed strike, optionally automatic via existing combat automation, consuming cycle bonus action; use 6/3/2-second cycles. Disable on incompatible equipment. Rules-accurate with adapted automation. Verify provided unarmed animations before implementation. Ki/subclasses deferred beyond level one. Planning only. Next: Paladin Divine Sense.
+
+
+## 2026-12-03 — Paladin Divine Sense APPROVED
+Action, 60 ft circular radius, 1 + CHA modifier uses per long rest, lasts through end of next combat cycle. Detect celestial (gold), fiend (red), undead (purple) locations/types including hidden/invisible creatures not behind total cover, without revealing specific identity or alerting/initiating combat. Consecrated/desecrated objects/places deferred until environmental metadata exists. Rules-accurate with adapted visual feedback. Verify creature metadata and total cover during implementation. Planning only. Next: Paladin Lay on Hands.
