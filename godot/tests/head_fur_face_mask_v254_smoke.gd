@@ -2,7 +2,6 @@ extends SceneTree
 ## Verify fur on actual supplied race heads, with eyes/lips protected.
 const AP=preload("res://character_appearance.gd")
 const RULES=preload("res://race_head_rules.gd")
-const WEAR=preload("res://player_equipment_visual.gd")
 const SHELL=preload("res://fur_shell_renderer.gd")
 var errors:Array[String]=[]
 var checked:int=0
@@ -19,8 +18,8 @@ func _run()->void:
     for code in [coat_code,shell_code]:
         check(code.contains("exposed_head_skin") and code.contains("eye_radius") and code.contains("lip_radius"),"Eye/lip fur exclusions missing from shader")
         check(code.contains("original_local_position") and code.contains("gith_vertical_axis"),"Face coordinates missing from shader")
-    var female:=load(WEAR.asset("female_leather_trial")) as PackedScene
-    var male:=load(WEAR.asset("male_no_race")) as PackedScene
+    var female:=load("res://assets/female_no_race_base.glb") as PackedScene
+    var male:=load("res://assets/male_no_race_base.glb") as PackedScene
     check(female!=null and male!=null,"Original approved body assets are missing")
     if female==null or male==null:quit(1);return
     for spec in [

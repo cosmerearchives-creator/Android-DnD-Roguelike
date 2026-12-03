@@ -27,6 +27,7 @@ const ATTACK_CLIPS={
 }
 static var _manifest:Dictionary={}
 static var _clip_cache:AnimationLibrary
+static var _quad_clip_cache: Dictionary = {}
 
 static func catalog()->Dictionary:
     if _manifest.is_empty():
@@ -69,6 +70,12 @@ static func attach_animations(model:Node3D, animator:AnimationPlayer)->bool:
     if animator.has_animation_library(ANIMATION_LIBRARY_NAME):return true
     var target:=SHARED.find_skeleton(model)
     if target==null:return false
+    var quad_key := ""
+    if model.scene_file_path in RETARGET.QUAD_BODY_PATHS:
+        quad_key = model.scene_file_path + "|" + str(model.get_path_to(target))
+        if _quad_clip_cache.has(quad_key):
+            animator.add_animation_library(ANIMATION_LIBRARY_NAME, _quad_clip_cache[quad_key])
+            return true
     var original:Node3D=(load(ANIMATION_SOURCE) as PackedScene).instantiate()
     var source:=SHARED.find_skeleton(original)
     var original_player:=SHARED.find_animator(original)
@@ -83,8 +90,9 @@ static func attach_animations(model:Node3D, animator:AnimationPlayer)->bool:
         var mapped_library:AnimationLibrary=RETARGET.retarget_all(source,target,original_player,model)
         original.free()
         if mapped_library==null:
-            push_error("STOP: supplied male weapon-clip bone/rest map incomplete or incompatible")
+            push_error("STOP: supplied weapon-clip bone/rest map incomplete or incompatible")
             return false
+        if quad_key != "": _quad_clip_cache[quad_key] = mapped_library
         animator.add_animation_library(ANIMATION_LIBRARY_NAME,mapped_library)
         return true
     var origin_root:Node=original_player.get_node(original_player.root_node)

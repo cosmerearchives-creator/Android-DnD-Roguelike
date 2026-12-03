@@ -2,7 +2,6 @@ extends SceneTree
 ## Non-destructive scalp coverage for the original asymmetric source hairstyles.
 const AP=preload("res://character_appearance.gd")
 const RULES=preload("res://race_head_rules.gd")
-const WEAR=preload("res://player_equipment_visual.gd")
 var errors:Array[String]=[]
 func check(ok:bool,note:String)->void:
     if not ok:errors.append(note)
@@ -12,8 +11,8 @@ func _run()->void:
     for profile in RULES.HEAD_OPTIONS:
         for family in RULES.HEAD_OPTIONS[profile]:
             for gender in ["Female","Male"]:
-                var model_id:String="female_leather_trial" if gender=="Female" else "male_no_race"
-                var pack:=load(WEAR.asset(model_id)) as PackedScene
+                var path := "res://assets/female_no_race_base.glb" if gender == "Female" else "res://assets/male_no_race_base.glb"
+                var pack := load(path) as PackedScene
                 var body:=pack.instantiate() as Node3D
                 root.add_child(body)
                 var source_skeleton:=AP._skeleton(body)

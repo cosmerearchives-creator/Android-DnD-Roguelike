@@ -176,3 +176,7 @@ Second Wind and five Fighting Styles source-connected. User approved deferring P
 
 ## v0.3.265 — Level-one Wizard and War Cleric
 Shared spellcasting, preparation, slots, targeting, concentration, rituals and recovery are connected. Wizard spellbook and Arcane Recovery, plus War Cleric domain spells and War Priest, are available in the forest. All 41 in-scope catalog entries have gameplay paths. The 50 gp diamond and holy water are forest corpse loot. Spare the Dying is deferred until downed allies exist. See docs/spellcasting-v0.3.265.md for the current world boundaries and verification.
+
+
+## v0.3.266 candidate — textured bodies, race heads and creator layout
+Approved: use the new supplied 28-joint bodies as exported and adapt existing weapon clips to the supported joints while retaining all original clips. Race selection drives swappable textured heads. Start on Race, list classes and proficiency categories on the left, lay options out in two columns on Proficiencies, and repair the feet/inches ruler. Scope the loading work to forest entry. See docs/model-head-overhaul-v0.3.266.md for source integration and device validation status.

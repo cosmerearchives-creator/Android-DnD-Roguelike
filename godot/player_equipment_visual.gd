@@ -4,8 +4,8 @@ const NAMES = ["Female Human"]
 static func asset(model: String) -> String:
 	match model:
 		"female_goblin": return "res://assets/femalegobsimpleskel.glb"
-		"human_adventurer", "female_leather_trial": return "res://assets/female_no_race_base.glb"
-		"male_no_race": return "res://assets/male_no_race_base.glb"
+		"human_adventurer", "female_leather_trial": return "res://assets/female_topology_quad.glb"
+		"male_no_race": return "res://assets/male_topology_quad.glb"
 		"male_human": return "res://assets/male_human_leather_armored.glb"
 	return "res://assets/%s.glb" % model
 static func apply(model: Node, equipped: bool) -> void:

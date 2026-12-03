@@ -2,7 +2,6 @@ extends SceneTree
 # Body-derived skin albedo, independent user eye/lip pigment and original rigs.
 const APPEARANCE=preload("res://character_appearance.gd")
 const RULES=preload("res://race_head_rules.gd")
-const WEAR=preload("res://player_equipment_visual.gd")
 var failures:Array[String]=[]
 var checked:int=0
 
@@ -13,8 +12,8 @@ func _initialize()->void:call_deferred("_run")
 
 func _run()->void:
     var models:Dictionary={
-        "Female":load(WEAR.asset("female_leather_trial")) as PackedScene,
-        "Male":load(WEAR.asset("male_no_race")) as PackedScene
+        "Female":load("res://assets/female_no_race_base.glb") as PackedScene,
+        "Male":load("res://assets/male_no_race_base.glb") as PackedScene
     }
     for profile in RULES.HEAD_OPTIONS.keys():
         for family in RULES.HEAD_OPTIONS[profile]:

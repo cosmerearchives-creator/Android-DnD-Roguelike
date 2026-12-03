@@ -15,6 +15,9 @@ func check(condition:bool,issue:String)->void:
         push_error(issue)
 
 func _initialize()->void:
+    call_deferred("_run")
+
+func _run() -> void:
     rng.seed=245
     var female_scene:=load(WEAR.asset("female_leather_trial")) as PackedScene
     var male_scene:=load(WEAR.asset("male_no_race")) as PackedScene
@@ -38,11 +41,12 @@ func _initialize()->void:
                 check(bool(appearance.fur_enabled)==not palette.is_empty(),profile+"/"+gender+" wrong fur")
                 if not palette.is_empty():
                     check(palette.has("#"+(appearance.fur_color as Color).to_html(false).to_upper()),profile+"/"+gender+" wrong fur tone")
-                var path:String=RULES.asset_for(appearance)
+                var path:String=RULES.textured_asset_for(appearance)
                 check(ResourceLoader.exists(path),profile+"/"+gender+" missing "+path)
                 if not ResourceLoader.exists(path):continue
                 var character=(female_scene if gender=="Female" else male_scene).instantiate() as Node3D
-                var original=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+                root.add_child(character)
+                var original=character.find_child("Mesh0",true,false) as MeshInstance3D
                 var saved:Mesh=original.mesh if original else null
                 APPEARANCE.apply(character,appearance)
                 var attachment:=character.find_child("ModularAppearance",true,false)
@@ -57,6 +61,7 @@ func _initialize()->void:
         var character=(female_scene if gender=="Female" else male_scene).instantiate() as Node3D
         var before:int=_count_meshes(character)
         var animation:=DEATH.attach(character)
+        check(APPEARANCE._skeleton(character).get_bone_count()==28,gender+" changed the supplied rig")
         check(animation!=null,gender+" death rig rejected")
         if animation!=null:
             check(animation.has_animation(DEATH.NAME),gender+" death clip missing")

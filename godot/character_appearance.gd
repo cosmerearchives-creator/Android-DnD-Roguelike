@@ -516,8 +516,18 @@ static func _head_bone(skeleton: Skeleton3D) -> int:
         if name=="head" or name.ends_with(":head") or name.ends_with("_head"):return i
     if skeleton.get_bone_count()==93:return skeleton.find_bone("Bone_011")
     return -1
+static func _quad_variant(character: Node3D) -> String:
+    match character.scene_file_path:
+        "res://assets/female_topology_quad.glb": return "female"
+        "res://assets/male_topology_quad.glb": return "male"
+    return ""
+
+static func _body_mesh(character: Node3D) -> MeshInstance3D:
+    var mesh_name := "output_unwrapped" if _quad_variant(character) == "" else "Mesh0"
+    return character.find_child(mesh_name, true, false) as MeshInstance3D
+
 static func clear(character: Node3D) -> void:
-    var original_body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    var original_body:=_body_mesh(character)
     if original_body!=null and original_body.has_meta("foh_original_body_mesh"):
         original_body.mesh=original_body.get_meta("foh_original_body_mesh") as Mesh
     var existing:=character.find_child("ModularAppearance",true,false)
@@ -681,7 +691,7 @@ static func update_head_placement(character:Node3D,data:Dictionary)->void:
         off[axis]=clampf(off[axis],-HEAD_OFFSET_LIMIT,HEAD_OFFSET_LIMIT)
         rotation[axis]=clampf(rotation[axis],-HEAD_ROTATION_LIMIT,HEAD_ROTATION_LIMIT)
     head.position=(head.get_meta("foh_head_fit_origin",Vector3.ZERO) as Vector3)+off if is_race else off
-    head.rotation_degrees=rotation
+    head.basis=(head.get_meta("foh_head_fit_basis",Basis.IDENTITY) as Basis)*Basis.from_euler(rotation * PI / 180.0)
     var factor:float=float(head.get_meta("foh_head_fit_scale",1.0)) if is_race else HEAD_SOURCE_SCALES[i]
     head.scale=Vector3.ONE*(factor*clampf(float(data.get("head_scale",1.0)),HEAD_SCALE_MIN,HEAD_SCALE_MAX))
 
@@ -781,14 +791,53 @@ static func _race_head_fit(instance:Node3D,path:String)->Dictionary:
     _race_head_fit_cache[path]=fit
     return fit
 
+static func _quad_head_fit(instance: Node3D, body: MeshInstance3D, skeleton: Skeleton3D, bone: int, path: String) -> Dictionary:
+    if _race_head_fit_cache.has(path): return _race_head_fit_cache[path]
+    var points: Array[Vector3] = []
+    _head_bounds_points(instance, Transform3D.IDENTITY, points)
+    if points.is_empty() or not body.mesh.has_meta("neck_center"): return {}
+    var bounds := AABB(points[0], Vector3.ZERO)
+    for point in points: bounds = bounds.expand(point)
+    if bounds.size.y < 0.001: return {}
+    var seam: Vector3 = body.mesh.get_meta("neck_center")
+    var overlap := 0.028
+    var factor := (1.70 - seam.y + overlap) / bounds.size.y
+    var rest := (skeleton.global_transform * skeleton.get_bone_global_rest(bone)).affine_inverse() * body.global_transform
+    var head_bottom := Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+    var meshes: Array[MeshInstance3D] = []
+    _collect_ear_meshes(instance, meshes)
+    var collar := AABB()
+    var found := false
+    for piece in meshes:
+        var transform := Transform3D.IDENTITY
+        var node: Node3D = piece
+        while node != instance:
+            transform = node.transform * transform
+            node = node.get_parent() as Node3D
+        for surface in piece.mesh.get_surface_count():
+            var vertices: PackedVector3Array = piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+            for vertex in vertices:
+                var point := transform * vertex
+                if point.y > bounds.position.y + bounds.size.y * 0.11: continue
+                collar = collar.expand(point) if found else AABB(point, Vector3.ZERO)
+                found = true
+    if found:
+        head_bottom.x = collar.get_center().x
+        head_bottom.z = collar.get_center().z
+    var fit := {"scale": factor, "offset": rest * (seam - Vector3(0.0, overlap, 0.0) - head_bottom * factor),
+        "basis": rest.basis.orthonormalized()}
+    _race_head_fit_cache[path] = fit
+    return fit
+
 static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Skeleton3D,bone:int,data:Dictionary)->void:
-    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
-    var race_path:String=RACE_HEADS.asset_for(data)
+    var body:=_body_mesh(character)
+    var quad := _quad_variant(character)
+    var race_path:String=RACE_HEADS.asset_for(data) if quad == "" else RACE_HEADS.textured_asset_for(data)
     var legacy_index:int=clampi(int(data.get("head",0)),0,HEADS.size()-1)
     var path:String=race_path if race_path!="" else HEAD_FILES[legacy_index]
     var is_race:bool=race_path!=""
     var expected_bone:bool=skeleton.get_bone_name(bone)=="mixamorig_Head"
-    var supported_rig:bool=skeleton.get_bone_count() in [66,82]
+    var supported_rig:bool=skeleton.get_bone_count() in [66,82] or (quad != "" and skeleton.get_bone_count() == 28)
     var valid:bool=path!="" and expected_bone and supported_rig and ResourceLoader.exists(path)
     if not is_race:
         valid=valid and str(data.get("gender","Female"))=="Female" and skeleton.get_bone_count()==66
@@ -798,7 +847,12 @@ static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Ske
             body.set_meta("foh_original_body_mesh",body.mesh)
         var original:Mesh=body.get_meta("foh_original_body_mesh") as Mesh
         if valid:
-            var replacement:Mesh=_headless_body_mesh(original) if skeleton.get_bone_count()==66 else _generate_headless_body_mesh_source(original)
+            var replacement: Mesh
+            if quad != "":
+                var prepared_path := "res://assets/appearance/heads/%s_quad_headless.res" % quad
+                replacement = load(prepared_path) as Mesh if ResourceLoader.exists(prepared_path) else null
+            else:
+                replacement = _headless_body_mesh(original) if skeleton.get_bone_count() == 66 else _generate_headless_body_mesh_source(original)
             if replacement==null:
                 push_error("Race head import stopped: matching headless body unavailable for "+path)
                 valid=false
@@ -828,6 +882,9 @@ static func _sync_head(character:Node3D,attachment:BoneAttachment3D,skeleton:Ske
             var fit:Dictionary={}
             if path==RACE_HEADS.EXISTING_FEMALE_GOBLIN:
                 fit={"scale":HEAD_SOURCE_SCALES[1],"offset":Vector3.ZERO}
+            elif quad != "":
+                fit = _quad_head_fit(instance, body, skeleton, bone, path)
+                instance.set_meta("foh_head_fit_basis", fit.get("basis", Basis.IDENTITY))
             else:
                 fit=_race_head_fit(instance,path)
             if fit.is_empty():
@@ -907,7 +964,7 @@ static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->v
         top.set_shader_parameter("pattern_seed",clampf(float(data.get("skin_pattern_seed",0.0)),0.0,999.0))
 
 static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
-    var body:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    var body:=_body_mesh(character)
     if body!=null:_pattern_on_mesh(body,data,false)
     # Ears have independent supplied geometry/PBR UV atlases. Pattern fields
     # use each ear's fixed UVs; they cannot slide while the head bone animates.
@@ -921,7 +978,7 @@ static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
 ## image is replaced. The mask uses the provided base skin atlas pigmentation
 ## so its black/background and eye-white regions do not receive fur.
 static func update_fur(character: Node3D,data: Dictionary) -> void:
-    var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    var main_mesh:=_body_mesh(character)
     if main_mesh==null or main_mesh.mesh==null:return
     var enabled:bool=bool(data.get("fur_enabled",false))
     var detail:Texture2D=load(FUR_MAP) as Texture2D if enabled else null
@@ -1022,7 +1079,7 @@ static func _update_head_fur(character:Node3D,data:Dictionary,detail:Texture2D,f
             while head_root!=null and not head_root.has_meta("appearance_asset_path"):
                 head_root=head_root.get_parent()
             var head_asset:String=str(head_root.get_meta("appearance_asset_path","")) if head_root!=null else ""
-            var vertical:float=1.0 if head_asset.ends_with("female_gith.glb") else 0.0
+            var vertical:float=1.0 if head_asset == RACE_HEADS.ASSET_FOLDER + "female_gith.glb" else 0.0
             previous.set_shader_parameter("gith_vertical_axis",vertical)
             if i==0:
                 var head_config:Dictionary=data.duplicate()
@@ -1076,7 +1133,7 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
         if head!=null:_tint_hair_meshes(head,tint)
     # Only shade the user's body skin meshes. Imported source texture, normal,
     # metallic and roughness maps remain intact via cloned surface overrides.
-    var main_mesh:=character.find_child("output_unwrapped",true,false) as MeshInstance3D
+    var main_mesh:=_body_mesh(character)
     if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
     update_skin_pattern(character,data)
     if attach!=null:

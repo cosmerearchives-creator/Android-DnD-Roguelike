@@ -3,6 +3,7 @@ extends CanvasLayer
 const ASSETS := ["res://assets/pine.glb", "res://assets/broadleaf.glb", "res://assets/boulder.glb"]
 var cache: Dictionary = {}
 var requested: Dictionary = {}
+var entry_paths: Array[String] = []
 var background := ColorRect.new()
 var title := Label.new()
 var subtitle := Label.new()
@@ -75,43 +76,61 @@ func report(fraction: float, message: String) -> void:
 func finish() -> void:
 	bar.value = 100
 	hide()
+	for path in entry_paths:
+		cache.erase(path)
+		requested.erase(path)
+	entry_paths.clear()
+
+func prefetch_entry(paths: Array[String]) -> void:
+	entry_paths = paths
 
 func prefetch_assets() -> void:
-	for path in ASSETS:
-		if cache.has(path) or requested.has(path): continue
-		var result := ResourceLoader.load_threaded_request(path, "PackedScene", true)
-		if result == OK:
-			requested[path] = true
-		else:
-			push_warning("Scenery prefetch unavailable for " + path)
-			cache[path] = load(path)
+	for path: String in ASSETS:
+		_prefetch(path)
 
-func assets_progress() -> float:
+func _prefetch(path: String, use_sub_threads: bool = true) -> void:
+	if cache.has(path) or requested.has(path): return
+	# The dummy render driver cannot reliably allocate scene resources from
+	# worker threads. Actual desktop and Android drivers still prefetch.
+	if DisplayServer.get_name() == "headless":
+		cache[path] = load(path)
+		return
+	if ResourceLoader.load_threaded_request(path, "", use_sub_threads) == OK:
+		requested[path] = true
+	else:
+		push_warning("Forest prefetch unavailable for " + path)
+		cache[path] = load(path)
+
+func _asset_progress(path: String) -> float:
+	if cache.has(path): return 1.0
+	if not requested.has(path): return 0.0
+	var progress: Array = []
+	var state := ResourceLoader.load_threaded_get_status(path, progress)
+	match state:
+		ResourceLoader.THREAD_LOAD_LOADED:
+			cache[path] = ResourceLoader.load_threaded_get(path)
+			return 1.0
+		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			cache[path] = load(path)
+			return 1.0
+	return clampf(float(progress[0]), 0.0, 0.99) if not progress.is_empty() else 0.0
+
+func assets_progress(scene_ready: bool = true) -> float:
 	var ready_count := 0.0
-	for path in ASSETS:
-		if cache.has(path):
-			ready_count += 1.0
-		elif requested.has(path):
-			var progress: Array = []
-			var state := ResourceLoader.load_threaded_get_status(path, progress)
-			if state == ResourceLoader.THREAD_LOAD_LOADED:
-				var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-				if scene:
-					cache[path] = scene
-					ready_count += 1.0
-			elif state == ResourceLoader.THREAD_LOAD_FAILED or state == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				# Use normal synchronous loading only as an error fallback.
-				cache[path] = load(path)
-				ready_count += 1.0
-			elif not progress.is_empty():
-				ready_count += clampf(float(progress[0]), 0.0, 0.99)
-		else:
-			ready_count += 1.0
-	return ready_count / float(ASSETS.size())
+	for path: String in ASSETS:
+		ready_count += _asset_progress(path)
+	if scene_ready and ready_count >= ASSETS.size():
+		# Serialize the selected avatar resources after initial scenery. Their
+		# texture and mesh dependencies can allocate large buffers on phones.
+		for path in entry_paths:
+			_prefetch(path, false)
+			var fraction := _asset_progress(path)
+			ready_count += fraction
+			if fraction < 1.0: break
+	return ready_count / float(ASSETS.size() + entry_paths.size())
 
 func all_assets_ready() -> bool:
-	assets_progress()
-	for path in ASSETS:
+	for path in ASSETS + entry_paths:
 		if not cache.has(path): return false
 	return true
 

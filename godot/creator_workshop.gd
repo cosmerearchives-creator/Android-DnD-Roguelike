@@ -39,9 +39,11 @@ var model: Node3D
 var appearance: Dictionary={}
 var gender_selection: String="Female"
 var active_category: String="Body"
-var active_page: String="Appearance"
+var active_page: String="Race"
 var _race_header:Label
 var _race_menu:ScrollContainer
+var _page_menu:ScrollContainer
+var _proficiency_category: String = ""
 var _race_rng:=RandomNumberGenerator.new()
 var camera: Camera3D
 var _preview_camera_height:=1.18
@@ -137,7 +139,7 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_build()
 	_fit()
-	_show_category("Body")
+	_select_page("Race")
 	cancelled.connect(func():get_tree().change_scene_to_file("res://front_menu.tscn"))
 
 func _load_image(path:String) -> Texture2D:
@@ -271,8 +273,8 @@ func _build() -> void:
 	for i in range(PAGES.size()):
 		var page:String=PAGES[i]
 		var x:=365.0+i*161.0
-		var button:=_button(page,Vector2(x,32),Vector2(154,87),func():_select_page(page),page=="Appearance")
-		button.add_theme_stylebox_override("normal",_style(page=="Appearance","tab"))
+		var button:=_button(page,Vector2(x,32),Vector2(154,87),func():_select_page(page),page=="Race")
+		button.add_theme_stylebox_override("normal",_style(page=="Race","tab"))
 		button.add_theme_stylebox_override("hover",_style(true,"tab"))
 		button.add_theme_stylebox_override("pressed",_style(true,"tab"))
 		button.add_theme_font_size_override("font_size",18)
@@ -361,6 +363,35 @@ func _build() -> void:
 	_warning_label=_font_label("",Vector2(1003,802),Vector2(630,31),15)
 	_warning_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_build_race_menu()
+	_page_menu = ScrollContainer.new()
+	_page_menu.position = _race_menu.position
+	_page_menu.size = _race_menu.size
+	_page_menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_menu.hide()
+	_ui_root.add_child(_page_menu)
+	_style_scrollbar(_page_menu.get_v_scroll_bar())
+
+func _set_page_menu(choices: Dictionary, selected: String, choose: Callable) -> void:
+	for child in _page_menu.get_children():
+		_page_menu.remove_child(child)
+		child.queue_free()
+	var list := VBoxContainer.new()
+	list.custom_minimum_size.x = 299
+	list.add_theme_constant_override("separation", 4)
+	_page_menu.add_child(list)
+	for choice: String in choices:
+		var active := choice == selected
+		var button := Button.new()
+		button.text = choices[choice]
+		button.custom_minimum_size = Vector2(290, 48)
+		button.clip_text = true
+		button.tooltip_text = button.text
+		FANTASY.button(button, 20, active)
+		button.add_theme_stylebox_override("normal", _style(active, "category"))
+		button.add_theme_stylebox_override("hover", _style(true, "category"))
+		button.pressed.connect(choose.bind(choice))
+		list.add_child(button)
+	_page_menu.show()
 
 func _clear_controls() -> void:
 	for node in controls.get_children():
@@ -890,12 +921,15 @@ func _reset_ear_rotation() -> void:
 # optional saved pigment controls instead of forcing a single facial color.
 func _facial_color_controls(key:String,title:String,default_color:Color) -> void:
 	_control_label(title,51,27)
-	_control_label("Choose the color shown on your character's face",116,20)
+	var uses_face_texture := is_instance_valid(model) and APPEARANCE._quad_variant(model) != ""
+	if uses_face_texture:
+		_control_label("Color is supplied by the face texture.", 116, 20)
 	var picker:=ColorPickerButton.new()
 	picker.name="EyeColorPicker" if key=="eye_color" else "LipColorPicker"
 	picker.position=Vector2(62,207)
 	picker.size=Vector2(520,72)
 	picker.text="Choose "+title
+	picker.disabled = uses_face_texture
 	picker.color=APPEARANCE.face_color(appearance,key,default_color)
 	picker.edit_alpha=false
 	picker.add_theme_font_override("font",FONT)
@@ -1230,6 +1264,7 @@ func _show_category(category:String) -> void:
 	FANTASY.style_tree(controls)
 
 func _select_page(page:String) -> void:
+	_page_menu.hide()
 	if page=="Appearance":
 		_show_category(active_category)
 	elif page=="Race" or page=="Subrace":
@@ -1513,12 +1548,12 @@ func _draw_ruler() -> void:
 		var y:=zero-inch*unit
 		var length:=14.0 if foot else (9.0 if inch%6==0 else 4.0)
 		ruler.draw_line(Vector2(x,y),Vector2(x+length,y),GOLD,1.5)
-		if foot:ruler.draw_string(FONT,Vector2(x+18,y+5),"%dΓÇ▓"%floori(inch/12.0),HORIZONTAL_ALIGNMENT_LEFT,-1,15,TEXT)
+		if foot:ruler.draw_string(ThemeDB.fallback_font,Vector2(x+18,y+5),"%d ft"%floori(inch/12.0),HORIZONTAL_ALIGNMENT_LEFT,-1,15,TEXT)
 	var marker:=zero-selected_height_inches*unit
 	if marker>=12.0 and marker<=height-12.0:
 		var inches:=roundi(selected_height_inches)
 		ruler.draw_line(Vector2(x-8,marker),Vector2(x+17,marker),TEXT,2.0)
-		ruler.draw_string(FONT,Vector2(x+20,marker-8),"%dΓÇ▓ %dΓÇ│"%[floori(inches/12.0),inches%12],HORIZONTAL_ALIGNMENT_LEFT,-1,17,TEXT)
+		ruler.draw_string(ThemeDB.fallback_font,Vector2(x+20,marker-8),"%d ft %d in"%[floori(inches/12.0),inches%12],HORIZONTAL_ALIGNMENT_LEFT,-1,17,TEXT)
 
 func _update_appearance() -> void:
 	if not is_instance_valid(model):return
@@ -1740,54 +1775,90 @@ func _show_abilities_page()->void:
 	controls.custom_minimum_size.y=maxf(620.0,y+100.0)
 	FANTASY.style_tree(controls)
 
-func _show_proficiencies_page()->void:
-	if active_page!="Proficiencies":return
+func _show_proficiencies_page() -> void:
+	if active_page != "Proficiencies": return
+	var scroll := control_scroll.scroll_vertical
 	_clear_controls()
-	_warning_label.text=""
-	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	_warning_label.text = ""
+	var racial: Dictionary = RACIAL_RULES.profile(str(appearance.get("race", "")), str(appearance.get("subrace", "")))
 	if racial.is_empty():
-		_control_label("Choose your race before selecting proficiencies.",52,21)
+		_page_menu.hide()
+		_control_label("Choose your race before selecting proficiencies.", 52, 21)
 		return
-	_control_label("Racial Proficiencies",24,28)
-	var y:float=81.0
-	var skills_allowed:Array=CORE.SKILLS.keys()
+
+	var categories: Dictionary = {}
+	var skills_allowed: Array = CORE.SKILLS.keys()
 	skills_allowed.sort()
-	if int(racial.get("skill_or_tool_choice_count",0))>0:
-		_control_label("Select ONE skill OR tool (not both).",y,18)
-		y+=52.0
-		y=_choice_row("Additional Skill","skills",skills_allowed,1,y,racial.get("skills",[]))
-		y=_choice_row("Additional Tool","tools",CHAR_PROFILE.TOOLS,1,y,racial.get("tools",[]))
-	else:
-		y=_choice_row("Racial Skills","skills",skills_allowed,int(racial.get("skill_choice_count",0)),y,racial.get("skills",[]))
-		y=_choice_row("Racial Tools","tools",racial.get("tool_choices",[]),int(racial.get("tool_choice_count",0)),y,racial.get("tools",[]))
-	var martial:Array=[]
+	var shared_limit := int(racial.get("skill_or_tool_choice_count", 0))
+	var skill_limit := shared_limit if shared_limit > 0 else int(racial.get("skill_choice_count", 0))
+	var tool_limit := shared_limit if shared_limit > 0 else int(racial.get("tool_choice_count", 0))
+	var tools: Array = CHAR_PROFILE.TOOLS if shared_limit > 0 else racial.get("tool_choices", [])
+	_add_proficiency_group(categories, "Additional Skills", skills_allowed, _racial_choices.get("skills", []),
+		skill_limit, _add_choice, "skills", racial.get("skills", []))
+	_add_proficiency_group(categories, "Additional Tools", tools, _racial_choices.get("tools", []),
+		tool_limit, _add_choice, "tools", racial.get("tools", []))
+	var martial: Array = []
 	for name in WEAPON_STATS.RAW.keys():
-		if str(WEAPON_STATS.data(str(name)).get("category",""))=="martial":martial.append(name)
+		if str(WEAPON_STATS.data(str(name)).get("category", "")) == "martial": martial.append(name)
 	martial.sort()
-	y=_choice_row("Martial Weapon Training","weapons",martial,int(racial.get("martial_weapon_choice_count",0)),y,racial.get("weapons",[]))
-	y=_choice_row("Additional Languages","languages",CHAR_PROFILE.LANGUAGES,int(racial.get("language_choice_count",0)),y,racial.get("languages",[]))
-	var racial_skills:Array=racial.get("skills",[]).duplicate()
-	for skill in _racial_choices.get("skills",[]):
-		if skill not in racial_skills:racial_skills.append(skill)
-	var existing:Array=racial_skills.duplicate()
-	for skill in _class_skills:
-		if skill not in existing:existing.append(skill)
-	var remaining:Array=CHAR_PROFILE.CLASS_SKILLS.get(_selected_class,[]).duplicate()
-	for entry in racial_skills:
-		remaining.erase(entry)
-	y=_selected_row("Class Skills",_class_skills,remaining,2,y,_toggle_class_skill)
-	var duplicate_record:Dictionary={"class":_selected_class,"background":_selected_background,
-		"class_skills":_class_skills,"racial_skills":racial_skills}
-	var duplicate_count:int=CHAR_PROFILE.duplicate_background_skills(duplicate_record).size()
-	if duplicate_count>0:
-		var alternatives:Array=CORE.SKILLS.keys()
-		for entry in existing:alternatives.erase(entry)
-		for entry in CHAR_PROFILE.BACKGROUNDS[_selected_background]["skills"]:alternatives.erase(entry)
-		y=_selected_row("Replace Duplicate Background Skill",_background_replacements,alternatives,
-			duplicate_count,y,func(n:String):_toggle_list("_background_replacements",n,duplicate_count))
-	_control_label("Complete all required racial and class choices before starting.",y+8,18)
-	controls.custom_minimum_size.y=maxf(620.0,y+100.0)
-	FANTASY.style_tree(controls)
+	_add_proficiency_group(categories, "Martial Weapon Training", martial, _racial_choices.get("weapons", []),
+		int(racial.get("martial_weapon_choice_count", 0)), _add_choice, "weapons", racial.get("weapons", []))
+	_add_proficiency_group(categories, "Languages", CHAR_PROFILE.LANGUAGES, _racial_choices.get("languages", []),
+		int(racial.get("language_choice_count", 0)), _add_choice, "languages", racial.get("languages", []))
+
+	var racial_skills: Array = racial.get("skills", []).duplicate()
+	for skill in _racial_choices.get("skills", []):
+		if skill not in racial_skills: racial_skills.append(skill)
+	var remaining: Array = CHAR_PROFILE.CLASS_SKILLS.get(_selected_class, []).duplicate()
+	for entry in racial_skills: remaining.erase(entry)
+	_add_proficiency_group(categories, "Class Skills", remaining, _class_skills, 2, _toggle_class_skill)
+	var duplicate_record := {"class": _selected_class, "background": _selected_background,
+		"class_skills": _class_skills, "racial_skills": racial_skills}
+	var duplicate_count := CHAR_PROFILE.duplicate_background_skills(duplicate_record).size()
+	var alternatives: Array = CORE.SKILLS.keys()
+	for entry in racial_skills + _class_skills + CHAR_PROFILE.BACKGROUNDS[_selected_background]["skills"]:
+		alternatives.erase(entry)
+	_add_proficiency_group(categories, "Background Skill Replacements", alternatives, _background_replacements,
+		duplicate_count, func(name: String): _toggle_list("_background_replacements", name, duplicate_count))
+
+	if not categories.has(_proficiency_category): _proficiency_category = categories.keys()[0]
+	var labels: Dictionary = {}
+	for category: String in categories: labels[category] = category
+	_set_page_menu(labels, _proficiency_category, _select_proficiency_category)
+	var group: Dictionary = categories[_proficiency_category]
+	var chosen: Array = group.chosen
+	var limit: int = group.limit
+	_control_label("%s (%d/%d)" % [_proficiency_category, chosen.size(), limit], 24, 23)
+	var y := 81.0
+	if shared_limit > 0 and group.field in ["skills", "tools"]:
+		_control_label("Select one skill or one tool.", y, 18)
+		y += 42.0
+	var options: Array = group.options
+	var choose: Callable = group.choose
+	for i in options.size():
+		var name := str(options[i])
+		var selected := name in chosen
+		var button := _control_button(name, Vector2(48 + (i % 2) * 268, y + floori(i / 2.0) * 47),
+			Vector2(260, 42), choose.bind(name), selected)
+		button.disabled = not selected and chosen.size() >= limit
+		button.clip_text = true
+		button.tooltip_text = name
+		FANTASY.button(button, 18, selected)
+	controls.custom_minimum_size.y = maxf(618.0, y + ceili(options.size() / 2.0) * 47 + 24)
+	control_scroll.set_deferred("scroll_vertical", scroll)
+
+func _add_proficiency_group(groups: Dictionary, title: String, options: Array, chosen: Array,
+		limit: int, choose: Callable, field: String = "", existing: Array = []) -> void:
+	if limit <= 0: return
+	var filtered := options.filter(func(option): return option not in existing)
+	if field != "":
+		choose = func(name: String): _add_choice(field, name)
+	groups[title] = {"options": filtered, "chosen": chosen, "limit": limit, "choose": choose, "field": field}
+
+func _select_proficiency_category(category: String) -> void:
+	_proficiency_category = category
+	control_scroll.scroll_vertical = 0
+	_show_proficiencies_page()
 
 func _show_review_page()->void:
 	_control_label("Character Statistics",28,28)
@@ -1841,13 +1912,12 @@ func _toggle_class_skill(name:String)->void:
 	_toggle_list("_class_skills",name,2)
 
 func _show_class_page()->void:
-	_control_label("Choose Class (Level 1)",20,26)
-	var y:float=84.0
-	for name in CHAR_PROFILE.CLASS_SKILLS:
-		var choice:String=str(name)
-		_control_button(choice+(" - War Domain" if choice=="Cleric" else ""),Vector2(48,y),Vector2(528,49),
-			func():_choose_class(choice),choice==_selected_class)
-		y+=54.0
+	var labels: Dictionary = {}
+	for choice: String in CHAR_PROFILE.CLASS_SKILLS:
+		labels[choice] = "Cleric - War Domain" if choice == "Cleric" else choice
+	_set_page_menu(labels, _selected_class, _choose_class)
+	_control_label("%s (Level 1)" % labels[_selected_class], 20, 26)
+	var y: float = 84.0
 	if _selected_class=="Fighter":
 		y+=10.0
 		_control_label("Fighting Style",y,22)

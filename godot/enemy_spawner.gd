@@ -112,6 +112,9 @@ func _initial_spawn() -> void:
 	starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL,MALE_HOSTILE_MODEL]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
+		if DisplayServer.get_name() == "headless":
+			scenes[path] = load(path)
+			continue
 		var error: Error = ResourceLoader.load_threaded_request(path,"PackedScene",true)
 		if error != OK:
 			push_warning("Could not background-load enemy %s (code %d)" % [path,error])

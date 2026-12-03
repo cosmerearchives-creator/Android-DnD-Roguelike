@@ -7,6 +7,10 @@ const MALE_SOURCE=preload("res://assets/male_no_race_base.glb")
 const EXPECTED_MALE_BONES=82
 const EXPECTED_SOURCE_BONES=66
 const EXPECTED_EXTRA_BONES=16
+const QUAD_BODY_PATHS := [
+	"res://assets/female_topology_quad.glb",
+	"res://assets/male_topology_quad.glb",
+]
 
 static func male_compatible(target:Skeleton3D)->bool:
 	if target==null or target.get_bone_count()!=EXPECTED_MALE_BONES:return false
@@ -28,12 +32,23 @@ static func male_compatible(target:Skeleton3D)->bool:
 	instance.free()
 	return true
 
+static func _missing_finger(bone_name: String) -> bool:
+	var canonical := SHARED._source_bone_name(bone_name)
+	for side in ["Left", "Right"]:
+		for finger in ["Thumb", "Index", "Middle", "Ring", "Pinky"]:
+			if canonical.begins_with(side + "Hand" + finger):
+				return canonical.right(1) in ["1", "2", "3", "4"]
+	return false
+
 static func retarget_all(source:Skeleton3D,target:Skeleton3D,authored:AnimationPlayer,model:Node3D)->AnimationLibrary:
-	if source==null or authored==null or not male_compatible(target):return null
+	if source==null or target==null or authored==null:return null
+	var quad_body := model.scene_file_path in QUAD_BODY_PATHS and target.get_bone_count() == 28
+	if not quad_body and not male_compatible(target):return null
 	if source.get_bone_count()!=EXPECTED_SOURCE_BONES:return null
 	var map:Dictionary=SHARED._build_mapping(source,target)
 	var validation:Dictionary=SHARED.validate_humanoid(source,target,map)
-	if not validation.valid or map.size()!=EXPECTED_SOURCE_BONES or int(validation.fingers)!=40:return null
+	if not validation.valid:return null
+	if not quad_body and (map.size()!=EXPECTED_SOURCE_BONES or int(validation.fingers)!=40):return null
 	var destination_path:String=str(model.get_path_to(target))
 	var output:=AnimationLibrary.new()
 	for clip_name in authored.get_animation_list():
@@ -42,11 +57,15 @@ static func retarget_all(source:Skeleton3D,target:Skeleton3D,authored:AnimationP
 		copied.length=original.length
 		copied.step=original.step
 		copied.loop_mode=original.loop_mode
+		var omitted_fingers := 0
 		for track_id in range(original.get_track_count()):
 			var original_path:NodePath=original.track_get_path(track_id)
 			if original_path.get_subname_count()!=1:return null
 			var bone_name:=String(original_path.get_subname(0))
-			if not map.has(bone_name):return null
+			if not map.has(bone_name):
+				if not quad_body or not _missing_finger(bone_name):return null
+				omitted_fingers += 1
+				continue
 			var kind:Animation.TrackType=original.track_get_type(track_id)
 			# Do not silently discard or reinterpret any authored animation track.
 			if kind not in [Animation.TYPE_ROTATION_3D,Animation.TYPE_POSITION_3D,Animation.TYPE_SCALE_3D]:return null
@@ -86,7 +105,7 @@ static func retarget_all(source:Skeleton3D,target:Skeleton3D,authored:AnimationP
 							target_scale.y*authored_scale.y/maxf(source_scale.y,0.0001),
 							target_scale.z*authored_scale.z/maxf(source_scale.z,0.0001))
 				copied.track_insert_key(id,original.track_get_key_time(track_id,k),value,original.track_get_key_transition(track_id,k))
-		if copied.get_track_count()!=original.get_track_count():return null
+		if copied.get_track_count()+omitted_fingers!=original.get_track_count():return null
 		output.add_animation(clip_name,copied)
 	if output.get_animation_list().size()!=authored.get_animation_list().size():return null
 	return output

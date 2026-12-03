@@ -75,3 +75,13 @@ static func asset_for(data:Dictionary)->String:
     if family=="Goblin" and gender=="Female":return EXISTING_FEMALE_GOBLIN
     if not FILE_FAMILIES.has(family):return ""
     return ASSET_FOLDER+gender.to_lower()+"_"+str(FILE_FAMILIES[family])+".glb"
+
+static func textured_asset_for(data: Dictionary) -> String:
+    var profile := profile_name(data)
+    if profile == "": return ""
+    var family := str(data.get("head_family", ""))
+    if family not in HEAD_OPTIONS[profile]: return ""
+    var gender := str(data.get("gender", "Female"))
+    if gender not in ["Female", "Male"]: return ""
+    var asset := "firbolg" if profile == "Firbolg" else str(FILE_FAMILIES.get(family, ""))
+    return "res://assets/appearance/heads/textured/%s_%s.glb" % [gender.to_lower(), asset]

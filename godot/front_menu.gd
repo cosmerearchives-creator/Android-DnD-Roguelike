@@ -2,6 +2,7 @@ extends Control
 var content: VBoxContainer
 var font: Font = preload("res://hud_serif.ttf")
 var chosen := 0
+const WEAPON_ANIMATIONS := "res://assets/weapon_animations/animation_package.glb"
 const WEARABLE = preload("res://player_equipment_visual.gd")
 const MODELS = WEARABLE.MODELS
 const NAMES = WEARABLE.NAMES
@@ -363,7 +364,7 @@ func _frame_preview() -> void:
 func _begin_world_prefetch() -> void:
 	if not is_inside_tree(): return
 	ForestLoading.prefetch_assets()
-	if not world_prefetch_active:
+	if not world_prefetch_active and DisplayServer.get_name() != "headless":
 		world_prefetch_active = ResourceLoader.load_threaded_request(WORLD_SCENE, "PackedScene", true) == OK
 
 func _process(_delta: float) -> void:
@@ -373,7 +374,8 @@ func _process(_delta: float) -> void:
 	if world_prefetch_active:
 		scene_status = ResourceLoader.load_threaded_get_status(WORLD_SCENE, scene_progress)
 	var scene_fraction := float(scene_progress[0]) if not scene_progress.is_empty() else (1.0 if scene_status == ResourceLoader.THREAD_LOAD_LOADED else 0.0)
-	var asset_fraction: float = ForestLoading.assets_progress()
+	var scene_ready := scene_status != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	var asset_fraction: float = ForestLoading.assets_progress(scene_ready)
 	ForestLoading.report(0.5 * (0.65 * scene_fraction + 0.35 * asset_fraction),
 		"Loading forest resources... %d%%" % int(100.0 * (0.65 * scene_fraction + 0.35 * asset_fraction)))
 	if scene_status == ResourceLoader.THREAD_LOAD_FAILED or scene_status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -395,8 +397,20 @@ func _open_prepared_world() -> void:
 	get_tree().change_scene_to_file(WORLD_SCENE)
 
 func enter_world():
+	if awaiting_world or ForestLoading.visible: return
 	BOOT_DIAGNOSTICS.begin_world()
 	ForestLoading.begin()
+	var data := APPEARANCE.settings()
+	var gender := str(data.get("gender", "Female")).to_lower()
+	var assets: Array[String] = ["res://assets/%s_topology_quad.glb" % gender, WEAPON_ANIMATIONS]
+	var head := APPEARANCE.RACE_HEADS.textured_asset_for(data)
+	if head != "":
+		assets.append(head)
+		assets.append("res://assets/appearance/heads/%s_quad_headless.res" % gender)
+	var existing: Array[String] = []
+	for asset in assets:
+		if ResourceLoader.exists(asset): existing.append(asset)
+	ForestLoading.prefetch_entry(existing)
 	if not world_prefetch_active:
 		_begin_world_prefetch()
 	awaiting_world = true
