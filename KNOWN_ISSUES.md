@@ -298,3 +298,8 @@ v0.3.273 new outfits are deliberately basic rigid placeholder shapes, not final 
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 The asset ranking gives memory estimates only. The Galaxy A15 5G hitch still needs a device trace. In particular, check hostile body maps, the weapon animation donor, the selected hair, and large weapon variants. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+No live non-ritual spell uses extended casting in the current catalog. Full end-to-end longer cast playback, ally-specific targeting and scaling, shared priority on overlapping future reaction triggers and physical Android remain unverified. See docs/batch1-shared-spellcasting-v0.3.275.md.

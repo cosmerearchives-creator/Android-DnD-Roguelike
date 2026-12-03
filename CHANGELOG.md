@@ -391,3 +391,8 @@ v0.3.273/code294 SOURCE CHANGE: medium Chain Shirt and heavy Chain Mail low-poly
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Add named reusable head alignment presets. Audit high-cost models and textures. Reverify existing shared spellcasting before later class batches. Version 0.3.274/code295 candidate. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+v0.3.275/code296 adds equipped casting materials, spellbook assignments, targeting previews, slot selection, reaction preferences and an interruptible extended-cast path. The level-one spell roster is retained. See docs/batch1-shared-spellcasting-v0.3.275.md.

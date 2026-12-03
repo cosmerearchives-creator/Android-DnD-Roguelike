@@ -307,3 +307,8 @@ User approved seven publishing batches: (1) shared spellcasting systems; (2) rem
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Complete v0.3.274 release and updater verification before starting the approved next batch. Profile the asset residency priorities on the target Android handset before any texture or model quality change. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+Close the v0.3.275 release and updater validation. Keep dependencies for allies, higher-level play and specialized content visible before subsequent publishing batches. See docs/batch1-shared-spellcasting-v0.3.275.md.

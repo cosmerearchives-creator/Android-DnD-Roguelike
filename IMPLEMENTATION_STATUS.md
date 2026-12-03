@@ -319,3 +319,8 @@ v0.3.273 local source IMPLEMENTED / TESTED, production RELEASE-UNVERIFIED. Chain
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Shared level-one casting SOURCE-CONNECTED and regression-tested on desktop and simulated Android. New cross-race head fit storage and creator controls SOURCE-CONNECTED and locally tested. v0.3.274 CI and updater verification pending. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+v0.3.275 desktop and simulated Android regressions passed locally. Higher-slot arithmetic and extended-cast cancellation are tested. Physical devices, fuller future-class use and allied interactions remain pending. See docs/batch1-shared-spellcasting-v0.3.275.md.

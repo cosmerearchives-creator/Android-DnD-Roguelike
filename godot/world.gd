@@ -45,7 +45,14 @@ var _rest_arcane_recovery:Button
 var _rest_prepare_section:VBoxContainer
 var _rest_prepare_draft:Array=[]
 var _rest_preparation_open:=false
+const SPELL_HOTBAR_SIZE := 4
+var _spell_hotbar: Array[String] = ["", "", "", ""]
+var _spell_hotbar_keys: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4]
+var _spell_slot_mode := 0
+var _manual_level := 0
+var _manual_spell := ""
 var _ritual_pending := false
+var _extended_cast: Dictionary = {}
 var _short_rest_in_progress:=false
 var enemies
 var camera: Camera3D
@@ -76,7 +83,11 @@ var offhand_followup_left:=0.0
 var war_priest_followup_left:=0.0
 var class_spell_effects:Dictionary={}
 var auto_shield_armed:=false
+var _auto_opportunity_armed := true
+var _reaction_priority: Array[String] = ["Shield", "Opportunity Attack"]
 var missile_targets:Array[CharacterBody3D]=[]
+var _spell_aim_point: Variant = null
+var _spell_aim_outline: MeshInstance3D
 var pending_ground_spell:=""
 var water_ground_mode:=""
 var campfire_extinguished:=false
@@ -1097,6 +1108,22 @@ func _load_combat_status() -> void:
 	if class_effect_active("False Life"):player_temp_hp=maxi(0,int(cfg.get_value("combat","temp_hp",0)))
 	last_action_spell_level=int(cfg.get_value("combat","last_action_spell_level",-1)) if same_class else -1
 	last_bonus_was_spell=bool(cfg.get_value("combat","last_bonus_was_spell",false)) and same_class
+	if same_class:
+		auto_shield_armed = bool(cfg.get_value("combat", "auto_shield_armed", false))
+		_auto_opportunity_armed = bool(cfg.get_value("combat", "auto_opportunity_armed", true))
+		var order: Variant = cfg.get_value("combat", "reaction_priority", [])
+		if order is Array and order.size() == 2 and "Shield" in order and "Opportunity Attack" in order:
+			_reaction_priority.assign(order)
+		_spell_slot_mode = clampi(int(cfg.get_value("combat", "spell_slot_mode", 0)), 0, CLASS_CASTING.SLOT_SELECTION.size() - 1)
+		var spells: Variant = cfg.get_value("combat", "spell_hotbar", [])
+		if spells is Array:
+			for i in mini(SPELL_HOTBAR_SIZE, spells.size()): _spell_hotbar[i] = str(spells[i])
+		var shortcuts: Variant = cfg.get_value("combat", "spell_hotbar_keys", [])
+		if shortcuts is Array and shortcuts.size() == SPELL_HOTBAR_SIZE:
+			var unique := {}
+			for value in shortcuts:
+				if value is int and value >= KEY_1 and value <= KEY_9: unique[value] = true
+			if unique.size() == SPELL_HOTBAR_SIZE: _spell_hotbar_keys.assign(shortcuts)
 	var restored_areas: Variant = cfg.get_value("combat", "grease_zones", []) if same_class else []
 	if restored_areas is Array:
 		for zone in restored_areas:
@@ -1109,13 +1136,21 @@ func _load_combat_status() -> void:
 	var casting:Variant=cfg.get_value("combat","concentration",{}) if same_class else {}
 	if casting is Dictionary:
 		player_concentration=casting.duplicate(true)
-		if str(player_concentration.get("spell","")) in ["True Strike","Bane","Witch Bolt","Detect Magic ritual"]:player_concentration.clear()
+		var restored_spell := str(player_concentration.get("spell", ""))
+		if restored_spell in ["True Strike","Bane","Witch Bolt","Detect Magic ritual"] or restored_spell.begins_with("Casting "):
+			player_concentration.clear()
 
 func _save_combat_status() -> void:
 	if combat_arena_mode:return
 	var cfg:=ConfigFile.new()
 	cfg.set_value("combat","owner_key",_combat_owner_key())
 	cfg.set_value("combat","conditions",player_conditions)
+	cfg.set_value("combat", "spell_hotbar", _spell_hotbar)
+	cfg.set_value("combat", "spell_hotbar_keys", _spell_hotbar_keys)
+	cfg.set_value("combat", "spell_slot_mode", _spell_slot_mode)
+	cfg.set_value("combat", "auto_shield_armed", auto_shield_armed)
+	cfg.set_value("combat", "auto_opportunity_armed", _auto_opportunity_armed)
+	cfg.set_value("combat", "reaction_priority", _reaction_priority)
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
 	var stored_areas: Array[Dictionary] = []
@@ -1365,6 +1400,17 @@ func _open_general_abilities()->void:
 		spells.text="Spells"
 		spells.pressed.connect(_open_class_spells)
 		_abilities_list.add_child(spells)
+	if not _extended_cast.is_empty():
+		var cancel := Button.new()
+		cancel.text = "Cancel Casting"
+		cancel.pressed.connect(func():
+			_cancel_extended_cast()
+			_abilities_popup.hide())
+		_abilities_list.add_child(cancel)
+	var reactions := Button.new()
+	reactions.text = "Reaction Settings"
+	reactions.pressed.connect(_show_reaction_settings)
+	_abilities_list.add_child(reactions)
 	var cooldown:=Label.new()
 	cooldown.text="Action: %ds | Bonus: %ds | Reaction: %ds" % [
 		ceili(float(player_actions.get("action",0.0))),
@@ -1378,31 +1424,38 @@ func _open_class_spells()->void:
 		_abilities_list.remove_child(child)
 		child.queue_free()
 	var title:=Label.new()
-	title.text="Spells  |  Level 1 slots %d/2" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)
+	title.text="Spellbook  |  Level 1 slots %d/2" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)
 	_abilities_list.add_child(title)
-	for name in CLASS_CASTING.available_spells(_hero_class,player_character):
+	_manual_spell = ""
+	_manual_level = 0
+	var slot_mode := OptionButton.new()
+	for choice: String in CLASS_CASTING.SLOT_SELECTION: slot_mode.add_item(choice)
+	slot_mode.select(_spell_slot_mode)
+	slot_mode.item_selected.connect(func(selected: int):
+		_spell_slot_mode = selected
+		_save_combat_status())
+	_abilities_list.add_child(slot_mode)
+	var available := CLASS_CASTING.available_spells(_hero_class, player_character)
+	_show_spell_hotbar(available)
+	for name in available:
 		var spell:=str(name)
 		var button:=Button.new()
 		if spell=="Shield":
-			button.text="Automatic Shield: "+("On" if auto_shield_armed else "Off")
-			button.pressed.connect(func():
-				auto_shield_armed=not auto_shield_armed
-				_open_class_spells())
+			button.text = "Shield Reaction Settings"
+			button.pressed.connect(_show_reaction_settings)
 			_abilities_list.add_child(button)
 			continue
 		var reason:=_cast_blocker(spell)
 		button.text=spell if reason.is_empty() else spell+" — "+reason
 		button.disabled=not reason.is_empty()
-		if spell=="Magic Missile":button.pressed.connect(_begin_magic_missile)
-		elif spell=="Bane":button.pressed.connect(_begin_bane)
-		elif spell=="Chromatic Orb":button.pressed.connect(_open_chromatic_orb)
-		elif spell=="Command":button.pressed.connect(_open_command)
-		elif spell=="Create or Destroy Water":button.pressed.connect(_open_water_spell)
-		elif spell=="Thaumaturgy":button.pressed.connect(_open_thaumaturgy)
-		elif spell=="Acid Splash":button.pressed.connect(_begin_acid_splash)
-		elif CLASS_CASTING.is_ground_spell(spell):button.pressed.connect(_begin_ground_spell.bind(spell))
-		else:button.pressed.connect(_cast_class_spell.bind(spell))
+		button.pressed.connect(_select_book_spell.bind(spell))
 		_abilities_list.add_child(button)
+	var known: Array = player_character.get("spellbook", []) if _hero_class == "Wizard" else CLASS_CASTING.SPELLS.first_level(_hero_class)
+	for name in known:
+		if name in available: continue
+		var unavailable := Label.new()
+		unavailable.text = "%s (unprepared)" % name
+		_abilities_list.add_child(unavailable)
 	for name in CLASS_CASTING.ritual_spells(_hero_class, player_character):
 		var spell := str(name)
 		var ritual := Button.new()
@@ -1415,11 +1468,150 @@ func _open_class_spells()->void:
 	back.pressed.connect(_open_general_abilities)
 	_abilities_list.add_child(back)
 
-func _cast_blocker(spell:String,ritual:bool=false)->String:
+func _show_reaction_settings() -> void:
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var title := Label.new()
+	title.text = "Automatic Reactions"
+	_abilities_list.add_child(title)
+	var can_shield := "Shield" in CLASS_CASTING.available_spells(_hero_class, player_character)
+	for reaction: String in _reaction_priority:
+		if reaction == "Shield" and not can_shield: continue
+		var row := HBoxContainer.new()
+		var toggle := CheckButton.new()
+		toggle.text = reaction
+		toggle.button_pressed = auto_shield_armed if reaction == "Shield" else _auto_opportunity_armed
+		toggle.toggled.connect(func(enabled: bool):
+			if reaction == "Shield": auto_shield_armed = enabled
+			else: _auto_opportunity_armed = enabled
+			_save_combat_status())
+		row.add_child(toggle)
+		if can_shield and reaction != _reaction_priority[0]:
+			var promote := Button.new()
+			promote.text = "Move Up"
+			promote.pressed.connect(func():
+				_reaction_priority.reverse()
+				_save_combat_status()
+				_show_reaction_settings())
+			row.add_child(promote)
+		_abilities_list.add_child(row)
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(_open_general_abilities)
+	_abilities_list.add_child(back)
+	if not _abilities_popup.visible: _abilities_popup.popup_centered()
+
+func _show_spell_hotbar(available: Array) -> void:
+	var title := Label.new()
+	title.text = "Spell Hotbar"
+	_abilities_list.add_child(title)
+	for index in SPELL_HOTBAR_SIZE:
+		var row := HBoxContainer.new()
+		var assigned := _spell_hotbar[index]
+		var cast := Button.new()
+		var reason := "Unassigned" if assigned.is_empty() else _cast_blocker(assigned)
+		cast.text = "Slot %d" % (index + 1) if assigned.is_empty() else assigned
+		cast.tooltip_text = reason
+		cast.custom_minimum_size.x = 130
+		cast.clip_text = true
+		cast.disabled = not reason.is_empty() and assigned != "Shield"
+		cast.pressed.connect(_activate_hotbar.bind(index))
+		row.add_child(cast)
+		var choose := OptionButton.new()
+		choose.clip_text = true
+		choose.custom_minimum_size.x = 150
+		choose.add_item("Assign spell" if assigned.is_empty() else "Clear assignment")
+		for spell: String in available:
+			choose.add_item(spell)
+			if spell == assigned: choose.select(choose.item_count - 1)
+		choose.item_selected.connect(func(item: int):
+			_assign_spell_hotbar(index, "" if item == 0 else choose.get_item_text(item)))
+		row.add_child(choose)
+		if pc_mode:
+			var key_picker := OptionButton.new()
+			for code in range(KEY_1, KEY_9 + 1):
+				key_picker.add_item(OS.get_keycode_string(code), code)
+				if code == _spell_hotbar_keys[index]: key_picker.select(key_picker.item_count - 1)
+			key_picker.item_selected.connect(func(item: int):
+				var code := key_picker.get_item_id(item)
+				var occupied := _spell_hotbar_keys.find(code)
+				if occupied >= 0: _spell_hotbar_keys[occupied] = _spell_hotbar_keys[index]
+				_spell_hotbar_keys[index] = code
+				_save_combat_status()
+				_open_class_spells())
+			row.add_child(key_picker)
+		_abilities_list.add_child(row)
+
+func _assign_spell_hotbar(index: int, spell: String) -> void:
+	if index < 0 or index >= SPELL_HOTBAR_SIZE: return
+	if not spell.is_empty() and spell not in CLASS_CASTING.available_spells(_hero_class, player_character): return
+	_spell_hotbar[index] = spell
+	_save_combat_status()
+	if is_instance_valid(_abilities_list): _open_class_spells()
+
+func _activate_hotbar(index: int) -> void:
+	if index < 0 or index >= SPELL_HOTBAR_SIZE: return
+	var spell := _spell_hotbar[index]
+	if spell.is_empty(): return
+	if spell == "Shield":
+		if spell in CLASS_CASTING.available_spells(_hero_class, player_character): _show_reaction_settings()
+		return
+	var reason := _cast_blocker(spell)
+	if not reason.is_empty():
+		_show_combat_notice(reason)
+		return
+	_select_book_spell(spell)
+
+func _spell_slot_level(spell: String) -> int:
+	var levels := CLASS_CASTING.available_slot_levels(_hero_class, rest_state)
+	if levels.is_empty(): return 0
+	if _manual_spell == spell and _manual_level in levels: return _manual_level
+	return levels[-1] if _spell_slot_mode == 1 else levels[0]
+
+func _spend_casting_slot(spell: String) -> int:
+	var level := _spell_slot_level(spell)
+	if level == 0 or not spend_rest_resource(CLASS_CASTING.slot_resource(_hero_class, level)): return 0
+	_manual_spell = ""
+	_manual_level = 0
+	return level
+
+func _select_book_spell(spell: String) -> void:
+	_manual_spell = ""
+	_manual_level = 0
+	var levels := CLASS_CASTING.available_slot_levels(_hero_class, rest_state)
+	if _spell_slot_mode == 2 and levels.size() > 1 and not bool(CLASS_CASTING.SPELLS.detail(spell).get("cantrip", false)):
+		if not _abilities_popup.visible: _abilities_popup.popup_centered()
+		var labels: Array[String] = []
+		for level in levels: labels.append("Level %d · %s" % [level, CLASS_CASTING.slot_benefit(spell, level)])
+		_spell_choice_menu(labels, func(label: String):
+			_manual_spell = spell
+			_manual_level = levels[labels.find(label)]
+			_dispatch_book_spell(spell))
+		return
+	_dispatch_book_spell(spell)
+
+func _dispatch_book_spell(spell: String) -> void:
+	if spell in ["Magic Missile", "Bane", "Chromatic Orb", "Command", "Create or Destroy Water", "Thaumaturgy", "Acid Splash"] and not _abilities_popup.visible:
+		_abilities_popup.popup_centered()
+	match spell:
+		"Magic Missile": _begin_magic_missile()
+		"Bane": _begin_bane()
+		"Chromatic Orb": _open_chromatic_orb()
+		"Command": _open_command()
+		"Create or Destroy Water": _open_water_spell()
+		"Thaumaturgy": _open_thaumaturgy()
+		"Acid Splash": _begin_acid_splash()
+		_:
+			if CLASS_CASTING.is_ground_spell(spell) or spell in ["Thunderwave", "Burning Hands"]:
+				_begin_ground_spell(spell)
+			else: _cast_class_spell(spell)
+
+func _cast_blocker(spell:String,ritual:bool=false,action_already_spent:=false)->String:
 	if player_hp<=0:return "Cannot cast"
 	if ritual:
 		if spell not in CLASS_CASTING.ritual_spells(_hero_class, player_character): return "Ritual unavailable"
-		if _ritual_combat_active(): return "Ritual unavailable during combat"
+		if _spell_combat_active(): return "Ritual unavailable during combat"
 	elif spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Not prepared"
 	if spell=="Spare the Dying":return "Deferred until downed allies exist"
 	if spell not in CLASS_CASTING.LIVE:return "Effect pending"
@@ -1430,27 +1622,36 @@ func _cast_blocker(spell:String,ritual:bool=false)->String:
 		return "Leveled spell already cast"
 	if cost=="action" and level>0 and float(player_actions.get("bonus",0.0))>0.0 and last_bonus_was_spell:
 		return "Cantrip only after a bonus spell"
-	if not ACTIONS.available(player_actions,player_conditions,cost):return "Action unavailable"
-	if spell!="True Strike" and not CONDITIONS.can_speak(player_conditions):return "Cannot speak"
-	if not ritual and not bool(detail.get("cantrip",false)) and CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)<=0:return "No slots"
+	if not action_already_spent and not _extended_cast.is_empty() and cost == "action": return "Already casting"
+	if not action_already_spent and not ACTIONS.available(player_actions,player_conditions,cost):return "Action unavailable"
+	if not ritual and not bool(detail.get("cantrip",false)) and _spell_slot_level(spell)==0:return "No slots"
 	var gear=INVENTORY.new()
 	var main:String=gear.equipped_id("Main Hand")
 	var off:String=gear.equipped_id("Off Hand")
 	var armor:String=gear.equipped_id("Body")
-	if spell=="Chromatic Orb" and gear.count_of("spell_diamond")==0:return "50 gp diamond required"
-	if spell=="Protection from Evil and Good" and gear.count_of("holy_water")==0:return "Holy water required"
 	if not ARMOR.proficient(armor,off=="shield",_hero_class,player_racial_profile.get("armors",[])):return "Armor proficiency required"
 	if spell=="Mage Armor" and not ARMOR.data(armor).is_empty():return "Remove armor first"
 	if spell=="Light" and main=="":return "Equip an object to illuminate"
-	if spell not in ["Healing Word","Thaumaturgy","Command"] and main!="" and off!="":return "Free a hand"
-	if spell in ["Mage Armor","False Life","Longstrider","Shield of Faith","Sleep","Grease","Bless","Resistance","Sanctuary","Light","Jump","Bane","Witch Bolt","Create or Destroy Water"]:
-		var focus:="arcane_focus" if _hero_class=="Wizard" else "holy_symbol"
-		if gear.count_of(focus)==0 and gear.count_of("component_pouch")==0:return "Material or focus required"
+	var components := _spell_component_blocker(spell, gear)
+	if not components.is_empty(): return components
 	if spell in ["Magic Missile","Bane"]:return "No visible target in range" if _magic_missile_targets(30.0 if spell=="Bane" else 120.0).is_empty() else ""
 	if str(detail.get("target",""))=="enemy":
 		var target:=_selected_enemy(float(detail.range)*FOOT)
 		if not is_instance_valid(target) or not _player_can_see(target):return "No visible target in range"
 	return ""
+
+func _spell_component_blocker(spell: String, gear: RefCounted) -> String:
+	var main: String = gear.equipped_id("Main Hand")
+	var off: String = gear.equipped_id("Off Hand")
+	return CLASS_CASTING.component_blocker(spell, CONDITIONS.can_speak(player_conditions), {
+		"free_hand": main.is_empty() or off.is_empty(),
+		"held_focus": (_hero_class in ["Wizard", "Sorcerer", "Warlock"] and "arcane_focus" in [main, off] and gear.count_of("arcane_focus") > 0)
+			or (_hero_class == "Cleric" and off == "shield" and gear.shield_has_emblem()),
+		"displayed_symbol": _hero_class == "Cleric" and gear.equipped_id("Neck") == "holy_symbol" and gear.count_of("holy_symbol") > 0,
+		"pouch": gear.equipped_id("Waist") == "component_pouch" and gear.count_of("component_pouch") > 0,
+		"diamond": gear.count_of("spell_diamond") > 0,
+		"holy_water": gear.count_of("holy_water") > 0,
+	})
 
 func _magic_missile_targets(range_ft:float=120.0)->Array[CharacterBody3D]:
 	var eligible:Array[CharacterBody3D]=[]
@@ -1496,8 +1697,8 @@ func _cast_acid_splash(first:CharacterBody3D,second:CharacterBody3D)->void:
 	_spend_primary_action()
 	last_action_spell_level=0
 	class_spell_effects.erase("Sanctuary")
-	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),"Acid Splash")
-	strike["shared_damage"]=rng.randi_range(1,6)
+	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),"Acid Splash",0,int(player_character.get("level",1)))
+	strike["shared_damage"]=COMBAT.damage_roll(rng,strike)
 	var first_result:Dictionary=enemies.damage_target(first,strike)
 	var total:=int(first_result.damage)
 	if second!=null:
@@ -1513,7 +1714,7 @@ func _begin_bane()->void:
 	_show_magic_missile_targets(true)
 
 func _assign_bane(target:CharacterBody3D)->void:
-	if target not in _magic_missile_targets(30.0) or target in bane_targets or bane_targets.size()>=3:return
+	if target not in _magic_missile_targets(30.0) or target in bane_targets or bane_targets.size() >= 2 + maxi(1, _spell_slot_level("Bane")):return
 	bane_targets.append(target)
 	_show_magic_missile_targets(true)
 
@@ -1522,9 +1723,10 @@ func _cast_bane()->void:
 	var eligible:=_magic_missile_targets(30.0)
 	for target in bane_targets:
 		if target not in eligible:return
-	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	var level := _spend_casting_slot("Bane")
+	if level == 0: return
 	_spend_primary_action()
-	last_action_spell_level=1
+	last_action_spell_level=level
 	var dc:=CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{}))
 	start_concentration("Bane",60.0)
 	var afflicted:Array[int]=[]
@@ -1552,7 +1754,8 @@ func _show_magic_missile_targets(bane:bool=false)->void:
 		_abilities_list.remove_child(child)
 		child.queue_free()
 	var title:=Label.new()
-	title.text="Bane targets (%d/3)" % bane_targets.size() if bane else "Assign missile %d of 3" % (missile_targets.size()+1)
+	var limit := 2 + maxi(1, _spell_slot_level("Bane" if bane else "Magic Missile"))
+	title.text = "Bane targets (%d/%d)" % [bane_targets.size(), limit] if bane else "Assign missile %d of %d" % [missile_targets.size() + 1, limit]
 	_abilities_list.add_child(title)
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size=Vector2(320,240)
@@ -1568,7 +1771,7 @@ func _show_magic_missile_targets(bane:bool=false)->void:
 		var distance:float=enemies.flat_distance(player.global_position,target.global_position)/FOOT
 		button.text="%d. %s (%d ft, %d assigned)" % [i+1,str(details.kind),roundi(distance),bane_targets.count(target) if bane else missile_targets.count(target)]
 		if bane:
-			button.disabled=target in bane_targets or bane_targets.size()>=3
+			button.disabled=target in bane_targets or bane_targets.size() >= 2 + maxi(1, _spell_slot_level("Bane"))
 			if target in bane_targets:button.text+=" (selected)"
 			button.pressed.connect(_assign_bane.bind(target))
 		else:button.pressed.connect(_assign_magic_missile.bind(target))
@@ -1587,7 +1790,7 @@ func _show_magic_missile_targets(bane:bool=false)->void:
 func _assign_magic_missile(target:CharacterBody3D)->void:
 	if target not in _magic_missile_targets():return
 	missile_targets.append(target)
-	if missile_targets.size()<3:
+	if missile_targets.size() < 2 + maxi(1, _spell_slot_level("Magic Missile")):
 		_show_magic_missile_targets()
 		return
 	var eligible:=_magic_missile_targets()
@@ -1597,9 +1800,10 @@ func _assign_magic_missile(target:CharacterBody3D)->void:
 			_begin_magic_missile()
 			return
 	if not _cast_blocker("Magic Missile").is_empty():return
-	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	var level := _spend_casting_slot("Magic Missile")
+	if level == 0: return
 	_spend_primary_action()
-	last_action_spell_level=1
+	last_action_spell_level=level
 	class_spell_effects.erase("Sanctuary")
 	var missile_damage:=rng.randi_range(1,4)+1
 	var unique:Array[CharacterBody3D]=[]
@@ -1613,7 +1817,7 @@ func _assign_magic_missile(target:CharacterBody3D)->void:
 	_save_combat_status()
 	_abilities_popup.hide()
 
-func _ritual_combat_active() -> bool:
+func _spell_combat_active() -> bool:
 	if not is_instance_valid(enemies) or not is_instance_valid(player): return false
 	for mob in enemies.mobs:
 		var hostile: CharacterBody3D = mob.get("body")
@@ -1689,33 +1893,133 @@ func _begin_ground_spell(spell:String)->void:
 		_show_combat_notice(reason)
 		return
 	pending_ground_spell=spell
+	_spell_aim_point = null
 	_abilities_popup.hide()
 	_sync_pc_mouse_mode()
-	_show_combat_notice("Choose ground for %s. Right click, Esc, or Abilities cancels." % spell)
+	if spell in ["Burning Hands", "Thunderwave"]:
+		var locked := _selected_enemy(15.0 * FOOT)
+		if is_instance_valid(locked): _preview_spell_point(locked.global_position)
+	var instruction := "Move to aim, then click to cast." if pc_mode else "Tap to aim. Tap the same area again to cast."
+	_show_combat_notice("%s  %s" % [spell, instruction])
 
 func _cancel_ground_spell()->void:
 	pending_ground_spell=""
+	_spell_aim_point = null
+	if is_instance_valid(_spell_aim_outline): _spell_aim_outline.queue_free()
+	_spell_aim_outline = null
 	_sync_pc_mouse_mode()
 
-func _aim_ground_spell(screen_position:Vector2)->void:
+func _spell_point_is_valid(spell: String, point: Vector3) -> bool:
+	var directional := spell in ["Burning Hands", "Thunderwave"]
+	if directional: return Vector2(point.x - player.global_position.x, point.z - player.global_position.z).length() > 0.1
+	var feet := float(CLASS_CASTING.SPELLS.detail(spell).range)
+	if player.global_position.distance_to(point) > feet * FOOT: return false
+	var cover := PhysicsRayQueryParameters3D.create(player.global_position + Vector3.UP, point + Vector3.UP * 0.05)
+	cover.exclude = [player.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(cover).is_empty()
+
+func _spell_ground_point(screen_position: Vector2) -> Variant:
 	var origin:=camera.project_ray_origin(screen_position)
 	var direction:=camera.project_ray_normal(screen_position)
 	var ray:=PhysicsRayQueryParameters3D.create(origin,origin+direction*180.0)
 	ray.exclude=[player.get_rid()]
 	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
-	if hit.is_empty() or (hit.normal as Vector3).dot(Vector3.UP)<0.6:
-		_show_combat_notice("Choose an unobstructed spot on the ground")
+	if hit.is_empty() or (hit.normal as Vector3).dot(Vector3.UP)<0.6: return null
+	return hit.position
+
+func _spell_direction(point: Vector3) -> Vector2:
+	var offset := point - player.global_position
+	return Vector2(offset.x, offset.z).normalized()
+
+func _preview_spell_point(point: Vector3) -> void:
+	var spell := pending_ground_spell
+	if not _spell_point_is_valid(spell, point):
+		_spell_aim_point = null
+		if is_instance_valid(_spell_aim_outline): _spell_aim_outline.hide()
 		return
-	var spell:=pending_ground_spell
-	var point:Vector3=hit.position
-	var feet:float=float(CLASS_CASTING.SPELLS.detail(spell).range)
-	if player.global_position.distance_to(point)>feet*FOOT:
-		_show_combat_notice("Ground point out of range")
+	if _spell_aim_point is Vector3 and _spell_aim_point.distance_squared_to(point) < 0.02: return
+	_spell_aim_point = point
+	if not is_instance_valid(_spell_aim_outline):
+		_spell_aim_outline = MeshInstance3D.new()
+		_spell_aim_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_spell_aim_outline.mesh = ImmediateMesh.new()
+		var outline_material := StandardMaterial3D.new()
+		outline_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		outline_material.vertex_color_use_as_albedo = true
+		_spell_aim_outline.material_override = outline_material
+		add_child(_spell_aim_outline)
+	_spell_aim_outline.show()
+	var surface := _spell_aim_outline.mesh as ImmediateMesh
+	surface.clear_surfaces()
+	var warns := (spell == "Sleep" and player.global_position.distance_to(point) <= 20.0 * FOOT) or (spell == "Grease" and CLASS_CASTING.in_grease(player.global_position, point, FOOT))
+	var outline_color := Color("#ff8b67") if warns else Color("#f3d577")
+	var vertices := PackedVector3Array()
+	var center := point + Vector3.UP * 0.06
+	if spell in ["Burning Hands", "Thunderwave"]:
+		var view := _spell_direction(point)
+		var forward := Vector3(view.x, 0, view.y) * 15.0 * FOOT
+		var side := Vector3(-view.y, 0, view.x) * 7.5 * FOOT
+		center = player.global_position + Vector3.UP * 0.06
+		if spell == "Burning Hands":
+			vertices = PackedVector3Array([center, center + forward + side, center + forward - side, center])
+		else:
+			vertices = PackedVector3Array([center + side, center + forward + side, center + forward - side, center - side, center + side])
+	elif spell in ["Grease", "Create or Destroy Water"]:
+		var side := 5.0 * FOOT if spell == "Grease" else _water_area_half_width(_spell_slot_level(spell))
+		for offset in [Vector3(-side,0,-side), Vector3(side,0,-side), Vector3(side,0,side), Vector3(-side,0,side), Vector3(-side,0,-side)]:
+			vertices.append(center + offset)
+	else:
+		var radius := 20.0 * FOOT if spell == "Sleep" else 20.0 * FOOT * maxi(1, _spell_slot_level(spell)) if spell == "Fog Cloud" else 5.0 * FOOT
+		for segment in 33:
+			var angle := TAU * segment / 32.0
+			vertices.append(center + Vector3(cos(angle),0,sin(angle)) * radius)
+	surface.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	surface.surface_set_color(outline_color)
+	for vertex in vertices: surface.surface_add_vertex(vertex)
+	surface.surface_end()
+	if warns:
+		_spell_preview_ring(surface, player.global_position, Color("#ffb568"))
+		_show_combat_notice("This area can affect you. You can still cast.")
+	if not is_instance_valid(enemies) or spell not in ["Sleep", "Grease", "Burning Hands", "Thunderwave"]: return
+	for mob in enemies.mobs:
+		var hostile: CharacterBody3D = mob.get("body")
+		if not enemies.target_is_alive(hostile): continue
+		var position := hostile.global_position
+		var inside := false
+		match spell:
+			"Sleep": inside = position.distance_to(point) <= 20.0 * FOOT
+			"Grease": inside = CLASS_CASTING.in_grease(position, point, FOOT)
+			_:
+				var offset := position - player.global_position
+				inside = absf(offset.y) <= 15.0 * FOOT and CLASS_CASTING.in_self_area(spell,
+					Vector2(offset.x, offset.z), _spell_direction(point), FOOT)
+				inside = inside and not _line_blocked(player, hostile) and _can_attack_target(hostile)
+		if inside: _spell_preview_ring(surface, position, Color("#ee776a"))
+
+func _spell_preview_ring(surface: ImmediateMesh, point: Vector3, color: Color) -> void:
+	surface.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	surface.surface_set_color(color)
+	for segment in 13:
+		var angle := TAU * segment / 12.0
+		surface.surface_add_vertex(point + Vector3(cos(angle) * 0.45, 0.09, sin(angle) * 0.45))
+	surface.surface_end()
+
+func _move_spell_preview(screen_position: Vector2) -> void:
+	var point: Variant = _spell_ground_point(screen_position)
+	if point is Vector3: _preview_spell_point(point)
+
+func _aim_ground_spell(screen_position: Vector2) -> void:
+	var point: Variant = _spell_ground_point(screen_position)
+	if not point is Vector3 or not _spell_point_is_valid(pending_ground_spell, point):
+		_show_combat_notice("Choose a clear point in range")
 		return
-	var cover:=PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP,point+Vector3.UP*0.05)
-	cover.exclude=[player.get_rid()]
-	if not get_world_3d().direct_space_state.intersect_ray(cover).is_empty():
-		_show_combat_notice("Ground point is behind cover")
+	if not pc_mode and (not _spell_aim_point is Vector3 or _spell_aim_point.distance_to(point) > FOOT * 3.0):
+		_preview_spell_point(point)
+		return
+	var spell := pending_ground_spell
+	if spell in ["Burning Hands", "Thunderwave"]:
+		_cancel_ground_spell()
+		_cast_class_spell(spell, "", _spell_direction(point))
 		return
 	var reason:=_cast_blocker(spell)
 	if reason!="":
@@ -1723,32 +2027,34 @@ func _aim_ground_spell(screen_position:Vector2)->void:
 		_show_combat_notice(reason)
 		return
 	var cantrip:=bool(CLASS_CASTING.SPELLS.detail(spell).get("cantrip",false))
-	if not cantrip and not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	var level := 0 if cantrip else _spend_casting_slot(spell)
+	if not cantrip and level == 0: return
 	_cancel_ground_spell()
 	_spend_primary_action()
-	last_action_spell_level=0 if cantrip else 1
+	last_action_spell_level=level
 	if spell=="Sleep":
-		var pool:=COMBAT.damage_roll(rng,{"damage_dice":5,"damage_sides":8})
+		var pool:=COMBAT.damage_roll(rng,{"damage_dice":5 + 2 * maxi(0, level - 1),"damage_sides":8})
 		_resolve_sleep(point,pool)
 	elif spell=="Grease":
 		_create_grease(point,CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{})))
 	elif spell=="Fog Cloud":
-		_cast_fog_cloud(point)
+		_cast_fog_cloud(point, level)
 	elif spell=="Create or Destroy Water":
-		_apply_water_area(point)
+		_apply_water_area(point, level)
 	elif spell=="Thaumaturgy":_thaumaturgy_sound(point)
 	_save_combat_status()
 	_update_combat_hud()
 
-func _cast_fog_cloud(point:Vector3)->void:
+func _cast_fog_cloud(point:Vector3, level := 1)->void:
 	start_concentration("Fog Cloud",3600.0)
 	player_concentration["point"]=point
+	player_concentration["radius"] = 20.0 * FOOT * level
 	_sync_fog_cloud_visual()
 	_show_combat_notice("Fog Cloud cast")
 
 func fog_obscures(origin:Vector3,destination:Vector3)->bool:
 	if str(player_concentration.get("spell",""))!="Fog Cloud" or not player_concentration.has("point"):return false
-	return CLASS_CASTING.segment_intersects_sphere(origin,destination,player_concentration.point,20.0*FOOT)
+	return CLASS_CASTING.segment_intersects_sphere(origin,destination,player_concentration.point,float(player_concentration.get("radius", 20.0 * FOOT)))
 
 func _sync_fog_cloud_visual()->void:
 	var active:=str(player_concentration.get("spell",""))=="Fog Cloud" and player_concentration.has("point")
@@ -1760,8 +2066,6 @@ func _sync_fog_cloud_visual()->void:
 	if not is_instance_valid(fog_cloud_visual):
 		fog_cloud_visual=MeshInstance3D.new()
 		var mesh:=SphereMesh.new()
-		mesh.radius=20.0*FOOT
-		mesh.height=40.0*FOOT
 		mesh.radial_segments=20
 		mesh.rings=10
 		fog_cloud_visual.mesh=mesh
@@ -1773,6 +2077,9 @@ func _sync_fog_cloud_visual()->void:
 		fog_cloud_visual.material_override=material
 		fog_cloud_visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(fog_cloud_visual)
+	var sphere := fog_cloud_visual.mesh as SphereMesh
+	sphere.radius = float(player_concentration.get("radius", 20.0 * FOOT))
+	sphere.height = 2.0 * sphere.radius
 	fog_cloud_visual.global_position=player_concentration.point
 
 func _resolve_sleep(point:Vector3,hp_pool:int)->int:
@@ -1900,28 +2207,33 @@ func _choose_water_spell(mode:String)->void:
 	if (fill and amount>=0.5) or (not fill and amount<=0.0):
 		_show_combat_notice("Waterskin already full" if fill else "Waterskin already empty")
 		return
-	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	var level := _spend_casting_slot("Create or Destroy Water")
+	if level == 0: return
 	_spend_primary_action()
-	last_action_spell_level=1
+	last_action_spell_level=level
 	rest_state["water_storage"]=0.5 if fill else 0.0
 	_persist_rest_state()
 	_save_combat_status()
 	_abilities_popup.hide()
 	_show_combat_notice("Waterskin filled" if fill else "Waterskin emptied")
 
-func _water_area_contains(center:Vector3,point:Vector3)->bool:
-	var offset:=point-center
-	return absf(offset.x)<=15.0*FOOT and absf(offset.z)<=15.0*FOOT and absf(offset.y)<=15.0*FOOT
+func _water_area_half_width(level: int) -> float:
+	return (15.0 + 2.5 * maxi(0, level - 1)) * FOOT
 
-func _apply_water_area(point:Vector3)->void:
+func _water_area_contains(center:Vector3,point:Vector3,level:=1)->bool:
+	var offset:=point-center
+	var extent := _water_area_half_width(level)
+	return absf(offset.x)<=extent and absf(offset.z)<=extent and absf(offset.y)<=extent
+
+func _apply_water_area(point:Vector3, level := 1)->void:
 	if water_ground_mode=="Rain on area":
 		var fire:=_loaded_campfire()
-		if is_instance_valid(fire) and _water_area_contains(point,fire.global_position):
+		if is_instance_valid(fire) and _water_area_contains(point,fire.global_position,level):
 			fire.extinguish()
 			campfire_extinguished=true
 		_show_combat_notice("Rain fell in the selected area")
 	elif water_ground_mode=="Clear fog in area":
-		if class_effect_active("Fog Cloud") and player_concentration.has("point") and _water_area_contains(point,player_concentration.point):
+		if class_effect_active("Fog Cloud") and player_concentration.has("point") and _water_area_contains(point,player_concentration.point,level):
 			end_concentration()
 			_sync_fog_cloud_visual()
 		_show_combat_notice("Water destroyed in the selected area")
@@ -1986,12 +2298,75 @@ func _open_command()->void:
 	for command in CLASS_CASTING.COMMANDS:
 		var option:=Button.new()
 		option.text=str(command)
-		option.pressed.connect(_cast_class_spell.bind("Command",str(command)))
+		option.pressed.connect(_target_command.bind(str(command)))
 		_abilities_list.add_child(option)
 	var cancel:=Button.new()
 	cancel.text="Cancel"
 	cancel.pressed.connect(_open_class_spells)
 	_abilities_list.add_child(cancel)
+
+func _target_command(word: String) -> void:
+	if _spell_slot_level("Command") <= 1:
+		_cast_class_spell("Command", word)
+		return
+	var targets: Array[CharacterBody3D] = []
+	var locked := _selected_enemy(60.0 * FOOT)
+	if locked in _magic_missile_targets(60.0): targets.append(locked)
+	_show_command_targets(word, targets)
+
+func _show_command_targets(word: String, selected: Array[CharacterBody3D]) -> void:
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var limit := _spell_slot_level("Command")
+	var title := Label.new()
+	title.text = "Command: %s (%d/%d)" % [word, selected.size(), limit]
+	_abilities_list.add_child(title)
+	for target in _magic_missile_targets(60.0):
+		var button := CheckButton.new()
+		var stats: Dictionary = enemies.get_target_stats(target)
+		button.text = "%s (%d ft)" % [str(stats.kind), roundi(player.global_position.distance_to(target.global_position) / FOOT)]
+		button.button_pressed = target in selected
+		button.disabled = not button.button_pressed and (selected.size() >= limit or not _command_target_near(selected, target))
+		button.toggled.connect(func(active: bool):
+			if active: selected.append(target)
+			else: selected.erase(target)
+			_show_command_targets(word, selected))
+		_abilities_list.add_child(button)
+	var cast := Button.new()
+	cast.text = "Cast Command"
+	cast.disabled = selected.is_empty()
+	cast.pressed.connect(_cast_command_targets.bind(word, selected))
+	_abilities_list.add_child(cast)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	cancel.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(cancel)
+
+func _command_target_near(selected: Array[CharacterBody3D], target: CharacterBody3D) -> bool:
+	for other in selected:
+		if not is_instance_valid(other) or other.global_position.distance_to(target.global_position) > 30.0 * FOOT:
+			return false
+	return true
+
+func _cast_command_targets(word: String, selected: Array[CharacterBody3D]) -> void:
+	if selected.is_empty() or selected.size() > _spell_slot_level("Command") or not _cast_blocker("Command").is_empty():
+		return
+	var eligible := _magic_missile_targets(60.0)
+	for target in selected:
+		if target not in eligible or not _command_target_near(selected, target): return
+	var level := _spend_casting_slot("Command")
+	if level == 0: return
+	_spend_primary_action()
+	last_action_spell_level = level
+	var dc := CLASS_CASTING.save_dc(_hero_class, player_character.get("scores", {}))
+	var affected := 0
+	for target in selected: affected += int(enemies.command_target(target, word, dc))
+	class_spell_effects.erase("Sanctuary")
+	_reveal_attack_noise()
+	_show_combat_notice("Command affected %d creatures" % affected)
+	_save_combat_status()
+	_abilities_popup.hide()
 
 func _open_chromatic_orb()->void:
 	if _cast_blocker("Chromatic Orb")!="":return
@@ -2022,24 +2397,95 @@ func _protected_effect_source(source:String)->bool:
 		if is_instance_valid(body) and body.get_instance_id()==id:return protected_from_creature(mob)
 	return false
 
-func _cast_class_spell(spell:String,damage_type:String="")->void:
+func _confirm_extended_cast(spell: String, detail: String, aim: Vector2, seconds: float) -> void:
+	var in_combat := _spell_combat_active()
+	if in_combat and seconds >= 600.0:
+		_show_combat_notice("This spell takes too long to cast in combat.")
+		return
+	if in_combat:
+		_begin_extended_cast(spell, detail, aim, seconds, true)
+		return
+	var prompt := ConfirmationDialog.new()
+	prompt.title = spell
+	prompt.dialog_text = "Cast and advance world time by %d seconds?" % ceili(seconds)
+	prompt.ok_button_text = "Cast"
+	add_child(prompt)
+	prompt.confirmed.connect(_begin_extended_cast.bind(spell, detail, aim, seconds, false))
+	prompt.popup_hide.connect(prompt.queue_free)
+	prompt.popup_centered()
+
+func _begin_extended_cast(spell: String, detail: String, aim: Vector2, seconds: float, in_combat: bool) -> void:
+	if not _cast_blocker(spell).is_empty() or in_combat != _spell_combat_active(): return
+	_abilities_popup.hide()
+	var concentration := "Casting " + spell
+	start_concentration(concentration)
+	_extended_cast = {"name": spell, "detail": detail, "aim": aim, "seconds": seconds,
+		"concentration": concentration, "combat": in_combat, "cycles": CLASS_CASTING.casting_cycles(seconds), "remaining": 0.0}
+	play_imported_animation("ritual")
+	if in_combat:
+		_advance_extended_cast(0.0)
+		return
+	await get_tree().create_timer(0.35, false).timeout
+	if _extended_cast.is_empty(): return
+	if str(player_concentration.get("spell", "")) != concentration or _spell_combat_active():
+		_cancel_extended_cast()
+		return
+	_finish_extended_cast(seconds, false)
+
+func _advance_extended_cast(dt: float) -> void:
+	if _extended_cast.is_empty() or not bool(_extended_cast.combat): return
+	if str(player_concentration.get("spell", "")) != str(_extended_cast.concentration):
+		_cancel_extended_cast()
+		return
+	_extended_cast.remaining = float(_extended_cast.remaining) - dt
+	if float(_extended_cast.remaining) > 0.0: return
+	if int(_extended_cast.cycles) == 0:
+		_finish_extended_cast(0.0, true)
+		return
+	if not ACTIONS.available(player_actions, player_conditions): return
+	_spend_primary_action()
+	_extended_cast.remaining = ACTIONS.ROUND_SECONDS
+	_extended_cast.cycles = int(_extended_cast.cycles) - 1
+	_show_combat_notice("%s: %d actions remaining" % [_extended_cast.name, _extended_cast.cycles])
+
+func _finish_extended_cast(wait: float, action_already_spent: bool) -> void:
+	var cast := _extended_cast
+	_extended_cast = {}
+	end_concentration()
+	if wait > 0.0: advance_wait(wait)
+	if player_hp > 0: _cast_class_spell(cast.name, cast.detail, cast.aim, true, action_already_spent)
+
+func _cancel_extended_cast() -> void:
+	if _extended_cast.is_empty(): return
+	if str(player_concentration.get("spell", "")) == str(_extended_cast.concentration): end_concentration()
+	_extended_cast.clear()
+	_show_combat_notice("Casting interrupted")
+
+func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector2.ZERO,past_cast_time:=false,action_already_spent:=false)->void:
 	if spell=="Chromatic Orb" and damage_type not in CLASS_CASTING.ORB_DAMAGE_TYPES:return
 	if spell=="Command" and damage_type not in CLASS_CASTING.COMMANDS:return
 	if spell in ["Shield","Magic Missile","Acid Splash","Bane","Create or Destroy Water","Thaumaturgy"] or CLASS_CASTING.is_ground_spell(spell):return
-	var reason:=_cast_blocker(spell)
+	var reason:=_cast_blocker(spell, false, action_already_spent)
 	if not reason.is_empty():
 		_show_combat_notice(spell+" — "+reason)
 		return
 	var detail:=CLASS_CASTING.SPELLS.detail(spell)
+	var seconds := float(detail.get("casting_seconds", 0.0))
+	if seconds > ACTIONS.ROUND_SECONDS and not past_cast_time:
+		_confirm_extended_cast(spell, damage_type, area_direction, seconds)
+		return
 	var target:CharacterBody3D=null
 	if str(detail.get("target",""))=="enemy":target=_selected_enemy(float(detail.range)*FOOT)
 	if target!=null and not _can_attack_target(target):return
-	if not bool(detail.get("cantrip",false)) and not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	var cantrip := bool(detail.get("cantrip", false))
+	var level := 0 if cantrip else _spend_casting_slot(spell)
+	if not cantrip and level == 0: return
 	if spell=="Protection from Evil and Good":INVENTORY.new().remove_item("holy_water")
 	var cost:=CLASS_CASTING.action_cost(spell)
-	if cost=="action":_spend_primary_action()
-	else:player_actions=ACTIONS.spend(player_actions,cost)
-	if cost=="action":last_action_spell_level=0 if bool(detail.get("cantrip",false)) else 1
+	if not action_already_spent:
+		if cost=="action":_spend_primary_action()
+		else:player_actions=ACTIONS.spend(player_actions,cost)
+	if cost=="action":last_action_spell_level=level
 	if cost=="bonus":last_bonus_was_spell=true
 	if target!=null and spell=="Command":
 		var dc:=CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{}))
@@ -2052,7 +2498,7 @@ func _cast_class_spell(spell:String,damage_type:String="")->void:
 		true_strike_target=target
 		_show_combat_notice("True Strike ready in six seconds")
 	elif target!=null:
-		var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell)
+		var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell,level,int(player_character.get("level",1)))
 		strike["spell"]=spell
 		if spell=="Chromatic Orb":strike["attack_type"]=damage_type
 		if spell=="Shocking Grasp":
@@ -2064,9 +2510,9 @@ func _cast_class_spell(spell:String,damage_type:String="")->void:
 			start_concentration("Witch Bolt",60.0)
 			witch_bolt_target=target
 	elif bool(detail.get("area",false)):
-		_cast_self_area(spell)
+		_cast_self_area(spell, area_direction, level)
 	elif detail.has("heal"):
-		var healing:int=maxi(1,rng.randi_range(1,int(detail.heal[1]))+CLASS_CASTING.casting_modifier(_hero_class,player_character.get("scores",{})))
+		var healing:int=maxi(1,COMBAT.damage_roll(rng, {"damage_dice":level,"damage_sides":int(detail.heal[1])})+CLASS_CASTING.casting_modifier(_hero_class,player_character.get("scores",{})))
 		var previous:=player_hp
 		player_hp=mini(_effective_player_max_hp(),player_hp+healing)
 		_show_combat_notice("%s restored %d HP" % [spell,player_hp-previous])
@@ -2079,7 +2525,7 @@ func _cast_class_spell(spell:String,damage_type:String="")->void:
 		if spell=="Expeditious Retreat":player_actions["dash"]=ACTIONS.ROUND_SECONDS
 		if spell=="Light":_sync_spell_light()
 		if spell=="False Life":
-			player_temp_hp=maxi(player_temp_hp,rng.randi_range(1,4)+4)
+			player_temp_hp=maxi(player_temp_hp,rng.randi_range(1,4)+4+5*maxi(0,level-1))
 		_refresh_player_ac()
 		_show_combat_notice(spell+" cast")
 		if spell=="Detect Magic":_scan_detect_magic(0.0)
@@ -2087,10 +2533,14 @@ func _cast_class_spell(spell:String,damage_type:String="")->void:
 	_update_combat_hud()
 	_abilities_popup.hide()
 
-func _cast_self_area(spell:String)->void:
+func _cast_self_area(spell: String, forward := Vector2.ZERO, level := 1) -> void:
 	class_spell_effects.erase("Sanctuary")
-	var facing:=player.global_transform.basis.z
-	var forward:=Vector2(facing.x,facing.z).normalized()
+	if forward == Vector2.ZERO:
+		var locked := _selected_enemy(15.0 * FOOT)
+		if is_instance_valid(locked): forward = _spell_direction(locked.global_position)
+		if forward == Vector2.ZERO:
+			var facing := player.global_transform.basis.z
+			forward = Vector2(facing.x, facing.z).normalized()
 	var targets:Array[CharacterBody3D]=[]
 	for mob in enemies.mobs:
 		var target:CharacterBody3D=mob.body
@@ -2100,7 +2550,7 @@ func _cast_self_area(spell:String)->void:
 		if not CLASS_CASTING.in_self_area(spell,Vector2(offset.x,offset.z),forward,FOOT):continue
 		if _line_blocked(player,target) or not _can_attack_target(target):continue
 		targets.append(target)
-	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell)
+	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell,level,int(player_character.get("level",1)))
 	strike["shared_damage"]=COMBAT.damage_roll(rng,strike)
 	strike["half_damage_on_save"]=true
 	var total:=0
@@ -2116,9 +2566,10 @@ func _cast_self_area(spell:String)->void:
 
 func try_shield_reaction(roll:Dictionary)->bool:
 	if not auto_shield_armed or class_effect_active("Shield") or not bool(roll.get("hit",false)):return false
+	if CLASS_CASTING.preferred_reaction(_reaction_priority, ["Shield"]) != "Shield": return false
 	if int(roll.get("natural",0))==20 or int(roll.get("total",0))>=_current_player_ac()+5:return false
 	if not _cast_blocker("Shield").is_empty():return false
-	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return false
+	if _spend_casting_slot("Shield") == 0: return false
 	player_actions=ACTIONS.spend(player_actions,"reaction")
 	class_spell_effects["Shield"]=ACTIONS.ROUND_SECONDS
 	_refresh_player_ac()
@@ -2632,6 +3083,9 @@ func _unhandled_key(event: InputEvent) -> void:
 		toggle_inventory("Quest")
 	elif is_instance_valid(inventory_panel) or menu_panel.visible:
 		return
+	elif key.keycode in _spell_hotbar_keys:
+		_activate_hotbar(_spell_hotbar_keys.find(key.keycode))
+		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_E:
 		_search_nearest_corpse()
 	elif key.keycode == KEY_SPACE:
@@ -2647,6 +3101,10 @@ func _unhandled_key(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if pending_ground_spell!="":
+		if event is InputEventMouseMotion or event is InputEventScreenDrag:
+			_move_spell_preview(event.position)
+			get_viewport().set_input_as_handled()
+			return
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index==MOUSE_BUTTON_RIGHT:_cancel_ground_spell()
 			elif event.button_index==MOUSE_BUTTON_LEFT:_aim_ground_spell(event.position)
@@ -2830,6 +3288,7 @@ func toggle_angle():
 	_save_camera_preferences()
 	angle_button.text = "Camera: %d┬░" % int(camera_angle)
 func action(title: String):
+	if title == "Attack" and not _extended_cast.is_empty(): return
 	if title == "Run": running = not running
 	elif title == "Turn": yaw += PI/4
 	elif title == "Jump":
@@ -2842,6 +3301,7 @@ func action(title: String):
 		_attack_once()
 
 func _player_reaction_attack(target:CharacterBody3D)->void:
+	if not _auto_opportunity_armed or CLASS_CASTING.preferred_reaction(_reaction_priority, ["Opportunity Attack"]) != "Opportunity Attack": return
 	if not is_instance_valid(enemies) or not enemies.target_is_alive(target):return
 	if not ACTIONS.available(player_actions,player_conditions,"reaction"):return
 	if CONDITIONS.has_condition(player_conditions,"blinded"):return
@@ -3340,6 +3800,7 @@ func _physics_process(dt):
 			_gameplay_checkpoint_second = checkpoint
 			if checkpoint > 0: BOOT_DIAGNOSTICS.mark("gameplay %ds" % checkpoint,checkpoint)
 	_advance_combat_status(time_delta)
+	_advance_extended_cast(time_delta)
 	var input_stick := stick
 	if pc_mode:
 		input_stick = Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),

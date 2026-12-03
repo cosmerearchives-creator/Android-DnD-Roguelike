@@ -248,3 +248,8 @@ v0.3.273 adds only procedural Godot primitive outfit meshes, no external source 
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 The v0.3.274 audit records source texture dimensions, approximate decoded memory and triangles by runtime frequency. No GLB, rig, bone map, texture or import setting changed. All twelve published pack references remain under a strict reuse gate. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+v0.3.275 changes rules, UI, persisted fields and tests. No source assets or import settings change. Require exact reuse of all twelve prior pack references. See docs/batch1-shared-spellcasting-v0.3.275.md.

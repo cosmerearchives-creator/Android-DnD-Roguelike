@@ -9,6 +9,23 @@ func _initialize()->void:call_deferred("_run")
 func _run()->void:
 	var state:=REST.new_state("Wizard")
 	CASTING.register_resources("Wizard",{"INT":16},state)
+	assert(CASTING.component_blocker("Healing Word", true, {}) == "")
+	assert(CASTING.component_blocker("True Strike", false, {"free_hand":true}) == "")
+	assert(CASTING.component_blocker("Light", true, {"displayed_symbol":true}) == "")
+	assert(CASTING.component_blocker("Guiding Bolt", true, {"held_focus":true}) == "Free a hand")
+	assert(CASTING.component_blocker("Bane", true, {"held_focus":true}) == "")
+	assert(CASTING.component_blocker("Chromatic Orb", true, {"held_focus":true}) == "50 gp diamond required")
+	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true}) == "Free a hand for the material")
+	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true,"free_hand":true}) == "")
+	var higher := {"resources": {"spell_slots_1":{"remaining":1},"spell_slots_2":{"remaining":1},"pact_slots_2":{"remaining":1}}}
+	assert(CASTING.available_slot_levels("Wizard",higher) == [1,2])
+	assert(CASTING.available_slot_levels("Warlock",higher) == [2])
+	assert(CASTING.casting_cycles(60.0) == 10)
+	assert(CASTING.preferred_reaction(["Shield","Opportunity Attack"],["Opportunity Attack","Shield"]) == "Shield")
+	assert(CASTING.preferred_reaction(["Opportunity Attack","Shield"],["Shield"]) == "Shield")
+
+	assert(CASTING.strike_profile("Wizard",{"INT":16},"Chromatic Orb",2).damage_dice == 4)
+	assert(CASTING.strike_profile("Wizard",{"INT":16},"Fire Bolt",1,5).damage_dice == 2)
 	assert(CASTING.attack_bonus("Wizard",{"INT":16})==5)
 	assert(CASTING.save_dc("Wizard",{"INT":16})==13)
 	assert(not CASTING.can_recover_arcane_slot(state,1000.0))
@@ -41,6 +58,31 @@ func _run()->void:
 	assert(CASTING.remaining(world.rest_state,CASTING.WAR_PRIEST)==3)
 	var available:=CASTING.available_spells("Cleric",world.player_character)
 	assert(available.count("Shield of Faith")==1 and available.has("Divine Favor"))
+	world._assign_spell_hotbar(0, "Healing Word")
+	world._assign_spell_hotbar(1, "Bane")
+	assert(world._spell_hotbar[0] == "Healing Word" and world._spell_hotbar[1].is_empty())
+	world._spell_hotbar[0] = ""
+	world._load_combat_status()
+	assert(world._spell_hotbar[0] == "Healing Word")
+	var preview_target: Vector3 = world.player.global_position + Vector3(1.0,0.0,0.0)
+	var previous_slots := CASTING.remaining(world.rest_state,CASTING.FIRST_LEVEL_SLOTS)
+	world.pending_ground_spell = "Burning Hands"
+	world._preview_spell_point(preview_target)
+	assert(is_instance_valid(world._spell_aim_outline))
+	assert(world._spell_direction(preview_target).is_equal_approx(Vector2.RIGHT))
+	world._cancel_ground_spell()
+	assert(world.pending_ground_spell.is_empty() and not is_instance_valid(world._spell_aim_outline))
+	assert(CASTING.remaining(world.rest_state,CASTING.FIRST_LEVEL_SLOTS)==previous_slots)
+	var cast_start := float(world.world_clock.elapsed)
+	world._begin_extended_cast("Cure Wounds", "", Vector2.ZERO, 60.0, false)
+	assert(not world._extended_cast.is_empty())
+	world._cancel_extended_cast()
+	assert(world._extended_cast.is_empty() and world.player_concentration.is_empty())
+	assert(is_equal_approx(float(world.world_clock.elapsed),cast_start))
+	assert(CASTING.remaining(world.rest_state,CASTING.FIRST_LEVEL_SLOTS)==previous_slots)
+
+
+
 	assert(CASTING.remaining(world.rest_state,CASTING.FIRST_LEVEL_SLOTS)==2)
 	world.player_actions=ACTIONS.initial()
 	world.player_hp=1
@@ -272,6 +314,13 @@ func _run()->void:
 	world.rest_state=REST.new_state("Cleric")
 	CASTING.register_resources("Cleric",{"WIS":16},world.rest_state)
 	assert(INVENTORY.new().add_item("holy_symbol"))
+	assert(INVENTORY.new().set_slot("Neck","holy_symbol"))
+	var emblem_gear = INVENTORY.new()
+	assert(emblem_gear.add_item("shield"))
+	assert(emblem_gear.toggle_shield_emblem() and INVENTORY.new().shield_has_emblem())
+	assert(emblem_gear.toggle_shield_emblem() and not INVENTORY.new().shield_has_emblem())
+	assert(emblem_gear.set_slot("Neck","holy_symbol"))
+
 	world._begin_bane()
 	world._assign_bane(target)
 	world._assign_bane(second)
@@ -291,6 +340,7 @@ func _run()->void:
 	world.rest_state=REST.new_state("Wizard")
 	CASTING.register_resources("Wizard",{"INT":16},world.rest_state)
 	assert(INVENTORY.new().add_item("arcane_focus"))
+	assert(INVENTORY.new().set_slot("Main Hand","arcane_focus"))
 	world.rng.seed=81
 	world.enemies.rng.seed=81
 	world._cast_class_spell("Witch Bolt")

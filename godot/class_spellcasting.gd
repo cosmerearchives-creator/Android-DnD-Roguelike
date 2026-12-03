@@ -46,6 +46,32 @@ static func available_spells(class_id:String,record:Dictionary)->Array:
 	cantrips.append_array(spells)
 	return cantrips
 
+const VERBAL_ONLY := ["Command", "Healing Word", "Thaumaturgy"]
+const MATERIAL_SPELLS := [
+	"Bane", "Bless", "Chromatic Orb", "Create or Destroy Water", "False Life", "Grease",
+	"Jump", "Light", "Longstrider", "Mage Armor", "Protection from Evil and Good",
+	"Resistance", "Sanctuary", "Shield of Faith", "Sleep", "Witch Bolt",
+]
+
+static func component_blocker(spell: String, can_speak: bool, gear: Dictionary) -> String:
+	if spell != "True Strike" and not can_speak: return "Cannot speak"
+	var somatic := spell != "Light" and spell not in VERBAL_ONLY
+	var material := spell in MATERIAL_SPELLS
+	var free_hand := bool(gear.get("free_hand", false))
+	var held_focus := bool(gear.get("held_focus", false))
+	var displayed_symbol := bool(gear.get("displayed_symbol", false))
+	var pouch := bool(gear.get("pouch", false))
+	var costly := spell == "Chromatic Orb" or spell == "Protection from Evil and Good"
+	if costly:
+		if spell == "Chromatic Orb" and not bool(gear.get("diamond", false)): return "50 gp diamond required"
+		if spell == "Protection from Evil and Good" and not bool(gear.get("holy_water", false)): return "Holy water required"
+		if not free_hand: return "Free a hand for the material"
+	elif material and not (held_focus or displayed_symbol or (pouch and free_hand)):
+		return "Free a hand for the component pouch" if pouch else "Equip a focus or component pouch"
+	if somatic and not free_hand and not (material and not costly and held_focus):
+		return "Free a hand"
+	return ""
+
 static func ritual_spells(class_id: String, record: Dictionary) -> Array:
 	var candidates := available_spells(class_id, record)
 	if class_id == "Wizard":
@@ -57,6 +83,41 @@ static func preparation_seconds(previous: Array, selected: Array) -> float:
 		return 0.0
 	# All spells selectable for these level-one preparations cost one minute.
 	return selected.size() * 60.0
+
+const SLOT_SELECTION := ["Lowest Available", "Highest Available", "Manual"]
+const EXTRA_DAMAGE_DICE := ["Burning Hands","Chromatic Orb","Guiding Bolt","Inflict Wounds",
+	"Ray of Sickness","Thunderwave","Witch Bolt"]
+const EXTRA_TARGETS := ["Bane","Command","Magic Missile"]
+
+static func available_slot_levels(class_id: String, state: Dictionary) -> Array[int]:
+	var levels: Array[int] = []
+	for level in range(1, 10):
+		if remaining(state, slot_resource(class_id, level)) > 0: levels.append(level)
+	return levels
+
+static func slot_resource(class_id: String, level: int) -> String:
+	return ("pact_slots_%d" if class_id == "Warlock" else "spell_slots_%d") % level
+
+static func slot_benefit(spell: String, level: int) -> String:
+	var tiers := maxi(0, level - 1)
+	if tiers == 0: return "base effect"
+	if spell in EXTRA_DAMAGE_DICE: return "+%d damage dice" % tiers
+	if spell in EXTRA_TARGETS: return "+%d %s" % [tiers, "darts" if spell == "Magic Missile" else "targets"]
+	if spell in ["Bless", "Longstrider"]: return "additional targets require allies"
+	if spell == "Create or Destroy Water": return "+%d ft area" % (5 * tiers)
+	if spell in ["Cure Wounds","Healing Word"]: return "+%d healing dice" % tiers
+	if spell == "Sleep": return "+%dd8 HP" % (2 * tiers)
+	if spell == "Fog Cloud": return "+%d ft radius" % (20 * tiers)
+	if spell == "False Life": return "+%d temporary HP" % (5 * tiers)
+	return "base effect"
+
+static func casting_cycles(seconds: float) -> int:
+	return maxi(1, ceili(seconds / 6.0))
+
+static func preferred_reaction(priority: Array[String], eligible: Array[String]) -> String:
+	for name in priority:
+		if name in eligible: return name
+	return ""
 
 static func register_resources(class_id:String,scores:Dictionary,state:Dictionary)->void:
 	if not is_caster(class_id):return
@@ -112,11 +173,16 @@ static func in_grease(point:Vector3,center:Vector3,feet_to_meters:float)->bool:
 	var offset:=point-center
 	return absf(offset.x)<=5.0*feet_to_meters and absf(offset.z)<=5.0*feet_to_meters and absf(offset.y)<=feet_to_meters*2.0
 
-static func strike_profile(class_id:String,scores:Dictionary,spell:String)->Dictionary:
+static func strike_profile(class_id:String,scores:Dictionary,spell:String,slot_level:=1,character_level:=1)->Dictionary:
 	var detail:=SPELLS.detail(spell)
 	var damage:Array=detail.get("damage",[])
 	if damage.is_empty():return {}
-	return {"attack_bonus":attack_bonus(class_id,scores),"damage_dice":int(damage[0]),
+	var dice := int(damage[0])
+	if spell in EXTRA_DAMAGE_DICE: dice += maxi(0, slot_level - 1)
+	elif bool(detail.get("cantrip", false)):
+		for threshold in [5, 11, 17]:
+			if character_level >= threshold: dice += 1
+	return {"attack_bonus":attack_bonus(class_id,scores),"damage_dice":dice,
 		"damage_sides":int(damage[1]),"damage_bonus":0,"attack_type":str(damage[2]),
 		"saving_throw":str(detail.get("save","")),"save_dc":save_dc(class_id,scores),
 		"melee":bool(detail.get("attack",false)) and int(detail.range)==5}

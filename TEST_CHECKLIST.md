@@ -397,3 +397,8 @@ v0.3.273 LOCAL PASS: OUTFIT_RIG_V273_OK (12 variants, original 28/66/82 bones/re
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Local head fit smoke passed the Aasimar to Human transfer, persisted preset, unrelated-data isolation and a mismatched Dwarf head. Shared casting passed in independent desktop and simulated Android profiles. Production signing, pack reuse and updater detection require release verification. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+Locally passed casting on Windows and simulated Android, inventory tabs and mobile world combat. Verify signed build/updater metadata and all cached pack references before marking this increment published. See docs/batch1-shared-spellcasting-v0.3.275.md.

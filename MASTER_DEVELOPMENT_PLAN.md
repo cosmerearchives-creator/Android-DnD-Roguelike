@@ -409,3 +409,8 @@ User approved seven publishing batches: (1) shared spellcasting systems; (2) rem
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Batch 1 audit confirms the published Wizard/War Cleric shared casting foundation. The v0.3.274 work verifies that baseline, adds the approved per-head alignment presets, records the asset audit, and audits the expanded shared casting approvals. Keep subsequent batches gated on release verification. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+Batch 1 second increment connects shared components/equipment, spellbook and saved hotbar, aim previews, slot selection, shared reactions and the extended-cast path. The current level-one class and world boundaries remain explicit. See docs/batch1-shared-spellcasting-v0.3.275.md.

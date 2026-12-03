@@ -580,3 +580,8 @@ User approved seven publishing batches: (1) shared spellcasting systems; (2) rem
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Batch 1's shared casting foundation is partially available in the existing release. Windows and simulated Android casting regressions passed in separate profiles. v0.3.274 candidate adds head alignment presets and records the asset audit. Complete production release, pack reuse and updater verification before starting Batch 2. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+v0.3.275 locally tested Windows and simulated Android casting, inventory and combat. Verify both releases, updater detection and cache reuse before treating this stage as published or starting Batch 2. See docs/batch1-shared-spellcasting-v0.3.275.md.

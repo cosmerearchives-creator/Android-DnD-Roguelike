@@ -477,3 +477,8 @@ User approved seven publishing batches: (1) shared spellcasting systems; (2) rem
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
 Named head fits are scoped to the mounted head asset. Save position, rotation and head scale. Loading is explicit and preserves color, other cosmetics, race and head choice. Existing alignment profile transfer shares saved fits. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+
+
+## 2026-12-03 — v0.3.275 shared casting
+
+Hotbar uses four slots in the current layout with configurable Windows numeric shortcuts. A spell-area preview warns when the caster is eligible and keeps confirmation manual. See docs/batch1-shared-spellcasting-v0.3.275.md.

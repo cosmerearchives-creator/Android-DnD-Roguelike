@@ -813,6 +813,13 @@ func _render_details() -> void:
 		else:
 			details.add_child(_label("Select compatible equipment.",16))
 	else:details.add_child(_label("Select an equipment slot to equip.",16))
+	if selection == "shield" and data.can_mark_shield():
+		details.add_child(_button("Remove holy symbol" if data.shield_has_emblem() else "Mount holy symbol", _toggle_shield_emblem, 18))
+
+func _toggle_shield_emblem() -> void:
+	if not data.toggle_shield_emblem(): return
+	equipment_changed.emit("Off Hand", data.equipped_id("Off Hand"))
+	_refresh()
 
 # Landscape layout authored against the user's four ornate 1670x941 references.
 # The legacy portrait layout above remains available for phones.
@@ -1462,8 +1469,7 @@ func _render_desktop_equipment_details() -> void:
 	actions.name="EquipmentActionRow"
 	var equip := _button("Equip",_equip_selected,20)
 	equip.custom_minimum_size = Vector2(199,46)
-	var item_kind := str(item.get("type",""))
-	equip.disabled = item_kind not in ["Armor","Shield","Weapon"] or data.count_of(selection)==0
+	equip.disabled = _compatible_selected_slot().is_empty() or data.count_of(selection)==0
 	_approved_action_style(equip,"Unequip" if data.equipped_id(_compatible_selected_slot())==selection and data.equipped_enhancement(_compatible_selected_slot())==data.selected_enhancement and data.equipped_variant(_compatible_selected_slot())==data.selected_variant else "Equip")
 	actions.add_child(equip)
 	var comparison := _button("Compare",func():
@@ -1479,11 +1485,16 @@ func _render_desktop_equipment_details() -> void:
 	drop.tooltip_text = "World drops and pickup persistence are not implemented yet."
 	_approved_action_style(drop,"Drop")
 	actions.add_child(drop)
-	var inspect := _button("Details",func():
+	var caption := "Details"
+	var inspect_action := func():
 		compare_visible = not compare_visible
-		_render_desktop_equipment_details(),19)
+		_render_desktop_equipment_details()
+	if selection == "shield" and data.can_mark_shield():
+		caption = "Remove Symbol" if data.shield_has_emblem() else "Mount Symbol"
+		inspect_action = _toggle_shield_emblem
+	var inspect := _button(caption, inspect_action, 19)
 	inspect.custom_minimum_size = Vector2(199,46)
-	_approved_action_style(inspect,"Details")
+	_approved_action_style(inspect,caption)
 	actions.add_child(inspect)
 
 func _approved_action_style(button: Button, caption: String) -> void:
@@ -1498,6 +1509,12 @@ func _approved_action_style(button: Button, caption: String) -> void:
 func _compatible_selected_slot() -> String:
 	if selection.is_empty(): return ""
 	if current_slot!="" and data.compatible(selection,current_slot): return current_slot
+	if DATA.CASTING_EQUIPMENT.has(selection):
+		for slot: String in DATA.CASTING_EQUIPMENT[selection]:
+			if data.equipped_id(slot) == selection: return slot
+		for slot: String in DATA.CASTING_EQUIPMENT[selection]:
+			if data.equipped_id(slot).is_empty(): return slot
+		return str(DATA.CASTING_EQUIPMENT[selection][0])
 	match str(data.detail(selection).get("type","")):
 		"Armor": return "Body"
 		"Shield": return "Off Hand"

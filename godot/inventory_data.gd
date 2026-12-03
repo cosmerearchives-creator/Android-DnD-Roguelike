@@ -12,6 +12,11 @@ const SLOT_SIGNS := ["\u265c","\u25c7","\u2694","\u25c6","\u279a","\u270b","\u25
 const ITEM_DATA = preload("res://item_catalog.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const QUEST_IDS := ["artifact_fragment","guild_letter","guild_id","employer_insignia","enemy_trophy"]
+const CASTING_EQUIPMENT := {
+	"component_pouch": ["Waist"],
+	"holy_symbol": ["Neck"],
+	"arcane_focus": ["Main Hand", "Off Hand"],
+}
 const STORAGE := "user://inventory_v1.json"
 var catalog: Dictionary = {}
 var atlas: Texture2D
@@ -23,6 +28,7 @@ var selected_enhancement := 0
 var equipped: Dictionary = {}
 var strength := 10
 var gold := 10
+var _shield_emblem := false
 var selected_id := "ration"
 func _init() -> void:
 	catalog=ITEM_DATA.ITEMS.duplicate(true)
@@ -58,6 +64,7 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 		if int(starting[item_id])<1:return false
 	items.clear()
 	equipped.clear()
+	_shield_emblem = false
 	equipped_variants.clear()
 	equipped_enhancements.clear()
 	for item_id in starting:
@@ -73,6 +80,7 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 			equipped["Main Hand"]=id
 			break
 	if count_of("shield")>0 and count_of("greatsword")==0:equipped["Off Hand"]="shield"
+	_equip_starting_casting_gear()
 	strength=clampi(strength_score,1,30)
 	gold=int(preload("res://character_profile.gd").BACKGROUNDS.get(background,{}).get("gold",10))
 	_save()
@@ -80,6 +88,15 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 	marker.set_value("origin","class",character_class)
 	marker.save(marker_path)
 	return true
+
+func _equip_starting_casting_gear() -> void:
+	for id: String in CASTING_EQUIPMENT:
+		if count_of(id) == 0 or id in equipped.values(): continue
+		var preferred_slots: Array = ["Off Hand", "Main Hand"] if id == "arcane_focus" else CASTING_EQUIPMENT[id]
+		for slot: String in preferred_slots:
+			if not equipped_id(slot).is_empty(): continue
+			equipped[slot] = id
+			break
 
 func _load_saved() -> bool:
 	if not FileAccess.file_exists(STORAGE): return false
@@ -101,6 +118,7 @@ func _load_saved() -> bool:
 	for legacy in ["Ranged","Ears","Legs"]: equipped.erase(legacy)
 	strength=clampi(int(parsed.get("strength",10)),1,30)
 	gold=maxi(0,int(parsed.get("gold",10)))
+	_shield_emblem = bool(parsed.get("shield_emblem", false))
 	var revision:=int(parsed.get("starter_revision",1))
 	if revision<2 and count_of("leather_armor")==0:
 		items.append({"id":"leather_armor","count":1})
@@ -112,11 +130,13 @@ func _load_saved() -> bool:
 			if ammo!="" and ammo not in ammo_types:ammo_types.append(ammo)
 		for ammo in ammo_types:
 			if count_of(ammo)==0:items.append({"id":ammo,"count":20,"variant":0,"enhancement":0})
+	if revision < 4:
+		_equip_starting_casting_gear()
 		_save()
 	return true
 func _save() -> void:
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":3,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
+	if f!=null: f.store_string(JSON.stringify({"starter_revision":4,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold,"shield_emblem":_shield_emblem}))
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)
@@ -175,7 +195,7 @@ func category(id:String) -> String:
 	var item: Dictionary=detail(id)
 	var kind:=str(item.get("type",""))
 	if kind=="Material":return "Materials"
-	if kind in ["Weapon","Armor","Shield"]:return "Equipment"
+	if kind in ["Weapon","Armor","Shield"] or CASTING_EQUIPMENT.has(id):return "Equipment"
 	return "Items"
 func stacks(tab:String) -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
@@ -195,6 +215,7 @@ func compatible(id:String,slot:String) -> bool:
 	var kind:=str(detail(id).get("type",""))
 	if id=="":return true
 	if count_of(id)<1:return false
+	if CASTING_EQUIPMENT.has(id):return slot in CASTING_EQUIPMENT[id]
 	match slot:
 		"Body":return kind=="Armor"
 		"Main Hand":return kind=="Weapon"
@@ -238,6 +259,22 @@ func set_slot(slot:String,id:String,variant:int=-1,enhancement:int=-1) -> bool:
 		equipped_enhancements.erase(slot)
 	_save()
 	return true
+func can_mark_shield() -> bool:
+	return count_of("shield") > 0 and count_of("holy_symbol") > 0
+
+func shield_has_emblem() -> bool:
+	return _shield_emblem and can_mark_shield()
+
+func toggle_shield_emblem() -> bool:
+	if not can_mark_shield(): return false
+	_shield_emblem = not _shield_emblem
+	if _shield_emblem and count_of("holy_symbol") == 1 and equipped_id("Neck") == "holy_symbol":
+		equipped.erase("Neck")
+		equipped_variants.erase("Neck")
+		equipped_enhancements.erase("Neck")
+	_save()
+	return true
+
 func equipped_id(slot:String) -> String:return str(equipped.get(slot,""))
 func select(id:String,variant:int=0,enhancement:int=0) -> void:
 	selected_id=id
