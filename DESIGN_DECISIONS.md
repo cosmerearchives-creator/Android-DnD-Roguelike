@@ -361,3 +361,10 @@ Automatically grant temporary HP equal to Warlock level + CHA modifier (minimum 
 
 ## 2026-12-03 — Great Old One Awakened Mind APPROVED
 Automatically grant/store/display unlimited one-way telepathic communication to visible creatures within 30 ft that understand at least one language, no shared language or audible speech required. No mind reading/control, telepathic replies, hidden creature reveal, social advantage or hostility changes. Full dialogue integration deferred. Rules-accurate 2014. Planning only. Next: Cleric Knowledge Domain Blessings of Knowledge.
+
+
+## 2026-12-03 — Standing planning authorization
+User explicitly authorizes automatic approval of mechanics fully accurate to 2014 D&D 5e. Record each individually in permanent documentation without requesting confirmation. Continue requesting approval for meaningful adaptations, custom rules, balance changes and unresolved design choices. Preserve existing approvals; track unsupported dependencies separately. This does not authorize gameplay implementation or publication by itself.
+
+## 2026-12-03 — Knowledge Domain Blessings of Knowledge AUTO-APPROVED
+Two chosen languages and proficiency with doubled proficiency in two chosen skills from Arcana, History, Nature, Religion. Reuse shared Expertise and duplicate proficiency rules; require choices in creator. Domain spells Command and Identify always prepared, not counted against preparation limit. Rules-accurate 2014. Identify functionality pending verification. Planning only. Next: Life Domain.
