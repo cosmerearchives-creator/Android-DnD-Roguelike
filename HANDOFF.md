@@ -444,3 +444,7 @@ Automatically add 1 maximum HP per Sorcerer level, including first; unarmored ba
 
 ## 2026-12-03 — Sorcerer Wild Magic Surge APPROVED
 Automatic d20 check after eligible level-one-or-higher Sorcerer spell, maximum once per turn; natural 1 triggers random surge (5%). No cantrips or extra slot cost. Eventual original 50-effect table; initially random selection among supported effects only, defer unsupported effects. Combat log identifies results. Adapted DM discretion and initial table. Planning only. Next: Tides of Chaos.
+
+
+## 2026-12-03 — Sorcerer Tides of Chaos APPROVED
+Toggle reserves advantage for next eligible attack/check/save benefiting from it; preserve if already advantaged, cancel disadvantage when applicable. One use per long rest; next eligible level-one-or-higher Sorcerer spell after expenditure guarantees Wild Magic Surge and restores use. Adapted automatic DM discretion. Planning only. Next: Warlock Pact Magic.
