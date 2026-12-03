@@ -567,3 +567,7 @@ Player, companions and friendly named NPCs use death saves; ordinary hostile NPC
 
 ## 2026-12-03 — Enemy action economy APPROVED
 Shared action, eligible bonus action, reaction, free object interaction and movement budgets; scale cycles with game speed and stagger enemy schedules. AI respects racial/class abilities, spell slots, limited uses, conditions, equipment, concentration and cooldowns. No resource reset on target switching; preserve monster-specific actions/Multiattack. Adapted AI scheduling. Audit existing enemy AI. Planning only.
+
+
+## 2026-12-03 — Combat resource persistence APPROVED
+Combat awareness transitions do not reset action/bonus/reaction cycles, attack cooldowns, HP, temporary HP, spell slots, class/racial uses or concentration/durations. Enemy HP and spent resources persist through awareness loss and chunk unload/reload; save/restart cannot refresh limited uses. Respawned enemies are new creatures. Preserve individual recovery rules. Adapted world persistence; audit save/chunk/enemy state. Planning only.
