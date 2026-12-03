@@ -27,6 +27,7 @@ var player: CharacterBody3D
 var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
 const SECOND_WIND_RESOURCE := "fighter_second_wind"
+const CLASS_CASTING=preload("res://class_spellcasting.gd")
 var player_max_hp:=int(COMBAT.TEST_PLAYER.hp)
 var player_temp_hp:=0
 var player_speed_penalty_ft:=0
@@ -36,6 +37,10 @@ var rest_state:Dictionary={}
 var _rest_popup:PopupPanel
 var _rest_details:Label
 var _rest_hit_dice:Button
+var _rest_arcane_recovery:Button
+var _rest_prepare_section:VBoxContainer
+var _rest_prepare_draft:Array=[]
+var _rest_preparation_open:=false
 var _short_rest_in_progress:=false
 var enemies
 var camera: Camera3D
@@ -63,6 +68,25 @@ var attack := 0.0
 var player_conditions:Array=[]
 var player_actions:Dictionary=ACTIONS.initial()
 var offhand_followup_left:=0.0
+var war_priest_followup_left:=0.0
+var class_spell_effects:Dictionary={}
+var auto_shield_armed:=false
+var missile_targets:Array[CharacterBody3D]=[]
+var pending_ground_spell:=""
+var water_ground_mode:=""
+var campfire_extinguished:=false
+var grease_zones:Array[Dictionary]=[]
+var fog_cloud_visual:MeshInstance3D
+var detect_magic_present:=false
+var detect_magic_scan_left:=0.0
+var spell_light:OmniLight3D
+var spell_light_source:=-1
+var true_strike_target:CharacterBody3D
+var witch_bolt_target:CharacterBody3D
+var bane_targets:Array[CharacterBody3D]=[]
+var empowered_jump_in_flight:=false
+var last_action_spell_level:=-1
+var last_bonus_was_spell:=false
 var offhand_followup_weapon:=""
 var world_clock = CLOCK.new()
 var _sun:DirectionalLight3D
@@ -128,7 +152,13 @@ func _player_asset() -> String:
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if not is_instance_valid(player):return
 	if slot in ["Main Hand","Off Hand"]:offhand_followup_left=0.0
-	if slot=="Body":_refresh_player_armor_speed()
+	if slot=="Main Hand" and class_effect_active("Light"):
+		class_spell_effects.erase("Light")
+		_sync_spell_light()
+		_save_combat_status()
+	if slot=="Body":
+		if not ARMOR.data(item_id).is_empty():class_spell_effects.erase("Mage Armor")
+		_refresh_player_armor_speed()
 	if slot in ["Body","Off Hand"]:_refresh_player_ac()
 	if is_instance_valid(enemies):enemies.player_ac=_current_player_ac()
 	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
@@ -393,6 +423,8 @@ func _ready():
 	rest_state=REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
 	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
 	if bool(player_character.get("complete",false)):
+		CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
+	if bool(player_character.get("complete",false)):
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
 		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
 		player_hp=player_max_hp
@@ -609,6 +641,7 @@ func _place_scenery(job: Dictionary,owner:Node3D=null) -> Node3D:
 		var campfire:=preload("res://campfire_site.gd").new() as StaticBody3D
 		campfire.position=job.position
 		owner.add_child(campfire)
+		if campfire_extinguished:campfire.extinguish()
 		created = campfire
 	elif str(job.kind) == "tree":
 		var tree := StaticBody3D.new()
@@ -858,7 +891,7 @@ func _process(_delta: float) -> void:
 
 func _sync_pc_mouse_mode() -> void:
 	if not pc_mode: return
-	var ui_open := ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible) or (is_instance_valid(_rest_popup) and _rest_popup.visible)
+	var ui_open := pending_ground_spell!="" or ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible) or (is_instance_valid(_rest_popup) and _rest_popup.visible)
 	mouse_looking = not ui_open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
@@ -919,9 +952,17 @@ func _load_combat_status() -> void:
 			player_actions[field]=maxf(0.0,float(timers.get(field,0.0)))
 	player_hidden=bool(cfg.get_value("combat","hidden",false))
 	player_stealth_total=int(cfg.get_value("combat","stealth_total",-1))
+	campfire_extinguished=bool(cfg.get_value("combat","campfire_extinguished",false))
+	var same_class:=saved_class==_hero_class
+	var effects:Variant=cfg.get_value("combat","class_spell_effects",{}) if same_class else {}
+	if effects is Dictionary:class_spell_effects=effects.duplicate(true)
+	if class_effect_active("False Life"):player_temp_hp=maxi(0,int(cfg.get_value("combat","temp_hp",0)))
+	last_action_spell_level=int(cfg.get_value("combat","last_action_spell_level",-1)) if same_class else -1
+	last_bonus_was_spell=bool(cfg.get_value("combat","last_bonus_was_spell",false)) and same_class
 	var casting:Variant=cfg.get_value("combat","concentration",{})
 	if casting is Dictionary:
 		player_concentration=casting.duplicate(true)
+		if str(player_concentration.get("spell","")) in ["True Strike","Bane","Witch Bolt"]:player_concentration.clear()
 
 func _save_combat_status() -> void:
 	var cfg:=ConfigFile.new()
@@ -929,6 +970,11 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","conditions",player_conditions)
 	cfg.set_value("combat","actions",player_actions)
 	cfg.set_value("combat","concentration",player_concentration)
+	cfg.set_value("combat","class_spell_effects",class_spell_effects)
+	cfg.set_value("combat","campfire_extinguished",campfire_extinguished)
+	cfg.set_value("combat","temp_hp",player_temp_hp)
+	cfg.set_value("combat","last_action_spell_level",last_action_spell_level)
+	cfg.set_value("combat","last_bonus_was_spell",last_bonus_was_spell)
 	cfg.set_value("combat","hp",player_hp)
 	cfg.set_value("combat","class",_hero_class)
 	cfg.set_value("combat","hidden",player_hidden)
@@ -940,14 +986,16 @@ func apply_player_condition(id:String,source:String="",duration:float=-1.0,
 	if CONDITIONS.prevented_by_immunity(id,str(player_character.get("race","")),
 			str(player_character.get("subrace","")),tags):
 		return false
+	if id in ["charmed","frightened"] and _protected_effect_source(source):return false
 	if id=="poisoned" and CONDITIONS.has_condition(player_conditions,"petrified"):
 		return false
 	player_conditions=CONDITIONS.add_condition(player_conditions,id,source,duration,save_ability,save_dc,repeat_save)
 	for row in player_conditions:
 		if row is Dictionary and str(row.get("id",""))==id and str(row.get("source",""))==source:
 			row["tags"]=tags.duplicate()
-	if CONDITIONS.ends_concentration(player_conditions):
+	if CONDITIONS.ends_concentration(player_conditions) and not player_concentration.is_empty():
 		player_concentration.clear()
+		_refresh_player_ac()
 	if CONDITIONS.exhaustion_level(player_conditions)>=6:
 		player_hp=0
 	player_hp=mini(player_hp,_effective_player_max_hp())
@@ -969,6 +1017,13 @@ func _player_skill_bonus(skill:String)->int:
 		return 0
 	return CORE.skill_modifier(skill,player_character.get("scores",{}),
 		CHAR_PROFILE.skills_for(player_character),1)
+
+func _guided_skill_bonus(skill:String)->int:
+	var bonus:=_player_skill_bonus(skill)
+	if class_effect_active("Guidance"):
+		bonus+=rng.randi_range(1,4)
+		end_concentration()
+	return bonus
 
 func _player_passive_perception()->int:
 	if not bool(player_character.get("complete",false)):return 10
@@ -994,7 +1049,7 @@ func _can_hide_now()->bool:
 func _player_perception_search()->void:
 	var disadvantage:bool=LIGHTING.perception_disadvantage(
 		_light_at(player.global_position),0.0,player_racial_profile)
-	var check:Dictionary=STEALTH.perception(rng,_player_skill_bonus("Perception"),
+	var check:Dictionary=STEALTH.perception(rng,_guided_skill_bonus("Perception"),
 		false,disadvantage,str(player_character.get("race",""))=="Halfling")
 	var found:int=0
 	if is_instance_valid(enemies):
@@ -1008,7 +1063,7 @@ func _player_perception_search()->void:
 			if STEALTH.notice_hidden(int(mob.get("stealth_total",0)),int(check.total)):
 				mob["spotted_by_player"]=true
 				found+=1
-	player_actions=ACTIONS.spend(player_actions)
+	_spend_primary_action()
 	_show_combat_notice("Search %d: detected %d hiding creature(s)" % [int(check.total),found])
 
 func _player_size()->String:
@@ -1031,6 +1086,7 @@ func start_concentration(spell:String,duration:float=-1.0)->void:
 
 func end_concentration()->void:
 	player_concentration.clear()
+	_refresh_player_ac()
 	_save_combat_status()
 	_refresh_condition_icons()
 
@@ -1069,7 +1125,23 @@ func _fighter_style()->String:
 func _second_wind_uses()->int:
 	return int(rest_state.get("resources",{}).get(SECOND_WIND_RESOURCE,{}).get("remaining",0))
 
+func _war_priest_available()->bool:
+	return _hero_class=="Cleric" and player_hp>0 and war_priest_followup_left>0.0 and CLASS_CASTING.remaining(rest_state,CLASS_CASTING.WAR_PRIEST)>0 and ACTIONS.available(player_actions,player_conditions,"bonus") and not WEAPON_STATS.data(player_weapon_item).is_empty()
+
+func _nearby_sleeper()->CharacterBody3D:
+	for mob in enemies.mobs:
+		var body:CharacterBody3D=mob.body
+		if not enemies.target_is_alive(body) or player.global_position.distance_to(body.global_position)>5.0*FOOT or _line_blocked(player,body):continue
+		for effect in CONDITIONS.sources(mob.get("conditions",[]),"unconscious"):
+			if str(effect.get("source",""))=="Sleep":return body
+	return null
+
 func _general_ability_available(name:String)->bool:
+	if name=="Sustain Witch Bolt":return _witch_bolt_connected() and ACTIONS.available(player_actions,player_conditions)
+	if name=="Retreat Dash":return class_effect_active("Expeditious Retreat") and ACTIONS.available(player_actions,player_conditions,"bonus")
+	if name=="Inspect Magical Auras":return class_effect_active("Detect Magic") and ACTIONS.available(player_actions,player_conditions)
+	if name=="Wake Sleeper":return ACTIONS.available(player_actions,player_conditions) and is_instance_valid(_nearby_sleeper())
+	if name=="War Priest":return _war_priest_available()
 	if name=="Off-Hand Attack":
 		return offhand_followup_left>0.0 and player_hp>0 and ACTIONS.available(player_actions,player_conditions,"bonus") and _offhand_weapon()==offhand_followup_weapon and is_instance_valid(_selected_enemy())
 	if name=="Second Wind":
@@ -1120,16 +1192,27 @@ func _open_general_abilities()->void:
 	heading.text="General Combat Abilities"
 	_abilities_list.add_child(heading)
 	var abilities:Array=ACTIONS.GENERAL.duplicate()
+	if is_instance_valid(_nearby_sleeper()):abilities.append("Wake Sleeper")
+	if class_effect_active("Detect Magic"):abilities.append("Inspect Magical Auras")
+	if class_effect_active("Witch Bolt"):abilities.append("Sustain Witch Bolt")
+	if class_effect_active("Expeditious Retreat"):abilities.append("Retreat Dash")
 	if _is_player_fighter():abilities.append("Second Wind")
+	if _hero_class=="Cleric" and bool(player_character.get("complete",false)):abilities.append("War Priest")
 	if _offhand_weapon()!="":abilities.append("Off-Hand Attack")
 	for name in abilities:
 		var item:=Button.new()
 		item.text=name if name!="Second Wind" else "Second Wind (%d/1)" % _second_wind_uses()
+		if name=="War Priest":item.text+=" (%d uses)" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.WAR_PRIEST)
 		item.disabled=not _general_ability_available(name)
 		if name in ["Dodge","Dash","Disengage"]:
 			item.text+="  (%ds active)" % ceili(float(player_actions.get(name.to_lower(),0.0))) if float(player_actions.get(name.to_lower(),0.0))>0.0 else ""
 		item.pressed.connect(_use_general_ability.bind(name))
 		_abilities_list.add_child(item)
+	if CLASS_CASTING.is_caster(_hero_class) and bool(player_character.get("complete",false)):
+		var spells:=Button.new()
+		spells.text="Spells"
+		spells.pressed.connect(_open_class_spells)
+		_abilities_list.add_child(spells)
 	var cooldown:=Label.new()
 	cooldown.text="Action: %ds | Bonus: %ds | Reaction: %ds" % [
 		ceili(float(player_actions.get("action",0.0))),
@@ -1138,12 +1221,739 @@ func _open_general_abilities()->void:
 	_abilities_list.add_child(cooldown)
 	_abilities_popup.popup_centered()
 
+func _open_class_spells()->void:
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var title:=Label.new()
+	title.text="Spells  |  Level 1 slots %d/2" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)
+	_abilities_list.add_child(title)
+	for name in CLASS_CASTING.available_spells(_hero_class,player_character):
+		var spell:=str(name)
+		var button:=Button.new()
+		if spell=="Shield":
+			button.text="Automatic Shield: "+("On" if auto_shield_armed else "Off")
+			button.pressed.connect(func():
+				auto_shield_armed=not auto_shield_armed
+				_open_class_spells())
+			_abilities_list.add_child(button)
+			continue
+		var reason:=_cast_blocker(spell)
+		button.text=spell if reason.is_empty() else spell+" — "+reason
+		button.disabled=not reason.is_empty()
+		if spell=="Magic Missile":button.pressed.connect(_begin_magic_missile)
+		elif spell=="Bane":button.pressed.connect(_begin_bane)
+		elif spell=="Chromatic Orb":button.pressed.connect(_open_chromatic_orb)
+		elif spell=="Command":button.pressed.connect(_open_command)
+		elif spell=="Create or Destroy Water":button.pressed.connect(_open_water_spell)
+		elif spell=="Thaumaturgy":button.pressed.connect(_open_thaumaturgy)
+		elif spell=="Acid Splash":button.pressed.connect(_begin_acid_splash)
+		elif CLASS_CASTING.is_ground_spell(spell):button.pressed.connect(_begin_ground_spell.bind(spell))
+		else:button.pressed.connect(_cast_class_spell.bind(spell))
+		_abilities_list.add_child(button)
+		if spell=="Detect Magic":
+			var ritual:=Button.new()
+			ritual.text="Detect Magic ritual (10 minutes)"
+			ritual.disabled=not _cast_blocker(spell,true).is_empty() or not _rest_safe()
+			ritual.pressed.connect(_cast_detect_magic_ritual)
+			_abilities_list.add_child(ritual)
+	var back:=Button.new()
+	back.text="Back"
+	back.pressed.connect(_open_general_abilities)
+	_abilities_list.add_child(back)
+
+func _cast_blocker(spell:String,ritual:bool=false)->String:
+	if player_hp<=0:return "Cannot cast"
+	if spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Not prepared"
+	if spell=="Spare the Dying":return "Deferred until downed allies exist"
+	if spell not in CLASS_CASTING.LIVE:return "Effect pending"
+	var detail:=CLASS_CASTING.SPELLS.detail(spell)
+	var cost:=CLASS_CASTING.action_cost(spell)
+	var level:=0 if bool(detail.get("cantrip",false)) else 1
+	if cost=="bonus" and float(player_actions.get("action",0.0))>0.0 and last_action_spell_level>0:
+		return "Leveled spell already cast"
+	if cost=="action" and level>0 and float(player_actions.get("bonus",0.0))>0.0 and last_bonus_was_spell:
+		return "Cantrip only after a bonus spell"
+	if not ACTIONS.available(player_actions,player_conditions,cost):return "Action unavailable"
+	if spell!="True Strike" and not CONDITIONS.can_speak(player_conditions):return "Cannot speak"
+	if not ritual and not bool(detail.get("cantrip",false)) and CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)<=0:return "No slots"
+	var gear=INVENTORY.new()
+	var main:String=gear.equipped_id("Main Hand")
+	var off:String=gear.equipped_id("Off Hand")
+	var armor:String=gear.equipped_id("Body")
+	if spell=="Chromatic Orb" and gear.count_of("spell_diamond")==0:return "50 gp diamond required"
+	if spell=="Protection from Evil and Good" and gear.count_of("holy_water")==0:return "Holy water required"
+	if not ARMOR.proficient(armor,off=="shield",_hero_class,player_racial_profile.get("armors",[])):return "Armor proficiency required"
+	if spell=="Mage Armor" and not ARMOR.data(armor).is_empty():return "Remove armor first"
+	if spell=="Light" and main=="":return "Equip an object to illuminate"
+	if spell not in ["Healing Word","Thaumaturgy","Command"] and main!="" and off!="":return "Free a hand"
+	if spell in ["Mage Armor","False Life","Longstrider","Shield of Faith","Sleep","Grease","Bless","Resistance","Sanctuary","Light","Jump","Bane","Witch Bolt","Create or Destroy Water"]:
+		var focus:="arcane_focus" if _hero_class=="Wizard" else "holy_symbol"
+		if gear.count_of(focus)==0 and gear.count_of("component_pouch")==0:return "Material or focus required"
+	if spell in ["Magic Missile","Bane"]:return "No visible target in range" if _magic_missile_targets(30.0 if spell=="Bane" else 120.0).is_empty() else ""
+	if str(detail.get("target",""))=="enemy":
+		var target:=_selected_enemy(float(detail.range)*FOOT)
+		if not is_instance_valid(target) or not _player_can_see(target):return "No visible target in range"
+	return ""
+
+func _magic_missile_targets(range_ft:float=120.0)->Array[CharacterBody3D]:
+	var eligible:Array[CharacterBody3D]=[]
+	for mob in enemies.mobs:
+		var target:CharacterBody3D=mob.body
+		if enemies.target_is_alive(target) and enemies.flat_distance(player.global_position,target.global_position)<=range_ft*FOOT and _player_can_see(target) and _can_attack_target(target):
+			eligible.append(target)
+	return eligible
+
+func _acid_target_eligible(target:CharacterBody3D)->bool:
+	return enemies.target_is_alive(target) and enemies.flat_distance(player.global_position,target.global_position)<=60.0*FOOT and _player_can_see(target)
+
+func _begin_acid_splash()->void:
+	var first:=_selected_enemy(60.0*FOOT)
+	if not _acid_target_eligible(first):return
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var solo:=Button.new()
+	solo.text="Cast at selected target"
+	solo.pressed.connect(_cast_acid_splash.bind(first,null))
+	_abilities_list.add_child(solo)
+	var index:=0
+	for mob in enemies.mobs:
+		var second:CharacterBody3D=mob.body
+		if first==second or not _acid_target_eligible(second):continue
+		if first.global_position.distance_to(second.global_position)>5.0*FOOT:continue
+		index+=1
+		var pair:=Button.new()
+		pair.text="Also target %s %d" % [str(mob.kind),index]
+		pair.pressed.connect(_cast_acid_splash.bind(first,second))
+		_abilities_list.add_child(pair)
+	var cancel:=Button.new()
+	cancel.text="Cancel"
+	cancel.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(cancel)
+
+func _cast_acid_splash(first:CharacterBody3D,second:CharacterBody3D)->void:
+	if _cast_blocker("Acid Splash")!="" or not _acid_target_eligible(first) or not _can_attack_target(first):return
+	if second!=null:
+		if second==first or not _acid_target_eligible(second) or not _can_attack_target(second):return
+		if first.global_position.distance_to(second.global_position)>5.0*FOOT:return
+	_spend_primary_action()
+	last_action_spell_level=0
+	class_spell_effects.erase("Sanctuary")
+	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),"Acid Splash")
+	strike["shared_damage"]=rng.randi_range(1,6)
+	var first_result:Dictionary=enemies.damage_target(first,strike)
+	var total:=int(first_result.damage)
+	if second!=null:
+		var second_result:Dictionary=enemies.damage_target(second,strike)
+		total+=int(second_result.damage)
+	_reveal_attack_noise()
+	_show_combat_notice("Acid Splash dealt %d damage" % total)
+	_save_combat_status()
+	_abilities_popup.hide()
+
+func _begin_bane()->void:
+	bane_targets.clear()
+	_show_magic_missile_targets(true)
+
+func _assign_bane(target:CharacterBody3D)->void:
+	if target not in _magic_missile_targets(30.0) or target in bane_targets or bane_targets.size()>=3:return
+	bane_targets.append(target)
+	_show_magic_missile_targets(true)
+
+func _cast_bane()->void:
+	if bane_targets.is_empty() or _cast_blocker("Bane")!="":return
+	var eligible:=_magic_missile_targets(30.0)
+	for target in bane_targets:
+		if target not in eligible:return
+	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	_spend_primary_action()
+	last_action_spell_level=1
+	var dc:=CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{}))
+	start_concentration("Bane",60.0)
+	var afflicted:Array[int]=[]
+	for target in bane_targets:
+		if not enemies._mob_saves_against_spell(enemies.mob_for_target(target),"CHA",dc):
+			afflicted.append(target.get_instance_id())
+	player_concentration["bane_targets"]=afflicted
+	class_spell_effects.erase("Sanctuary")
+	_reveal_attack_noise()
+	_show_combat_notice("Bane affected %d creatures" % afflicted.size())
+	_save_combat_status()
+	_abilities_popup.hide()
+
+func bane_penalty(target:CharacterBody3D)->int:
+	if not class_effect_active("Bane") or not is_instance_valid(target):return 0
+	if target.get_instance_id() not in player_concentration.get("bane_targets",[]):return 0
+	return rng.randi_range(1,4)
+
+func _begin_magic_missile()->void:
+	missile_targets.clear()
+	_show_magic_missile_targets()
+
+func _show_magic_missile_targets(bane:bool=false)->void:
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var title:=Label.new()
+	title.text="Bane targets (%d/3)" % bane_targets.size() if bane else "Assign missile %d of 3" % (missile_targets.size()+1)
+	_abilities_list.add_child(title)
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(320,240)
+	_abilities_list.add_child(scroll)
+	var list:=VBoxContainer.new()
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var targets:=_magic_missile_targets(30.0 if bane else 120.0)
+	for i in targets.size():
+		var target:=targets[i]
+		var details:Dictionary=enemies.get_target_stats(target)
+		var button:=Button.new()
+		var distance:float=enemies.flat_distance(player.global_position,target.global_position)/FOOT
+		button.text="%d. %s (%d ft, %d assigned)" % [i+1,str(details.kind),roundi(distance),bane_targets.count(target) if bane else missile_targets.count(target)]
+		if bane:
+			button.disabled=target in bane_targets or bane_targets.size()>=3
+			if target in bane_targets:button.text+=" (selected)"
+			button.pressed.connect(_assign_bane.bind(target))
+		else:button.pressed.connect(_assign_magic_missile.bind(target))
+		list.add_child(button)
+	if bane:
+		var confirm:=Button.new()
+		confirm.text="Cast Bane"
+		confirm.disabled=bane_targets.is_empty()
+		confirm.pressed.connect(_cast_bane)
+		_abilities_list.add_child(confirm)
+	var back:=Button.new()
+	back.text="Cancel"
+	back.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(back)
+
+func _assign_magic_missile(target:CharacterBody3D)->void:
+	if target not in _magic_missile_targets():return
+	missile_targets.append(target)
+	if missile_targets.size()<3:
+		_show_magic_missile_targets()
+		return
+	var eligible:=_magic_missile_targets()
+	for selected in missile_targets:
+		if selected not in eligible:
+			_show_combat_notice("A missile target is no longer available")
+			_begin_magic_missile()
+			return
+	if not _cast_blocker("Magic Missile").is_empty():return
+	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	_spend_primary_action()
+	last_action_spell_level=1
+	class_spell_effects.erase("Sanctuary")
+	var missile_damage:=rng.randi_range(1,4)+1
+	var unique:Array[CharacterBody3D]=[]
+	for selected in missile_targets:
+		if selected not in unique:unique.append(selected)
+	for selected in unique:
+		enemies.damage_target(selected,{"automatic_hit":true,"shared_damage":missile_damage*missile_targets.count(selected),"attack_type":"force","melee":false})
+	missile_targets.clear()
+	_reveal_attack_noise()
+	_show_combat_notice("Magic Missile cast")
+	_save_combat_status()
+	_abilities_popup.hide()
+
+func _cast_detect_magic_ritual()->void:
+	if _hero_class!="Cleric" or not _rest_safe() or not _cast_blocker("Detect Magic",true).is_empty():return
+	_abilities_popup.hide()
+	advance_wait(600.0)
+	start_concentration("Detect Magic",600.0)
+	_scan_detect_magic(0.0)
+	_show_combat_notice("Detect Magic ritual complete")
+
+func _nearby_magic(visible_only:bool)->Array[String]:
+	var matches:Array[String]=[]
+	var radius:=30.0*FOOT
+	for mob in enemies.mobs:
+		var body:CharacterBody3D=mob.body
+		if int(mob.get("weapon_enhancement",0))<=0 or not enemies.target_is_alive(body):continue
+		if player.global_position.distance_to(body.global_position)>radius:continue
+		if _line_blocked(player,body):continue
+		if not visible_only or _player_can_see(body):matches.append(str(mob.kind)+" weapon")
+	for corpse in enemies.corpses:
+		var body:Node3D=corpse.body
+		if not is_instance_valid(body) or bool(corpse.looted) or int(corpse.enhancement)<=0:continue
+		if player.global_position.distance_to(body.global_position)>radius:continue
+		var trace:=PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP,body.global_position+Vector3.UP*0.4)
+		trace.exclude=[player.get_rid()]
+		if not get_world_3d().direct_space_state.intersect_ray(trace).is_empty():continue
+		if visible_only and not LIGHTING.visible(_light_at(body.global_position),body.global_position.distance_to(player.global_position)/FOOT,player_racial_profile,false):continue
+		matches.append("weapon on a corpse")
+	return matches
+
+func _scan_detect_magic(dt:float)->void:
+	if not class_effect_active("Detect Magic"):
+		detect_magic_present=false
+		detect_magic_scan_left=0.0
+		return
+	detect_magic_scan_left-=dt
+	if detect_magic_scan_left>0.0:return
+	detect_magic_scan_left=1.0
+	var sensed:=not _nearby_magic(false).is_empty()
+	if sensed and not detect_magic_present:_show_combat_notice("You sense magic nearby")
+	detect_magic_present=sensed
+
+func _begin_ground_spell(spell:String)->void:
+	var reason:=_cast_blocker(spell)
+	if reason!="":
+		_show_combat_notice(reason)
+		return
+	pending_ground_spell=spell
+	_abilities_popup.hide()
+	_sync_pc_mouse_mode()
+	_show_combat_notice("Choose ground for %s. Right click, Esc, or Abilities cancels." % spell)
+
+func _cancel_ground_spell()->void:
+	pending_ground_spell=""
+	_sync_pc_mouse_mode()
+
+func _aim_ground_spell(screen_position:Vector2)->void:
+	var origin:=camera.project_ray_origin(screen_position)
+	var direction:=camera.project_ray_normal(screen_position)
+	var ray:=PhysicsRayQueryParameters3D.create(origin,origin+direction*180.0)
+	ray.exclude=[player.get_rid()]
+	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or (hit.normal as Vector3).dot(Vector3.UP)<0.6:
+		_show_combat_notice("Choose an unobstructed spot on the ground")
+		return
+	var spell:=pending_ground_spell
+	var point:Vector3=hit.position
+	var feet:float=float(CLASS_CASTING.SPELLS.detail(spell).range)
+	if player.global_position.distance_to(point)>feet*FOOT:
+		_show_combat_notice("Ground point out of range")
+		return
+	var cover:=PhysicsRayQueryParameters3D.create(player.global_position+Vector3.UP,point+Vector3.UP*0.05)
+	cover.exclude=[player.get_rid()]
+	if not get_world_3d().direct_space_state.intersect_ray(cover).is_empty():
+		_show_combat_notice("Ground point is behind cover")
+		return
+	var reason:=_cast_blocker(spell)
+	if reason!="":
+		_cancel_ground_spell()
+		_show_combat_notice(reason)
+		return
+	var cantrip:=bool(CLASS_CASTING.SPELLS.detail(spell).get("cantrip",false))
+	if not cantrip and not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	_cancel_ground_spell()
+	_spend_primary_action()
+	last_action_spell_level=0 if cantrip else 1
+	if spell=="Sleep":
+		var pool:=COMBAT.damage_roll(rng,{"damage_dice":5,"damage_sides":8})
+		_resolve_sleep(point,pool)
+	elif spell=="Grease":
+		_create_grease(point,CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{})))
+	elif spell=="Fog Cloud":
+		_cast_fog_cloud(point)
+	elif spell=="Create or Destroy Water":
+		_apply_water_area(point)
+	elif spell=="Thaumaturgy":_thaumaturgy_sound(point)
+	_save_combat_status()
+	_update_combat_hud()
+
+func _cast_fog_cloud(point:Vector3)->void:
+	start_concentration("Fog Cloud",3600.0)
+	player_concentration["point"]=point
+	_sync_fog_cloud_visual()
+	_show_combat_notice("Fog Cloud cast")
+
+func fog_obscures(origin:Vector3,destination:Vector3)->bool:
+	if str(player_concentration.get("spell",""))!="Fog Cloud" or not player_concentration.has("point"):return false
+	return CLASS_CASTING.segment_intersects_sphere(origin,destination,player_concentration.point,20.0*FOOT)
+
+func _sync_fog_cloud_visual()->void:
+	var active:=str(player_concentration.get("spell",""))=="Fog Cloud" and player_concentration.has("point")
+	if not active:
+		if is_instance_valid(fog_cloud_visual):
+			fog_cloud_visual.queue_free()
+			fog_cloud_visual=null
+		return
+	if not is_instance_valid(fog_cloud_visual):
+		fog_cloud_visual=MeshInstance3D.new()
+		var mesh:=SphereMesh.new()
+		mesh.radius=20.0*FOOT
+		mesh.height=40.0*FOOT
+		mesh.radial_segments=20
+		mesh.rings=10
+		fog_cloud_visual.mesh=mesh
+		var material:=StandardMaterial3D.new()
+		material.albedo_color=Color(0.67,0.72,0.76,0.63)
+		material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		fog_cloud_visual.material_override=material
+		fog_cloud_visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(fog_cloud_visual)
+	fog_cloud_visual.global_position=player_concentration.point
+
+func _resolve_sleep(point:Vector3,hp_pool:int)->int:
+	class_spell_effects.erase("Sanctuary")
+	var candidates:Array[Dictionary]=[]
+	for mob in enemies.mobs:
+		var body:CharacterBody3D=mob.body
+		var identity:Dictionary=mob.get("racial_profile",{})
+		if not enemies.target_is_alive(body) or body.global_position.distance_to(point)>20.0*FOOT:continue
+		if CONDITIONS.has_condition(mob.get("conditions",[]),"unconscious"):continue
+		if CONDITIONS.prevented_by_immunity("unconscious",str(identity.get("race","")),str(identity.get("subrace","")),["magical_sleep"]):continue
+		if str(mob.get("stats",{}).get("creature_type",""))=="undead" or bool(mob.get("stats",{}).get("charm_immune",false)):continue
+		candidates.append({"body":body,"hp":int(mob.hp)})
+	if player_hp>0 and player.global_position.distance_to(point)<=20.0*FOOT and not CONDITIONS.has_condition(player_conditions,"unconscious") and not CONDITIONS.prevented_by_immunity("unconscious",str(player_character.get("race","")),str(player_character.get("subrace","")),["magical_sleep"]):
+		candidates.append({"body":player,"hp":player_hp})
+	candidates.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return int(a.hp)<int(b.hp))
+	var affected:=0
+	for entry in candidates:
+		var hp:=int(entry.hp)
+		if hp>hp_pool:break
+		hp_pool-=hp
+		if entry.body==player:
+			apply_player_condition("unconscious","Sleep",60.0,"",0,["magical_sleep"])
+		else:
+			enemies.apply_target_condition(entry.body,"unconscious","Sleep",60.0)
+		affected+=1
+	_show_combat_notice("Sleep affected %d creatures" % affected)
+	return affected
+
+func _create_grease(point:Vector3,dc:int)->void:
+	var marker:=MeshInstance3D.new()
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2.ONE*10.0*FOOT
+	marker.mesh=plane
+	var material:=StandardMaterial3D.new()
+	material.albedo_color=Color(0.43,0.34,0.12,0.48)
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	marker.material_override=material
+	marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(marker)
+	marker.global_position=point+Vector3.UP*0.025
+	grease_zones.append({"point":point,"remaining":60.0,"dc":dc,"marker":marker,"checks":{}})
+	_advance_grease(0.0)
+	_show_combat_notice("Grease cast")
+
+func _advance_grease(dt:float)->void:
+	if grease_zones.is_empty():return
+	var bodies:Array[CharacterBody3D]=[player]
+	for mob in enemies.mobs:
+		if enemies.target_is_alive(mob.body):bodies.append(mob.body)
+	for index in range(grease_zones.size()-1,-1,-1):
+		var zone:=grease_zones[index]
+		zone.remaining=float(zone.remaining)-dt
+		if zone.remaining<=0.0:
+			zone.marker.queue_free()
+			grease_zones.remove_at(index)
+			continue
+		var checks:Dictionary=zone.checks
+		for body in bodies:
+			var id:=body.get_instance_id()
+			if not CLASS_CASTING.in_grease(body.global_position,zone.point,FOOT):
+				checks.erase(id)
+				continue
+			var remaining:=float(checks.get(id,0.0))-dt
+			if remaining>0.0:
+				checks[id]=remaining
+				continue
+			checks[id]=ACTIONS.ROUND_SECONDS
+			if body==player:
+				var mods:=CONDITIONS.saving_throw_modifiers(player_conditions,"DEX",str(player_character.get("race","")),str(player_character.get("subrace","")),["magic"])
+				var roll:=CORE.roll_d20(rng,CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,"DEX")+_spell_save_bonus(),bool(mods.advantage),bool(mods.disadvantage))
+				if bool(mods.auto_fail) or int(roll.total)<int(zone.dc):apply_player_condition("prone","Grease")
+			else:
+				var mob:Dictionary=enemies.mob_for_target(body)
+				if not enemies._mob_saves_against_spell(mob,"DEX",int(zone.dc)):enemies.apply_target_condition(body,"prone","Grease")
+
+func grease_movement_factor(point:Vector3)->float:
+	for zone in grease_zones:
+		if CLASS_CASTING.in_grease(point,zone.point,FOOT):return 0.5
+	return 1.0
+
+func _spell_choice_menu(options:Array,handler:Callable)->void:
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	for choice in options:
+		var option:=Button.new()
+		option.text=str(choice)
+		option.pressed.connect(handler.bind(str(choice)))
+		_abilities_list.add_child(option)
+	var cancel:=Button.new()
+	cancel.text="Cancel"
+	cancel.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(cancel)
+
+func _loaded_campfire()->Node3D:
+	return scenery_root.find_child("TavernCampfire",true,false) as Node3D
+
+func _open_water_spell()->void:
+	_spell_choice_menu(["Fill waterskin","Empty waterskin","Rain on area","Clear fog in area"],_choose_water_spell)
+
+func _choose_water_spell(mode:String)->void:
+	if _cast_blocker("Create or Destroy Water")!="":return
+	if mode in ["Rain on area","Clear fog in area"]:
+		water_ground_mode=mode
+		_begin_ground_spell("Create or Destroy Water")
+		return
+	if INVENTORY.new().count_of("waterskin")==0:
+		_show_combat_notice("A waterskin is needed")
+		return
+	var fill:=mode=="Fill waterskin"
+	var amount:=float(rest_state.get("water_storage",0.0))
+	if (fill and amount>=0.5) or (not fill and amount<=0.0):
+		_show_combat_notice("Waterskin already full" if fill else "Waterskin already empty")
+		return
+	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	_spend_primary_action()
+	last_action_spell_level=1
+	rest_state["water_storage"]=0.5 if fill else 0.0
+	REST.save_state(_combat_owner_key(),rest_state)
+	_save_combat_status()
+	_abilities_popup.hide()
+	_show_combat_notice("Waterskin filled" if fill else "Waterskin emptied")
+
+func _water_area_contains(center:Vector3,point:Vector3)->bool:
+	var offset:=point-center
+	return absf(offset.x)<=15.0*FOOT and absf(offset.z)<=15.0*FOOT and absf(offset.y)<=15.0*FOOT
+
+func _apply_water_area(point:Vector3)->void:
+	if water_ground_mode=="Rain on area":
+		var fire:=_loaded_campfire()
+		if is_instance_valid(fire) and _water_area_contains(point,fire.global_position):
+			fire.extinguish()
+			campfire_extinguished=true
+		_show_combat_notice("Rain fell in the selected area")
+	elif water_ground_mode=="Clear fog in area":
+		if class_effect_active("Fog Cloud") and player_concentration.has("point") and _water_area_contains(point,player_concentration.point):
+			end_concentration()
+			_sync_fog_cloud_visual()
+		_show_combat_notice("Water destroyed in the selected area")
+
+func _open_thaumaturgy()->void:
+	_spell_choice_menu(["Booming Voice","Flicker Flames","Harmless Tremor","Thunderclap"],_cast_thaumaturgy_choice)
+
+func _cast_thaumaturgy_choice(mode:String)->void:
+	if _cast_blocker("Thaumaturgy")!="":return
+	if mode=="Thunderclap":
+		_begin_ground_spell("Thaumaturgy")
+		return
+	var fire:=_loaded_campfire()
+	if mode=="Flicker Flames" and (not is_instance_valid(fire) or fire.extinguished or player.global_position.distance_to(fire.global_position)>30.0*FOOT):
+		_show_combat_notice("No lit campfire within 30 feet")
+		return
+	_spend_primary_action()
+	last_action_spell_level=0
+	if mode=="Flicker Flames":
+		fire.thaumaturgy_left=60.0
+		_show_combat_notice("Thaumaturgy: the flames flicker")
+	elif mode=="Harmless Tremor":
+		class_spell_effects["Harmless Tremor"]=60.0
+		_show_combat_notice("Thaumaturgy: the ground trembles")
+	else:
+		class_spell_effects["Booming Voice"]=60.0
+		enemies.register_player_noise("booming_voice")
+		_show_combat_notice("Thaumaturgy: your voice booms")
+	_save_combat_status()
+	_abilities_popup.hide()
+
+func _thaumaturgy_sound(point:Vector3)->void:
+	var data:=PackedByteArray()
+	var sample_count:=4800
+	data.resize(sample_count*2)
+	var local_rng:=RandomNumberGenerator.new()
+	local_rng.seed=7731
+	for i in sample_count:
+		var envelope:=pow(1.0-float(i)/sample_count,3.0)
+		var tone:=sin(TAU*57.0*float(i)/16000.0)
+		var sample:=roundi((tone*0.65+local_rng.randf_range(-0.35,0.35))*envelope*16000.0)
+		data.encode_s16(i*2,sample)
+	var stream:=AudioStreamWAV.new()
+	stream.format=AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate=16000
+	stream.data=data
+	var emitter:=AudioStreamPlayer3D.new()
+	emitter.stream=stream
+	emitter.max_distance=30.0
+	add_child(emitter)
+	emitter.global_position=point
+	emitter.finished.connect(emitter.queue_free)
+	emitter.play()
+	enemies.register_spell_noise(point)
+	_show_combat_notice("Thaumaturgy: thunderclap")
+
+func _open_command()->void:
+	if _cast_blocker("Command")!="":return
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	for command in CLASS_CASTING.COMMANDS:
+		var option:=Button.new()
+		option.text=str(command)
+		option.pressed.connect(_cast_class_spell.bind("Command",str(command)))
+		_abilities_list.add_child(option)
+	var cancel:=Button.new()
+	cancel.text="Cancel"
+	cancel.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(cancel)
+
+func _open_chromatic_orb()->void:
+	if _cast_blocker("Chromatic Orb")!="":return
+	for child in _abilities_list.get_children():
+		_abilities_list.remove_child(child)
+		child.queue_free()
+	var heading:=Label.new()
+	heading.text="Chromatic Orb damage type"
+	_abilities_list.add_child(heading)
+	for kind in CLASS_CASTING.ORB_DAMAGE_TYPES:
+		var option:=Button.new()
+		option.text=str(kind).capitalize()
+		option.pressed.connect(_cast_class_spell.bind("Chromatic Orb",str(kind)))
+		_abilities_list.add_child(option)
+	var cancel:=Button.new()
+	cancel.text="Cancel"
+	cancel.pressed.connect(_open_class_spells)
+	_abilities_list.add_child(cancel)
+
+func protected_from_creature(mob:Dictionary)->bool:
+	return class_effect_active("Protection from Evil and Good") and str(mob.get("stats",{}).get("creature_type","")).to_lower() in CLASS_CASTING.PROTECTED_CREATURE_TYPES
+
+func _protected_effect_source(source:String)->bool:
+	if not class_effect_active("Protection from Evil and Good") or not source.begins_with("enemy:") or not is_instance_valid(enemies):return false
+	var id:=source.trim_prefix("enemy:").to_int()
+	for mob in enemies.mobs:
+		var body:CharacterBody3D=mob.body
+		if is_instance_valid(body) and body.get_instance_id()==id:return protected_from_creature(mob)
+	return false
+
+func _cast_class_spell(spell:String,damage_type:String="")->void:
+	if spell=="Chromatic Orb" and damage_type not in CLASS_CASTING.ORB_DAMAGE_TYPES:return
+	if spell=="Command" and damage_type not in CLASS_CASTING.COMMANDS:return
+	if spell in ["Shield","Magic Missile","Acid Splash","Bane","Create or Destroy Water","Thaumaturgy"] or CLASS_CASTING.is_ground_spell(spell):return
+	var reason:=_cast_blocker(spell)
+	if not reason.is_empty():
+		_show_combat_notice(spell+" — "+reason)
+		return
+	var detail:=CLASS_CASTING.SPELLS.detail(spell)
+	var target:CharacterBody3D=null
+	if str(detail.get("target",""))=="enemy":target=_selected_enemy(float(detail.range)*FOOT)
+	if target!=null and not _can_attack_target(target):return
+	if not bool(detail.get("cantrip",false)) and not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return
+	if spell=="Protection from Evil and Good":INVENTORY.new().remove_item("holy_water")
+	var cost:=CLASS_CASTING.action_cost(spell)
+	if cost=="action":_spend_primary_action()
+	else:player_actions=ACTIONS.spend(player_actions,cost)
+	if cost=="action":last_action_spell_level=0 if bool(detail.get("cantrip",false)) else 1
+	if cost=="bonus":last_bonus_was_spell=true
+	if target!=null and spell=="Command":
+		var dc:=CLASS_CASTING.save_dc(_hero_class,player_character.get("scores",{}))
+		var obeyed:bool=enemies.command_target(target,damage_type,dc)
+		class_spell_effects.erase("Sanctuary")
+		_reveal_attack_noise()
+		_show_combat_notice("Command: "+damage_type if obeyed else "Command had no effect")
+	elif target!=null and spell=="True Strike":
+		start_concentration("True Strike",2.0*ACTIONS.ROUND_SECONDS)
+		true_strike_target=target
+		_show_combat_notice("True Strike ready in six seconds")
+	elif target!=null:
+		var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell)
+		strike["spell"]=spell
+		if spell=="Chromatic Orb":strike["attack_type"]=damage_type
+		if spell=="Shocking Grasp":
+			strike["advantage"]=bool(enemies.mob_for_target(target).get("stats",{}).get("metal_armor",false))
+		if detail.get("attack",false) and not strike.melee:
+			strike["disadvantage"]=_has_adjacent_ranged_threat()
+		var hit:=_resolve_player_strike(target,strike)
+		if spell=="Witch Bolt" and hit and enemies.target_is_alive(target):
+			start_concentration("Witch Bolt",60.0)
+			witch_bolt_target=target
+	elif bool(detail.get("area",false)):
+		_cast_self_area(spell)
+	elif detail.has("heal"):
+		var healing:int=maxi(1,rng.randi_range(1,int(detail.heal[1]))+CLASS_CASTING.casting_modifier(_hero_class,player_character.get("scores",{})))
+		var previous:=player_hp
+		player_hp=mini(_effective_player_max_hp(),player_hp+healing)
+		_show_combat_notice("%s restored %d HP" % [spell,player_hp-previous])
+	else:
+		var duration:=float(detail.get("duration",0.0))
+		if bool(detail.get("concentration",false)):
+			start_concentration(spell,duration)
+		else:
+			class_spell_effects[spell]=duration
+		if spell=="Expeditious Retreat":player_actions["dash"]=ACTIONS.ROUND_SECONDS
+		if spell=="Light":_sync_spell_light()
+		if spell=="False Life":
+			player_temp_hp=maxi(player_temp_hp,rng.randi_range(1,4)+4)
+		_refresh_player_ac()
+		_show_combat_notice(spell+" cast")
+		if spell=="Detect Magic":_scan_detect_magic(0.0)
+	_save_combat_status()
+	_update_combat_hud()
+	_abilities_popup.hide()
+
+func _cast_self_area(spell:String)->void:
+	class_spell_effects.erase("Sanctuary")
+	var facing:=player.global_transform.basis.z
+	var forward:=Vector2(facing.x,facing.z).normalized()
+	var targets:Array[CharacterBody3D]=[]
+	for mob in enemies.mobs:
+		var target:CharacterBody3D=mob.body
+		if not enemies.target_is_alive(target):continue
+		var offset:=target.global_position-player.global_position
+		if absf(offset.y)>15.0*FOOT:continue
+		if not CLASS_CASTING.in_self_area(spell,Vector2(offset.x,offset.z),forward,FOOT):continue
+		if _line_blocked(player,target) or not _can_attack_target(target):continue
+		targets.append(target)
+	var strike:=CLASS_CASTING.strike_profile(_hero_class,player_character.get("scores",{}),spell)
+	strike["shared_damage"]=COMBAT.damage_roll(rng,strike)
+	strike["half_damage_on_save"]=true
+	var total:=0
+	for target in targets:
+		var result:Dictionary=enemies.damage_target(target,strike)
+		total+=int(result.damage)
+		if spell=="Thunderwave" and not bool(result.get("saved",true)) and enemies.target_is_alive(target):
+			var away:=target.global_position-player.global_position
+			away.y=0.0
+			if away.length_squared()>0.001:target.move_and_collide(away.normalized()*(10.0*FOOT))
+	_reveal_attack_noise()
+	_show_combat_notice("%s: %d targets, %d damage" % [spell,targets.size(),total])
+
+func try_shield_reaction(roll:Dictionary)->bool:
+	if not auto_shield_armed or class_effect_active("Shield") or not bool(roll.get("hit",false)):return false
+	if int(roll.get("natural",0))==20 or int(roll.get("total",0))>=_current_player_ac()+5:return false
+	if not _cast_blocker("Shield").is_empty():return false
+	if not spend_rest_resource(CLASS_CASTING.FIRST_LEVEL_SLOTS):return false
+	player_actions=ACTIONS.spend(player_actions,"reaction")
+	class_spell_effects["Shield"]=ACTIONS.ROUND_SECONDS
+	_refresh_player_ac()
+	_save_combat_status()
+	return true
+
+func class_effect_active(spell:String)->bool:
+	return float(class_spell_effects.get(spell,0.0))>0.0 or str(player_concentration.get("spell",""))==spell
+
 func _use_general_ability(name:String)->void:
 	_abilities_popup.hide()
 	if not _general_ability_available(name):
 		_show_combat_notice(name+" unavailable")
 		return
 	match name:
+		"Sustain Witch Bolt":
+			_sustain_witch_bolt()
+		"Retreat Dash":
+			player_actions=ACTIONS.spend(player_actions,"bonus")
+			player_actions["dash"]=ACTIONS.ROUND_SECONDS
+			_show_combat_notice("Expeditious Retreat: bonus action Dash")
+		"Inspect Magical Auras":
+			_spend_primary_action()
+			var auras:=_nearby_magic(true)
+			_show_combat_notice("Visible magical auras: "+", ".join(auras) if not auras.is_empty() else "No visible magical auras")
+		"Wake Sleeper":
+			var sleeper:=_nearby_sleeper()
+			if is_instance_valid(sleeper):
+				_spend_primary_action()
+				enemies.clear_target_condition(sleeper,"unconscious","Sleep")
+				_show_combat_notice("Creature awakened")
+		"War Priest":
+			_attack_once(true)
 		"Off-Hand Attack":
 			_offhand_attack()
 		"Second Wind":
@@ -1162,6 +1972,7 @@ func _use_general_ability(name:String)->void:
 			player_stand_left=3.0
 			_show_combat_notice("Standing up (3 seconds of movement)")
 		"Dodge","Dash","Disengage":
+			if class_effect_active("Witch Bolt"):end_concentration()
 			player_actions=ACTIONS.begin(player_actions,name)
 			_show_combat_notice(name+" active for six seconds")
 		"Grapple","Shove","Knock Prone":
@@ -1172,12 +1983,12 @@ func _use_general_ability(name:String)->void:
 			if name=="Grapple":
 				var gear:=INVENTORY.new()
 				var free_hand:bool=gear.equipped_id("Main Hand")=="" or gear.equipped_id("Off Hand")==""
-				success=enemies.player_grapple(target,_player_size(),free_hand,_player_skill_bonus("Athletics"))
+				success=enemies.player_grapple(target,_player_size(),free_hand,_guided_skill_bonus("Athletics"))
 				if success:
 					player_grappled_enemy=target
 			else:
-				success=enemies.player_shove(target,_player_size(),_player_skill_bonus("Athletics"),name=="Knock Prone")
-			player_actions=ACTIONS.spend(player_actions)
+				success=enemies.player_shove(target,_player_size(),_guided_skill_bonus("Athletics"),name=="Knock Prone")
+			_spend_primary_action()
 			_show_combat_notice(name+(" succeeded" if success else " failed"))
 		"Escape Grapple":
 			var escaped:bool=false
@@ -1187,14 +1998,14 @@ func _use_general_ability(name:String)->void:
 			if escaped:
 				clear_player_condition("grappled")
 				player_grappled_by=null
-			player_actions=ACTIONS.spend(player_actions)
+			_spend_primary_action()
 			_show_combat_notice("Escaped grapple" if escaped else "Escape failed")
 		"Hide":
 			var gear:=INVENTORY.new()
 			var armor_disadvantage:bool=ARMOR.stealth_disadvantage(gear.equipped_id("Body"))
-			var roll:Dictionary=STEALTH.hide(rng,_player_skill_bonus("Stealth"),
+			var roll:Dictionary=STEALTH.hide(rng,_guided_skill_bonus("Stealth"),
 				armor_disadvantage,str(player_character.get("race",""))=="Halfling")
-			player_actions=ACTIONS.spend(player_actions)
+			_spend_primary_action()
 			player_hidden=true
 			player_stealth_total=int(roll.total)
 			if is_instance_valid(enemies):enemies.player_hides()
@@ -1219,6 +2030,7 @@ func advance_wait(seconds:float)->void:
 		for mob in enemies.mobs:
 			mob["attack_cooldown"]=maxf(0.0,float(mob.get("attack_cooldown",0.0))-amount)
 			mob["actions"]=ACTIONS.tick(mob.get("actions",{}),amount)
+			enemies.advance_spell_timers(mob,amount)
 			mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),amount)
 			mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.get("conditions",[]),amount,enemies._mob_repeat_save.bind(mob))
 	world_clock.save_state(_combat_owner_key())
@@ -1259,6 +2071,18 @@ func _build_rest_menu(layer:CanvasLayer)->void:
 	_rest_hit_dice.text="Spend Hit Die"
 	_rest_hit_dice.pressed.connect(_spend_rest_hit_die)
 	container.add_child(_rest_hit_dice)
+	_rest_arcane_recovery=Button.new()
+	_rest_arcane_recovery.name="ArcaneRecovery"
+	_rest_arcane_recovery.text="Arcane Recovery (1 spell slot)"
+	_rest_arcane_recovery.visible=false
+	_rest_arcane_recovery.pressed.connect(_use_arcane_recovery)
+	container.add_child(_rest_arcane_recovery)
+	_rest_prepare_section=VBoxContainer.new()
+	_rest_prepare_section.visible=false
+	container.add_child(_rest_prepare_section)
+	_rest_popup.popup_hide.connect(func():
+		_rest_preparation_open=false
+		_rest_prepare_section.hide())
 	for entry in [["Eat ration","eat"],["Drink from waterskin","drink"]]:
 		var b:=Button.new()
 		b.name="Rest_"+str(entry[1])
@@ -1286,6 +2110,8 @@ func _refresh_rest_menu(message:String="")->void:
 		CONDITIONS.exhaustion_level(player_conditions),float(rest_state.get("food",0.0)),
 		float(rest_state.get("water",0.0)),message]
 	_rest_hit_dice.disabled=not _short_rest_in_progress or available<=0 or player_hp>=_effective_player_max_hp()
+	_rest_arcane_recovery.visible=_hero_class=="Wizard" and bool(player_character.get("complete",false))
+	_rest_arcane_recovery.disabled=not _short_rest_in_progress or not CLASS_CASTING.can_recover_arcane_slot(rest_state,world_clock.elapsed)
 	var trance:Button=_rest_popup.find_child("Rest_trance",true,false)
 	trance.visible=REST.can_trance(str(player_character.get("race","")),str(player_character.get("subrace","")))
 	var food:Button=_rest_popup.find_child("Rest_eat",true,false)
@@ -1315,6 +2141,8 @@ func _begin_rest(kind:String)->void:
 		_refresh_rest_menu("A bedroll or bed is required for a long rest.")
 		return
 	_short_rest_in_progress=false
+	_rest_preparation_open=false
+	_rest_prepare_section.hide()
 	var duration:float=REST.SHORT_SECONDS if not long_rest else REST.TRANCE_SECONDS if trance else REST.LONG_SECONDS
 	var nourished:bool=float(rest_state.get("food",0.0))>=1.0 and float(rest_state.get("water",0.0))>=1.0
 	advance_wait(duration)
@@ -1324,6 +2152,10 @@ func _begin_rest(kind:String)->void:
 		if bool(result.get("recover_exhaustion",false)):
 			player_conditions=CONDITIONS.recover_exhaustion(player_conditions)
 		player_hp=_effective_player_max_hp()
+		if CLASS_CASTING.is_caster(_hero_class) and bool(player_character.get("complete",false)):
+			_rest_preparation_open=true
+			_rest_prepare_draft=CLASS_CASTING.prepared(_hero_class,player_character.get("scores",{}),player_character.get("spellbook",[]),player_character.get("prepared_spells",[]))
+			_show_rest_preparation()
 		report="%s complete. HP restored; %d Hit Dice recovered." % ["Trance" if trance else "Long rest",int(result.get("hit_dice",0))]
 	else:
 		REST.finish_short(rest_state)
@@ -1334,6 +2166,67 @@ func _begin_rest(kind:String)->void:
 	_refresh_condition_icons()
 	_update_combat_hud()
 	_refresh_rest_menu(report)
+
+func _show_rest_preparation()->void:
+	for child in _rest_prepare_section.get_children():
+		_rest_prepare_section.remove_child(child)
+		child.queue_free()
+	var title:=Label.new()
+	title.text="Prepare spells after rest"
+	_rest_prepare_section.add_child(title)
+	var scores:Dictionary=player_character.get("scores",{})
+	var limit:=CLASS_CASTING.SPELLS.prepare_limit(_hero_class,int(scores.get(CLASS_CASTING.SPELLS.ability(_hero_class),10)))
+	var scroll:=ScrollContainer.new()
+	scroll.custom_minimum_size.y=170
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_rest_prepare_section.add_child(scroll)
+	var list:=VBoxContainer.new()
+	scroll.add_child(list)
+	for option in CLASS_CASTING.preparation_options(_hero_class,player_character.get("spellbook",[])):
+		var spell:=str(option)
+		var item:=CheckButton.new()
+		item.text=spell
+		item.button_pressed=spell in _rest_prepare_draft
+		item.disabled=not item.button_pressed and _rest_prepare_draft.size()>=limit
+		item.toggled.connect(_toggle_rest_preparation.bind(spell,limit))
+		list.add_child(item)
+	var apply:=Button.new()
+	apply.text="Save prepared spells"
+	apply.disabled=_rest_prepare_draft.is_empty()
+	apply.pressed.connect(_save_rest_preparation)
+	_rest_prepare_section.add_child(apply)
+	_rest_prepare_section.show()
+
+func _toggle_rest_preparation(chosen:bool,spell:String,limit:int)->void:
+	if not _rest_preparation_open:return
+	if chosen and _rest_prepare_draft.size()<limit:
+		_rest_prepare_draft.append(spell)
+	elif not chosen:
+		_rest_prepare_draft.erase(spell)
+	_show_rest_preparation()
+
+func _save_rest_preparation()->void:
+	if not _rest_preparation_open or not _rest_safe() or _rest_prepare_draft.is_empty():return
+	var cfg:=ConfigFile.new()
+	if cfg.load("user://hero.cfg")!=OK:return
+	if str(cfg.get_value("hero","generation",""))!=str(player_character.get("generation","")):return
+	if str(cfg.get_value("hero","class",""))!=_hero_class:return
+	var selected:=CLASS_CASTING.prepared(_hero_class,player_character.get("scores",{}),player_character.get("spellbook",[]),_rest_prepare_draft)
+	if selected.is_empty():return
+	cfg.set_value("hero","prepared_spells",selected)
+	if cfg.save("user://hero.cfg")!=OK:
+		_refresh_rest_menu("Unable to save prepared spells.")
+		return
+	player_character["prepared_spells"]=selected
+	_rest_preparation_open=false
+	_rest_prepare_section.hide()
+	_refresh_rest_menu("Prepared spells saved.")
+
+func _use_arcane_recovery()->void:
+	if _hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe():return
+	if not CLASS_CASTING.recover_arcane_slot(rest_state,world_clock.elapsed):return
+	REST.save_state(_combat_owner_key(),rest_state)
+	_refresh_rest_menu("Arcane Recovery restored one level-one spell slot.")
 
 func _spend_rest_hit_die()->void:
 	if not _short_rest_in_progress:return
@@ -1367,6 +2260,18 @@ func spend_rest_resource(id:String)->bool:
 	REST.save_state(_combat_owner_key(),rest_state)
 	return true
 
+func _spell_attack_bonus()->int:
+	return rng.randi_range(1,4) if class_effect_active("Bless") else 0
+
+func _spell_save_bonus()->int:
+	if class_effect_active("Bless"):return rng.randi_range(1,4)
+	if class_effect_active("Resistance"):
+		# Capture the bonus before ending the one-use concentration spell.
+		var bonus:=rng.randi_range(1,4)
+		end_concentration()
+		return bonus
+	return 0
+
 func _player_repeat_save(row:Dictionary)->bool:
 	var ability:String=str(row.get("save_ability",""))
 	if ability=="":return false
@@ -1375,15 +2280,27 @@ func _player_repeat_save(row:Dictionary)->bool:
 		row.get("tags",[]))
 	if bool(mods.auto_fail):return false
 	var roll:Dictionary=CORE.roll_d20(rng,
-		CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,ability),
-		bool(mods.advantage),bool(mods.disadvantage),str(player_character.get("race",""))=="Halfling")
+		CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,ability)+_spell_save_bonus(),
+		bool(mods.advantage) or (str(row.get("id","")) in ["charmed","frightened"] and _protected_effect_source(str(row.get("source","")))),bool(mods.disadvantage),str(player_character.get("race",""))=="Halfling")
 	return int(roll.total)>=int(row.get("save_dc",0))
 
 func _advance_combat_status(dt:float)->void:
 	player_conditions=CONDITIONS.advance(player_conditions,dt)
 	player_conditions=CONDITIONS.resolve_repeat_saves(player_conditions,dt,_player_repeat_save)
+	var old_shield:=class_effect_active("Shield")
+	var spell_armor_before:=class_effect_active("Shield of Faith") or class_effect_active("Mage Armor")
 	player_actions=ACTIONS.tick(player_actions,dt)
+	_advance_grease(dt)
+	if float(player_actions.get("action",0.0))<=0.0:last_action_spell_level=-1
+	if float(player_actions.get("bonus",0.0))<=0.0:last_bonus_was_spell=false
+	for spell in class_spell_effects.keys():
+		var left:=float(class_spell_effects[spell])-dt
+		if left<=0.0:
+			class_spell_effects.erase(spell)
+			if spell=="False Life":player_temp_hp=0
+		else:class_spell_effects[spell]=left
 	offhand_followup_left=maxf(0.0,offhand_followup_left-dt)
+	war_priest_followup_left=maxf(0.0,war_priest_followup_left-dt)
 	attack=float(player_actions.get("action",0.0))
 	if CONDITIONS.ends_concentration(player_conditions) and not player_concentration.is_empty():
 		player_concentration.clear()
@@ -1395,6 +2312,12 @@ func _advance_combat_status(dt:float)->void:
 				player_concentration.clear()
 			else:
 				player_concentration["remaining"]=duration
+	if class_effect_active("Witch Bolt") and not _witch_bolt_connected():end_concentration()
+	_sync_fog_cloud_visual()
+	_sync_spell_light()
+	_scan_detect_magic(dt)
+	if old_shield!=class_effect_active("Shield") or spell_armor_before != (class_effect_active("Shield of Faith") or class_effect_active("Mage Armor")):
+		_refresh_player_ac()
 	if player_stand_left>0.0:
 		player_stand_left=maxf(0.0,player_stand_left-dt)
 		if player_stand_left==0.0:
@@ -1450,18 +2373,23 @@ func _search_nearest_corpse() -> void:
 	var id:=str(item.id)
 	var details:Dictionary=INVENTORY.new().detail(id)
 	var item_name:=str(details.get("name",id))+(" +%d" % int(item.get("enhancement",0)) if int(item.get("enhancement",0))>0 else "")
+	var component:=str(item.get("component",""))
+	if component!="":
+		item_name+=" and "+str(INVENTORY.new().detail(component).get("name",component))
 	var dialog:=ConfirmationDialog.new()
 	dialog.name="CorpseLootDialog"
 	dialog.title="Search Corpse"
-	dialog.dialog_text="Found: %s\nTake this weapon?" % item_name
-	dialog.ok_button_text="Take Weapon"
+	dialog.dialog_text="Found: %s\nTake the loot?" % item_name
+	dialog.ok_button_text="Take Loot"
 	dialog.process_mode=Node.PROCESS_MODE_ALWAYS
 	add_child(dialog)
 	loot_dialog=dialog
 	dialog.confirmed.connect(func():
 		# Save first; consume the corpse's loot only on successful transfer.
-		if INVENTORY.new().add_item(id,int(item.variant),int(item.get("enhancement",0))):
+		var gear=INVENTORY.new()
+		if gear.add_item(id,int(item.variant),int(item.get("enhancement",0))):
 			if enemies.claim_corpse_weapon(corpse):
+				if component!="":gear.add_item(component)
 				_show_combat_notice("Looted " + item_name)
 		else:
 			_show_combat_notice("Inventory could not store the weapon")
@@ -1506,6 +2434,20 @@ func _unhandled_key(event: InputEvent) -> void:
 		hud_action("A")
 
 func _unhandled_input(event: InputEvent) -> void:
+	if pending_ground_spell!="":
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index==MOUSE_BUTTON_RIGHT:_cancel_ground_spell()
+			elif event.button_index==MOUSE_BUTTON_LEFT:_aim_ground_spell(event.position)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventScreenTouch and event.pressed:
+			_aim_ground_spell(event.position)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+			_cancel_ground_spell()
+			get_viewport().set_input_as_handled()
+			return
 	if not pc_mode: return
 	if event is InputEventKey:
 		_unhandled_key(event)
@@ -1591,7 +2533,9 @@ func hud_action(name: String):
 		stick = Vector2.ZERO
 		_sync_pc_mouse_mode()
 	elif name == "Attack": action("Attack")
-	elif name == "Abilities": _open_general_abilities()
+	elif name == "Abilities":
+		if pending_ground_spell!="":_cancel_ground_spell()
+		_open_general_abilities()
 	elif name == "Racial": _open_racial_abilities()
 	elif name == "Speed": _apply_gameplay_speed(world_clock.speed%3+1)
 	elif name == "Lock":
@@ -1676,7 +2620,8 @@ func action(title: String):
 		if jump_cooldown <= 0.0 and player.is_on_floor() and CONDITIONS.can_move(player_conditions) and player_stand_left<=0.0:
 			jump_cooldown = TEST_JUMP_COOLDOWN_SECONDS
 			jump_animation_left = 0.65
-			player.velocity.y = JUMP_VELOCITY
+			empowered_jump_in_flight=class_effect_active("Jump")
+			player.velocity.y=JUMP_VELOCITY*(sqrt(3.0) if empowered_jump_in_flight else 1.0)
 	elif title == "Attack":
 		_attack_once()
 
@@ -1693,6 +2638,9 @@ func _player_reaction_attack(target:CharacterBody3D)->void:
 	player_actions=ACTIONS.spend(player_actions,"reaction")
 	var strike:Dictionary=_player_attack_profile()
 	strike["conditions"]=player_conditions
+	strike["attack_bonus"]=int(strike.get("attack_bonus",0))+_spell_attack_bonus()
+	_apply_true_strike(target,strike)
+	class_spell_effects.erase("Sanctuary")
 	enemies.damage_target(target,strike)
 	if jump_animation_left<=0.0:play_imported_animation("attack")
 	_show_combat_notice("Opportunity attack used reaction")
@@ -1710,6 +2658,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 		if damage>0 and is_instance_valid(damage_feedback) and is_instance_valid(player) and is_instance_valid(camera):
 			var source:Vector3=attacker_position if attacker_position.is_finite() else player.global_position
 			damage_feedback.indicate(source,player.global_position,camera.global_transform.basis)
+		if damage>0:player_conditions=CONDITIONS.remove_condition(player_conditions,"unconscious","Sleep")
 		var remaining:int=damage
 		if player_temp_hp>0:
 			var absorbed:int=mini(player_temp_hp,remaining)
@@ -1718,10 +2667,13 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 		player_hp = maxi(0,player_hp-remaining)
 		if damage>0 and not player_concentration.is_empty():
 			var con_bonus:int=CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,"CON")
+			# Resistance cannot protect the concentration keeping itself active.
+			if class_effect_active("Bless"):con_bonus+=rng.randi_range(1,4)
 			var focus_save:Dictionary=ACTIONS.concentration_save(rng,damage,con_bonus,player_conditions,
 				str(player_character.get("race","")),str(player_character.get("subrace","")))
 			if not bool(focus_save.get("success",false)):
 				player_concentration.clear()
+				_refresh_player_ac()
 				_show_combat_notice("Concentration lost (CON DC %d)" % int(focus_save.dc))
 		_save_combat_status()
 		if player_hp==0:
@@ -1840,10 +2792,17 @@ func _reveal_attack_noise()->void:
 	if is_instance_valid(enemies):enemies.register_player_noise("attack")
 	_refresh_condition_icons()
 
-func _attack_once() -> void:
-	if player_hp<=0 or not ACTIONS.available(player_actions,player_conditions):return
-	# A swing still consumes an action if it misses or no creature is in reach.
-	player_actions=ACTIONS.spend(player_actions)
+func _attack_once(war_priest:bool=false) -> void:
+	if player_hp<=0:return
+	if war_priest:
+		if not _war_priest_available():return
+	elif not ACTIONS.available(player_actions,player_conditions):
+		return
+	else:
+		# A regular swing still consumes an action even without a target.
+		_spend_primary_action()
+		if _hero_class=="Cleric" and not WEAPON_STATS.data(player_weapon_item).is_empty():
+			war_priest_followup_left=float(player_actions.action)
 	attack=float(player_actions.action)
 	punch_left=1.0 if MODELS[model_index]=="female_goblin" else 0.5
 	if jump_animation_left<=0.0:play_imported_animation("attack")
@@ -1902,9 +2861,14 @@ func _attack_once() -> void:
 		var adjacent:=_has_adjacent_ranged_threat()
 		strike["melee"]=false
 		strike["disadvantage"]=bool(strike.get("disadvantage",false)) or horizontal_distance>float(weapon_rules.range_normal)*FOOT or adjacent
-	else:
+	elif not war_priest:
 		offhand_followup_weapon=_offhand_weapon()
 		offhand_followup_left=float(player_actions.action) if offhand_followup_weapon!="" else 0.0
+	if war_priest:
+		if not spend_rest_resource(CLASS_CASTING.WAR_PRIEST):return
+		player_actions=ACTIONS.spend(player_actions,"bonus")
+		war_priest_followup_left=0.0
+		_save_combat_status()
 	_resolve_player_strike(target,strike)
 
 func _has_adjacent_ranged_threat()->bool:
@@ -1920,13 +2884,45 @@ func _can_attack_target(target:CharacterBody3D)->bool:
 			return false
 	return true
 
-func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->void:
+func _apply_true_strike(target:CharacterBody3D,strike:Dictionary)->void:
+	if not class_effect_active("True Strike") or not is_instance_valid(true_strike_target) or target!=true_strike_target:return
+	var left:=float(player_concentration.get("remaining",0.0))
+	if left<=0.0 or left>ACTIONS.ROUND_SECONDS:return
+	strike["advantage"]=true
+	true_strike_target=null
+	end_concentration()
+
+func _spend_primary_action()->void:
+	if class_effect_active("Witch Bolt"):end_concentration()
+	player_actions=ACTIONS.spend(player_actions)
+
+func _witch_bolt_connected()->bool:
+	return class_effect_active("Witch Bolt") and enemies.target_is_alive(witch_bolt_target) and player.global_position.distance_to(witch_bolt_target.global_position)<=30.0*FOOT and not _line_blocked(player,witch_bolt_target)
+
+func _sustain_witch_bolt()->void:
+	if not _witch_bolt_connected() or not ACTIONS.available(player_actions,player_conditions):return
+	player_actions=ACTIONS.spend(player_actions)
+	last_action_spell_level=-1
+	var strike:Dictionary={"automatic_hit":true,"shared_damage":rng.randi_range(1,12),"attack_type":"lightning","melee":false}
+	var result:Dictionary=enemies.damage_target(witch_bolt_target,strike)
+	if bool(result.get("defeated",false)):end_concentration()
+	_reveal_attack_noise()
+	_show_combat_notice("Witch Bolt dealt %d lightning damage" % int(result.damage))
+	_save_combat_status()
+
+func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
+	if str(strike.get("saving_throw",""))=="":
+		strike["attack_bonus"]=int(strike.get("attack_bonus",0))+_spell_attack_bonus()
+		_apply_true_strike(target,strike)
+	class_spell_effects.erase("Sanctuary")
+	if not strike.has("saving_throw") and class_effect_active("Divine Favor") and strike.has("attack_type"):
+		strike["divine_favor"]=true
 	strike["conditions"]=player_conditions
 	strike["advantage"]=bool(strike.get("advantage",false)) or not enemies.mob_can_see_player(enemies.mob_for_target(target))
 	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not _player_can_see(target) or LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),_sunlight_at(target.global_position))
 	var result:Dictionary=enemies.damage_target(target,strike)
 	_reveal_attack_noise()
-	if not bool(result.get("valid",false)):return
+	if not bool(result.get("valid",false)):return false
 	if not bool(result.get("hit",false)):
 		_show_combat_notice("Miss: %s (AC %d)" % [str(result.kind),
 			int(enemies.get_target_stats(target).get("ac",0))])
@@ -1936,6 +2932,7 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->void:
 		_show_combat_notice("Hit %s for %d (%d HP left)" % [
 			str(result.kind),int(result.damage),int(result.remaining_hp)])
 	_refresh_target()
+	return bool(result.hit)
 
 func _apply_gameplay_speed(rate:int)->void:
 	world_clock.set_speed(rate)
@@ -2017,8 +3014,32 @@ func register_light_source(kind:String,position:Vector3,direction:Vector3=Vector
 func unregister_light_source(index:int)->void:
 	if index>=0 and index<_light_sources.size():_light_sources[index]={}
 
-func _illumination_blocked(origin:Vector3,target:Vector3)->bool:
+func _sync_spell_light()->void:
+	if not class_effect_active("Light"):
+		if is_instance_valid(spell_light):
+			spell_light.queue_free()
+			spell_light=null
+			unregister_light_source(spell_light_source)
+			spell_light_source=-1
+		return
+	if not is_instance_valid(player):return
+	var position:=player.global_position+Vector3.UP*1.25
+	if not is_instance_valid(spell_light):
+		spell_light=OmniLight3D.new()
+		spell_light.omni_range=40.0*FOOT
+		spell_light.light_energy=1.15
+		spell_light.shadow_enabled=false
+		add_child(spell_light)
+		if spell_light_source<0:
+			spell_light_source=register_light_source("Light",position)
+		else:
+			_light_sources[spell_light_source]=LIGHTING.source("Light",position)
+	spell_light.global_position=position
+	if spell_light_source>=0:_light_sources[spell_light_source]["position"]=position
+
+func _illumination_blocked(origin:Vector3,target:Vector3,exclude_player:bool=false)->bool:
 	var ray:=PhysicsRayQueryParameters3D.create(origin+Vector3.UP*0.4,target+Vector3.UP*0.4)
+	if exclude_player and is_instance_valid(player):ray.exclude=[player.get_rid()]
 	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _light_at(position:Vector3)->int:
@@ -2028,7 +3049,7 @@ func _light_at(position:Vector3)->int:
 		var origin:Vector3=source.get("position",Vector3.ZERO)
 		var length_ft:float=Vector2(origin.x-position.x,origin.z-position.z).length()/FOOT
 		if length_ft>float(source.get("bright_ft",0.0))+float(source.get("dim_ft",0.0)):continue
-		if not _illumination_blocked(origin,position):reachable.append(source)
+		if not _illumination_blocked(origin,position,str(source.get("kind",""))=="Light"):reachable.append(source)
 	return LIGHTING.local_light(LIGHTING.ambient(world_clock.hour()),_cover_at(position),reachable,position)
 
 func _sunlight_at(position:Vector3)->bool:
@@ -2045,7 +3066,7 @@ func _line_blocked(observer:CharacterBody3D,target:CharacterBody3D)->bool:
 func _player_can_see(target:CharacterBody3D)->bool:
 	if not is_instance_valid(target) or not is_instance_valid(player):return false
 	var distance_ft:float=enemies.flat_distance(player.global_position,target.global_position)/FOOT
-	var blocked:bool=_line_blocked(player,target)
+	var blocked:bool=_line_blocked(player,target) or fog_obscures(player.global_position+Vector3.UP,target.global_position+Vector3.UP)
 	var mob:Dictionary=enemies.mob_for_target(target)
 	if CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"):return false
 	var target_light:int=_light_at(target.global_position)
@@ -2112,9 +3133,12 @@ func _physics_process(dt):
 	var stick_running := Input.is_key_pressed(KEY_SHIFT) if pc_mode else stick.length() >= RUN_STICK_THRESHOLD
 	var is_running := (running or stick_running) and not sneaking and not CONDITIONS.has_condition(player_conditions,"prone")
 	var vertical := player.velocity.y
+	if player.is_on_floor() and vertical<=0.0:empowered_jump_in_flight=false
 	var speed_multiplier := SNEAK_SPEED_FACTOR if sneaking and not CONDITIONS.has_condition(player_conditions,"prone") else 2.0 if is_running else 1.0
 	var speed_ft:int=int(player_racial_profile.get("speed_ft",30))-player_speed_penalty_ft
+	if class_effect_active("Longstrider"):speed_ft+=10
 	var walking_speed:float=float(speed_ft)*FOOT/6.0
+	walking_speed*=grease_movement_factor(player.global_position)
 	walking_speed*=CONDITIONS.movement_factor(player_conditions,player_actions,CONDITIONS.has_condition(player_conditions,"prone"))
 	if is_instance_valid(player_grappled_enemy):
 		walking_speed*=ACTIONS.dragged_speed_factor(_player_size(),str(enemies.get_target_stats(player_grappled_enemy).get("size","Medium")))
@@ -2130,6 +3154,7 @@ func _physics_process(dt):
 				var towards:Vector3=creature.global_position-player.global_position
 				towards.y=0.0
 				if direction.dot(towards)>0.0:direction=Vector3.ZERO
+	if empowered_jump_in_flight:speed_multiplier*=sqrt(3.0)
 	player.velocity.x = direction.x * walking_speed * speed_multiplier
 	player.velocity.z = direction.z * walking_speed * speed_multiplier
 	player.velocity.y = -0.5 if player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
@@ -2211,6 +3236,8 @@ func _physics_process(dt):
 	if not pc_mode:
 		camera.v_offset = 0.0
 		camera.h_offset = 0.0
+	if class_effect_active("Harmless Tremor"):
+		camera.v_offset=0.018*sin(float(class_spell_effects["Harmless Tremor"])*14.0)
 	jump_cooldown = maxf(0.0, jump_cooldown-time_delta)
 	combat_notice_left = maxf(0.0,combat_notice_left-dt)
 	if combat_notice_left == 0.0 and not combat_notice.is_empty():
@@ -2240,6 +3267,10 @@ func _refresh_player_ac()->void:
 	player_cached_ac=ARMOR.ac(body_id,equipment.equipped_id("Off Hand")=="shield",
 		CHAR_PROFILE.score(player_character,"DEX"),
 		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"),defense)
+	if class_effect_active("Mage Armor") and ARMOR.data(body_id).is_empty():player_cached_ac+=3
+	if class_effect_active("Shield of Faith"):player_cached_ac+=2
+	if class_effect_active("Shield"):player_cached_ac+=5
+	if is_instance_valid(enemies):enemies.player_ac=player_cached_ac
 
 func _character_sheet_summary()->Dictionary:
 	var result:Dictionary={"HP":player_hp,"MaxHP":player_max_hp,"TempHP":player_temp_hp,

@@ -1,6 +1,8 @@
 extends RefCounted
 ## Exported from the legacy Equipment.java catalog.
 const ITEMS = {
+  "spell_diamond": {"id":"spell_diamond","name":"Diamond (50 gp)","weight":0.01,"type":"Gear","icon":-1},
+  "holy_water": {"id":"holy_water","name":"Holy Water","weight":1.0,"type":"Gear","icon":-1},
   "arrow": {"id":"arrow","name":"Arrow","weight":0.05,"type":"Gear","icon":-1},
   "crossbow_bolt": {"id":"crossbow_bolt","name":"Crossbow Bolt","weight":0.075,"type":"Gear","icon":-1},
   "sling_bullet": {"id":"sling_bullet","name":"Sling Bullet","weight":0.075,"type":"Gear","icon":-1},

@@ -339,3 +339,15 @@ GitHub production run 46966785154 for commit 4fe17a3 failed at Install Godot and
 
 ## v0.3.264 Fighter Build 2
 Second Wind and five Fighting Styles source-connected. User approved deferring Protection pending an allied combat target. See docs/fighter-build2-v0.3.264.md for scope and verification.
+
+## Combined spellcasting candidate after v0.3.264
+Local working-tree checkpoint. Shared spellcasting, Wizard preparation and Arcane Recovery, War Cleric preparation and War Priest, and an initial set of effects are connected; the full roster is incomplete. Spare the Dying is deferred by the user until downed allies exist. Six current isolated checks passed. See docs/combined-spellcasting-candidate.md. No version bump, commit, push or publication.
+
+Combined casting continuation: Burning Hands, Thunderwave, Shield and Magic Missile connected and targeted casting checks passed on PC and simulated Android. Ground-point targeting, rituals and remaining spell effects still gate the combined release.
+
+Ground and ritual continuation: Sleep, Grease, Fog Cloud and Detect Magic source-connected. Six isolated checks passed. Physical touch/visual validation and the remaining spell roster still gate combined publication. See docs/combined-spellcasting-candidate.md.
+
+Combat/utility continuation: 33 unique spells source-connected. Final Windows and simulated Android casting checks and Fighter/combat/rest regressions passed. Eight approved effects remain and Spare the Dying is deferred. No combined release yet.
+
+## v0.3.265 — Level-one Wizard and War Cleric
+Shared spellcasting, preparation, slots, targeting, concentration, rituals and recovery are connected. Wizard spellbook and Arcane Recovery, plus War Cleric domain spells and War Priest, are available in the forest. All 41 in-scope catalog entries have gameplay paths. The 50 gp diamond and holy water are forest corpse loot. Spare the Dying is deferred until downed allies exist. See docs/spellcasting-v0.3.265.md for the current world boundaries and verification.

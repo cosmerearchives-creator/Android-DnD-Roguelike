@@ -16,7 +16,7 @@ static func new_state(character_class:String="Fighter",level:int=1)->Dictionary:
     return {"hit_dice":{character_class:maxi(1,level)},"spent":{},
         "resources":{},"food":0.0,"water":0.0,"starvation_days":0.0,
         "sleep_debt":0,"next_survival":DAY_SECONDS,"next_sleep_check":DAY_SECONDS,
-        "last_long_end":-DAY_SECONDS,"last_long_start":-DAY_SECONDS,"water_storage":0.5}
+        "wizard_arcane_recovery":-DAY_SECONDS,"last_long_end":-DAY_SECONDS,"last_long_start":-DAY_SECONDS,"water_storage":0.5}
 
 static func load_state(owner:String,character_class:String="Fighter",level:int=1,path:String=SAVE_PATH,elapsed:float=0.0)->Dictionary:
     var result:Dictionary=new_state(character_class,level)

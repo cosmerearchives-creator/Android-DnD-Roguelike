@@ -10,6 +10,7 @@ const CORE=preload("res://character_rules.gd")
 const CHAR_PROFILE=preload("res://character_profile.gd")
 const WEAPON_STATS=preload("res://weapon_stats.gd")
 const SPELLS=preload("res://level_one_spells.gd")
+const CLASS_CASTING=preload("res://class_spellcasting.gd")
 const WEARABLE=preload("res://player_equipment_visual.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
 const FONT:Font=FANTASY.LABEL_FONT
@@ -1595,6 +1596,13 @@ func _finish() -> void:
 		_select_page("Abilities" if need_ability else "Proficiencies")
 		_warning_label.text="Complete all required racial choices before proceeding."
 		return
+	if CLASS_CASTING.is_caster(_selected_class):
+		var options:=CLASS_CASTING.preparation_options(_selected_class,_spellbook)
+		var selected:=CLASS_CASTING.listed(_prepared_spells,options)
+		if _cantrips.size()!=3 or (_selected_class=="Wizard" and _spellbook.size()!=6) or selected.size()!=_prepared_spells.size() or selected.is_empty() or selected.size()>_preparation_limit():
+			_select_page("Class")
+			_warning_label.text="Complete your cantrip, spellbook and spell preparation choices."
+			return
 	var candidate:Dictionary={"class":_selected_class,"background":_selected_background,
 		"class_skills":_class_skills,"fighting_style":_fighting_style,
 		"cantrips":_cantrips,"spellbook":_spellbook,"prepared_spells":_prepared_spells}
@@ -1627,16 +1635,7 @@ func _finish() -> void:
 	_profile.set_value("hero","fighting_style",_fighting_style)
 	_profile.set_value("hero","cantrips",_cantrips.duplicate())
 	_profile.set_value("hero","spellbook",_spellbook.duplicate())
-	var base_scores:Dictionary={}
-	for index in 6:base_scores[CORE.ABILITIES[index]]=int(_assigned_scores[index])
-	var final_scores:Dictionary=RACIAL_RULES.adjusted_abilities(base_scores,
-		str(appearance.get("race","")),str(appearance.get("subrace","")),_racial_choices.get("abilities",[]))
-	var prepared_for_save:Array=_prepared_spells.duplicate()
-	if _selected_class=="Wizard":
-		prepared_for_save=_spellbook.slice(0,mini(_spellbook.size(),maxi(1,1+CORE.modifier(int(final_scores.get("INT",10))))))
-	elif _selected_class=="Cleric":
-		prepared_for_save=SPELLS.first_level("Cleric").slice(0,maxi(1,1+CORE.modifier(int(final_scores.get("WIS",10)))))
-	_profile.set_value("hero","prepared_spells",prepared_for_save.duplicate())
+	_profile.set_value("hero","prepared_spells",_prepared_spells.duplicate())
 	_profile.set_value("hero","background_languages",_background_languages.duplicate())
 	_profile.set_value("hero","starting_equipment",_starting_equipment.duplicate(true))
 	_profile.set_value("hero","name",_hero_name)
@@ -1861,13 +1860,27 @@ func _show_class_page()->void:
 			y+=47.0
 	else:
 		y+=12.0
-		y=_selected_row("Cantrips",_cantrips,SPELLS.cantrips(_selected_class),3,y,func(n:String):_toggle_list("_cantrips",n,3))
+		var cantrip_options:=SPELLS.cantrips(_selected_class)
+		cantrip_options.erase("Spare the Dying")
+		_cantrips.erase("Spare the Dying")
+		y=_selected_row("Cantrips",_cantrips,cantrip_options,3,y,func(n:String):_toggle_list("_cantrips",n,3))
 		if _selected_class=="Wizard":
 			y=_selected_row("Spellbook",_spellbook,SPELLS.first_level("Wizard"),6,y,func(n:String):_toggle_list("_spellbook",n,6))
-		else:
-			_prepared_spells=SPELLS.first_level("Cleric").duplicate()
+		var options:=CLASS_CASTING.preparation_options(_selected_class,_spellbook)
+		_prepared_spells=CLASS_CASTING.listed(_prepared_spells,options)
+		var capacity:=_preparation_limit()
+		y=_selected_row("Prepared Spells",_prepared_spells,options,capacity,y,func(n:String):_toggle_list("_prepared_spells",n,capacity))
+		if _selected_class=="Cleric":
+			_control_label("Always prepared: "+", ".join(SPELLS.DOMAIN),y,18)
+			y+=40.0
 	controls.custom_minimum_size.y=maxf(620.0,y+55.0)
 	FANTASY.style_tree(controls)
+
+func _preparation_limit()->int:
+	var base:Dictionary={}
+	for i in mini(_assigned_scores.size(),6):base[CORE.ABILITIES[i]]=int(_assigned_scores[i])
+	var scores:=RACIAL_RULES.adjusted_abilities(base,str(appearance.get("race","")),str(appearance.get("subrace","")),_racial_choices.get("abilities",[]))
+	return SPELLS.prepare_limit(_selected_class,int(scores.get(SPELLS.ability(_selected_class),10)))
 
 func _choose_class(value:String)->void:
 	if value==_selected_class:return

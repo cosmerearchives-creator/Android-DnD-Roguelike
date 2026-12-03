@@ -13,6 +13,8 @@ var visual:Node3D
 var animator:AnimationPlayer
 var light:OmniLight3D
 var flicker_time:=0.0
+var extinguished:=false
+var thaumaturgy_left:=0.0
 
 func _ready() -> void:
     name="TavernCampfire"
@@ -60,10 +62,18 @@ func _ready() -> void:
 
 func _process(delta:float) -> void:
     # Subtle flicker follows active gameplay, not OS time, with no heat/damage.
-    if light==null:return
+    if light==null or extinguished:return
     flicker_time+=delta
     var light_delta:=0.13*sin(flicker_time*8.4)+0.07*sin(flicker_time*13.7)
-    light.light_energy=1.4+light_delta
+    thaumaturgy_left=maxf(0.0,thaumaturgy_left-delta)
+    light.light_energy=1.4+light_delta+(0.7*sin(flicker_time*11.0) if thaumaturgy_left>0.0 else 0.0)
+
+func extinguish()->void:
+    extinguished=true
+    if is_instance_valid(light):light.hide()
+    if is_instance_valid(visual):
+        for flame in visual.find_children("fire_part_*","Node3D",true,false):
+            flame.hide()
 
 func _fix_unscaled_flame_cards(node:Node) -> void:
     if node is MeshInstance3D and node.name in UNSCALED_FLAME_CARDS:

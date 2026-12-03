@@ -6,7 +6,7 @@ const LIGHTING = preload("res://world_illumination.gd")
 
 const SOUND_FEET = {
     "sneak":8.0, "walk":20.0, "run":45.0,
-    "jump":45.0, "attack":80.0, "explosion":150.0
+    "jump":45.0, "attack":80.0, "explosion":150.0, "booming_voice":90.0
 }
 const AWARENESS_SECONDS := 12.0
 
@@ -47,7 +47,7 @@ static func sound_heard(kind:String,distance_ft:float,blocked:bool=false,
 
 static func sound_reveals_hidden(kind:String,stealth_total:int,passive_total:int)->bool:
     # Quiet movement is contested; loud physical actions expose their location.
-    return kind in ["attack","explosion"] or notice_hidden(stealth_total,passive_total)
+    return kind in ["attack","explosion","booming_voice"] or notice_hidden(stealth_total,passive_total)
 
 static func next_awareness(current:String,visual_contact:bool,heard_noise:bool,
         active_search:bool=false)->String:

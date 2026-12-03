@@ -368,3 +368,6 @@ GitHub production run 46966785154 for commit 4fe17a3 failed at Install Godot and
 
 ## v0.3.264 Fighter Build 2
 Second Wind and five Fighting Styles source-connected. User approved deferring Protection pending an allied combat target. See docs/fighter-build2-v0.3.264.md for scope and verification.
+
+## v0.3.265 — Level-one Wizard and War Cleric
+Shared spellcasting, preparation, slots, targeting, concentration, rituals and recovery are connected. Wizard spellbook and Arcane Recovery, plus War Cleric domain spells and War Priest, are available in the forest. All 41 in-scope catalog entries have gameplay paths. The 50 gp diamond and holy water are forest corpse loot. Spare the Dying is deferred until downed allies exist. See docs/spellcasting-v0.3.265.md for the current world boundaries and verification.
