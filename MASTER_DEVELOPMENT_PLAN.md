@@ -364,3 +364,7 @@ Outside combat accelerate world clock for official don/doff times: light 1/1 min
 
 ## 2026-12-03 — Combat weapon switching APPROVED
 One free object interaction per 6/3/2-second combat cycle; draw, sheathe or combined main/secondary switch consumes it, dropping free, additional interactions action. Shield equip/remove action. Two-handed weapons require both hands available. No attack cooldown reset or extra attacks. Outside combat unrestricted. Adapted combined switch; audit attachment and animation compatibility. Planning only.
+
+
+## 2026-12-03 — Ammunition and thrown weapons APPROVED
+Consume compatible ammunition per attack including misses, auto draw from inventory, prevent firing without ammo. Thrown weapons leave hand/inventory, retrieve from ground/corpses, auto ready identical spare when action economy permits. Postcombat Recover Ammunition advances clock one minute and returns half eligible expended ammunition; respect individual magical item rules. Firearms retain custom rules. Adapted inventory/recovery interface. Audit existing ammo and items. Planning only.
