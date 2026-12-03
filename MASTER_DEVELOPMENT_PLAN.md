@@ -344,3 +344,7 @@ Track world location, duration and caster independently of chunk visuals. Restor
 
 ## 2026-12-03 — Spell upcasting interface APPROVED
 Official eligible higher slots and spell-specific scaling, cantrip character-level scaling. Configurable Lowest Available (default), Highest Available and Manual slot selection; manual previews incremental benefits. Separate Pact Magic resources, official multiclass interactions deferred until multiclassing. Adapted interface; higher-level tests deferred. Planning only.
+
+
+## 2026-12-03 — Spell preparation interface APPROVED
+After long rest offer optional preparation interface; retain previous valid choices by default, display capacity and available spells, include mandatory domain spells outside capacity, advance clock for required preparation time when changing list, lock confirmed/skipped selections until next long rest. Preserve class-specific official preparation limits. Audit and reuse existing functionality. Planning only. User also approved finishing remaining racial, equipment and combat planning before development, with smaller testable publishing batches.
