@@ -456,3 +456,7 @@ CHA casting, two cantrips and two known spells at level one, one level-one Pact 
 
 ## 2026-12-03 — Archfey Fey Presence APPROVED
 Action, directional 10-foot cube originating from Warlock, area preview, choose Charm or Frighten for affected creatures, individual Wisdom saves against spell save DC, respect immunities, duration through end of next turn. Shared one use per short/long rest; no concentration or slot. Reuse condition systems. Rules-accurate with adapted targeting. Verify area targeting and condition/friendly interactions. Planning only. Next: Fiend Dark One's Blessing.
+
+
+## 2026-12-03 — Fiend Dark One's Blessing APPROVED
+Automatically grant temporary HP equal to Warlock level + CHA modifier (minimum 1) when Warlock reduces hostile creature to zero HP, including attributed weapon/spell/damage-over-time kills. No cooldown or usage limit. Display temporary HP separately, absorb damage first, retain higher amount without stacking, clear on long rest. Rules-accurate with adapted automatic selection. Verify kill attribution and temporary HP handling. Planning only. Next: Great Old One Awakened Mind.
