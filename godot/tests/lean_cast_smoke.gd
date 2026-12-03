@@ -271,35 +271,18 @@ func _run() -> void:
     if absf(world.attack - world.TEST_ATTACK_COOLDOWN_SECONDS) > 0.0001:
         _fail("Repeated attack bypasses the shared six-second cooldown")
         return
-    # World spawns playable-race Hostile Adventurers on either of the user's
-    # original female (66-joint) or male (82-joint) rigs. Preserve the shared
-    # movement and original layered weapon animations on both supplied models.
-    # Spawn gender is randomized by the spawner even with an explicit path;
-    # collect both original rigs deterministically using a fixed seed and
-    # a bounded number of spawns, without altering gameplay spawn behavior.
-    world.enemies.rng.seed=20261130
-    var spawned_genders:Dictionary={}
-    for attempt in range(10):
-        var before:int=world.enemies.mobs.size()
-        world.enemies._spawn(world.enemies.HOSTILE_MODEL,world.enemies.HOSTILE_KIND)
-        if world.enemies.mobs.size()>before:
-            spawned_genders[str(world.enemies.mobs.back().gender)]=true
-        if spawned_genders.has("Male") and spawned_genders.has("Female"):
-            break
-    if not spawned_genders.has("Male") or not spawned_genders.has("Female"):
-        _fail("Hostile spawner failed to generate both supplied male and female character rigs")
-        return
-    var validated_hostile_genders:Dictionary={}
+    # The current roster uses the original female 66-joint rig.
+    world.enemies._spawn(world.enemies.HOSTILE_MODEL, world.enemies.HOSTILE_KIND)
+    var validated_hostile := false
     for mob in world.enemies.mobs:
         if mob.kind != world.enemies.HOSTILE_KIND:
             continue
         var visual := mob.body.get_node_or_null("CharacterVisual") as Node3D
         var skeleton:Skeleton3D=Shared.find_skeleton(visual) if visual!=null else null
-        var required_joints:int=82 if str(mob.gender)=="Male" else 66
         if not is_instance_valid(mob.animator) or not is_instance_valid(mob.layered) or skeleton==null:
             _fail("Hostile Adventurer missing shared animation or original supplied skeleton: "+str(mob.gender))
             return
-        if skeleton.get_bone_count()!=required_joints or str(mob.get("weapon","")) not in world.enemies.WEAPONS.catalog():
+        if str(mob.gender) != "Female" or skeleton.get_bone_count() != 66 or str(mob.get("weapon", "")) not in world.enemies.WEAPONS.catalog():
             _fail("Hostile Adventurer wrong original rig or equipped weapon: "+str(mob.gender))
             return
         if not mob.animator.has_animation("Movement_WalkMale_01_Standard") or not mob.animator.has_animation(world.enemies.WEAPONS.attack_clip(str(mob.weapon))):
@@ -314,9 +297,9 @@ func _run() -> void:
             if facing.normalized().dot(direction)>-0.99:
                 _fail("Hostile Adventurer imported mesh facing backward during movement: "+str(mob.gender))
                 return
-        validated_hostile_genders[str(mob.gender)]=true
-    if not validated_hostile_genders.has("Male") or not validated_hostile_genders.has("Female"):
-        _fail("Hostile Adventurer regression did not exercise both original supplied humanoid rigs")
+        validated_hostile = true
+    if not validated_hostile:
+        _fail("Hostile Adventurer regression did not exercise the original female rig")
         return
     world.enemies._spawn("res://assets/twig_blight.glb", "Twig Blight")
     var twig_found := false
