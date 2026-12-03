@@ -387,6 +387,7 @@ func _set_page_menu(choices: Dictionary, selected: String, choose: Callable) -> 
 		button.clip_text = true
 		button.tooltip_text = button.text
 		FANTASY.button(button, 20, active)
+		button.modulate = Color("#ffc07a") if active else Color.WHITE
 		button.add_theme_stylebox_override("normal", _style(active, "category"))
 		button.add_theme_stylebox_override("hover", _style(true, "category"))
 		button.pressed.connect(choose.bind(choice))
@@ -1275,6 +1276,7 @@ func _select_page(page:String) -> void:
 		_race_menu.visible=false
 		for c in category_controls.values():c.visible=false
 		_clear_controls()
+		_warning_label.text=""
 		for panel in body_panels:panel.visible=false
 		category_panel.visible=true
 		if page=="Class":_show_class_page()
