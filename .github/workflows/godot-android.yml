@@ -4,7 +4,7 @@ on:
     branches: [main]
     # Build-workflow fixes can recover failed game releases without changing
     # application version or assets. Other infrastructure uses pipeline checks.
-    paths: ['godot/**', 'blender/create_character.py', 'version.properties', 'scripts/verify_lean_cast.py', '.github/workflows/godot-android.yml']
+    paths: ['godot/**', 'blender/create_character.py', 'version.properties', '.github/workflows/godot-android.yml']
   workflow_dispatch:
     inputs:
       publish:
