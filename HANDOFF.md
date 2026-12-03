@@ -412,3 +412,7 @@ Action, 60 ft circular radius, 1 + CHA modifier uses per long rest, lasts throug
 
 ## 2026-12-03 — Paladin Lay on Hands APPROVED
 Action, touch, healing pool 5 HP per Paladin level, full long-rest recovery. Self or eligible nearby creature, no effect on undead/constructs. Automatically spend min(missing HP, remaining pool); separate cure disease/neutralize poison options costing 5 points per disease/poison. Show remaining pool in class ability UI. Companion healing and disease interactions depend on corresponding systems. Rules-accurate pool with adapted automatic expenditure. Planning only. Next: Ranger Favored Enemy detailed integration.
+
+
+## 2026-12-03 — Ranger Favored Enemy APPROVED
+Require one eligible creature type or two humanoid races during creation; one language spoken by favored enemies if applicable. Advantage on Survival tracking and Intelligence recall checks concerning favored enemies, no attack/damage bonus. Store/display selections and use shared creature/race metadata; connect existing applicable checks, defer unavailable tracking/knowledge interactions. Rules-accurate 2014. Planning only. Next: Ranger Natural Explorer.
