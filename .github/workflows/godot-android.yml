@@ -347,6 +347,8 @@ jobs:
         run: |
           python3 scripts/prepare_content_packs_v218.py
           python3 scripts/test_project_fingerprint_stability_v242.py
+          # Prevent installer-only edits from invalidating existing 2 GB asset packs.
+          python3 scripts/test_content_fingerprint_v272.py
           # Compare original source fingerprints and verify old hosted digests.
           python3 scripts/plan_content_reuse_v221.py
           python3 scripts/test_stable_content_v221.py

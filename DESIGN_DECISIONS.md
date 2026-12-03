@@ -263,3 +263,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 Technical-only compatibility decision: preserve the original menu/adventure MP3 bytes, loop, volume and mute semantics, but load through Godot ResourceLoader after import rather than compile-time preload. Exporter includes audio/*.mp3 in compact installers; only character/weapon/environment original source assets are grouped into incremental content packs. Shared HUD resolves mute singleton by scene-tree path so isolated HUD tests compile. No new mechanic or art approval. See docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+Content caching must be SHA-256 verified and anchored to actual source geometry, skeletons, bone maps, original textures and import settings. Installer-only changes cannot invalidate old published pack fingerprints. Historical exporter bytes are pinned with digest; disallowed exporter changes fail closed. v0.3.272 must keep all 12 original published pack references from v0.3.269 or abort publication. No weakening of checksum verification or texture quality. Details docs/restore-content-cache-v0.3.272.md.

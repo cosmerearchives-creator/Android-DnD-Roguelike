@@ -386,3 +386,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 v0.3.271 CI repair: PASS isolated LANDSCAPE_HUD_V240_OK, MUSIC_V217_OK, AUDIO_V270_OK, MOBILE_COMBAT_ARENA_V271_OK, LEATHER_PLACEHOLDER_V271_OK, UNIFIED_MENU_V244_OK, DISPLAY_ONLY_FINGERPRINT_V242_OK; PASS Godot --editor --import and Windows --export-pack + --main-pack res://tests/music_v217_smoke.gd (MUSIC_V217_OK). CI now fails if packaged music is missing. PENDING actual CI Linux, signed Android release/Windows ZIP, manifests/auto-update and handset playback/performance. Source files/rigs unchanged. See docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+v0.3.272: PASS local Python syntax; DISPLAY_ONLY_FINGERPRINT_V242_OK; CONTENT_FINGERPRINT_V272_OK real weapon-animation pack unchanged under installer MP3 change and unexpected exporter edit rejects. CI required: test_content_fingerprint_v272.py, test_stable_content_v221.py strict original v0.3.269 12-pack exact SHA+size+URL equality, signed Android+Windows exports, published update.json and content manifests, physical phone unchanged-cache skip download. CI/phone UNVERIFIED until tested. docs/restore-content-cache-v0.3.272.md.

@@ -82,7 +82,28 @@ def fingerprint(group):
     # Screen orientation and viewport size never affect the exported PCKs.
     project=subprocess.check_output(["git","-C",str(ROOT),"show","HEAD:godot/project.godot"])
     hash.update(project_import_fingerprint_bytes(project))
-    hash.update((ROOT/"scripts/prepare_content_packs_v218.py").read_bytes())
+    # Historical hashes included this export-preset generator byte-for-byte.
+    # Pin that exact published input; do not hash newer installer-only choices.
+    # The stored baseline is needed because GitHub Actions checks out shallow
+    # history and may not have historical commit objects locally.
+    legacy_exporter=(ROOT/"scripts/content_pack_exporter_baseline_v269.py").read_bytes()
+    if hashlib.sha256(legacy_exporter).hexdigest()!="5615ff1655f471372f1a6ba4dd8d4370f074561899eebd6db42194c3edec9335":
+        raise ValueError("Published content-exporter baseline checksum changed")
+    current_exporter=(ROOT/"scripts/prepare_content_packs_v218.py").read_bytes()
+    # Fail closed on *any* additional exporter changes until we establish
+    # whether they alter source asset grouping/import or actual PCK contents.
+    old_filter=b"    header=re.sub(r'^include_filter=.*$', 'include_filter=\"*.json\"', header,flags=re.M)"
+    new_filter=(
+        b"    # Runtime music loads source MP3 bytes, so compact installers must retain\n"
+        b"    # them explicitly. Historical content-pack fingerprints remain unchanged.\n"
+        b"    include='*.json, audio/*.mp3' if asset_files is None else '*.json'\n"
+        b"    header=re.sub(r'^include_filter=.*$', 'include_filter='+json.dumps(include), header,flags=re.M)"
+    )
+    if legacy_exporter.count(old_filter)!=1:
+        raise ValueError("Historical content exporter baseline is damaged")
+    if current_exporter not in (legacy_exporter,legacy_exporter.replace(old_filter,new_filter)):
+        raise ValueError("Content exporter changed beyond approved installer-only MP3 filter; review source asset compatibility")
+    hash.update(legacy_exporter)
     for path in sorted(paths):
         rel=path.relative_to(GAME).as_posix()
         hash.update((rel+"\0").encode("utf-8"))
@@ -155,22 +176,25 @@ def build(previous_tag):
     match=next((x for x in release["assets"] if x["name"]=="content-source-fingerprints.json"),None)
     if match:
         old_sigs=read_json(f"{REPO}/releases/download/{previous_tag}/content-source-fingerprints.json").get("groups",{})
-    # v0.3.241 accidentally regenerated every PCK when switching to
-    # landscape. The source GLBs, textures, rigs, and import settings were
-    # unchanged. Fall back to the last known-good v0.3.239 manifests ONLY if
-    # its published source fingerprints exactly match the current content.
-    # This is a one-time recovery; subsequent releases use their predecessor.
+    # A packaging-only change invalidated every source hash in v0.3.271
+    # because the historical fingerprint included the whole export preset
+    # generator. The original GLBs, rigs, textures and import settings did NOT
+    # change. For this repair, compare with a verified pre-regression release,
+    # but ONLY reuse when the entire per-group published fingerprint matches.
+    # This also retains the previously approved v0.3.241 recovery.
+    rescue_anchor={"v0.3.241":"v0.3.239","v0.3.271":"v0.3.269"}.get(previous_tag,"")
     rescue_old={}
     rescue_sigs={}
     rescue_commit=""
-    if previous_tag=="v0.3.241":
-        rescue_release=prior_release("v0.3.239")
+    if rescue_anchor:
+        rescue_release=prior_release(rescue_anchor)
         rescue_old={p:prior_manifest(rescue_release,p) for p in ("android","windows")}
         rescue_asset=next((x for x in rescue_release["assets"] if x["name"]=="content-source-fingerprints.json"),None)
-        assert rescue_asset, "Missing original v0.3.239 source fingerprints"
-        rescue_sigs=read_json(f"{REPO}/releases/download/v0.3.239/content-source-fingerprints.json").get("groups",{})
+        assert rescue_asset,"Missing source fingerprints on verified anchor "+rescue_anchor
+        rescue_sigs=read_json(f"{REPO}/releases/download/{rescue_anchor}/content-source-fingerprints.json").get("groups",{})
         rescue_commit=str(rescue_release.get("target_commitish",""))
-        print("RECOVER_ORIGINAL_PUBLISHED_CONTENT v0.3.239",flush=True)
+        assert set(rescue_sigs)==set(layout["groups"]), "Incomplete verified recovery fingerprints"
+        print("RECOVER_ORIGINAL_PUBLISHED_CONTENT",rescue_anchor,flush=True)
     reuse={}
     source_commit=str(release.get("target_commitish",""))
     prior_verification={}

@@ -288,3 +288,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 Immediate publishing gate: rerun and verify v0.3.271 (code 292) after first-import MP3 resource repair; confirm CI test suite, Android signed APK, Windows ZIP, update.json/windows-update.json and downloaded phone test. Do not advance leather or arena gameplay milestones until actual artifacts succeed. No character asset reimport needed. See docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+Immediate v0.3.272 publishing gate: new Linux CI must reuse exact v0.3.269 PCK identity for all six Android and six Windows groups (without building/downloading 2GB). Verify signed APK, Windows ZIP, update manifests, installed Android original cache SHA reuse. If mismatch, stop release and investigate import metadata; do not publish packs with different SHA. Details docs/restore-content-cache-v0.3.272.md.

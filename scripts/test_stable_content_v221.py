@@ -31,6 +31,28 @@ if version["versionName"] in ("0.3.242","0.3.243","0.3.244"):
         assert all(v["release"] in ("v0.3.227","v0.3.228") for v in reused[platform].values()),(
             "v0.3.242 through v0.3.244 must reuse original verified PCKs")
     print("NO_REDOWNLOAD_V242_V244_GATE_OK 12 original hosted PCKs")
+if version["versionName"]=="0.3.272":
+    # Repair the accidental v0.3.271 invalidation of every original pack.
+    # Fail the release before any export if users would redownload even one.
+    # All six source asset groups and their original import settings are
+    # unchanged since the verified v0.3.269 release.
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("stable_reuse",root/"scripts/plan_content_reuse_v221.py")
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    anchor=module.prior_release("v0.3.269")
+    for platform in ("android","windows"):
+        expected=module.prior_manifest(anchor,platform)
+        expected_by_id={str(e["id"]):e for e in expected["packs"]}
+        assert len(reused[platform])==len(expected_by_id)==6,(
+            "NO_REDOWNLOAD_RELEASE_BLOCKED: "+platform+" reused "+
+            str(len(reused[platform]))+"/6 original packs")
+        for group,entry in reused[platform].items():
+            old=expected_by_id[group]
+            assert all(entry[key]==old[key] for key in ("id","release","file","url","sha256","size")),(
+                "NO_REDOWNLOAD_RELEASE_BLOCKED: cached "+group+" changed identity")
+    print("NO_REDOWNLOAD_V272_GATE_OK both platforms retain exact 12 published pack IDs/URLs/SHA256/sizes")
+
 if version["versionName"]=="0.3.221":
     # First migration must point to the 0.3.220 binaries already cached by
     # existing players; accidentally rebuilding all would be a release blocker.

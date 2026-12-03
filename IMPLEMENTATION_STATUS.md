@@ -308,3 +308,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 v0.3.271 music/CI recovery: source repaired and locally verified, NOT production-release verified. Initial production workflow 47146779139 failed before export. Original 3,475,956- and 3,064,266-byte MP3 resources resolved in freshly exported compact PC PCK, with live mute/menu/HUD regression tests passing. CI hard gate added for playback from compact Windows pack; physical Android and final signing/updater pending. Full details docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+v0.3.272 content-cache hotfix SOURCE-IMPLEMENTED / LOCAL-TESTED; RELEASE-UNVERIFIED. Original published v0.3.269 manifest reused six source-identical packs, while v0.3.271 incorrectly regenerated all six. Hard 12-pack SHA/URL/size equality gate added to GitHub CI. Local original music-vs-asset fingerprint invariance test passed; Linux CI, signed release, manifest publication, Android phone zero-download check outstanding. docs/restore-content-cache-v0.3.272.md.

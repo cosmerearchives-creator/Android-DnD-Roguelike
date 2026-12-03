@@ -237,3 +237,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 Source audio unchanged: godot/audio/menu_song.mp3, 3,475,956 bytes, SHA256 97dce9e81997a116c1b2c98873caaa5448eb2a76e8892d0ca5a1429a880a8235; godot/audio/adventure_song_1.mp3, 3,064,266 bytes, SHA256 b74679ebfed3c5f7b3e12f9c14ed5cc03187539e62de3534b940209ffc803f8b. Imported AudioStreamMP3 resources are included in compact installer. No model, skeleton, bone map, original texture/PBR, song byte, import quality or content pack changed; no redownload required. See docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+v0.3.272: NO replacement asset files. All six published Android source content groups must reference existing v0.3.269 original entries: characters actual pack release v0.3.266; other five pack releases v0.3.227. Same for Windows; SHA256/size/URL must be identical. No source GLBs, rigs, bone mappings, animations, terrain tiles, original PBR textures or source MP3 data changed, no compression or loss. Actual Linux release verification pending. docs/restore-content-cache-v0.3.272.md.

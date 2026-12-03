@@ -380,3 +380,6 @@ Approved: a dedicated main-menu Mobile Combat Test Arena (40m procedural 64x64 t
 
 ## 2026-12-03 — v0.3.271 CI music/compact installer repair (source-tested; release pending)
 v0.3.271 CI repair candidate (same versionCode 292): fixed fresh Godot/Linux music-import preload failure, downstream HUD compilation failure and compact installer music inclusion. Source tests and a locally exported Windows PCK music playback test pass; production APK/Windows release and updater verification are NOT complete. Original audio source bytes unchanged. Details docs/ci-audio-import-compact-export-v271.md.
+
+## 2026-12-03 — v0.3.272 source hotfix: reuse cached packs, no re-download
+v0.3.272 / code293 SOURCE-READY: hotfix source content reuse after v0.3.271 mistakenly invalidated every original content pack due to installer-only music inclusion. Preserve exact old packs already on devices, not a 2GB download; add strict 12-pack release gate. Source/local tests pass, signed published APK/PC ZIP and phone verification pending. docs/restore-content-cache-v0.3.272.md.
