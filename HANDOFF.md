@@ -436,3 +436,7 @@ Automatically grant/store/display Thieves' Cant at creation. Reuse shared langua
 
 ## 2026-12-03 — Sorcerer Dragon Ancestor APPROVED
 Mandatory Draconic Bloodline ancestry choice: Black/Copper acid, Blue/Bronze lightning, Brass/Gold/Red fire, Green poison, Silver/White cold. Automatically grant Draconic; double applicable proficiency on Charisma checks interacting with dragons; store/display ancestry and elemental metadata. No mandatory appearance changes, elemental resistance or bonus elemental damage at level one. Dragon dialogue deferred. Rules-accurate 2014. Planning only. Next: Draconic Resilience.
+
+
+## 2026-12-03 — Sorcerer Draconic Resilience APPROVED
+Automatically add 1 maximum HP per Sorcerer level, including first; unarmored base AC 13 + DEX modifier, compatible with clothing/robes, disabled by armor. HP bonus independent of armor. Shared nonstacking alternative AC formulas and stat recalculation. No mandatory cosmetic scales. Rules-accurate gameplay, adapted cosmetics. Planning only. Next: Wild Magic Surge.
