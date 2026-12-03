@@ -376,3 +376,7 @@ v0.3.273/code294 SOURCE-TESTED, signed release PENDING. New placeholder_outfits.
 
 ## 2026-12-03 — Final character creation validation APPROVED
 Require all mandatory race/class/background choices, rolled score assignments, proficiency choices, starting equipment and applicable cantrip/spell selections before entering the world with a new character. Review highlights missing choices and links to the relevant creator section; appearance remains optional with defaults. Reuse existing validation and extend it for future classes. Rules-accurate requirements, adapted UI. Planning only; source coverage not yet audited, no gameplay implementation authorized. Next planning topic: detailed level-one Barbarian Rage integration (existing general martial approval retained).
+
+
+## 2026-12-03 — Barbarian Rage detailed integration APPROVED
+Level 1: bonus action activation/voluntary termination, two uses per long rest, 10 combat cycles maximum (60/30/20 real seconds at 1x/2x/3x), +2 Strength-based melee weapon damage, resistance to bludgeoning/piercing/slashing, advantage on Strength checks/saves, no spellcasting/concentration, no benefits in heavy armor. Ends on unconsciousness or a completed cycle without hostile attack or damage taken since previous turn. Outside-combat activation permitted with same termination rules. Class ability UI shows uses/countdown. No unique animation/VFX required initially. Rules-accurate mechanics, adapted real-time handling. Planning only. Next: Barbarian Unarmored Defense integration.
