@@ -400,3 +400,7 @@ Separate material classification from equipment category. Prevent Druids equippi
 
 ## 2026-12-03 — Monk Unarmored Defense APPROVED
 AC = 10 + DEX modifier + WIS modifier when no armor or shield equipped. Clothing and magical robes compatible, including Robe of Wisdom. Reuse shared nonstacking base AC system and recalculate on equipment/ability changes. Rules-accurate. Planning only. Next: Monk Martial Arts.
+
+
+## 2026-12-03 — Monk Martial Arts APPROVED
+While unarmored, without shield and using only unarmed strikes or monk weapons (shortswords/simple melee weapons lacking heavy and two-handed properties), automatically choose better STR/DEX modifier and normal damage or d4. After eligible main attack enable bonus-action unarmed strike, optionally automatic via existing combat automation, consuming cycle bonus action; use 6/3/2-second cycles. Disable on incompatible equipment. Rules-accurate with adapted automation. Verify provided unarmed animations before implementation. Ki/subclasses deferred beyond level one. Planning only. Next: Paladin Divine Sense.
