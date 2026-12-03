@@ -460,3 +460,7 @@ Action, directional 10-foot cube originating from Warlock, area preview, choose 
 
 ## 2026-12-03 — Fiend Dark One's Blessing APPROVED
 Automatically grant temporary HP equal to Warlock level + CHA modifier (minimum 1) when Warlock reduces hostile creature to zero HP, including attributed weapon/spell/damage-over-time kills. No cooldown or usage limit. Display temporary HP separately, absorb damage first, retain higher amount without stacking, clear on long rest. Rules-accurate with adapted automatic selection. Verify kill attribution and temporary HP handling. Planning only. Next: Great Old One Awakened Mind.
+
+
+## 2026-12-03 — Great Old One Awakened Mind APPROVED
+Automatically grant/store/display unlimited one-way telepathic communication to visible creatures within 30 ft that understand at least one language, no shared language or audible speech required. No mind reading/control, telepathic replies, hidden creature reveal, social advantage or hostility changes. Full dialogue integration deferred. Rules-accurate 2014. Planning only. Next: Cleric Knowledge Domain Blessings of Knowledge.
