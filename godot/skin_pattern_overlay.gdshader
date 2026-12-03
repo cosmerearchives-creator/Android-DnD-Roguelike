@@ -58,21 +58,28 @@ void fragment() {
     // The quad body has peach skin; the textured Goblin head has olive skin.
     // Calibrated per-pixel recoloring preserves authored fabric, eyes and lips.
     vec3 source_pixel = texture(skin_texture, UV).rgb;
-    float skin_mask = smoothstep(0.18, 0.31, source_pixel.r - source_pixel.b);
-    skin_mask *= smoothstep(0.51, 0.68, source_pixel.r);
+    // Select peach/tan painted body areas, excluding dark cloth and eyes.
+    // Smooth transitions keep natural skin/garment borders soft.
+    float warm_chroma = source_pixel.r - source_pixel.b;
+    float skin_mask = smoothstep(0.065, 0.18, warm_chroma);
+    skin_mask *= smoothstep(0.17, 0.36, source_pixel.r);
     if (olive_head) {
         // The supplied Goblin UV atlas is olive, not peach. Exclude white
         // eye sclera, dark pupils and pink inner mouth from skin recoloring.
         // source_color samplers are linearized: 0.56 sRGB olive red is ~0.27.
         // Earlier sRGB-space thresholds wrongly excluded most facial skin.
-        skin_mask = smoothstep(0.105, 0.19, source_pixel.r);
-        skin_mask *= 1.0 - smoothstep(0.26, 0.51, source_pixel.b / max(source_pixel.g,0.01));
-        skin_mask *= smoothstep(0.48, 0.70, source_pixel.g / max(source_pixel.r,0.01));
+        skin_mask = smoothstep(0.07, 0.15, source_pixel.r);
+        // For olive skin, green must be present and the blue component low.
+        // White eyes/highlights have nearly equal RGB so they are excluded.
+        skin_mask *= smoothstep(0.58, 0.82, source_pixel.g / max(source_pixel.r,0.01));
+        skin_mask *= 1.0 - smoothstep(0.60, 0.92, source_pixel.b / max(source_pixel.g,0.01));
     }
     if (ear_surface) skin_mask = 1.0;
     float source_light = dot(source_pixel, vec3(0.299,0.587,0.114));
     float base_light = max(0.05,dot(skin_reference.rgb, vec3(0.299,0.587,0.114)));
-    vec3 recolored = clamp(skin_tint.rgb * clamp(source_light/base_light,0.58,1.20),vec3(0.0),vec3(1.0));
+    // The selected swatch determines hue. Source luminance retains fine texture
+    // and shading, so the head and body share the same base skin color.
+    vec3 recolored = clamp(skin_tint.rgb * clamp(source_light/base_light,0.72,1.24),vec3(0.0),vec3(1.0));
     float amount = 0.0;
     if (pattern_type > 0 && pattern_intensity > 0.0) {
         // UVs are attached to original vertices even when a skinned mesh

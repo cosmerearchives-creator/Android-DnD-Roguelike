@@ -24,6 +24,16 @@ var preview_camera: Camera3D
 var desktop_creator := false
 var preview_base_scale := 1.0
 var preview_bottom := 0.0
+var mute_button:Button
+
+func _refresh_mute_button(_ignored:bool=false)->void:
+	if is_instance_valid(mute_button):
+		mute_button.text="Sound: MUTED" if ForestLoading.is_muted() else "Sound: ON"
+		mute_button.tooltip_text="Toggle all game audio on or off (saved across restarts)"
+
+func _toggle_mute()->void:
+	ForestLoading.toggle_mute()
+	_refresh_mute_button()
 func _ready():
 	BOOT_DIAGNOSTICS.session_start()
 	ForestLoading.play_menu_music()
@@ -31,6 +41,17 @@ func _ready():
 	custom_minimum_size = Vector2.ZERO
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
+	mute_button=Button.new()
+	mute_button.name="MainMenuMute"
+	mute_button.position=Vector2(18,18)
+	mute_button.custom_minimum_size=Vector2(170,54)
+	mute_button.size=Vector2(170,54)
+	mute_button.add_theme_font_override("font",font)
+	mute_button.add_theme_font_size_override("font_size",19)
+	mute_button.pressed.connect(_toggle_mute)
+	add_child(mute_button)
+	ForestLoading.mute_changed.connect(_refresh_mute_button)
+	_refresh_mute_button()
 	var bg := TextureRect.new()
 	bg.texture = preload("res://menu_landscape.png")
 	bg.name = "MenuBackground"
@@ -46,6 +67,9 @@ func _ready():
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.custom_minimum_size = Vector2.ZERO
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
+	# Keep this clickable above the full-screen menu container and backdrop.
+	move_child(mute_button,get_child_count()-1)
+	mute_button.z_index=5
 	# Both PC and Android main menus use the entire screen; the CenterContainer
 	# places the compact scroll panel in the actual viewport center.
 	var scroll := ScrollContainer.new()

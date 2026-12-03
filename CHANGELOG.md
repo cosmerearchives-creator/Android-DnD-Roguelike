@@ -1,5 +1,12 @@
 # Consolidated change log (non-destructive index)
 
+## v0.3.270 - 2026-12-03 - Skin-tone consistency, early mute state, and creator fitting save
+
+- Apply palette-selected skin colors to all original textured quad race bodies and head materials (including Goblin, Hobgoblin, Goliath and Human), preserving imported PBR texture, eye/lip detail, source rigs and clothing pixels through masked shader overlays.
+- Initialize the saved master-bus mute preference before menu/world music starts; add persistent Sound ON/MUTED toggles to the main menu and game HUD with immediate visual state feedback.
+- Add Save Attachment Points to the creator for head, hair, beard and ear transforms, scales and gender-specific profile storage; no source GLBs or bone positions are altered.
+- Add new automated regression checks for 24 skin combinations, persisted master mute and creator attachment settings.
+
 ## v0.3.245 — 2026-11-30 — Master race heads, selective fur, death motion and CI fix
 - Integrated 12 male/female head families using 23 new static GLBs and the previously fitted female Goblin head; valid family selected by race and gender, dedicated Sea Elf GLBs, optional Human/Elf Half-Elf and three Shifter families. The existing humanoid skeleton and original bone mapping remain unchanged.
 - Automatically apply race-specific fur only to Shifters, Bugbears and Firbolgs. Each Shifter's fur colors match its selected Lupine, Ursine or Feline head family. Hair setup left untouched. NPCs now randomly select male/female compatible body rigs.

@@ -993,16 +993,18 @@ static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
     var head_root:=character.find_child("Head",true,false) as Node3D
     var asset_path:String=str(head_root.get_meta("appearance_asset_path","")) if head_root!=null else ""
     var olive_head:bool=asset_path.ends_with("_goblin.glb") and asset_path.contains("/textured/")
-    var recolor_goblin:bool=quad!="" and olive_head
+    # Every textured quad body needs calibrated recoloring, not only Goblins.
+    # The separate overlay preserves original clothing, makeup and PBR maps.
+    var recolor_textured:bool=quad!=""
     var body:=_body_mesh(character)
     if body!=null:
-        _pattern_on_mesh(body,data,false,QUAD_MALE_SKIN_REFERENCE if quad=="male" else QUAD_FEMALE_SKIN_REFERENCE if quad=="female" else HEAD_FEMALE_BODY_BASE,false,recolor_goblin)
+        _pattern_on_mesh(body,data,false,QUAD_MALE_SKIN_REFERENCE if quad=="male" else QUAD_FEMALE_SKIN_REFERENCE if quad=="female" else HEAD_FEMALE_BODY_BASE,false,recolor_textured)
     # Ears have independent supplied geometry/PBR UV atlases. Pattern fields
     # use each ear's fixed UVs; they cannot slide while the head bone animates.
     for ear in _ear_meshes(character):
         _pattern_on_mesh(ear,data,true)
     for head in _head_meshes(character):
-        _pattern_on_mesh(head,data,false,QUAD_GOBLIN_SKIN_REFERENCE if olive_head else HEAD_FEMALE_BODY_BASE,olive_head,recolor_goblin)
+        _pattern_on_mesh(head,data,false,QUAD_GOBLIN_SKIN_REFERENCE if olive_head else HEAD_MALE_BODY_BASE if quad=="male" else HEAD_FEMALE_BODY_BASE,olive_head,recolor_textured)
 
 ## A second transparent draw pass blends the original textured 2048px fur tile
 ## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
@@ -1164,25 +1166,28 @@ static func update_skin_color(character: Node3D,data: Dictionary) -> void:
     var head:Node3D=attach.get_node_or_null("Head") as Node3D if attach!=null else null
     var path:String=str(head.get_meta("appearance_asset_path","")) if head!=null else ""
     var quad:String=_quad_variant(character)
-    var textured_goblin:bool=quad!="" and path.ends_with("_goblin.glb")
-    var body_tint:Color=_calibrate_skin_tint(tint,
-        QUAD_MALE_SKIN_REFERENCE if quad=="male" else QUAD_FEMALE_SKIN_REFERENCE) if textured_goblin else tint
-    var head_tint:Color=_calibrate_skin_tint(tint,QUAD_GOBLIN_SKIN_REFERENCE) if textured_goblin else tint
+    # Textured body/face recoloring is handled by a masked UV pass, while
+    # the original PBR maps and non-skin pixels keep their authored colors.
+    var recolor_textured:bool=quad!=""
+    var body_tint:Color=Color.WHITE if recolor_textured else tint
+    var head_tint:Color=Color.WHITE if recolor_textured and path.contains("/textured/") else tint
     var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
     var balance:Color=EAR_SKIN_BALANCE[index]
-    var matched:=Color(body_tint.r*balance.r,body_tint.g*balance.g,body_tint.b*balance.b,tint.a)
+    # Separate ear surfaces still use their authored UVs and need the chosen
+    # palette color even when the quad body is white beneath its skin overlay.
+    var matched:=Color(tint.r*balance.r,tint.g*balance.g,tint.b*balance.b,tint.a)
     if attach!=null:
         var ear:=attach.get_node_or_null("Ears")
         if ear!=null:_tint_hair_meshes(ear,matched)
         if head!=null:
             _tint_hair_meshes(head,head_tint)
-            if textured_goblin:_neutralize_textured_skin(head)
+            if recolor_textured:_neutralize_textured_skin(head)
     # Only shade the user's body skin meshes. Imported source texture, normal,
     # metallic and roughness maps remain intact via cloned surface overrides.
     var main_mesh:=_body_mesh(character)
     if main_mesh!=null:
         _tint_hair_meshes(main_mesh,body_tint)
-        if textured_goblin:_neutralize_textured_skin(main_mesh)
+        if recolor_textured:_neutralize_textured_skin(main_mesh)
     update_skin_pattern(character,data)
     if attach!=null:
         var selected_head:=attach.get_node_or_null("Head")

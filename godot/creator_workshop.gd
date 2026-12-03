@@ -339,6 +339,9 @@ func _build() -> void:
 	_preview.resized.connect(_fit_preview)
 	_refresh_model()
 	_preview.gui_input.connect(_handle_preview)
+	var save_attachment_button:=_button("Save Attachment Points",Vector2(533,781),Vector2(342,49),_save_attachment_points)
+	save_attachment_button.name="SaveAttachmentPoints"
+	save_attachment_button.add_theme_font_size_override("font_size",18)
 	var back:=_button("Previous",Vector2(1011,832),Vector2(264,88),_previous_creation_page)
 	var next:=_button("Next",Vector2(1346,832),Vector2(264,88),_advance_creation_page)
 	_next_button=next
@@ -603,6 +606,15 @@ func _hair_color_controls(at_y:float=542.0) -> void:
 		_set_hair_color(color)
 		preset.select(HAIR_COLOR_PRESETS.size()))
 	controls.add_child(picker)
+
+func _save_attachment_points()->void:
+	APPEARANCE.remember_current_head(appearance)
+	APPEARANCE.remember_current_hair(appearance)
+	APPEARANCE.remember_current_beard(appearance)
+	APPEARANCE.remember_current_ears(appearance)
+	APPEARANCE.remember_gender_profile(appearance)
+	APPEARANCE.save(appearance)
+	_warning_label.text="Attachment points saved for this character and gender."
 
 func _nudge_attachment(kind:String,axis:int,amount:float) -> void:
 	var key:String=kind+"_offset"

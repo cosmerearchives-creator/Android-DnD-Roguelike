@@ -16,6 +16,26 @@ const ADVENTURE_SONG: AudioStreamMP3 = preload("res://audio/adventure_song_1.mp3
 const MUSIC_VOLUME_DB := -26.0
 var music_player: AudioStreamPlayer
 var music_context := ""
+const AUDIO_PREFS := "user://audio_preferences.cfg"
+var _audio_muted:bool=false
+signal mute_changed(muted:bool)
+
+func is_muted()->bool:
+	return _audio_muted
+
+func set_muted(value:bool)->void:
+	_audio_muted=value
+	# Mute the master bus before any music or game sound starts; persist this
+	# same preference across menu, creator and world scene transitions.
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),_audio_muted)
+	if is_instance_valid(music_player):music_player.volume_db=-80.0 if _audio_muted else MUSIC_VOLUME_DB
+	var cfg:=ConfigFile.new()
+	cfg.set_value("audio","muted",_audio_muted)
+	cfg.save(AUDIO_PREFS)
+	mute_changed.emit(_audio_muted)
+
+func toggle_mute()->void:
+	set_muted(not _audio_muted)
 
 func play_menu_music() -> void:
 	_play_music("menu", MENU_SONG)
@@ -34,10 +54,16 @@ func _play_music(context: String, track: AudioStreamMP3) -> void:
 	music_player.stop()
 	track.loop=true
 	music_player.stream=track
-	music_player.volume_db=MUSIC_VOLUME_DB
+	# Apply the saved mute *before* play(): Godot clears stream_paused
+	# when playback begins. The master bus also mutes game sound effects.
+	music_player.volume_db=-80.0 if _audio_muted else MUSIC_VOLUME_DB
 	music_player.play()
 
 func _ready() -> void:
+	var cfg:=ConfigFile.new()
+	if cfg.load(AUDIO_PREFS)==OK:
+		_audio_muted=bool(cfg.get_value("audio","muted",false))
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),_audio_muted)
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	background.color = Color(0.035, 0.065, 0.065, 1.0)

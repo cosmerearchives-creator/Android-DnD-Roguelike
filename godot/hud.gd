@@ -15,11 +15,14 @@ var gameplay_speed:int=1
 var buttons := {}
 var pc_mode := false
 var loot_available := false
+func _on_audio_mute_changed(_muted:bool)->void:
+    queue_redraw()
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(true)
 	var bundled := load("res://hud_serif.ttf") as Font
 	if bundled != null: font = bundled
+	ForestLoading.mute_changed.connect(_on_audio_mute_changed)
 func plate(r: Rect2, cut: float, active: bool = false):
 	var p := r.position
 	var e := r.end
@@ -107,7 +110,8 @@ func touch_layout() -> Dictionary:
 		"Speed":Rect2(abilities_left+309,top,102,56),
 		"Lock":Rect2(w-margin-350,top,74,56),
 		"A":Rect2(w-margin-268,top,74,56),
-		"Menu":Rect2(w-margin-186,top,186,56)}
+		"Menu":Rect2(w-margin-186,top,186,56),
+		"Mute":Rect2(w-margin-186,top+64.0,186,48)}
 	if loot_available:
 		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2+gap,clampf(button_h*0.64,52.0,70.0))
 	return controls
@@ -131,7 +135,7 @@ func _draw() -> void:
 	for i in range(4):
 		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
 	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
-	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU","Mute":"MUTED" if ForestLoading.is_muted() else "SOUND ON","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
 	for key in buttons:
 		var r:Rect2=buttons[key]
 		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")
@@ -161,13 +165,14 @@ func _draw_pc_hud() -> void:
 		"Speed":Rect2(w*0.45+163,20,110,60),
 		"Lock":Rect2(w-330,20,76,60),
 		"A":Rect2(w-246,20,76,60),
-		"Menu":Rect2(w-162,20,145,60)}
+		"Menu":Rect2(w-162,20,145,60),
+		"Mute":Rect2(w-162,87,145,48)}
 	if loot_available: buttons["Loot"]=Rect2(w-515,20,175,60)
-	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Loot":"SEARCH","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
+	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Mute":"MUTED" if ForestLoading.is_muted() else "SOUND ON","Loot":"SEARCH","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
 	for key in buttons:
 		var rect: Rect2 = buttons[key]
 		plate(rect,13,bool(toggles.get(key,false)))
-		label_at(glyphs[key],rect,21)
+		label_at(glyphs[key],rect,18 if key=="Mute" else 21)
 	plate(Rect2(16,16,390,140),12)
 	draw_string(font,Vector2(30,49),hud_text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,INK)
 	draw_line(Vector2(30,58),Vector2(390,58),GOLD,1,true)

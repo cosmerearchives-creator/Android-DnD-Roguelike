@@ -2526,6 +2526,9 @@ func _first_person_body_mesh(original: Mesh) -> ArrayMesh:
 	return result
 
 func hud_action(name: String):
+	if name=="Mute":
+		ForestLoading.toggle_mute()
+		return
 	if is_instance_valid(inventory_panel): return
 	if menu_panel.visible and name != "Menu": return
 	if name == "Menu":
