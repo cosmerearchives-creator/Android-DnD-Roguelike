@@ -356,3 +356,7 @@ Class-appropriate focuses: Bard instrument, Cleric holy symbol, Druid druidic fo
 
 ## 2026-12-03 — Spellbook and combat hotbar APPROVED
 Dedicated known/prepared/racial spellbook, shared assignable hotbar for available spells, no assignment of unprepared spells, exhausted resources retain assignments but grey out, show slots/uses/cooldowns, save per character. Expandable Android hotbar and configurable PC shortcuts. Reaction entries open automation settings, not invalid manual casting. Reuse existing controls; layout and slot count subject to screen testing. Custom interface preserving 2014 rules. Planning only.
+
+
+## 2026-12-03 — Armor equipping and removal APPROVED
+Outside combat accelerate world clock for official don/doff times: light 1/1 min, medium 5/1 min, heavy 10/5 min; short animation. Clothing/robes immediate outside combat. No body armor/clothing changes during combat; shield don/doff one action. AC and bonuses update on completion; inventory management remains available. Adapted time and combat restrictions. Audit existing equipment timing. Planning only.
