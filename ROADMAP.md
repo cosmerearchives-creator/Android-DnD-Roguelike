@@ -294,3 +294,7 @@ Immediate v0.3.272 publishing gate: new Linux CI must reuse exact v0.3.269 PCK i
 
 ## 2026-12-03 — v0.3.273 medium/heavy placeholders and Wisdom Robe
 v0.3.273 next gate: Linux CI new outfit rig/arena regression (PC and mobile simulated), signed Android/Windows exports, 12 original asset pack URL/SHA/size equality and updater manifest inspection. Then physical phone test character creation/inventory equipping three new outfits, visual clipping during moving/attacking, robe WIS +2 score and spell DC changes; do not replace old models or redownload pack content. Later optional advanced skinned armor requires user-supplied skeletons and complete bone maps. docs/outfit-placeholders-v0.3.273.md.
+
+
+## 2026-12-03 — Final character creation validation APPROVED
+Require all mandatory race/class/background choices, rolled score assignments, proficiency choices, starting equipment and applicable cantrip/spell selections before entering the world with a new character. Review highlights missing choices and links to the relevant creator section; appearance remains optional with defaults. Reuse existing validation and extend it for future classes. Rules-accurate requirements, adapted UI. Planning only; source coverage not yet audited, no gameplay implementation authorized. Next planning topic: detailed level-one Barbarian Rage integration (existing general martial approval retained).
