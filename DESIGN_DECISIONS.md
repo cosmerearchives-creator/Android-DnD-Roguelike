@@ -456,3 +456,7 @@ Allow nonproficient gear with warning, tooltips and stats penalties. Weapon/tool
 
 ## 2026-12-03 — Death saving throws APPROVED (supersedes temporary immediate death)
 At zero HP unconscious unless outright death or eligible survival feature; automatic death saves each 6/3/2-second turn, DC10, three successes stabilize, three failures kill, natural 1 two failures, natural 20 restores 1 HP. Official damage/critical/massive damage rules, healing, stabilization, reset counters and racial exceptions. Enemies may attack downed characters. Stable recovery 1 HP after 1d4 hours, accelerated world time when safe. Adapted real-time rolls/recovery. Downed state, enemy targeting and healing dependencies pending. Planning only.
+
+
+## 2026-12-03 — NPC death saving throw policy APPROVED
+Player, companions and friendly named NPCs use death saves; ordinary hostile NPCs and monsters die at zero HP; important enemies/bosses individually configurable. Eligible racial survival features precede death. No corpse loot or kill rewards before actual death; revival does not reset resources. NPC definitions may override defaults. Adapted DM discretion. Companion/downed NPC dependencies pending. Planning only.
