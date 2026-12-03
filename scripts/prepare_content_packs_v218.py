@@ -42,7 +42,10 @@ def render(index:int,platform_index:int,name:str,export_filter:str,asset_files:l
     if asset_files is not None:
         header=re.sub(r'^runnable=.*$',"runnable=false",header,flags=re.M)
     header=re.sub(r'^export_filter=.*$',f'export_filter={json.dumps(export_filter)}',header,flags=re.M)
-    header=re.sub(r'^include_filter=.*$', 'include_filter="*.json"', header,flags=re.M)
+    # Runtime music loads source MP3 bytes, so compact installers must retain
+    # them explicitly. Historical content-pack fingerprints remain unchanged.
+    include='*.json, audio/*.mp3' if asset_files is None else '*.json'
+    header=re.sub(r'^include_filter=.*$', 'include_filter='+json.dumps(include), header,flags=re.M)
     header=re.sub(r'^exclude_filter=.*$', 'exclude_filter=""', header,flags=re.M)
     header=re.sub(r'^export_path=.*$', 'export_path="../dist/'+name.replace(" ","_")+'.pck"', header,flags=re.M)
     assert 'export_filter=' in header

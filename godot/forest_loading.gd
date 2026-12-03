@@ -11,8 +11,22 @@ var bar := ProgressBar.new()
 var panel := CenterContainer.new()
 # Persistent music survives menu/creator/world scene transitions without an
 # additional autoload or a second player. Original MP3 bytes remain untouched.
-const MENU_SONG: AudioStreamMP3 = preload("res://audio/menu_song.mp3")
-const ADVENTURE_SONG: AudioStreamMP3 = preload("res://audio/adventure_song_1.mp3")
+const MENU_SONG_PATH := "res://audio/menu_song.mp3"
+const ADVENTURE_SONG_PATH := "res://audio/adventure_song_1.mp3"
+var _music_cache:Dictionary={}
+
+# Lazy resource loading avoids first-import preload races in fresh Linux CI.
+# Godot exports MP3 as imported AudioStreamMP3; FileAccess cannot read the
+# source path inside an exported PCK. Imported data retains the original audio.
+func _original_music(path:String)->AudioStreamMP3:
+	if _music_cache.has(path):return _music_cache[path] as AudioStreamMP3
+	var result:AudioStreamMP3=ResourceLoader.load(path) as AudioStreamMP3
+	if result==null or result.data.is_empty():
+		push_error("Missing or empty original MP3 resource: "+path)
+		return null
+	result.loop=true
+	_music_cache[path]=result
+	return result
 const MUSIC_VOLUME_DB := -26.0
 var music_player: AudioStreamPlayer
 var music_context := ""
@@ -38,12 +52,13 @@ func toggle_mute()->void:
 	set_muted(not _audio_muted)
 
 func play_menu_music() -> void:
-	_play_music("menu", MENU_SONG)
+	_play_music("menu", _original_music(MENU_SONG_PATH))
 
 func play_world_music() -> void:
-	_play_music("world", ADVENTURE_SONG)
+	_play_music("world", _original_music(ADVENTURE_SONG_PATH))
 
 func _play_music(context: String, track: AudioStreamMP3) -> void:
+	if track==null:return
 	if music_context==context and is_instance_valid(music_player) and music_player.playing:return
 	if not is_instance_valid(music_player):
 		music_player=AudioStreamPlayer.new()

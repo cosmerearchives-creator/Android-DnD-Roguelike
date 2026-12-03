@@ -132,7 +132,11 @@ jobs:
         run: |
           set -euo pipefail
           godot --version
-          # Track import and test durations separately to locate future bottlenecks.
+          # Runtime-loaded original MP3 files are non-resource bytes: keep both
+          # source tracks inside the compact Android/Windows installers.
+          # Do not change the user-supplied music bytes or import other assets.
+          test -s godot/audio/menu_song.mp3
+          test -s godot/audio/adventure_song_1.mp3
           start_import=$SECONDS
           echo '::notice::GODOT_CI_IMPORT_BEGIN (15-minute limit)'
           timeout -k 30s 900s godot --headless --path godot --editor --import
@@ -356,6 +360,18 @@ jobs:
           godot --headless --path godot --export-release "Windows Desktop" ../dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.exe
           test -s dist/Forests-of-Hell-PC.pck
+          # The compact installers must contain the original playable MP3s.
+          # This catches resource-import versus raw FileAccess packaging errors.
+          output="$(mktemp)"
+          if ! timeout -k 15s 90s godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/music_v217_smoke.gd >"$output" 2>&1; then
+            cat "$output"; rm -f "$output"; echo "::error::COMPACT_INSTALLER_MUSIC_TEST_FAILED"; exit 1
+          fi
+          cat "$output"
+          if grep -Eq "SCRIPT ERROR|Parse Error|Assertion failed|Missing or empty original MP3" "$output" || ! grep -q "MUSIC_V217_OK" "$output"; then
+            rm -f "$output"; echo "::error::COMPACT_INSTALLER_MUSIC_NOT_PLAYABLE"; exit 1
+          fi
+          rm -f "$output"
+          echo "::notice::COMPACT_INSTALLER_MUSIC_OK"
           # Verify every changed PCK against the manifest; historical packs were
           # checked against GitHub release SHA/size by the reuse planner.
           python3 scripts/verify_incremental_content_v223.py
