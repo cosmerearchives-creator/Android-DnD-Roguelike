@@ -491,3 +491,7 @@ Per-character saved enable/disable and reorder settings for available reactions.
 
 ## 2026-12-03 — Spellcasting components APPROVED
 Enforce verbal speech, somatic free hand and material requirements automatically; appropriate focus/pouch substitutes ordinary non-costly non-consumed materials, actual costly/consumed ingredients required and consumed quantities removed on cast. Respect racial exemptions and official same-hand somatic/material handling. Grey out unavailable spells with reason. Component pouch unlimited ordinary non-consumed materials. Audit metadata, hand occupancy and focus compatibility. Planning only. Next: ritual casting timing and interruption.
+
+
+## 2026-12-03 — Accelerated ritual casting APPROVED
+Outside combat only, no designated rest area required. Confirm total casting time (normal + 10 minutes), short animation and advance world clock by full duration, applying elapsed effects and lighting. No slot or upcasting; enforce components and concentration during casting. Wizard ritual in spellbook need not be prepared; Cleric/Druid prepared; Bard known. Adapted time acceleration and combat restriction. Audit clock/concentration integration. Planning only. Next: longer non-ritual spell casting time handling.
