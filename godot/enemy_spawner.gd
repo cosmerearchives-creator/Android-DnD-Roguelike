@@ -23,7 +23,6 @@ const STEALTH = preload("res://stealth_rules.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
-const MALE_HOSTILE_MODEL = "res://assets/male_no_race_base.glb"
 const HOSTILE_KIND = "Hostile Adventurer"
 const HOSTILE_WEAPON = "scimitar" # only a compatibility default, not the spawn selection
 const LOOTABLE_FAMILIES = ["one_handed_slash","one_handed_thrust","one_handed_blunt","two_handed_slash","two_handed_blunt","polearm_thrust","polearm_sweep","flexible"]
@@ -114,9 +113,9 @@ func _initial_spawn() -> void:
 	# introduce one mob every few frames without changing total population.
 	TRACE.note_event("enemy source requests begin")
 	if arena_mode:
-		starting_scenes = [HOSTILE_MODEL,MALE_HOSTILE_MODEL]
+		starting_scenes = [HOSTILE_MODEL]
 	else:
-		starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL,MALE_HOSTILE_MODEL]
+		starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
 		if DisplayServer.get_name() == "headless":
@@ -209,7 +208,6 @@ func random_hostile_weapon() -> Dictionary:
 
 func _spawn(path: String, kind: String) -> void:
 	if mobs.size() >= (3 if arena_mode else MAX_ENEMIES) or not is_instance_valid(player): return
-	if kind==HOSTILE_KIND and rng.randi_range(0,1)==1:path=MALE_HOSTILE_MODEL
 	if not scenes.has(path):
 		if not ResourceLoader.exists(path):
 			push_warning("Missing enemy resource: " + path)
@@ -269,7 +267,7 @@ func _spawn(path: String, kind: String) -> void:
 		var appearance:Dictionary=APPEARANCE.settings().duplicate(true)
 		appearance["race"]=race_name
 		appearance["subrace"]=subrace_name
-		appearance["gender"]="Male" if path==MALE_HOSTILE_MODEL else "Female"
+		appearance["gender"]="Female"
 		APPEARANCE.select_ears(appearance,int(race_roll["ears"]))
 		for key in ["height_scale","frame_scale","weight_scale","skin_color","skin_slot","head_family","fur_enabled","fur_color"]:
 			appearance[key]=race_roll[key]
@@ -364,7 +362,7 @@ func _spawn(path: String, kind: String) -> void:
 		"body":body, "animator":animator, "layered":layered, "kind":kind,
 		"race":race_name, "subrace":subrace_name,
 		"racial_profile":RACIAL_RULES.profile(race_name,subrace_name) if kind==HOSTILE_KIND else {},
-		"gender":"Male" if kind==HOSTILE_KIND and path==MALE_HOSTILE_MODEL else "Female",
+		"gender":"Female",
 		"head_family":str(race_roll.get("head_family","")),
 		"fur_enabled":bool(race_roll.get("fur_enabled",false)),
 		"fur_color":race_roll.get("fur_color",Color.WHITE),

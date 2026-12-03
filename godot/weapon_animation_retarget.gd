@@ -3,7 +3,7 @@ extends RefCounted
 ## The original 82 male skeleton, 16 auxiliary bones, imported skin and all
 ## 19 original authored clips remain complete, unmodified resources.
 const SHARED=preload("res://humanoid_shared_animations.gd")
-const MALE_SOURCE=preload("res://assets/male_no_race_base.glb")
+const MALE_SOURCE := "res://assets/male_no_race_base.glb"
 const EXPECTED_MALE_BONES=82
 const EXPECTED_SOURCE_BONES=66
 const EXPECTED_EXTRA_BONES=16
@@ -14,7 +14,9 @@ const QUAD_BODY_PATHS := [
 
 static func male_compatible(target:Skeleton3D)->bool:
 	if target==null or target.get_bone_count()!=EXPECTED_MALE_BONES:return false
-	var instance:Node3D=MALE_SOURCE.instantiate()
+	var source := load(MALE_SOURCE) as PackedScene
+	if source == null: return false
+	var instance:Node3D=source.instantiate()
 	var reference:=SHARED.find_skeleton(instance)
 	if reference==null or reference.get_bone_count()!=target.get_bone_count():
 		instance.free()

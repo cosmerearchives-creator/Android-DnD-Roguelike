@@ -33,3 +33,8 @@ Ranked by runtime use, source image dimensions, and triangle counts. The estimat
 | Dormant or rarely viewed | Removed tavern and legacy fitting bodies | The tavern asset is 775,506 triangles and includes two 4096² maps, but normal forest generation does not place it. Legacy fitting bodies can have large maps and high counts. They have lower priority while they remain outside the normal forest path. |
 
 No texture quality, resolution, source model, skeleton, or import settings changed. The audit identifies candidates, not a confirmed cause of handset crashes. Measure process memory and frame times over cold forest entry, then repeat with one asset exposure varied at a time on the Galaxy A15 5G, starting with the hostile rigs and donor assets.
+
+
+## v0.3.275 hostile roster update
+
+Follow-up for v0.3.275: the male hostile body was removed from forest and arena spawns at the user's request pending replacement. Desktop OpenGL readback of current imports measured 256 MiB for the four male hostile maps, 96 MiB for the male player body, 24 MiB for the female player body, and 48 MiB each for the weapon animation donor and sampled female Human head. Those are decoded desktop image payloads. Galaxy A15 residency and frame times remain unmeasured.

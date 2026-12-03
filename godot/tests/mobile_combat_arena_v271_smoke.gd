@@ -36,7 +36,6 @@ func _run()->void:
  assert(wall_count==4)
  assert(not arena._sun.shadow_enabled)
  assert(arena.enemies.arena_mode)
- assert(arena.enemies.starting_scenes.is_empty() or arena.enemies.starting_scenes.size()==2)
  assert(arena.player!=null)
  var character:Node3D=arena.player.get_node("CharacterVisual") as Node3D
  assert(character!=null)
@@ -71,11 +70,12 @@ func _run()->void:
  assert(arena._gameplay_active,"Arena did not finish startup")
  assert(arena.enemies.mobs.size()>=2 and arena.enemies.mobs.size()<=3)
  assert(arena.enemies.initial_remaining==0)
+ assert(arena.enemies.starting_scenes==[arena.enemies.HOSTILE_MODEL])
  var armor_enemies:int=0
  for mob in arena.enemies.mobs:
   var visual:Node3D=mob.body.get_node("CharacterVisual") as Node3D
   var rig:Skeleton3D=AP._skeleton(visual)
-  assert(rig!=null and rig.get_bone_count() in [66,82])
+  assert(rig!=null and rig.get_bone_count()==66 and mob.gender=="Female")
   for child in rig.get_children():
    if child is BoneAttachment3D and child.name.begins_with(ARMOR.ROOT_NAME):armor_enemies+=1
  assert(armor_enemies>=7,"Arena humanoid lacks armor sample")

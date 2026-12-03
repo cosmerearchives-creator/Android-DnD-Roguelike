@@ -396,3 +396,8 @@ Add named reusable head alignment presets. Audit high-cost models and textures. 
 ## 2026-12-03 — v0.3.275 shared casting
 
 v0.3.275/code296 adds equipped casting materials, spellbook assignments, targeting previews, slot selection, reaction preferences and an interruptible extended-cast path. The level-one spell roster is retained. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+
+## v0.3.275 hostile roster update
+
+Remove the male hostile from the forest and combat arena. Use the existing female hostile for that encounter slot and preserve the original fitting assets.

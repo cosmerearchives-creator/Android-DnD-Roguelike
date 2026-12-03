@@ -253,3 +253,8 @@ The v0.3.274 audit records source texture dimensions, approximate decoded memory
 ## 2026-12-03 — v0.3.275 shared casting
 
 v0.3.275 changes rules, UI, persisted fields and tests. No source assets or import settings change. Require exact reuse of all twelve prior pack references. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+
+## v0.3.275 hostile roster update
+
+The original male hostile GLB and textures are preserved for the existing fitting room. Forest and arena startup omit them. Asset packs retain their existing identities.

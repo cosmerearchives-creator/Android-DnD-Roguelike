@@ -585,3 +585,8 @@ Batch 1's shared casting foundation is partially available in the existing relea
 ## 2026-12-03 — v0.3.275 shared casting
 
 v0.3.275 locally tested Windows and simulated Android casting, inventory and combat. Verify both releases, updater detection and cache reuse before treating this stage as published or starting Batch 2. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+
+## v0.3.275 hostile roster update
+
+v0.3.275 also removes the male hostile model from forest and arena loading pending a supplied replacement. Local hostile, forest, arena and original male fitting-rig checks passed.
