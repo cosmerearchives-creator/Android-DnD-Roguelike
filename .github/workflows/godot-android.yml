@@ -192,6 +192,10 @@ jobs:
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_combat_v257_smoke.gd
           FOH_TEST_PC=1 run_godot res://tests/character_runtime_v256_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/character_runtime_v256_smoke.gd
+          # One Android touch policy for creator, inventory, menus and future lists.
+          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_universal_v267_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_creator_v267_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_menu_inventory_v267_smoke.gd
           mkdir -p "$RUNNER_TEMP/build1-userdata/Godot/app_userdata"
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_PC=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd

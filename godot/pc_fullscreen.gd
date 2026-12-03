@@ -20,6 +20,10 @@ func has_window_preference() -> bool:
 	return window_preference_exists
 
 func _ready() -> void:
+	# A scene-independent policy covers all existing and future Android scroll lists.
+	var touch_scroll:=preload("res://touch_scroll_ui.gd").new()
+	touch_scroll.name="TouchScrollUI"
+	add_child(touch_scroll)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var settings := ConfigFile.new()
 	if settings.load(CONFIG) == OK:
