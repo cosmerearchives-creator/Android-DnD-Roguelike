@@ -384,3 +384,7 @@ Reaction when visible creature within 5 ft hits Cleric; 2d8 lightning or thunder
 
 ## 2026-12-03 — Shared automatic reaction priorities APPROVED
 Per-character saved enable/disable and reorder settings for available reactions. Highest-priority enabled eligible reaction wins simultaneous triggers; one reaction until start of next turn. Preserve individual trigger timing and resource requirements. Adapted automatic handling; compatibility audit pending. Planning only. Next: spellcasting component handling audit and unresolved adaptations.
+
+
+## 2026-12-03 — Spellcasting components APPROVED
+Enforce verbal speech, somatic free hand and material requirements automatically; appropriate focus/pouch substitutes ordinary non-costly non-consumed materials, actual costly/consumed ingredients required and consumed quantities removed on cast. Respect racial exemptions and official same-hand somatic/material handling. Grey out unavailable spells with reason. Component pouch unlimited ordinary non-consumed materials. Audit metadata, hand occupancy and focus compatibility. Planning only. Next: ritual casting timing and interruption.
