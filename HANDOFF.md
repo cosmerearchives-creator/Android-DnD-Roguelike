@@ -551,3 +551,7 @@ Potions (self/administer), antitoxin, basic poison application and healer kit re
 
 ## 2026-12-03 — Inventory carrying capacity enforcement APPROVED
 All carried/equipped items and stack quantities count by weight; no arbitrary slot cap or variant encumbrance. Standard STR x15 lb carrying and x30 push/drag/lift, Powerful Build doubles, preserve size rules. Prevent pickups exceeding capacity; if capacity decreases, limit movement to 5 ft per cycle while excess remains within push/drag limit. Quest items use defined weights. Adapted enforcement. Audit weights and inventory. Planning only.
+
+
+## 2026-12-03 — Equipment proficiency enforcement APPROVED
+Allow nonproficient gear with warning, tooltips and stats penalties. Weapon/tool lack proficiency bonus; nonproficient armor/shield imposes official STR/DEX check/save/attack disadvantage and blocks spellcasting. Heavy armor unmet STR reduces speed 10 ft subject to racial exceptions. Recalculate stats and spell availability; preserve approved class restrictions. Rules-accurate with adapted warning UI. Audit existing enforcement. Planning only.
