@@ -376,3 +376,7 @@ Three attunement slots, official prerequisites and exclusive creature ownership,
 
 ## 2026-12-03 — Consumable quick-use APPROVED
 Potions (self/administer), antitoxin, basic poison application and healer kit require action; scrolls use spell casting time and official item-specific restrictions. Configurable HUD quick-use menu, inventory quantities, identical stack reuse, eligible beneficial self default, targeting/availability checks, saved per character. Outside combat no combat cooldown but normal usage time. Rules-accurate costs with custom UI. Audit existing item effects. Planning only.
+
+
+## 2026-12-03 — Inventory carrying capacity enforcement APPROVED
+All carried/equipped items and stack quantities count by weight; no arbitrary slot cap or variant encumbrance. Standard STR x15 lb carrying and x30 push/drag/lift, Powerful Build doubles, preserve size rules. Prevent pickups exceeding capacity; if capacity decreases, limit movement to 5 ft per cycle while excess remains within push/drag limit. Quest items use defined weights. Adapted enforcement. Audit weights and inventory. Planning only.
