@@ -408,3 +408,7 @@ While unarmored, without shield and using only unarmed strikes or monk weapons (
 
 ## 2026-12-03 — Paladin Divine Sense APPROVED
 Action, 60 ft circular radius, 1 + CHA modifier uses per long rest, lasts through end of next combat cycle. Detect celestial (gold), fiend (red), undead (purple) locations/types including hidden/invisible creatures not behind total cover, without revealing specific identity or alerting/initiating combat. Consecrated/desecrated objects/places deferred until environmental metadata exists. Rules-accurate with adapted visual feedback. Verify creature metadata and total cover during implementation. Planning only. Next: Paladin Lay on Hands.
+
+
+## 2026-12-03 — Paladin Lay on Hands APPROVED
+Action, touch, healing pool 5 HP per Paladin level, full long-rest recovery. Self or eligible nearby creature, no effect on undead/constructs. Automatically spend min(missing HP, remaining pool); separate cure disease/neutralize poison options costing 5 points per disease/poison. Show remaining pool in class ability UI. Companion healing and disease interactions depend on corresponding systems. Rules-accurate pool with adapted automatic expenditure. Planning only. Next: Ranger Favored Enemy detailed integration.
