@@ -1,5 +1,4 @@
 extends SceneTree
-const WEARABLE=preload("res://player_equipment_visual.gd")
 const APPEARANCE=preload("res://character_appearance.gd")
 const SHARED=preload("res://humanoid_shared_animations.gd")
 const WEAPONS=preload("res://weapon_catalog.gd")
@@ -7,7 +6,7 @@ const BRIDGE=preload("res://weapon_animation_retarget.gd")
 const GRIP=preload("res://weapon_hand_grip.gd")
 func _initialize()->void:call_deferred("_run")
 func _run()->void:
-	var male_scene=load(WEARABLE.asset("male_no_race")) as PackedScene
+	var male_scene=load("res://assets/male_no_race_base.glb") as PackedScene
 	assert(male_scene!=null)
 	var male=male_scene.instantiate() as Node3D
 	root.add_child(male)

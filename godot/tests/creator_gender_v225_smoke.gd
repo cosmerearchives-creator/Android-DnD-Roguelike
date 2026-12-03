@@ -17,8 +17,9 @@ func _run()->void:
 	await process_frame
 	assert(ui.gender_selection=="Male" and str(ui.appearance.get("gender",""))=="Male")
 	var rig=SHARED.find_skeleton(ui.model)
-	assert(rig!=null and rig.get_bone_count()==82)
-	assert(is_instance_valid(ui.model.find_child("output_unwrapped",true,false)))
+	assert(rig!=null and rig.get_bone_count()==28)
+	assert(ui.model.scene_file_path=="res://assets/male_topology_quad.glb")
+	assert(is_instance_valid(ui.model.find_child("Mesh0",true,false)))
 	ui._show_category("Hair")
 	ui._show_category("Ears")
 	ui._show_category("Body")
@@ -26,7 +27,8 @@ func _run()->void:
 	female.pressed.emit()
 	await process_frame
 	assert(ui.gender_selection=="Female" and ui.appearance.gender=="Female")
-	assert(SHARED.find_skeleton(ui.model).get_bone_count()==66)
-	print("CREATOR_GENDER_V225_OK original PSD Male/Female buttons load preserved 82/66 supplied skeletons, appearance control state stays active")
+	assert(SHARED.find_skeleton(ui.model).get_bone_count()==28)
+	assert(ui.model.scene_file_path=="res://assets/female_topology_quad.glb")
+	print("CREATOR_GENDER_V225_OK original PSD Male/Female buttons load the supplied 28-joint bodies, appearance control state stays active")
 	ui.queue_free()
 	quit(0)
