@@ -118,7 +118,10 @@ func _content_ready() -> void:
 				content.add_child(note)
 				content.move_child(note,0)
 	if DisplayServer.get_name() != "headless":
-		call_deferred("_begin_world_prefetch")
+		# On phones do not preload high-resolution forest resources behind the
+		# menu while the user may choose the lightweight combat test arena.
+		# Normal forest entry still performs its usual prefetch under loading UI.
+		if not PHONE_QUALITY.is_phone():call_deferred("_begin_world_prefetch")
 func _refresh_menu_geometry() -> void:
 	if not is_instance_valid(menu_scroll):return
 	var area:Vector2=size if size.x>0.0 and size.y>0.0 else get_viewport_rect().size
@@ -166,6 +169,7 @@ func main_menu():
 	if profile.has_section("hero"):
 		button("Continue",enter_world)
 	button("New Game",creator)
+	button("Mobile Combat Test Arena",enter_combat_test_arena)
 	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
 	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))
 	button("Equipment Fitting Room",func(): get_tree().change_scene_to_file("res://equipment_fitting_room.tscn"))
@@ -237,6 +241,16 @@ func settings():
 		status.text = BOOT_DIAGNOSTICS.summary()
 		content.add_child(status)
 	button("Back",main_menu)
+func enter_combat_test_arena()->void:
+	if not profile.has_section("hero"):
+		creator()
+		return
+	if ForestLoading.visible:return
+	BOOT_DIAGNOSTICS.begin_world()
+	ForestLoading.begin()
+	ForestLoading.report(0.12,"Preparing lightweight combat test arena...")
+	get_tree().change_scene_to_file("res://combat_test_arena.tscn")
+
 func creator():
 	clear()
 	# The approved workshop is a dedicated scene; keep the original

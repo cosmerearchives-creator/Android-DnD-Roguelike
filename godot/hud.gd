@@ -16,7 +16,7 @@ var buttons := {}
 var pc_mode := false
 var loot_available := false
 func _on_audio_mute_changed(_muted:bool)->void:
-    queue_redraw()
+	queue_redraw()
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_process_input(true)

@@ -219,6 +219,10 @@ jobs:
           # Audio preferences apply before playback and creator attachment fits persist.
           XDG_DATA_HOME="$RUNNER_TEMP/audio-v270" FOH_TEST_PC=1 run_godot res://tests/audio_v270_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/creator-attachments-v270" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/creator_attachment_v270_smoke.gd
+          # v271: exact supplied skeletons, rigid leather previews and mobile combat arena.
+          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-armor" FOH_TEST_PC=1 run_godot res://tests/leather_placeholder_v271_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-pc" FOH_TEST_PC=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-creator" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_creator_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-roster" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_roster_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-forest" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/quad_forest_entry_smoke.gd

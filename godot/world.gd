@@ -1,4 +1,7 @@
 extends Node3D
+# Separate low-cost arena uses the same combat, inventory and character code.
+@export var combat_arena_mode:bool=false
+var arena_leather_preview:bool=false
 const FOOT = 0.3048
 const GOBLINS = preload("res://goblin_variants.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
@@ -149,6 +152,15 @@ func _player_asset() -> String:
 			return WEARABLE.asset("male_no_race")
 	return WEARABLE.asset(MODELS[model_index])
 
+func _toggle_arena_leather_preview()->void:
+	if not combat_arena_mode or not is_instance_valid(player):return
+	arena_leather_preview=not arena_leather_preview
+	var visual:Node3D=player.get_node_or_null("CharacterVisual") as Node3D
+	if visual!=null:
+		var equipped:bool=INVENTORY.new().equipped_id("Body")=="leather_armor"
+		WEARABLE.apply(visual,equipped or arena_leather_preview)
+	_show_combat_notice("Leather armor: visual preview only (AC unchanged)" if arena_leather_preview else "Leather preview disabled")
+
 func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if not is_instance_valid(player):return
 	if slot in ["Main Hand","Off Hand"]:offhand_followup_left=0.0
@@ -164,7 +176,7 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
 	if visual==null:return
 	if slot=="Body":
-		WEARABLE.apply(visual,item_id=="leather_armor")
+		WEARABLE.apply(visual,item_id=="leather_armor" or (combat_arena_mode and arena_leather_preview))
 	elif slot=="Main Hand":
 		player_weapon_item=item_id
 		_last_fitted_clip = ""
@@ -318,6 +330,37 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		mesh.height = 1.7
 		mesh_at(b,mesh,Vector3(0,0.85,0),color)
 	return b
+func _build_arena_floor(ground:StaticBody3D)->void:
+	var image:=Image.create(64,64,false,Image.FORMAT_RGB8)
+	for y in 64:
+		for x in 64:
+			var n:int=(x*17+y*31+(x*y)%13)%17
+			image.set_pixel(x,y,Color8(69+n,83+n,66+n))
+	var material:=StandardMaterial3D.new()
+	material.albedo_texture=ImageTexture.create_from_image(image)
+	material.roughness=1.0
+	material.texture_repeat=true
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2(40,40)
+	plane.material=material
+	var floor_mesh:=MeshInstance3D.new()
+	floor_mesh.name="ArenaGroundOnly"
+	floor_mesh.mesh=plane
+	floor_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ground.add_child(floor_mesh)
+	floor_mesh.position.y=0.503
+	for side in [-1,1]:
+		for axis in [0,1]:
+			var barrier:=StaticBody3D.new()
+			barrier.name="ArenaBoundary_%d_%d" % [axis,side]
+			add_child(barrier)
+			var collider:=CollisionShape3D.new()
+			var wall:=BoxShape3D.new()
+			wall.size=Vector3(0.8,3.0,39.5) if axis==0 else Vector3(39.5,3.0,0.8)
+			collider.shape=wall
+			barrier.add_child(collider)
+			barrier.position=Vector3(side*19.8,1.25,0) if axis==0 else Vector3(0,1.25,side*19.8)
+
 func _ready():
 	_startup_note("world scene created")
 	ForestLoading.play_world_music()
@@ -344,83 +387,89 @@ func _ready():
 	add_child(ground)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(220,1,220)
+	box.size = Vector3(40,1,40) if combat_arena_mode else Vector3(220,1,220)
 	shape.shape = box
 	ground.add_child(shape)
 	ground.position.y = -0.5
-	terrain_layer = preload("res://terrain_layer.gd").new()
-	add_child(terrain_layer)
-	# A single tiny source plane rendered as a streamed MultiMesh. Only local
-	# ground chunks have GPU geometry; the 220m collision plane stays cheap.
-	var floor_tile:=PlaneMesh.new()
-	floor_tile.size=Vector2(SCENERY_CHUNK_METERS,SCENERY_CHUNK_METERS)
-	floor_tile.material=terrain_layer.material
-	var ground_tiles:=MultiMesh.new()
-	ground_tiles.transform_format=MultiMesh.TRANSFORM_3D
-	ground_tiles.mesh=floor_tile
-	ground_tiles.instance_count=(TERRAIN_CHUNK_RADIUS*2+1)*(TERRAIN_CHUNK_RADIUS*2+1)
-	terrain_chunk_mesh=MultiMeshInstance3D.new()
-	terrain_chunk_mesh.name="StreamedGroundTiles"
-	terrain_chunk_mesh.multimesh=ground_tiles
-	ground.add_child(terrain_chunk_mesh)
-	# Small original-source forest debris/vegetation, grouped into MultiMeshes.
-	ground_cover_layer = preload("res://ground_cover_layer.gd").new()
-	add_child(ground_cover_layer)
-	ground_cover_layer.set_stream_center(Vector3.ZERO)
-	scenery_root=Node3D.new()
-	scenery_root.name="StreamedSceneryChunks"
-	add_child(scenery_root)
-	# On Android do not decode the 4 full-resolution ground-cover groups
-	# simultaneously with the player and trees.
-	if not pc_mode:
-		ground_cover_layer.set_mobile_streaming(true)
-		ground_cover_layer.set_process(false)
-		if DIAG_MODE.skip_cover(diagnostic_mode):
-			ground_cover_layer.skip_all_runtime_groups()
-		if PHONE_QUALITY.is_phone():
-			ground_cover_layer.set_density(float(phone_settings.ground_cover_density))
-	_startup_note("terrain and ground cover prepared")
-	# Generate the same positions, scales, rotations and proportions as before
-	# without creating/rendering/colliding 400+ objects in a single frame.
-	for i in range(260):
-		var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
-		if p.length() < 8: continue
-		var scale_factor := rng.randf_range(1.6,3.6)
-		if rng.randf() < 0.08: scale_factor *= 1.7
-		var path := "res://assets/pine.glb" if rng.randf() < 0.55 else "res://assets/broadleaf.glb"
-		scenery_jobs.append({"kind":"tree","position":p,"scale":scale_factor,
-			"path":path,"rotation":rng.randf_range(0,TAU)})
-	for i in range(160):
-		var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
-		if p.length() < 3: continue
-		scenery_jobs.append({"kind":"rock","position":p,
-			"scale":rng.randf_range(0.5,2.0),"rotation":rng.randf_range(0,TAU)})
-	# Preserve all original deterministic world positions but instantiate
-	# only local chunk instances, even on desktop.
-	scenery_jobs.insert(0, {"kind":"campfire","position":Vector3(19,0,11.4)})
-	_light_sources.append({"position":Vector3(19,1,11.4),"bright_ft":10.0,"dim_ft":10.0})
-	if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
-		scenery_jobs.clear()
-	for job in scenery_jobs:
-		if not pc_mode and str(job.kind) in ["campfire"]:
-			# Keep the remaining campfire source out of the phone's startup
-			# model and texture allocations until the player approaches.
-			mobile_landmark_jobs.append(job)
-			continue
-		var chunk:Vector2i=_scenery_chunk_at(job.position)
-		if not chunk_jobs.has(chunk):chunk_jobs[chunk]=[]
-		(chunk_jobs[chunk] as Array).append(job)
-	# Legacy diagnostics retain the complete authored placement list.
-	# Startup no longer waits for distant chunks to be built.
-	_refresh_streamed_scenery(Vector3.ZERO,true)
+	# PREVIEW ARENA: no terrain shader, trees, vegetation, chunk queue or
+	# imported scenery assets. Full original hero and enemy models remain.
+	if combat_arena_mode:
+		_build_arena_floor(ground)
+		scenery_finished=true
+	else:
+		terrain_layer = preload("res://terrain_layer.gd").new()
+		add_child(terrain_layer)
+		# A single tiny source plane rendered as a streamed MultiMesh. Only local
+		# ground chunks have GPU geometry; the 220m collision plane stays cheap.
+		var floor_tile:=PlaneMesh.new()
+		floor_tile.size=Vector2(SCENERY_CHUNK_METERS,SCENERY_CHUNK_METERS)
+		floor_tile.material=terrain_layer.material
+		var ground_tiles:=MultiMesh.new()
+		ground_tiles.transform_format=MultiMesh.TRANSFORM_3D
+		ground_tiles.mesh=floor_tile
+		ground_tiles.instance_count=(TERRAIN_CHUNK_RADIUS*2+1)*(TERRAIN_CHUNK_RADIUS*2+1)
+		terrain_chunk_mesh=MultiMeshInstance3D.new()
+		terrain_chunk_mesh.name="StreamedGroundTiles"
+		terrain_chunk_mesh.multimesh=ground_tiles
+		ground.add_child(terrain_chunk_mesh)
+		# Small original-source forest debris/vegetation, grouped into MultiMeshes.
+		ground_cover_layer = preload("res://ground_cover_layer.gd").new()
+		add_child(ground_cover_layer)
+		ground_cover_layer.set_stream_center(Vector3.ZERO)
+		scenery_root=Node3D.new()
+		scenery_root.name="StreamedSceneryChunks"
+		add_child(scenery_root)
+		# On Android do not decode the 4 full-resolution ground-cover groups
+		# simultaneously with the player and trees.
+		if not pc_mode:
+			ground_cover_layer.set_mobile_streaming(true)
+			ground_cover_layer.set_process(false)
+			if DIAG_MODE.skip_cover(diagnostic_mode):
+				ground_cover_layer.skip_all_runtime_groups()
+			if PHONE_QUALITY.is_phone():
+				ground_cover_layer.set_density(float(phone_settings.ground_cover_density))
+		_startup_note("terrain and ground cover prepared")
+		# Generate the same positions, scales, rotations and proportions as before
+		# without creating/rendering/colliding 400+ objects in a single frame.
+		for i in range(260):
+			var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
+			if p.length() < 8: continue
+			var scale_factor := rng.randf_range(1.6,3.6)
+			if rng.randf() < 0.08: scale_factor *= 1.7
+			var path := "res://assets/pine.glb" if rng.randf() < 0.55 else "res://assets/broadleaf.glb"
+			scenery_jobs.append({"kind":"tree","position":p,"scale":scale_factor,
+				"path":path,"rotation":rng.randf_range(0,TAU)})
+		for i in range(160):
+			var p := Vector3(rng.randf_range(-95,95),0,rng.randf_range(-95,95))
+			if p.length() < 3: continue
+			scenery_jobs.append({"kind":"rock","position":p,
+				"scale":rng.randf_range(0.5,2.0),"rotation":rng.randf_range(0,TAU)})
+		# Preserve all original deterministic world positions but instantiate
+		# only local chunk instances, even on desktop.
+		scenery_jobs.insert(0, {"kind":"campfire","position":Vector3(19,0,11.4)})
+		_light_sources.append({"position":Vector3(19,1,11.4),"bright_ft":10.0,"dim_ft":10.0})
+		if not pc_mode and DIAG_MODE.skip_scenery(diagnostic_mode):
+			scenery_jobs.clear()
+		for job in scenery_jobs:
+			if not pc_mode and str(job.kind) in ["campfire"]:
+				# Keep the remaining campfire source out of the phone's startup
+				# model and texture allocations until the player approaches.
+				mobile_landmark_jobs.append(job)
+				continue
+			var chunk:Vector2i=_scenery_chunk_at(job.position)
+			if not chunk_jobs.has(chunk):chunk_jobs[chunk]=[]
+			(chunk_jobs[chunk] as Array).append(job)
+		# Legacy diagnostics retain the complete authored placement list.
+		# Startup no longer waits for distant chunks to be built.
+		_refresh_streamed_scenery(Vector3.ZERO,true)
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
 	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	player_character=CHAR_PROFILE.read(profile)
 	_hero_class=str(profile.get_value("hero","class","Fighter"))
-	world_clock.load_state(_combat_owner_key())
+	if not combat_arena_mode:world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
-	rest_state=REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
+	rest_state=REST.new_state(_hero_class,1) if combat_arena_mode else REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
 	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
 	if bool(player_character.get("complete",false)):
 		CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
@@ -448,9 +497,10 @@ func _ready():
 	player = body(Vector3.ZERO,hero_asset,Color.BEIGE)
 	_startup_note("player model initialized")
 	var quest_save:=ConfigFile.new()
-	if quest_save.load("user://quest_progress.cfg")==OK:
+	if not combat_arena_mode and quest_save.load("user://quest_progress.cfg")==OK:
 		quest_goblin_kills=clampi(int(quest_save.get_value("goblins","defeated",0)),0,10)
 	enemies = preload("res://enemy_spawner.gd").new()
+	enemies.arena_mode=combat_arena_mode
 	add_child(enemies)
 	enemies.cleared_goblins=quest_goblin_kills
 	if PHONE_QUALITY.is_phone():enemies.configure_phone_quality(phone_settings)
@@ -471,6 +521,7 @@ func _ready():
 	enemies.player_resistances=CORE.resistances(str(player_character.get("race","")),str(player_character.get("subrace","")))
 	enemies.world_lighting=self
 	enemies.on_kill=func(count: int):
+		if combat_arena_mode:return
 		quest_goblin_kills=mini(count,10)
 		var quest_writer:=ConfigFile.new()
 		quest_writer.set_value("goblins","defeated",quest_goblin_kills)
@@ -482,7 +533,7 @@ func _ready():
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-55,-35,0)
 	# Compatibility renderer shadow maps are expensive on midrange Android GPUs.
-	sun.shadow_enabled = pc_mode
+	sun.shadow_enabled = pc_mode and not combat_arena_mode
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -603,25 +654,26 @@ func _ready():
 		_apply_gameplay_speed(_speed_selector.get_item_id(index))
 		_update_world_clock_label())
 	time_row.add_child(_speed_selector)
-	# Live, saved edge-only terrain blending: 0-30 inches per neighboring edge.
-	var blending_row := HBoxContainer.new()
-	menu.add_child(blending_row)
-	terrain_blend_label = Label.new()
-	terrain_blend_label.text = "Terrain edges: %d in" % roundi(terrain_layer.blend_inches)
-	terrain_blend_label.custom_minimum_size.x = 170
-	blending_row.add_child(terrain_blend_label)
-	var blending_slider := HSlider.new()
-	blending_slider.name = "TerrainBlendSlider"
-	blending_slider.min_value = 0.0
-	blending_slider.max_value = 30.0
-	blending_slider.step = 1.0
-	blending_slider.custom_minimum_size.x = 175
-	blending_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	blending_slider.value = terrain_layer.blend_inches
-	blending_slider.value_changed.connect(func(value: float):
-		terrain_layer.set_blend_inches(value)
-		terrain_blend_label.text = "Terrain edges: %d in" % roundi(value))
-	blending_row.add_child(blending_slider)
+	if not combat_arena_mode:
+		# Live, saved edge-only terrain blending: 0-30 inches per neighboring edge.
+		var blending_row := HBoxContainer.new()
+		menu.add_child(blending_row)
+		terrain_blend_label = Label.new()
+		terrain_blend_label.text = "Terrain edges: %d in" % roundi(terrain_layer.blend_inches)
+		terrain_blend_label.custom_minimum_size.x = 170
+		blending_row.add_child(terrain_blend_label)
+		var blending_slider := HSlider.new()
+		blending_slider.name = "TerrainBlendSlider"
+		blending_slider.min_value = 0.0
+		blending_slider.max_value = 30.0
+		blending_slider.step = 1.0
+		blending_slider.custom_minimum_size.x = 175
+		blending_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		blending_slider.value = terrain_layer.blend_inches
+		blending_slider.value_changed.connect(func(value: float):
+			terrain_layer.set_blend_inches(value)
+			terrain_blend_label.text = "Terrain edges: %d in" % roundi(value))
+		blending_row.add_child(blending_slider)
 	for title in ["Run","Turn","Main Menu","Close"]:
 		var button := Button.new()
 		button.text = title
@@ -630,6 +682,13 @@ func _ready():
 			if title == "Close": hud_action("Menu")
 			elif title == "Main Menu": _leave_world()
 			else: action(title))
+	if combat_arena_mode:
+		var preview_btn:=Button.new()
+		preview_btn.name="ArenaLeatherPreview"
+		preview_btn.text="Leather Preview (visual only)"
+		preview_btn.tooltip_text="Show placeholder leather geometry without changing AC or inventory"
+		preview_btn.pressed.connect(_toggle_arena_leather_preview)
+		menu.add_child(preview_btn)
 	menu_panel.hide()
 	_build_rest_menu(ui)
 	_sync_pc_mouse_mode()
@@ -804,6 +863,7 @@ func _process_chunk_queue()->void:
 			chunk_pending_ids.erase(key)
 
 func _refresh_mobile_scenery(dt:float)->void:
+	if combat_arena_mode:return
 	# Despite the legacy name, identical scene streaming is used on PC/Android.
 	if not is_instance_valid(player):return
 	chunk_update_left-=dt
@@ -822,6 +882,23 @@ func _refresh_mobile_scenery(dt:float)->void:
 	_process_chunk_queue()
 
 func _process(_delta: float) -> void:
+	if combat_arena_mode:
+		if not is_instance_valid(enemies) or not is_instance_valid(player):return
+		if not is_instance_valid(enemies.player):
+			if not pc_mode:enemies.setup(player)
+			return
+		if not enemies.initial_population or enemies.initial_remaining>0:return
+		if _mobile_startup_warmup_frames<3:
+			_mobile_startup_warmup_frames+=1
+			return
+		_startup_note("arena ready")
+		_gameplay_active=true
+		_gameplay_started_once=true
+		_gameplay_started_at_usec=Time.get_ticks_usec()
+		if ForestLoading.visible:ForestLoading.finish()
+		_sync_pc_mouse_mode()
+		set_process(false)
+		return
 	if scenery_finished:
 		# Imported ground-cover variants are now prepared on separate frames.
 		# Update crash checkpoints by source group without repeated disk writes.
@@ -897,8 +974,8 @@ func _sync_pc_mouse_mode() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
 
 func _leave_world() -> void:
-	world_clock.save_state(_combat_owner_key())
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_world_clock()
+	_persist_rest_state()
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	get_tree().paused = false
 	if pc_mode:
@@ -910,8 +987,8 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		_gameplay_active=false
 		if _gameplay_started_once:
-			world_clock.save_state(_combat_owner_key())
-			REST.save_state(_combat_owner_key(),rest_state)
+			_persist_world_clock()
+			_persist_rest_state()
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_gameplay_active=true
 	if not pc_mode: return
@@ -930,12 +1007,22 @@ func _inventory_closed() -> void:
 		hud.set_process_input(true)
 	_sync_pc_mouse_mode()
 
+# Combat arena is intentionally disposable. Never replace the character's
+# forest HP, spell/rest usage or running clock in the shared user:// saves.
+func _persist_rest_state()->void:
+	if not combat_arena_mode:REST.save_state(_combat_owner_key(),rest_state)
+
+func _persist_world_clock()->void:
+	if not combat_arena_mode:world_clock.save_state(_combat_owner_key())
+
 func _combat_owner_key()->String:
 	var legacy_key:String=str(player_character.get("race",""))+"|"+str(player_character.get("subrace",""))+"|"+str(player_character.get("rolled",[]))+"|"+str(player_character.get("assigned",[]))
 	var generation:String=str(player_character.get("generation",""))
-	return legacy_key if generation.is_empty() else "generation:"+generation
+	var key:String=legacy_key if generation.is_empty() else "generation:"+generation
+	return "arena:"+key if combat_arena_mode else key
 
 func _load_combat_status() -> void:
+	if combat_arena_mode:return
 	var cfg:=ConfigFile.new()
 	if cfg.load("user://combat_status.cfg")!=OK:
 		return
@@ -965,6 +1052,7 @@ func _load_combat_status() -> void:
 		if str(player_concentration.get("spell","")) in ["True Strike","Bane","Witch Bolt"]:player_concentration.clear()
 
 func _save_combat_status() -> void:
+	if combat_arena_mode:return
 	var cfg:=ConfigFile.new()
 	cfg.set_value("combat","owner_key",_combat_owner_key())
 	cfg.set_value("combat","conditions",player_conditions)
@@ -1706,7 +1794,7 @@ func _choose_water_spell(mode:String)->void:
 	_spend_primary_action()
 	last_action_spell_level=1
 	rest_state["water_storage"]=0.5 if fill else 0.0
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 	_save_combat_status()
 	_abilities_popup.hide()
 	_show_combat_notice("Waterskin filled" if fill else "Waterskin emptied")
@@ -2033,9 +2121,9 @@ func advance_wait(seconds:float)->void:
 			enemies.advance_spell_timers(mob,amount)
 			mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),amount)
 			mob["conditions"]=CONDITIONS.resolve_repeat_saves(mob.get("conditions",[]),amount,enemies._mob_repeat_save.bind(mob))
-	world_clock.save_state(_combat_owner_key())
+	_persist_world_clock()
 	_save_combat_status()
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 	_update_world_lighting()
 
 func _gain_survival_exhaustion(levels:int)->void:
@@ -2162,7 +2250,7 @@ func _begin_rest(kind:String)->void:
 		_short_rest_in_progress=true
 		report="Short rest complete. Spend individual Hit Dice below."
 	_save_combat_status()
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 	_refresh_condition_icons()
 	_update_combat_hud()
 	_refresh_rest_menu(report)
@@ -2225,7 +2313,7 @@ func _save_rest_preparation()->void:
 func _use_arcane_recovery()->void:
 	if _hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe():return
 	if not CLASS_CASTING.recover_arcane_slot(rest_state,world_clock.elapsed):return
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 	_refresh_rest_menu("Arcane Recovery restored one level-one spell slot.")
 
 func _spend_rest_hit_die()->void:
@@ -2234,7 +2322,7 @@ func _spend_rest_hit_die()->void:
 	if bool(result.get("success",false)):
 		player_hp=int(result.get("hp",player_hp))
 		_refresh_rest_menu("Rolled %d + CON: %d healing (%d HP restored)." % [int(result.roll),int(result.rolled_healing),int(result.healing)])
-		REST.save_state(_combat_owner_key(),rest_state)
+		_persist_rest_state()
 		_update_combat_hud()
 
 func _consume_rest_supply(kind:String)->void:
@@ -2249,15 +2337,15 @@ func _consume_rest_supply(kind:String)->void:
 		REST.drink(rest_state,quantity)
 		rest_state["water_storage"]=0.0
 		_refresh_rest_menu("Drank %.1f gallon from waterskin. Refill support pending." % quantity)
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 
 func register_rest_resource(id:String,maximum:int,recharge_type:String)->void:
 	REST.register_resource(rest_state,id,maximum,recharge_type)
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 
 func spend_rest_resource(id:String)->bool:
 	if not REST.spend_resource(rest_state,id):return false
-	REST.save_state(_combat_owner_key(),rest_state)
+	_persist_rest_state()
 	return true
 
 func _spell_attack_bonus()->int:
@@ -2332,7 +2420,7 @@ func _advance_combat_status(dt:float)->void:
 		_refresh_condition_icons()
 
 func _exit_tree() -> void:
-	world_clock.save_state(_combat_owner_key())
+	_persist_world_clock()
 	_save_combat_status()
 	BOOT_DIAGNOSTICS.mark_clean_return()
 	if get_tree() != null: get_tree().paused = false
@@ -2939,7 +3027,7 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 
 func _apply_gameplay_speed(rate:int)->void:
 	world_clock.set_speed(rate)
-	world_clock.save_state(_combat_owner_key())
+	_persist_world_clock()
 	if is_instance_valid(_speed_selector):_speed_selector.select(world_clock.speed-1)
 	if is_instance_valid(hud):
 		hud.gameplay_speed=world_clock.speed
@@ -2976,6 +3064,7 @@ func _update_world_clock_label()->void:
 	_world_time_label.text="%s   %dx" % [world_clock.formatted(),world_clock.speed]
 
 func _update_world_lighting()->void:
+	if combat_arena_mode:return
 	var hour:float=world_clock.hour()
 	if is_instance_valid(_sun):
 		_sun.light_energy=LIGHTING.visual_energy(hour)
@@ -3109,8 +3198,8 @@ func _physics_process(dt):
 			_update_world_lighting()
 		if _clock_save_elapsed>=5.0:
 			_clock_save_elapsed=0.0
-			world_clock.save_state(_combat_owner_key())
-			REST.save_state(_combat_owner_key(),rest_state)
+			_persist_world_clock()
+			_persist_rest_state()
 	if _gameplay_started_at_usec > 0 and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1"):
 		var elapsed := int((Time.get_ticks_usec() - _gameplay_started_at_usec) / 1000000)
 		if elapsed != _gameplay_sample_previous and (elapsed <= 12 or elapsed % 5 == 0):
@@ -3118,7 +3207,7 @@ func _physics_process(dt):
 			var visible_count:=0
 			for object in mobile_scenery:
 				if is_instance_valid(object) and object.visible:visible_count+=1
-			BOOT_DIAGNOSTICS.record_runtime(elapsed,enemies.mobs.size(),enemies.initial_remaining,visible_count,ground_cover_layer.batches.size(),diagnostic_mode)
+			BOOT_DIAGNOSTICS.record_runtime(elapsed,enemies.mobs.size(),enemies.initial_remaining,visible_count,ground_cover_layer.batches.size() if is_instance_valid(ground_cover_layer) else 0,diagnostic_mode)
 		var checkpoint := 1 if elapsed >= 1 else 0
 		for threshold in [3,10,30,60,120]:
 			if elapsed >= threshold: checkpoint = threshold

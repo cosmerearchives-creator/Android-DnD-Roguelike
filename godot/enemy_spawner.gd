@@ -6,6 +6,7 @@ const GOBLINS = preload("res://goblin_variants.gd") # legacy bestiary/test resou
 const RACES = preload("res://race_catalog.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
+const LEATHER_PREVIEW=preload("res://placeholder_leather_armor.gd")
 const WEAPONS = preload("res://weapon_catalog.gd")
 const SHARED = preload("res://humanoid_shared_animations.gd")
 const DEATH = preload("res://humanoid_death_animation.gd")
@@ -61,6 +62,8 @@ const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
 var world_lighting:Node3D
 var gameplay_speed:int=1
+# Dedicated low-cost combat arena: same combat AI with <=3 supplied humanoids.
+var arena_mode:bool=false
 var player: CharacterBody3D
 var player_ac:int=COMBAT.TEST_PLAYER.ac
 var player_resistances:Array=[]
@@ -109,7 +112,10 @@ func _initial_spawn() -> void:
 	# deferred frame. Thread-load the three distinct source scenes, then
 	# introduce one mob every few frames without changing total population.
 	TRACE.note_event("enemy source requests begin")
-	starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL,MALE_HOSTILE_MODEL]
+	if arena_mode:
+		starting_scenes = [HOSTILE_MODEL,MALE_HOSTILE_MODEL]
+	else:
+		starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL,MALE_HOSTILE_MODEL]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
 		if DisplayServer.get_name() == "headless":
@@ -118,7 +124,7 @@ func _initial_spawn() -> void:
 		var error: Error = ResourceLoader.load_threaded_request(path,"PackedScene",true)
 		if error != OK:
 			push_warning("Could not background-load enemy %s (code %d)" % [path,error])
-	initial_remaining = STARTING_POPULATION
+	initial_remaining = 3 if arena_mode else STARTING_POPULATION
 	initial_index = 0
 	initial_timer = INITIAL_SPAWN_INTERVAL
 	initial_population = true
@@ -141,6 +147,9 @@ func _startup_assets_ready() -> bool:
 	return ready
 
 func _spawn_random() -> void:
+	if arena_mode:
+		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
+		return
 	var roll := rng.randf()
 	if roll < 0.23:
 		_spawn(BEETLE, "Fire Beetle")
@@ -198,7 +207,7 @@ func random_hostile_weapon() -> Dictionary:
 	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1),"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 
 func _spawn(path: String, kind: String) -> void:
-	if mobs.size() >= MAX_ENEMIES or not is_instance_valid(player): return
+	if mobs.size() >= (3 if arena_mode else MAX_ENEMIES) or not is_instance_valid(player): return
 	if kind==HOSTILE_KIND and rng.randi_range(0,1)==1:path=MALE_HOSTILE_MODEL
 	if not scenes.has(path):
 		if not ResourceLoader.exists(path):
@@ -217,15 +226,15 @@ func _spawn(path: String, kind: String) -> void:
 	var found := false
 	for attempt in range(28):
 		var angle := rng.randf_range(0.0,TAU)
-		var distance := rng.randf_range(SPAWN_MIN,SPAWN_MAX)
+		var distance := rng.randf_range(7.0,10.0) if arena_mode else rng.randf_range(SPAWN_MIN,SPAWN_MAX)
 		spawn_point = player.global_position + Vector3(cos(angle),0,sin(angle))*distance
 		spawn_point.y = 0.0
-		if absf(spawn_point.x) > 93.0 or absf(spawn_point.z) > 93.0:
+		if absf(spawn_point.x) > (17.0 if arena_mode else 93.0) or absf(spawn_point.z) > (17.0 if arena_mode else 93.0):
 			continue
 		var open := true
 		for mob in mobs:
 			var other: CharacterBody3D = mob.body
-			if is_instance_valid(other) and other.global_position.distance_to(spawn_point) < 7.5:
+			if is_instance_valid(other) and other.global_position.distance_to(spawn_point) < (4.0 if arena_mode else 7.5):
 				open = false
 				break
 		if open:
@@ -266,6 +275,13 @@ func _spawn(path: String, kind: String) -> void:
 		APPEARANCE.select_hair(appearance,rng.randi_range(0,APPEARANCE.HAIR.size()-1))
 		APPEARANCE.select_beard(appearance,rng.randi_range(0,APPEARANCE.BEARDS.size()-1))
 		APPEARANCE.apply(mesh,appearance)
+		# In the combat arena show the real leather placeholder on alternating
+		# humanoids. Bandit's existing AC 12 already equals 2014 leather+DEX.
+		if arena_mode and mobs.size()%2==0:
+			if not LEATHER_PREVIEW.apply(mesh,"leather_armor"):
+				body.queue_free()
+				push_error("STOP: enemy skeleton cannot accept leather placeholder")
+				return
 	var bounds := _skeletal_bounds(mesh,Transform3D.IDENTITY) if kind == "Fire Beetle" else _bounds(mesh,Transform3D.IDENTITY)
 	var desired_height := 0.52 if kind == "Fire Beetle" else 1.15 if kind == "Twig Blight" else 1.727*float(race_roll["height_scale"]) if kind==HOSTILE_KIND else 1.22
 	var minimum_span := 0.0000001 if kind == "Fire Beetle" else 0.01
@@ -1030,7 +1046,9 @@ func _advance_initial_spawn(delta: float) -> void:
 	if initial_remaining <= 0: return
 	initial_timer -= delta
 	if initial_timer > 0.0 or not _startup_assets_ready(): return
-	if initial_index == 0:
+	if arena_mode:
+		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
+	elif initial_index == 0:
 		_spawn(BEETLE,"Fire Beetle")
 	elif initial_index == 1:
 		_spawn(TWIG_BLIGHT,"Twig Blight")
@@ -1056,7 +1074,7 @@ func _physics_process(delta: float) -> void:
 		spawn_clock += delta*float(gameplay_speed)
 		if spawn_clock >= SPAWN_INTERVAL:
 			spawn_clock = 0.0
-			if mobs.size() < MAX_ENEMIES:
+			if mobs.size() < (3 if arena_mode else MAX_ENEMIES):
 				_spawn_random()
 	for index in range(mobs.size()-1,-1,-1):
 		var mob: Dictionary = mobs[index]
