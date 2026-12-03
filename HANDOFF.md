@@ -555,3 +555,7 @@ All carried/equipped items and stack quantities count by weight; no arbitrary sl
 
 ## 2026-12-03 — Equipment proficiency enforcement APPROVED
 Allow nonproficient gear with warning, tooltips and stats penalties. Weapon/tool lack proficiency bonus; nonproficient armor/shield imposes official STR/DEX check/save/attack disadvantage and blocks spellcasting. Heavy armor unmet STR reduces speed 10 ft subject to racial exceptions. Recalculate stats and spell availability; preserve approved class restrictions. Rules-accurate with adapted warning UI. Audit existing enforcement. Planning only.
+
+
+## 2026-12-03 — Death saving throws APPROVED (supersedes temporary immediate death)
+At zero HP unconscious unless outright death or eligible survival feature; automatic death saves each 6/3/2-second turn, DC10, three successes stabilize, three failures kill, natural 1 two failures, natural 20 restores 1 HP. Official damage/critical/massive damage rules, healing, stabilization, reset counters and racial exceptions. Enemies may attack downed characters. Stable recovery 1 HP after 1d4 hours, accelerated world time when safe. Adapted real-time rolls/recovery. Downed state, enemy targeting and healing dependencies pending. Planning only.
