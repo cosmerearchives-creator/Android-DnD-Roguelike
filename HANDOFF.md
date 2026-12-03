@@ -499,3 +499,7 @@ Outside combat only, no designated rest area required. Confirm total casting tim
 
 ## 2026-12-03 — Extended spellcasting times APPROVED
 Outside combat reuse accelerated ritual clock advancement for extended non-ritual casting. In combat one-minute casts require ten cycles, ten-minute or longer casts unavailable. Show progress, reserve action each cycle, permit movement and otherwise eligible bonus actions/reactions, enforce concentration and voluntary cancellation; expend slot only on successful completion. Scale progress with combat speed. Adapted time acceleration/combat restrictions. Planning only. Next: spell area friendly-fire targeting.
+
+
+## 2026-12-03 — Area spell friendly fire APPROVED
+Apply spell-specific creature selection, friendly fire, caster inclusion, cover and feature exceptions. Preview affected area and highlight allegiance; warn but do not prevent manual harmful casts involving allies. Automatic casting avoids harmful area spells hitting allies or caster. Rules-accurate effects with adapted targeting assistance. Ally and area targeting audit pending. Planning only.
