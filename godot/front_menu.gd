@@ -145,6 +145,7 @@ func main_menu():
 	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
 	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))
 	button("Equipment Fitting Room",func(): get_tree().change_scene_to_file("res://equipment_fitting_room.tscn"))
+	button("Alignment Profiles: Export / Import",func(): get_tree().change_scene_to_file("res://alignment_transfer_screen.tscn"))
 	button("Quadruped Animation Lab",func(): get_tree().change_scene_to_file("res://quadruped_animation_lab.tscn"))
 	button("Settings & Updates",settings)
 func settings():

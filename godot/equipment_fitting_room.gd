@@ -363,6 +363,7 @@ func _ready()->void:
 	right.custom_minimum_size.x=200
 	copier.add_child(right)
 	v.add_child(_button("Export fitting profiles for next release",_export))
+	v.add_child(_button("Alignment Profiles: Export / Import",func():get_tree().change_scene_to_file("res://alignment_transfer_screen.tscn")))
 	_build_preset_controls(v)
 	v.add_child(_label("Character preview — no changes to saved hero",25))
 	race_picker=_selector(v,"Preview race")

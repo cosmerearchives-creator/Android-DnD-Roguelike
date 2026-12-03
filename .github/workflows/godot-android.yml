@@ -196,6 +196,10 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_universal_v267_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_creator_v267_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_menu_inventory_v267_smoke.gd
+          # Import/export must preserve every original fitting field and back up before replacing.
+          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-pc" FOH_TEST_PC=1 run_godot res://tests/alignment_transfer_v268_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/alignment_transfer_v268_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-layout" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/alignment_transfer_layout_v268_smoke.gd
           mkdir -p "$RUNNER_TEMP/build1-userdata/Godot/app_userdata"
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_PC=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
           APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
