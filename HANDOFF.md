@@ -432,3 +432,7 @@ Automatically apply 1d6 extra weapon-type damage on first qualifying finesse/ran
 
 ## 2026-12-03 — Rogue Thieves' Cant APPROVED
 Automatically grant/store/display Thieves' Cant at creation. Reuse shared language/hidden-message infrastructure for future secret dialogue and automatic recognition of coded environmental symbols within detection range. Spoken secret messages take four times ordinary speech duration under 2014 rules. Defer dialogue/environment interactions until supported. Rules-accurate. Planning only. Next: Sorcerer Draconic Bloodline ancestry.
+
+
+## 2026-12-03 — Sorcerer Dragon Ancestor APPROVED
+Mandatory Draconic Bloodline ancestry choice: Black/Copper acid, Blue/Bronze lightning, Brass/Gold/Red fire, Green poison, Silver/White cold. Automatically grant Draconic; double applicable proficiency on Charisma checks interacting with dragons; store/display ancestry and elemental metadata. No mandatory appearance changes, elemental resistance or bonus elemental damage at level one. Dragon dialogue deferred. Rules-accurate 2014. Planning only. Next: Draconic Resilience.
