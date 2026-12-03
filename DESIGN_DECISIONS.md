@@ -420,3 +420,7 @@ After long rest offer optional preparation interface; retain previous valid choi
 
 ## 2026-12-03 — Spellcasting focus equipment APPROVED
 Class-appropriate focuses: Bard instrument, Cleric holy symbol, Druid druidic focus, Sorcerer/Warlock/Wizard arcane focus; component pouch for all. Staff/wand/rod/orb and druidic focus appropriate hand, instrument required hands, holy symbol amulet neck or shield off hand, pouch waist. Preserve visible holy symbol exceptions, official component handling and dual-purpose focus weapons. Audit existing equipment; placeholders subject to asset restrictions. Planning only.
+
+
+## 2026-12-03 — Spellbook and combat hotbar APPROVED
+Dedicated known/prepared/racial spellbook, shared assignable hotbar for available spells, no assignment of unprepared spells, exhausted resources retain assignments but grey out, show slots/uses/cooldowns, save per character. Expandable Android hotbar and configurable PC shortcuts. Reaction entries open automation settings, not invalid manual casting. Reuse existing controls; layout and slot count subject to screen testing. Custom interface preserving 2014 rules. Planning only.
