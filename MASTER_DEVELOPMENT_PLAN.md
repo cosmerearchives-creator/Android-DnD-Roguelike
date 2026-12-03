@@ -209,3 +209,7 @@ Require all mandatory race/class/background choices, rolled score assignments, p
 
 ## 2026-12-03 — Barbarian Rage detailed integration APPROVED
 Level 1: bonus action activation/voluntary termination, two uses per long rest, 10 combat cycles maximum (60/30/20 real seconds at 1x/2x/3x), +2 Strength-based melee weapon damage, resistance to bludgeoning/piercing/slashing, advantage on Strength checks/saves, no spellcasting/concentration, no benefits in heavy armor. Ends on unconsciousness or a completed cycle without hostile attack or damage taken since previous turn. Outside-combat activation permitted with same termination rules. Class ability UI shows uses/countdown. No unique animation/VFX required initially. Rules-accurate mechanics, adapted real-time handling. Planning only. Next: Barbarian Unarmored Defense integration.
+
+
+## 2026-12-03 — Barbarian Unarmored Defense and clothing classification APPROVED
+Unarmored AC = 10 + DEX modifier + CON modifier; shields compatible; no stacking base AC formulas; armor switches to applicable armor calculation; recalculate on equipment/ability changes; show calculation in stats; independent of Rage. Ordinary clothing, robes (including Robe of Wisdom), traveler's/common clothes and vestments are clothing, not armor. Apply classification consistently to future unarmored class features; shields separate. Rules-accurate. Planning only; no source implementation or testing. Next: Bard Bardic Inspiration detailed integration.
