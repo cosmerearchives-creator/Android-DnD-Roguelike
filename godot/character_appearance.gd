@@ -16,6 +16,12 @@ const HEAD_MATCHED_ALBEDO := "res://assets/appearance/heads/female_goblin_head_b
 # Race-head GLBs have no albedo texture, so WHITE tint mismatched the body.
 const HEAD_FEMALE_BODY_BASE := Color8(240,159,114)
 const HEAD_MALE_BODY_BASE := Color8(253,184,146)
+# The original quad body uses peach skin and supplied textured Goblin heads
+# use olive skin. Multiplying both by the same tint cannot produce one chosen
+# color. These are measured source-atlas skin references, not new textures.
+const QUAD_FEMALE_SKIN_REFERENCE := Color8(248,160,120)
+const QUAD_MALE_SKIN_REFERENCE := Color8(248,184,152)
+const QUAD_GOBLIN_SKIN_REFERENCE := Color8(144,128,48)
 const FACIAL_COLORS_SHADER := preload("res://head_facial_colors.gdshader")
 const DEFAULT_EYE_COLOR := Color("#69836d")
 const DEFAULT_LIP_COLOR := Color("#9b6161")
@@ -611,6 +617,18 @@ static func _tint_hair_meshes(node: Node, color: Color) -> void:
     for child in node.get_children():
         _tint_hair_meshes(child,color)
 
+## Only the skin overlay adjusts textured skin. Reset its underlying material
+## to white so clothing, brows and eye details remain in original PBR colors.
+## Never use this for hair: its separate tint control must remain functional.
+static func _neutralize_textured_skin(node:Node)->void:
+    if node is MeshInstance3D:
+        var surface_node:=node as MeshInstance3D
+        if surface_node.mesh!=null:
+            for surface in range(surface_node.mesh.get_surface_count()):
+                var mat:=surface_node.get_surface_override_material(surface) as BaseMaterial3D
+                if mat!=null and mat.albedo_texture!=null:mat.albedo_color=Color.WHITE
+    for child in node.get_children():_neutralize_textured_skin(child)
+
 static func update_hair_color(character: Node3D,data: Dictionary) -> void:
     var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
     if attach==null:return
@@ -931,7 +949,7 @@ static func _ear_meshes(character:Node3D)->Array[MeshInstance3D]:
     if ears!=null:_collect_ear_meshes(ears,result)
     return result
 
-static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->void:
+static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool,skin_reference:Color=HEAD_FEMALE_BODY_BASE,olive_head:bool=false,recolor_skin:bool=false)->void:
     if mesh==null or mesh.mesh==null:return
     var kind:int=clampi(int(data.get("skin_pattern",0)),0,SKIN_PATTERN_NAMES.size()-1)
     for i in range(mesh.mesh.get_surface_count()):
@@ -939,7 +957,10 @@ static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->v
         if material==null:continue
         var top:=material.next_pass as ShaderMaterial
         var has_pattern:=top!=null and bool(top.get_meta("foh_skin_pattern",false))
-        if kind==0 or material.albedo_texture==null:
+        # Keep a single reusable skin pass even when markings are disabled.
+        # This pass maps the original peach skin atlas to the selected color,
+        # while masking clothing, lips and eyes; original PBR maps stay intact.
+        if material.albedo_texture==null or (kind==0 and not recolor_skin):
             if has_pattern:material.next_pass=top.next_pass
             continue
         if not has_pattern:
@@ -952,6 +973,10 @@ static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->v
             material.next_pass=overlay
             top=overlay
         top.set_shader_parameter("skin_texture",material.albedo_texture)
+        top.set_shader_parameter("skin_tint",skin_color(data))
+        top.set_shader_parameter("skin_reference",skin_reference)
+        top.set_shader_parameter("olive_head",olive_head)
+        top.set_shader_parameter("recolor_skin",recolor_skin)
         top.set_shader_parameter("source_normal",material.normal_texture)
         top.set_shader_parameter("use_source_normal",material.normal_enabled and material.normal_texture!=null)
         top.set_shader_parameter("pattern_type",kind)
@@ -964,14 +989,20 @@ static func _pattern_on_mesh(mesh:MeshInstance3D,data:Dictionary,is_ear:bool)->v
         top.set_shader_parameter("pattern_seed",clampf(float(data.get("skin_pattern_seed",0.0)),0.0,999.0))
 
 static func update_skin_pattern(character: Node3D,data: Dictionary) -> void:
+    var quad:String=_quad_variant(character)
+    var head_root:=character.find_child("Head",true,false) as Node3D
+    var asset_path:String=str(head_root.get_meta("appearance_asset_path","")) if head_root!=null else ""
+    var olive_head:bool=asset_path.ends_with("_goblin.glb") and asset_path.contains("/textured/")
+    var recolor_goblin:bool=quad!="" and olive_head
     var body:=_body_mesh(character)
-    if body!=null:_pattern_on_mesh(body,data,false)
+    if body!=null:
+        _pattern_on_mesh(body,data,false,QUAD_MALE_SKIN_REFERENCE if quad=="male" else QUAD_FEMALE_SKIN_REFERENCE if quad=="female" else HEAD_FEMALE_BODY_BASE,false,recolor_goblin)
     # Ears have independent supplied geometry/PBR UV atlases. Pattern fields
     # use each ear's fixed UVs; they cannot slide while the head bone animates.
     for ear in _ear_meshes(character):
         _pattern_on_mesh(ear,data,true)
     for head in _head_meshes(character):
-        _pattern_on_mesh(head,data,false)
+        _pattern_on_mesh(head,data,false,QUAD_GOBLIN_SKIN_REFERENCE if olive_head else HEAD_FEMALE_BODY_BASE,olive_head,recolor_goblin)
 
 ## A second transparent draw pass blends the original textured 2048px fur tile
 ## onto the user's existing original full-PBR body mesh. No skeleton/UV/material
@@ -1120,21 +1151,38 @@ static func _update_race_head_face(head:Node,data:Dictionary,male:bool)->void:
             overlay.set_shader_parameter("hairline_height",0.38)
             overlay.set_shader_parameter("gith_vertical_axis",1.0 if str(head.get_meta("appearance_asset_path","")).ends_with("female_gith.glb") else 0.0)
 
+static func _calibrate_skin_tint(target:Color,source_reference:Color)->Color:
+    # Preserve all existing PBR texture pixels; normalize differing baked skin
+    # palettes through per-instance material multipliers instead of re-baking.
+    return Color(target.r/maxf(source_reference.r,0.01),
+        target.g/maxf(source_reference.g,0.01),
+        target.b/maxf(source_reference.b,0.01),target.a)
+
 static func update_skin_color(character: Node3D,data: Dictionary) -> void:
-    var tint:=skin_color(data)
+    var tint:Color=skin_color(data)
+    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    var head:Node3D=attach.get_node_or_null("Head") as Node3D if attach!=null else null
+    var path:String=str(head.get_meta("appearance_asset_path","")) if head!=null else ""
+    var quad:String=_quad_variant(character)
+    var textured_goblin:bool=quad!="" and path.ends_with("_goblin.glb")
+    var body_tint:Color=_calibrate_skin_tint(tint,
+        QUAD_MALE_SKIN_REFERENCE if quad=="male" else QUAD_FEMALE_SKIN_REFERENCE) if textured_goblin else tint
+    var head_tint:Color=_calibrate_skin_tint(tint,QUAD_GOBLIN_SKIN_REFERENCE) if textured_goblin else tint
     var index:=clampi(int(data.get("ears",0)),0,EARS.size()-1)
     var balance:Color=EAR_SKIN_BALANCE[index]
-    var matched:=Color(tint.r*balance.r,tint.g*balance.g,tint.b*balance.b,tint.a)
-    var attach:=character.find_child("ModularAppearance",true,false) as BoneAttachment3D
+    var matched:=Color(body_tint.r*balance.r,body_tint.g*balance.g,body_tint.b*balance.b,tint.a)
     if attach!=null:
         var ear:=attach.get_node_or_null("Ears")
         if ear!=null:_tint_hair_meshes(ear,matched)
-        var head:=attach.get_node_or_null("Head")
-        if head!=null:_tint_hair_meshes(head,tint)
+        if head!=null:
+            _tint_hair_meshes(head,head_tint)
+            if textured_goblin:_neutralize_textured_skin(head)
     # Only shade the user's body skin meshes. Imported source texture, normal,
     # metallic and roughness maps remain intact via cloned surface overrides.
     var main_mesh:=_body_mesh(character)
-    if main_mesh!=null:_tint_hair_meshes(main_mesh,tint)
+    if main_mesh!=null:
+        _tint_hair_meshes(main_mesh,body_tint)
+        if textured_goblin:_neutralize_textured_skin(main_mesh)
     update_skin_pattern(character,data)
     if attach!=null:
         var selected_head:=attach.get_node_or_null("Head")

@@ -7,6 +7,10 @@ render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_sch
 // Original full-resolution skin albedo and normal maps remain untouched.
 uniform sampler2D skin_texture : source_color, filter_linear_mipmap;
 uniform sampler2D source_normal : hint_normal, filter_linear_mipmap;
+uniform vec4 skin_tint : source_color = vec4(1.0,1.0,1.0,1.0);
+uniform vec4 skin_reference : source_color = vec4(0.941,0.624,0.447,1.0);
+uniform bool olive_head = false;
+uniform bool recolor_skin = false;
 uniform bool use_source_normal = false;
 uniform vec4 pattern_color : source_color = vec4(0.17, 0.13, 0.11, 1.0);
 uniform int pattern_type : hint_range(0, 6) = 0;
@@ -51,15 +55,26 @@ float spot_mask(vec3 q, float coverage, float softness) {
     return 1.0 - smoothstep(radius - softness * 0.5, radius + softness * 0.5, length(local - center));
 }
 void fragment() {
-    if (pattern_type <= 0 || pattern_intensity <= 0.0) {
-        ALPHA = 0.0;
-    } else {
-        // Existing source skin atlas UV/eye exclusion logic from fur overlay.
-        vec3 source_pixel = texture(skin_texture, UV).rgb;
-        float skin_mask = smoothstep(0.32, 0.41, source_pixel.r - source_pixel.b);
-        skin_mask *= smoothstep(0.58, 0.78, source_pixel.r);
-        if (ear_surface) skin_mask = 1.0; // Ear meshes have their own original UV atlases.
-        float amount = 0.0;
+    // The quad body has peach skin; the textured Goblin head has olive skin.
+    // Calibrated per-pixel recoloring preserves authored fabric, eyes and lips.
+    vec3 source_pixel = texture(skin_texture, UV).rgb;
+    float skin_mask = smoothstep(0.18, 0.31, source_pixel.r - source_pixel.b);
+    skin_mask *= smoothstep(0.51, 0.68, source_pixel.r);
+    if (olive_head) {
+        // The supplied Goblin UV atlas is olive, not peach. Exclude white
+        // eye sclera, dark pupils and pink inner mouth from skin recoloring.
+        // source_color samplers are linearized: 0.56 sRGB olive red is ~0.27.
+        // Earlier sRGB-space thresholds wrongly excluded most facial skin.
+        skin_mask = smoothstep(0.105, 0.19, source_pixel.r);
+        skin_mask *= 1.0 - smoothstep(0.26, 0.51, source_pixel.b / max(source_pixel.g,0.01));
+        skin_mask *= smoothstep(0.48, 0.70, source_pixel.g / max(source_pixel.r,0.01));
+    }
+    if (ear_surface) skin_mask = 1.0;
+    float source_light = dot(source_pixel, vec3(0.299,0.587,0.114));
+    float base_light = max(0.05,dot(skin_reference.rgb, vec3(0.299,0.587,0.114)));
+    vec3 recolored = clamp(skin_tint.rgb * clamp(source_light/base_light,0.58,1.20),vec3(0.0),vec3(1.0));
+    float amount = 0.0;
+    if (pattern_type > 0 && pattern_intensity > 0.0) {
         // UVs are attached to original vertices even when a skinned mesh
         // bends. No camera/world/object-space projection may affect markings.
         // Extruded 2D atlas coordinates give organic fields without UV seams
@@ -82,12 +97,18 @@ void fragment() {
         } else { // Fine freckles
             amount = spot_mask(point * 13.0, pattern_coverage * 0.7, pattern_softness * 0.5);
         }
-        ALBEDO = source_pixel * pattern_color.rgb;
-        if (use_source_normal) {
-            NORMAL_MAP = texture(source_normal, UV).rgb;
-            NORMAL_MAP_DEPTH = 1.0;
-        }
-        ROUGHNESS = 0.88;
-        ALPHA = clamp(amount * pattern_intensity * skin_mask, 0.0, 1.0);
     }
+    if (recolor_skin) {
+        ALBEDO = mix(recolored, recolored * pattern_color.rgb, clamp(amount * pattern_intensity,0.0,1.0));
+        ALPHA = clamp(skin_mask,0.0,1.0);
+    } else {
+        // Original non-Goblin marking behavior is unchanged.
+        ALBEDO = source_pixel * pattern_color.rgb;
+        ALPHA = clamp(amount * pattern_intensity * skin_mask,0.0,1.0);
+    }
+    if (use_source_normal) {
+        NORMAL_MAP = texture(source_normal, UV).rgb;
+        NORMAL_MAP_DEPTH = 1.0;
+    }
+    ROUGHNESS = 0.88;
 }

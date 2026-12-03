@@ -210,6 +210,10 @@ jobs:
           FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
           run_godot res://tests/creator_platform_v259_smoke.gd
+          # Selected Goblin race/Appearance swatches must recolor both supplied quad body and textured head.
+          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-ui" FOH_TEST_PC=1 run_godot res://tests/goblin_skin_tone_v269_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-raw" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/goblin_quad_skin_v269_smoke.gd
+          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-runtime" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/goblin_runtime_v269_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-creator" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_creator_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-roster" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_roster_smoke.gd
           XDG_DATA_HOME="$RUNNER_TEMP/quad-forest" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/quad_forest_entry_smoke.gd

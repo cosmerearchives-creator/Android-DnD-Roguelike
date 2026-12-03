@@ -1424,6 +1424,15 @@ func _show_race_page() -> void:
 	else:_warning_label.text="Race appearance from the supplied sheet; refine it in Appearance."
 	FANTASY.style_tree(controls)
 
+func _choose_race_skin_slot(index:int)->void:
+	var tones:Array=RACES.tones(str(appearance.get("race","")),str(appearance.get("subrace","")))
+	if index<0 or index>=tones.size():return
+	appearance["skin_slot"]=index
+	appearance["skin_color"]=tones[index]
+	if is_instance_valid(model):APPEARANCE.update_skin_color(model,appearance)
+	APPEARANCE.save(appearance)
+	_show_race_page()
+
 func _draw_race_profile(race:String,subrace:String,y:float) -> void:
 	var data:Dictionary=RACES.profile(race,subrace)
 	if data.is_empty():return
@@ -1438,12 +1447,17 @@ func _draw_race_profile(race:String,subrace:String,y:float) -> void:
 	ear_label.position.x=39
 	var tones:Array=RACES.tones(race,subrace)
 	for i in range(tones.size()):
+		var index:int=i
+		var selected:bool=int(appearance.get("skin_slot",-1))==index
+		var tile:=_control_button("",Vector2(43+i*91,y+83),Vector2(73,40),func():_choose_race_skin_slot(index),selected)
+		tile.name="RaceSkinSlot%d" % index
+		tile.tooltip_text="Choose skin color %d for %s" % [index+1,race]
 		var swatch:=ColorRect.new()
 		swatch.color=tones[i]
-		swatch.position=Vector2(43+i*91,y+83)
-		swatch.size=Vector2(73,40)
+		swatch.position=Vector2(5,5)
+		swatch.size=Vector2(63,30)
 		swatch.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		controls.add_child(swatch)
+		tile.add_child(swatch)
 	var stats:=_control_label(RACIAL_RULES.summary(race,subrace),y+142,17)
 	stats.position.x=39
 	stats.size.x=568
