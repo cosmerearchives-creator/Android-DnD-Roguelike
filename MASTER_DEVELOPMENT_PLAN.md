@@ -221,3 +221,7 @@ Bonus action, another creature able to hear within 60 ft, d6, 10 game minutes, C
 
 ## 2026-12-03 — Druidic APPROVED
 Automatically grant/store/display Druidic at creation. Future hidden environmental messages automatically detected and understood by Druidic speakers within detection range; others DC 15 Wisdom (Perception) to notice, no automatic translation. Environmental and dialogue interactions deferred. Wild Shape/subclasses outside level-one scope. Rules-accurate. Planning only. Next: Druid metal armor restriction.
+
+
+## 2026-12-03 — Druid metal armor restriction APPROVED
+Separate material classification from equipment category. Prevent Druids equipping metallic armor/shields; allow carrying/selling them, metal weapons, clothing and nonmetallic armor/shields. Explain restriction in tooltips. Support future nonmetallic medium armor variants and reuse material data for crafting. Adapted enforcement of 2014 class tradition. Equipment material audit pending. Planning only. Next: Monk Unarmored Defense.
