@@ -460,3 +460,7 @@ At zero HP unconscious unless outright death or eligible survival feature; autom
 
 ## 2026-12-03 — NPC death saving throw policy APPROVED
 Player, companions and friendly named NPCs use death saves; ordinary hostile NPCs and monsters die at zero HP; important enemies/bosses individually configurable. Eligible racial survival features precede death. No corpse loot or kill rewards before actual death; revival does not reset resources. NPC definitions may override defaults. Adapted DM discretion. Companion/downed NPC dependencies pending. Planning only.
+
+
+## 2026-12-03 — Enemy action economy APPROVED
+Shared action, eligible bonus action, reaction, free object interaction and movement budgets; scale cycles with game speed and stagger enemy schedules. AI respects racial/class abilities, spell slots, limited uses, conditions, equipment, concentration and cooldowns. No resource reset on target switching; preserve monster-specific actions/Multiattack. Adapted AI scheduling. Audit existing enemy AI. Planning only.
