@@ -313,3 +313,7 @@ Action, touch, healing pool 5 HP per Paladin level, full long-rest recovery. Sel
 
 ## 2026-12-03 — Ranger Favored Enemy APPROVED
 Require one eligible creature type or two humanoid races during creation; one language spoken by favored enemies if applicable. Advantage on Survival tracking and Intelligence recall checks concerning favored enemies, no attack/damage bonus. Store/display selections and use shared creature/race metadata; connect existing applicable checks, defer unavailable tracking/knowledge interactions. Rules-accurate 2014. Planning only. Next: Ranger Natural Explorer.
+
+
+## 2026-12-03 — Ranger Natural Explorer APPROVED
+Require one favored terrain from Arctic, Coast, Desert, Forest, Grassland, Mountain, Swamp, Underdark, all selectable even before environments exist. Double proficiency for proficient Intelligence/Wisdom checks related to favored terrain (no duplicate doubling). For qualifying travel of at least one hour: difficult terrain does not slow group travel, cannot get lost except magically, remain alert during travel activities, solo stealth at normal pace, double food foraging, tracking reveals numbers/sizes/recency. Travel benefits not ordinary combat movement. Shared region terrain metadata; defer unsupported navigation/foraging/travel/tracking systems. Rules-accurate with digital adaptation. Planning only. Next: Rogue Expertise detailed integration.
