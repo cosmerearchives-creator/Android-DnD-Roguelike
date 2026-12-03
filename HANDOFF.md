@@ -424,3 +424,7 @@ Require one favored terrain from Arctic, Coast, Desert, Forest, Grassland, Mount
 
 ## 2026-12-03 — Rogue Expertise APPROVED
 After background/proficiency choices, select two distinct proficient skills or one proficient skill and proficient thieves' tools. Include race/class/background skills. Display Expertise separately, automatically double proficiency on applicable checks through shared nonstacking system. Store tool expertise pending tool interactions. Rules-accurate 2014. Planning only. Next: Rogue Sneak Attack detailed integration.
+
+
+## 2026-12-03 — Rogue Sneak Attack APPROVED
+Automatically apply 1d6 extra weapon-type damage on first qualifying finesse/ranged hit per turn: advantage, or another non-incapacitated enemy of target within 5 ft and no disadvantage. Misses do not consume; critical doubles dice; separate combat feedback. Regular reset at 6/3/2 seconds; future reactions may qualify on another creature's turn. Rules-accurate with adapted timing/automation. Ally positioning and reactions dependencies. Planning only. Next: Rogue Thieves' Cant.
