@@ -1356,7 +1356,9 @@ func _select_page(page:String) -> void:
 		elif page=="Background":_show_background_page()
 		elif page=="Equipment":_show_equipment_page()
 		elif page=="Abilities":_show_abilities_page()
-		elif page=="Proficiencies":_show_proficiencies_page()
+		elif page=="Proficiencies":
+			_proficiency_category=""
+			_show_proficiencies_page()
 		elif page=="Review":_show_review_page()
 		else:
 			_control_label(page,50,27)
@@ -1718,7 +1720,7 @@ func _finish() -> void:
 	if not CHAR_PROFILE.choices_valid(current_racial,_racial_choices):
 		var need_ability:bool=(_racial_choices.get("abilities",[]) as Array).size()!=int(current_racial.get("ability_choice_count",0))
 		_select_page("Abilities" if need_ability else "Proficiencies")
-		_warning_label.text="Complete all required racial choices before proceeding."
+		_warning_label.text="Choose racial ability bonuses above." if need_ability else "Finish %s using the category selector above." % _proficiency_category
 		return
 	if CLASS_CASTING.is_caster(_selected_class):
 		var options:=CLASS_CASTING.preparation_options(_selected_class,_spellbook)
@@ -1737,7 +1739,7 @@ func _finish() -> void:
 	candidate["background_skill_replacements"]=_background_replacements
 	if not CHAR_PROFILE.class_choice_valid(candidate):
 		_select_page("Proficiencies")
-		_warning_label.text="Choose replacements for duplicate background skills."
+		_warning_label.text="Finish %s using the category selector above." % _proficiency_category
 		return
 	if _background_languages.size()!=int(CHAR_PROFILE.BACKGROUNDS[_selected_background].get("languages",0)):
 		_select_page("Background")
@@ -1900,6 +1902,9 @@ func _show_proficiencies_page() -> void:
 		if skill not in racial_skills: racial_skills.append(skill)
 	var remaining: Array = CHAR_PROFILE.CLASS_SKILLS.get(_selected_class, []).duplicate()
 	for entry in racial_skills: remaining.erase(entry)
+	# A racial choice may invalidate a previously chosen class skill. Reopen its slot.
+	for entry in _class_skills.duplicate():
+		if entry not in remaining: _class_skills.erase(entry)
 	_add_proficiency_group(categories, "Class Skills", remaining, _class_skills, 2, _toggle_class_skill)
 	var duplicate_record := {"class": _selected_class, "background": _selected_background,
 		"class_skills": _class_skills, "racial_skills": racial_skills}
@@ -1907,18 +1912,50 @@ func _show_proficiencies_page() -> void:
 	var alternatives: Array = CORE.SKILLS.keys()
 	for entry in racial_skills + _class_skills + CHAR_PROFILE.BACKGROUNDS[_selected_background]["skills"]:
 		alternatives.erase(entry)
+	# Keep existing valid replacements, but do not strand stale or duplicate choices.
+	for entry in _background_replacements.duplicate():
+		if entry not in alternatives: _background_replacements.erase(entry)
+	while _background_replacements.size() > duplicate_count:
+		_background_replacements.pop_back()
 	_add_proficiency_group(categories, "Background Skill Replacements", alternatives, _background_replacements,
 		duplicate_count, func(name: String): _toggle_list("_background_replacements", name, duplicate_count))
 
-	if not categories.has(_proficiency_category): _proficiency_category = categories.keys()[0]
+	if categories.is_empty():
+		_page_menu.hide()
+		_control_label("No proficiency selections required.", 52, 21)
+		return
+	if not categories.has(_proficiency_category):
+		_proficiency_category = str(categories.keys()[0])
+		for category in categories:
+			var entry: Dictionary = categories[category]
+			if not _proficiency_group_complete(category, entry, shared_limit):
+				_proficiency_category = category
+				break
 	var labels: Dictionary = {}
-	for category: String in categories: labels[category] = category
+	for category: String in categories:
+		var entry: Dictionary = categories[category]
+		var count: int = (entry.chosen as Array).size()
+		if shared_limit > 0 and category in ["Additional Skills", "Additional Tools"]:
+			count = mini(shared_limit, (_racial_choices.get("skills", []) as Array).size() + (_racial_choices.get("tools", []) as Array).size())
+		labels[category] = "%s (%d/%d)" % [category, count, int(entry.limit)]
 	_set_page_menu(labels, _proficiency_category, _select_proficiency_category)
 	var group: Dictionary = categories[_proficiency_category]
 	var chosen: Array = group.chosen
 	var limit: int = group.limit
 	_control_label("%s (%d/%d)" % [_proficiency_category, chosen.size(), limit], 24, 23)
-	var y := 81.0
+	# Redundant right-side selector keeps every choice accessible even on narrow layouts.
+	var category_picker := OptionButton.new()
+	category_picker.position = Vector2(48, 71)
+	category_picker.size = Vector2(528, 43)
+	var category_keys: Array = categories.keys()
+	for i in category_keys.size():
+		var category_name: String = str(category_keys[i])
+		category_picker.add_item(str(labels[category_name]), i)
+		if category_name == _proficiency_category: category_picker.select(i)
+	category_picker.item_selected.connect(func(index: int): _select_proficiency_category(str(category_keys[index])))
+	controls.add_child(category_picker)
+	FANTASY.button(category_picker, 18)
+	var y := 136.0
 	if shared_limit > 0 and group.field in ["skills", "tools"]:
 		_control_label("Select one skill or one tool.", y, 18)
 		y += 42.0
@@ -1935,6 +1972,11 @@ func _show_proficiencies_page() -> void:
 		FANTASY.button(button, 18, selected)
 	controls.custom_minimum_size.y = maxf(618.0, y + ceili(options.size() / 2.0) * 47 + 24)
 	control_scroll.set_deferred("scroll_vertical", scroll)
+
+func _proficiency_group_complete(category: String, group: Dictionary, shared_limit: int) -> bool:
+	if shared_limit > 0 and category in ["Additional Skills", "Additional Tools"]:
+		return (_racial_choices.get("skills", []) as Array).size() + (_racial_choices.get("tools", []) as Array).size() >= shared_limit
+	return (group.chosen as Array).size() >= int(group.limit)
 
 func _add_proficiency_group(groups: Dictionary, title: String, options: Array, chosen: Array,
 		limit: int, choose: Callable, field: String = "", existing: Array = []) -> void:

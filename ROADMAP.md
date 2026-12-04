@@ -312,3 +312,6 @@ Complete v0.3.274 release and updater verification before starting the approved 
 ## 2026-12-03 — v0.3.275 shared casting
 
 Close the v0.3.275 release and updater validation. Keep dependencies for allies, higher-level play and specialized content visible before subsequent publishing batches. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## v0.3.276 immediate gate — creator loop
+Complete production CI and verify signed APK, Windows ZIP, updater manifests, and exact cached-content pack URL/SHA/size reuse. Then test on Android and PC: Half-Elf Cleric Soldier, Human, Dwarf, and Githyanki with their required racial skills/languages/tools/weapons; verify Proficiencies categories can be opened, completed, reviewed, and Create Character successfully enters gameplay. Check class/background overlaps, scroll and touch. Until actual device and release verification, record source-tested rather than production-fixed.

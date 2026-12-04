@@ -414,3 +414,6 @@ Batch 1 audit confirms the published Wizard/War Cleric shared casting foundation
 ## 2026-12-03 — v0.3.275 shared casting
 
 Batch 1 second increment connects shared components/equipment, spellbook and saved hotbar, aim previews, slot selection, shared reactions and the extended-cast path. The current level-one class and world boundaries remain explicit. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## 2026-12-03 — v0.3.276 creator navigation loop hotfix (PUBLISHING CANDIDATE)
+User authorized immediate correction of racial proficiency validation navigation. Keep all existing 2014 D&D 5e racial/class/background choices mandatory. Entering Proficiencies now chooses its first incomplete category; left category labels show selection counts and a right-panel category picker provides independent access. Previously selected class skills overlapping new racial choices reopen for reselection, and stale background skill replacements are dropped. The Review/Finish redirect now names the category to complete. Local Godot navigation, existing creator/inventory, and rules smoke assertions pass; production CI/release and physical Android completion are not yet verified. No skeleton, bone-map, texture, animation, or downloadable content-pack change.

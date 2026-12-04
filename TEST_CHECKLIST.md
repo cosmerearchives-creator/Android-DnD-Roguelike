@@ -402,3 +402,10 @@ Local head fit smoke passed the Aasimar to Human transfer, persisted preset, unr
 ## 2026-12-03 — v0.3.275 shared casting
 
 Locally passed casting on Windows and simulated Android, inventory tabs and mobile world combat. GitHub run 47229951670 passed after correcting the older hostile smoke fixture. Both published installer hashes and updater manifests matched. The updaters detected v0.3.275 over HTTP in the Windows test harness. All twelve cached pack references matched v0.3.274. Galaxy A15 5G validation is pending. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## v0.3.276 creator racial proficiency hotfix gates (2026-12-03)
+- [x] Local source regression `creator_proficiency_navigation_v276_smoke.gd`: Human, Half-Elf skills then language, Dwarf tool, right-side picker, racial/class overlap, unchanged complete racial validation (`CREATOR_PROFICIENCY_NAV_V276_PASS`).
+- [x] Local isolated previous `build1_creator_inventory_v263_smoke.gd` (`BUILD1_CLASSES_CREATOR_INVENTORY_PASS`) and `character_rules_v256_smoke.gd` (`CHARACTER_RULES_V256_OK`).
+- [ ] Investigate Windows dummy renderer null material diagnostic in creator smoke; it also appears in previous creator smoke under headless mode, without failed functional assertions.
+- [ ] CI Linux strict PC/mobile simulated smoke full suite; signed exports; exact external cached content-pack identity and release manifests.
+- [ ] Physical Android + Windows: fully create Half-Elf Cleric Soldier, Dwarf and Human with all required choices, verify left/right category navigation, touch scroll, saved stats, equipment, and world entry. No choice skipping.

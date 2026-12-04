@@ -324,3 +324,6 @@ Shared level-one casting SOURCE-CONNECTED and regression-tested on desktop and s
 ## 2026-12-03 — v0.3.275 shared casting
 
 v0.3.275 RELEASE-VERIFIED on Android and Windows. Desktop and simulated Android regressions passed. The forest and Mobile Combat Test Arena spawn the original female hostile and omit the male hostile pending replacement. Higher-slot arithmetic and extended-cast cancellation are tested. Physical devices, fuller future-class use and allied interactions remain pending. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## 2026-12-03 — v0.3.276 creator proficiency dead-end
+SOURCE-IMPLEMENTED / LOCAL-ASSERTIONS-TESTED / RELEASE-UNVERIFIED: first incomplete racial/class/background Proficiencies category selected on entry, visible count labels and redundant right-side category switcher, stale class/background choices pruned when racial training changes, specific Finish redirect. Original choices_valid remains mandatory. Local new v276 smoke + existing build1 v263 and character rules v256 report success markers in isolated Godot 4.5.1. Windows dummy-renderer material-null teardown diagnostic remains; physical Android navigation and full character creation are untested. No supplied rigs, bone maps, textures or content packs edited.

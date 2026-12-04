@@ -258,3 +258,6 @@ v0.3.275 changes rules, UI, persisted fields and tests. No source assets or impo
 ## v0.3.275 hostile roster update
 
 The original male hostile GLB and textures are preserved for the existing fitting room. Forest and arena startup omit them. Asset packs retain their existing identities.
+
+## 2026-12-03 — v0.3.276 creator loop hotfix
+No GLB, skeleton, bone-map, animation, texture, material, source image, or external pack edits. Release must retain all cached v0.3.275 content-pack identities; verify actual manifest hashes/URLs/sizes in CI and published update manifests before claiming no redownload.

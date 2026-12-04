@@ -303,3 +303,6 @@ The asset ranking gives memory estimates only. The Galaxy A15 5G hitch still nee
 ## 2026-12-03 — v0.3.275 shared casting
 
 No live non-ritual spell uses extended casting in the current catalog. Full end-to-end longer cast playback, ally-specific targeting and scaling, shared priority on overlapping future reaction triggers and physical Android remain unverified. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## 2026-12-03 — Character creation racial-proficiency navigation loop (v0.3.276 candidate)
+Reported Android/PC screenshots: completed Cleric Class Skills (2/2), but Review/Finish repeatedly demand unshown racial proficiency choices. Source repair opens first incomplete category, adds explicit right category picker and completion counts, fixes racial/class selection overlaps and clearer Finish redirect. Local scripted navigation passes; real phone/Windows UI and successful Create Character/world entry remain NOT VERIFIED. Also note existing Windows headless dummy renderer `material_get_instance_shader_parameters` null-material diagnostic after otherwise passing creator smokes. One early exploratory test potentially persisted Half-Elf appearance in default Windows developer test profile; subsequent tests isolated.

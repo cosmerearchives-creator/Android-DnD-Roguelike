@@ -401,3 +401,8 @@ v0.3.275/code296 adds equipped casting materials, spellbook assignments, targeti
 ## v0.3.275 hostile roster update
 
 Remove the male hostile from the forest and combat arena. Use the existing female hostile for that encounter slot and preserve the original fitting assets. Published Android and Windows builds and updater detection verified. All twelve previous asset-pack references preserved.
+
+## v0.3.276 (2026-12-03) — Character creator navigation hotfix candidate
+- Rework Proficiencies entry to reveal first missing required racial, class or background choice rather than an already completed category; add left menu selection counts and a right-panel category picker.
+- Reopen skill selection slots made invalid by racial overlap; discard invalidated background replacement selections; identify missing category on Finish redirect.
+- Add isolated smoke tests to Windows/mobile CI; retain original D&D validation and all assets/cached content packs. Local assertions pass; final signed release/device verification pending.

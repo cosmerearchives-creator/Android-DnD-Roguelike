@@ -482,3 +482,6 @@ Named head fits are scoped to the mounted head asset. Save position, rotation an
 ## 2026-12-03 — v0.3.275 shared casting
 
 Hotbar uses four slots in the current layout with configurable Windows numeric shortcuts. A spell-area preview warns when the caster is eligible and keeps confirmation manual. See docs/batch1-shared-spellcasting-v0.3.275.md.
+
+## 2026-12-03 — Character creation blocker handling, v0.3.276
+Approved implementation of existing final-character-validation decision: never skip D&D-required racial, class or background choices just to advance. Proficiencies opens at the first missing selection and exposes all categories with counts in both left list and right picker; invalidated duplicate class/background skills become selectable again. The usability redirection is an ADAPTED UI; the retained 2014 D&D 5e choice counts remain rules-accurate. No change to approved appearance, equipment, skeleton or material policies.
