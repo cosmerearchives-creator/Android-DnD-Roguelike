@@ -406,3 +406,6 @@ Remove the male hostile from the forest and combat arena. Use the existing femal
 - Rework Proficiencies entry to reveal first missing required racial, class or background choice rather than an already completed category; add left menu selection counts and a right-panel category picker.
 - Reopen skill selection slots made invalid by racial overlap; discard invalidated background replacement selections; identify missing category on Finish redirect.
 - Add isolated smoke tests to Windows/mobile CI; retain original D&D validation and all assets/cached content packs. Local assertions pass; final signed release/device verification pending.
+
+## v0.3.276 — Verified release (2026-12-04 UTC)
+Android and Windows build 297 published. The character creator navigation hotfix and its regression tests passed CI. Both updater manifests and unchanged content pack references were verified. Physical device validation remains pending.

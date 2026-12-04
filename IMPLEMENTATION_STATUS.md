@@ -327,3 +327,6 @@ v0.3.275 RELEASE-VERIFIED on Android and Windows. Desktop and simulated Android 
 
 ## 2026-12-03 — v0.3.276 creator proficiency dead-end
 SOURCE-IMPLEMENTED / LOCAL-ASSERTIONS-TESTED / RELEASE-UNVERIFIED: first incomplete racial/class/background Proficiencies category selected on entry, visible count labels and redundant right-side category switcher, stale class/background choices pruned when racial training changes, specific Finish redirect. Original choices_valid remains mandatory. Local new v276 smoke + existing build1 v263 and character rules v256 report success markers in isolated Godot 4.5.1. Windows dummy-renderer material-null teardown diagnostic remains; physical Android navigation and full character creation are untested. No supplied rigs, bone maps, textures or content packs edited.
+
+## 2026-12-04 UTC — v0.3.276 release verification
+RELEASE-VERIFIED for Android and Windows. The creator flow passed desktop and simulated mobile tests. Both live updater manifests report build 297, with no change to published cached packs. Physical Android and Windows creation/world-entry validation remain pending.

@@ -409,3 +409,8 @@ Locally passed casting on Windows and simulated Android, inventory tabs and mobi
 - [ ] Investigate Windows dummy renderer null material diagnostic in creator smoke; it also appears in previous creator smoke under headless mode, without failed functional assertions.
 - [ ] CI Linux strict PC/mobile simulated smoke full suite; signed exports; exact external cached content-pack identity and release manifests.
 - [ ] Physical Android + Windows: fully create Half-Elf Cleric Soldier, Dwarf and Human with all required choices, verify left/right category navigation, touch scroll, saved stats, equipment, and world entry. No choice skipping.
+
+## v0.3.276 CI and publication resolution
+- [x] Run 47259860863 passed strict creator/proficiency checks, signed Android and Windows exports, and verified the production APK signing identity.
+- [x] Live updater manifests point to v0.3.276/build 297 and match published installer digests. All twelve pack entries exactly match v0.3.275.
+- [ ] Physical Android and Windows character creation and world entry.
