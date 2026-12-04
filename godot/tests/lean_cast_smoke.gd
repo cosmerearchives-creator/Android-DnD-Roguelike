@@ -414,10 +414,19 @@ func _run() -> void:
     if mob_index<0:
         _fail("Damaged hostile not present in enemy combat state")
         return
-    world.enemies.mobs[mob_index].attack_cooldown=0.0
+    # Restore the action budget after the earlier automatic attack ticks.
+    # Make this fixture ineligible for grapple/shove so melee always exercises
+    # the weapon callback, not a randomly chosen special maneuver.
+    var attack_mob: Dictionary = world.enemies.mobs[mob_index]
+    attack_mob.attack_cooldown = 0.0
+    attack_mob.actions = world.ACTIONS.initial()
+    durable_goblin.global_position = world.player.global_position + Vector3(0, 0, 1.2)
+    var original_player_size: String = world.enemies.player_size
+    world.enemies.player_size = "Gargantuan"
     var count_before: int = world.enemies.attack_events
     world.enemies._physics_process(0.016)
-    if world.enemies.attack_events<=count_before:
+    world.enemies.player_size = original_player_size
+    if world.enemies.attack_events <= count_before or float(attack_mob.attack_cooldown) <= 0.0:
         _fail("Hostile did not attempt an attack in melee range")
         return
     var hp_before: int = world.player_hp
