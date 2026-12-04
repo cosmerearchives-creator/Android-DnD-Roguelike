@@ -330,3 +330,7 @@ SOURCE-IMPLEMENTED / LOCAL-ASSERTIONS-TESTED / RELEASE-UNVERIFIED: first incompl
 
 ## 2026-12-04 UTC — v0.3.276 release verification
 RELEASE-VERIFIED for Android and Windows. The creator flow passed desktop and simulated mobile tests. Both live updater manifests report build 297, with no change to published cached packs. Physical Android and Windows creation/world-entry validation remain pending.
+
+## 2026-12-04 — v0.3.277 lightweight connected ground candidate
+
+SOURCE-CONNECTED / LOCAL REGRESSIONS TESTED / RELEASE UNVERIFIED. Six generic lossless 512px ground textures, six 47-pattern tilemap PNG sheets, masks and six-material atlas. Runtime 146x146 five-foot biome texture with coherent edge/corner blending and streamed plane meshes replaces original terrain and all active 40-variant ground-cover runtime layers. Original PBR source assets and content packs remain unchanged; separate 47 sprite sheets are not actually consumed by runtime (shader computes transitions). Targeted Godot 4.5.1 PC/simulated Android terrain, chunk, boot, full startup, mobile performance, phone presets, all six diagnostic modes, physics and creator loop regressions passed. CI, signed exports, update/pack identity and physical-device visuals/FPS pending. See `docs/generic-ground-v0.3.277.md`.

@@ -12,7 +12,7 @@ func _run()->void:
     assert(not world.pc_mode,"Headless must exercise mobile staging")
     assert(world.player!=null)
     assert(world.enemies!=null and world.enemies.player==null,"Enemies started before mobile startup")
-    assert(not world.ground_cover_layer.is_processing(),"Ground cover loaded before scenery")
+    assert(world.ground_cover_layer==null,"Legacy ground-cover layer is still present")
     # The 420 current deterministic positions remain planned, but only nearby chunks
     # are instantiated. No longer truncate the authored list in the test.
     assert(world.scenery_jobs.size()==420)
@@ -22,7 +22,7 @@ func _run()->void:
         await process_frame
         frame+=1
     assert(not world.is_processing(),"Mobile startup never finished")
-    assert(world.scenery_finished and world.ground_cover_layer.is_finished(),"Nearby chunks or ground cover incomplete")
+    assert(world.scenery_finished and world.terrain_layer.terrain_counts.size()==6,"Nearby chunks or six tile surfaces incomplete")
     assert(world.mobile_scenery.size()>0 and world.mobile_scenery.size()<420,"Streaming generated all scenery at startup")
     assert(world.enemies.player==world.player,"Enemy spawner did not resume after streamed terrain")
     assert(not world.player.get_node_or_null("CharacterVisual")==null,"Player missing after ready")
@@ -30,6 +30,6 @@ func _run()->void:
     if OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1":
         assert(diagnostics.load(world.STARTUP_DIAGNOSTICS)==OK)
         assert(str(diagnostics.get_value("world","stage",""))=="ready")
-    print("ANDROID_WORLD_BOOT_V229_OK mobile staged scenery/ground cover/hostiles, original player model, user progress intact, checkpoints")
+    print("ANDROID_WORLD_BOOT_V229_OK mobile staged scenery/generic ground/hostiles, original player model, user progress intact, checkpoints")
     world.queue_free()
     quit(0)

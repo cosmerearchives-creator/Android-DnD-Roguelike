@@ -61,7 +61,7 @@ func _run()->void:
 	# The world must obey the saved mode without affecting gameplay state.
 	var world=(load(WORLD_PATH) as PackedScene).instantiate()
 	root.add_child(world)
-	if not is_equal_approx(world.mobile_scenery_limit_m,19.0) or not is_equal_approx(world.ground_cover_layer.runtime_density,0.38):
+	if not is_equal_approx(world.mobile_scenery_limit_m,19.0) or world.ground_cover_layer!=null:
 		_fail("World ignored Performance preset")
 		return
 	if world.camera.far!=30.0:
@@ -73,7 +73,7 @@ func _run()->void:
 	if world.enemies.mobile_visual_range!=16.0 or world.enemies.mobile_corpse_limit!=3:
 		_fail("Enemy quality settings ignored")
 		return
-	print("PHONE_QUALITY_V238_OK chosen=",PHONE.current()," scene_m=",world.mobile_scenery_limit_m," cover_density=",world.ground_cover_layer.runtime_density)
+	print("PHONE_QUALITY_V238_OK chosen=",PHONE.current()," scene_m=",world.mobile_scenery_limit_m," generic_ground_types=",world.terrain_layer.terrain_counts.size())
 	world.queue_free()
 	await process_frame
 	if had_original: PHONE.save(previous)

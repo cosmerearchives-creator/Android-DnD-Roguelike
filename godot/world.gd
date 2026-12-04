@@ -455,23 +455,13 @@ func _ready():
 		terrain_chunk_mesh.name="StreamedGroundTiles"
 		terrain_chunk_mesh.multimesh=ground_tiles
 		ground.add_child(terrain_chunk_mesh)
-		# Small original-source forest debris/vegetation, grouped into MultiMeshes.
-		ground_cover_layer = preload("res://ground_cover_layer.gd").new()
-		add_child(ground_cover_layer)
-		ground_cover_layer.set_stream_center(Vector3.ZERO)
+		# Legacy 40-variant, four-source ground-cover layer removed from runtime.
+		# Generic six-biome shader and the existing 220m collision ground remain.
 		scenery_root=Node3D.new()
 		scenery_root.name="StreamedSceneryChunks"
 		add_child(scenery_root)
-		# On Android do not decode the 4 full-resolution ground-cover groups
-		# simultaneously with the player and trees.
-		if not pc_mode:
-			ground_cover_layer.set_mobile_streaming(true)
-			ground_cover_layer.set_process(false)
-			if DIAG_MODE.skip_cover(diagnostic_mode):
-				ground_cover_layer.skip_all_runtime_groups()
-			if PHONE_QUALITY.is_phone():
-				ground_cover_layer.set_density(float(phone_settings.ground_cover_density))
-		_startup_note("terrain and ground cover prepared")
+		# No imported ground-cover geometry, textures, or per-variant batches.
+		_startup_note("six seamless ground materials prepared")
 		# Generate the same positions, scales, rotations and proportions as before
 		# without creating/rendering/colliding 400+ objects in a single frame.
 		for i in range(260):
@@ -865,7 +855,6 @@ func _refresh_streamed_scenery(pos:Vector3,force:bool=false)->void:
 			chunk_pending_ids[key]=true
 	chunk_pending.sort_custom(func(a:Dictionary,b:Dictionary)->bool:
 		return int(a.distance)<int(b.distance))
-	if is_instance_valid(ground_cover_layer):ground_cover_layer.set_stream_center(pos)
 	_update_terrain_tiles(center)
 
 func _update_terrain_tiles(center:Vector2i)->void:
@@ -962,12 +951,6 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	if scenery_finished:
-		# Imported ground-cover variants are now prepared on separate frames.
-		# Update crash checkpoints by source group without repeated disk writes.
-		if not pc_mode and not DIAG_MODE.skip_cover(diagnostic_mode) and is_instance_valid(ground_cover_layer) and not ground_cover_layer.is_finished():
-			_startup_note("ground cover group %d/4" % mini(ground_cover_layer._next_group,4))
-			if ForestLoading.visible:ForestLoading.report(0.89,"Adding forest floor details...")
-			return
 		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
 			if not DIAG_MODE.skip_enemies(diagnostic_mode):
 				_startup_note("enemies scheduling")
@@ -1014,11 +997,7 @@ func _process(_delta: float) -> void:
 		# Keep deterministic job specifications for later chunk reloads.
 		scenery_scene_cache.clear()
 		if not pc_mode:
-			if not DIAG_MODE.skip_cover(diagnostic_mode):
-				_startup_note("ground cover importing")
-				if is_instance_valid(ground_cover_layer):ground_cover_layer.set_process(true)
-			else:
-				_startup_note("ground cover skipped for diagnostic run")
+			_startup_note("ground tiles ready")
 		else:
 			_startup_note("ready")
 			_gameplay_active=true
@@ -3792,7 +3771,7 @@ func _physics_process(dt):
 			var visible_count:=0
 			for object in mobile_scenery:
 				if is_instance_valid(object) and object.visible:visible_count+=1
-			BOOT_DIAGNOSTICS.record_runtime(elapsed,enemies.mobs.size(),enemies.initial_remaining,visible_count,ground_cover_layer.batches.size() if is_instance_valid(ground_cover_layer) else 0,diagnostic_mode)
+			BOOT_DIAGNOSTICS.record_runtime(elapsed,enemies.mobs.size(),enemies.initial_remaining,visible_count,0,diagnostic_mode)
 		var checkpoint := 1 if elapsed >= 1 else 0
 		for threshold in [3,10,30,60,120]:
 			if elapsed >= threshold: checkpoint = threshold

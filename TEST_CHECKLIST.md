@@ -414,3 +414,11 @@ Locally passed casting on Windows and simulated Android, inventory tabs and mobi
 - [x] Run 47259860863 passed strict creator/proficiency checks, signed Android and Windows exports, and verified the production APK signing identity.
 - [x] Live updater manifests point to v0.3.276/build 297 and match published installer digests. All twelve pack entries exactly match v0.3.275.
 - [ ] Physical Android and Windows character creation and world entry.
+
+## 2026-12-04 terrain v0.3.277 local validation
+
+- PASS: Godot 4.5.1 `generic_ground_v277_smoke.gd` PC and FOH_TEST_MOBILE_STARTUP=1; six kinds, 47-pattern sheets, mask and atlas dimensions, all 21,316 five-foot cells populated, shader bindings, saved blend, active-world no legacy cover, 420 scenery placements.
+- PASS: PC `chunk_streaming_v244`, simulated Android `android_world_boot_v229`, `android_world_full_startup_v232`, `android_mobile_performance_v236`, `phone_quality_v238`, `super_performance_v252`, `ultra_performance_loading_v253`; terrain tavern source and clearance/physics tests.
+- PASS: simulated Android `world_diagnostic_v239` all six modes after removing its stale legacy cover dereference. PASS: `creator_proficiency_navigation_v276` on PC and simulated Android.
+- First attempt ran three mobile-only tests in desktop mode (not game failures); reran with FOH_TEST_MOBILE_STARTUP=1 and passed. Desktop-mode diagnostic exceeded a 110s runner timeout; simulated Android CI-equivalent diagnostic passed in 21s. `terrain_tavern_physics` has a success marker other than `_PASS/_OK`; its process exit 0 and clearance log are valid.
+- PENDING: GitHub Actions CI, production signed APK and Windows ZIP, live updater manifests, unchanged content-pack fingerprints, physical Android performance and real desktop/phone texture visual inspection. Preserve original rig/bone maps/texture resolution and test device saves.

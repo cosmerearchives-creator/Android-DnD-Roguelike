@@ -254,7 +254,8 @@ jobs:
           run_godot res://tests/display_camera_persistence_smoke.gd
           run_godot res://tests/male_leather_armor_smoke.gd
           run_godot res://tests/terrain_tavern_smoke.gd
-          run_godot res://tests/ground_cover_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/generic_ground_v277_smoke.gd
+          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/generic_ground_v277_smoke.gd
           run_godot res://tests/terrain_tavern_physics.gd
           FOH_TEST_PC=1 run_godot res://tests/pc_platform_smoke.gd
           run_godot res://tests/pc_update_smoke.gd

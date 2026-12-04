@@ -261,3 +261,7 @@ The original male hostile GLB and textures are preserved for the existing fittin
 
 ## 2026-12-03 — v0.3.276 creator loop hotfix
 No GLB, skeleton, bone-map, animation, texture, material, source image, or external pack edits. Release must retain all cached v0.3.275 content-pack identities; verify actual manifest hashes/URLs/sizes in CI and published update manifests before claiming no redownload.
+
+## 2026-12-04 v0.3.277 generated terrain assets
+
+New programmatically authored source (not user-provided assets): `godot/generated_ground/{grass,dirt,leaves,moss,mud,rocky}.png` (512x512 each, RGB, lossless), corresponding `{kind}_47_autotile.png` (1024x768 each, RGBA, 47 valid 128px connected masks), `47_blob_connection_masks.png` (1024x768), `six_terrain_atlas.png` (1560x1040, 4px gutters), and `terrain_atlas_manifest.json`. Reproducible generator: `scripts/generate_generic_ground_v277.py`. Runtime: atlas/material and biome_map in `terrain_layer.gd` and `terrain_ground.gdshader`, not external 47-way sheets. No imported skeleton, animation, bone map, original texture, normal/ORM/metallic channel or GLB was changed. Legacy assets are preserved for provenance/unchanged pack SHA but are not instantiated in the active forest. Original source texture quality unchanged.

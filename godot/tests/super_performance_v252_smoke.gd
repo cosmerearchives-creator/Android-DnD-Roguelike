@@ -32,7 +32,7 @@ func _run() -> void:
 	var world := (load(WORLD_PATH) as PackedScene).instantiate()
 	root.add_child(world)
 	await process_frame
-	if not is_equal_approx(world.get_viewport().scaling_3d_scale,0.5) or not is_equal_approx(world.ground_cover_layer.runtime_density,0.14):
+	if not is_equal_approx(world.get_viewport().scaling_3d_scale,0.5) or world.ground_cover_layer!=null:
 		_fail("World does not apply rendering and foliage budget")
 		return
 	if world.enemies.mobile_visual_range != 13.0 or world.enemies.mobile_enemy_anim_fps != 12.0 or world.enemies.mobile_corpse_limit != 2:

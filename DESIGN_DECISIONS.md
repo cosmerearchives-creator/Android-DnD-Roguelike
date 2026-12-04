@@ -485,3 +485,7 @@ Hotbar uses four slots in the current layout with configurable Windows numeric s
 
 ## 2026-12-03 — Character creation blocker handling, v0.3.276
 Approved implementation of existing final-character-validation decision: never skip D&D-required racial, class or background choices just to advance. Proficiencies opens at the first missing selection and exposes all categories with counts in both left list and right picker; invalidated duplicate class/background skills become selectable again. The usability redirection is an ADAPTED UI; the retained 2014 D&D 5e choice counts remain rules-accurate. No change to approved appearance, equipment, skeleton or material policies.
+
+## 2026-12-04 — approved temporary generic forest floor
+
+Approved: replace all former in-world terrain tile materials and decorative ground-cover layers with six generic, visually connected 5-foot terrain kinds (Grass, Dirt, Leaves, Moss, Mud, Rocks). Provide full 47-blob tilesheet coverage per material. For runtime performance use a single six-material atlas with shader-calculated continuous side/corner transitions, not thousands of separate overlay meshes; retain external 47-pattern tilesheets as authored maps. Legacy original textures/mesh source remain preserved but must not be instanced by the active forest. Preserve existing scenery, collision and combat arena. This is an intentional custom game art/optimization decision, unrelated to 2014 D&D 5e mechanics.

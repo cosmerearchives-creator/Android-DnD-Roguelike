@@ -43,7 +43,7 @@ func _run()->void:
     if original_campfire==null or original_campfire.global_position.distance_to(Vector3(19,0,11.4))>0.01:
         fail("Original campfire not streamed on player approach");return
     world.player.global_position=Vector3.ZERO
-    var original_cover:int=world.ground_cover_layer.chunk_batches.size()
+    var original_ground:int=world.terrain_chunk_mesh.multimesh.instance_count
     for cycle in 3:
         world.player.global_position=Vector3(100,0,0)
         world._sync_mobile_landmarks()
@@ -70,25 +70,13 @@ func _run()->void:
         world.player.global_position=Vector3.ZERO
         if not is_instance_valid(restored) or restored.global_position.distance_to(Vector3(19,0,11.4))>0.01:
             fail("Campfire did not return at original position on approach");return
-        if world.ground_cover_layer.chunk_batches.size()!=original_cover:
+        if world.terrain_chunk_mesh.multimesh.instance_count!=original_ground:
             fail("Groundcover chunk batches not restored");return
         if world.terrain_render_center!=Vector2i.ZERO:
             fail("Terrain origin not restored");return
-    # The authored deterministic placements remain complete even on Balanced/
-    # Performance phone presets, which intentionally thin runtime batches.
-    # instance_counts measures visible-quality selections, not source positions.
-    var source_placements:int=0
-    for placements in world.ground_cover_layer._placements.values():
-        source_placements+=(placements as Array).size()
-    var selected_placements:int=0
-    for n in world.ground_cover_layer.instance_counts.values():
-        selected_placements+=int(n)
-    var source_variants:int=world.ground_cover_layer.chunk_sources.size()
-    if source_placements!=1666 or source_variants!=40 or not world.ground_cover_layer.is_finished():
-        fail("Original vegetation sources/placements lost: authored=%d variants=%d finished=%s" % [source_placements,source_variants,str(world.ground_cover_layer.is_finished())]);return
-    if selected_placements<=0 or selected_placements>source_placements:
-        fail("Runtime vegetation density invalid: %d of %d" % [selected_placements,source_placements]);return
-    print("ANDROID_MOBILE_PERFORMANCE_V236_OK planned=420 start=%d loaded=%d cycles=3 authored_cover=%d runtime_cover=%d variants=%d" % [initial,world.mobile_scenery.size(),source_placements,selected_placements,source_variants])
+    if world.ground_cover_layer!=null or world.terrain_layer.terrain_counts.size()!=6:
+        fail("Old groundcover remained or six generic surfaces missing");return
+    print("ANDROID_MOBILE_PERFORMANCE_V236_OK planned=420 start=%d loaded=%d cycles=3 generic_ground=6" % [initial,world.mobile_scenery.size()])
     world.queue_free()
     await process_frame
     quit(0)

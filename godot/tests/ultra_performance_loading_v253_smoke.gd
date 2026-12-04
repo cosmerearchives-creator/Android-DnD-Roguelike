@@ -44,7 +44,7 @@ func _run()->void:
 	if world.scenery_jobs.size()!=420 or world.enemies.MAX_ENEMIES!=18 or world.enemies.STARTING_POPULATION!=9:
 		_fail("Original enemy/scenery populations changed")
 		return
-	if absf(float(world.mobile_scenery_limit_m)-10.2)>0.01 or absf(float(world.ground_cover_layer.runtime_density)-0.119)>0.001:
+	if absf(float(world.mobile_scenery_limit_m)-10.2)>0.01 or world.ground_cover_layer!=null:
 		_fail("Ultra world rendering budgets ignored")
 		return
 	var frame:=0

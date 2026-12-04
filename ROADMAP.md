@@ -315,3 +315,7 @@ Close the v0.3.275 release and updater validation. Keep dependencies for allies,
 
 ## v0.3.276 immediate gate — creator loop
 Complete production CI and verify signed APK, Windows ZIP, updater manifests, and exact cached-content pack URL/SHA/size reuse. Then test on Android and PC: Half-Elf Cleric Soldier, Human, Dwarf, and Githyanki with their required racial skills/languages/tools/weapons; verify Proficiencies categories can be opened, completed, reviewed, and Create Character successfully enters gameplay. Check class/background overlaps, scroll and touch. Until actual device and release verification, record source-tested rather than production-fixed.
+
+## 2026-12-04 — six-material generic ground replacement
+
+v0.3.277 source-connected and locally regression tested: user-authorized full replacement of legacy 5-foot ground textures and ground-cover runtime layers by generic Grass/Dirt/Leaves/Moss/Mud/Rocks, complete 47-pattern external sprite sheets and shader-blended continuous streamed terrain. Keep unchanged user original sources in source/content archives. Acceptance pending: GitHub-signed release/upload and unchanged content pack SHA/URL verification, desktop visual edge QA, physical Android startup, FPS and memory comparisons against v0.3.276. Do not treat headless tests as visual/mobile performance acceptance. `docs/generic-ground-v0.3.277.md`.

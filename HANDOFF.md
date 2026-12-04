@@ -596,3 +596,7 @@ Parent verified commit fcfba75 v0.3.275/code296. Reported bug: Cleric/Soldier re
 
 ## 2026-12-04 UTC — v0.3.276 published
 Resume at verified v0.3.276/build 297 (`b5806cf`). GitHub run 47259860863 passed and published the signed APK and Windows ZIP. Both live updater manifests matched the published installers; all twelve prior pack entries remained identical. Physical creator/world entry is still pending. See docs/creator-proficiency-navigation-v0.3.276.md.
+
+## 2026-12-04 terrain replacement v0.3.277 — local candidate
+
+Resumed interrupted December 3 terrain work without resetting dirty/untracked files. Fast-forwarded local main 5b135c4 to verified v0.3.276 commit 8f8d912, preserving pre-existing edits. Six generated ground PNGs and 47-way sheets existed; integrated forest now uses a 146x146 complete five-foot biome map, six-material world-space atlas blending, and no active legacy ground-cover layer. `world_diagnostic_v239_smoke.gd` contained stale dereference of removed ground cover and was corrected. Godot 4.5.1 targeted PC and simulated Android world, terrain, quality, diagnostic, creator navigation and physics tests passed; historical headless teardown warnings persist. The unrelated modified `godot/front_menu.tscn` and `godot/project.godot`, test fixtures, old untracked materials and user source assets were intentionally NOT staged. Candidate version 0.3.277/code298. CI signed APK/Windows ZIP/updater and physical Android/PC visual performance acceptance PENDING. Detailed record `docs/generic-ground-v0.3.277.md`.

@@ -17,18 +17,13 @@ func _run()->void:
     while world.is_processing() and frame<700:
         await process_frame
         frame+=1
-    if world.pc_mode:
-        # PC begins playing while vegetation sources finish in the background.
-        for i in 180:
-            if world.ground_cover_layer.is_finished():break
-            await process_frame
-    if world.is_processing() or not world.ground_cover_layer.is_finished() or world.scenery_jobs.size()!=420:
+    if world.is_processing() or world.scenery_jobs.size()!=420:
         fail("Full deterministic scenery plan or startup failed");return
     var resident:int=world.mobile_scenery.size()
     if resident<=0 or resident>=420 or world.chunk_nodes.size()>9 or not world.chunk_nodes.has(Vector2i(0,0)):
         fail("Initial chunk residency incorrect: "+str(resident));return
-    if world.ground_cover_layer.chunk_sources.size()!=40 or world.ground_cover_layer.batches.size()>40:
-        fail("Original vegetation source variants or merged draw batches missing");return
+    if world.ground_cover_layer!=null or world.terrain_layer.terrain_counts.size()!=6:
+        fail("Old cover layer still active or six generic tiles missing");return
     var source_mesh:=world.terrain_chunk_mesh.multimesh.mesh as PlaneMesh
     if source_mesh==null or source_mesh.material!=world.terrain_layer.material or world.terrain_chunk_mesh.multimesh.instance_count!=81:
         fail("Original full-resolution terrain material not streamed in one GPU batch");return
@@ -45,7 +40,7 @@ func _run()->void:
         world.player.global_position=Vector3.ZERO
     if not is_instance_valid(start_campfire) or start_campfire.position.distance_to(Vector3(19,0,11.4))>0.01:
         fail("Campfire original placement not present on approach");return
-    var initial_ground_batches:int=world.ground_cover_layer.batches.size()
+    var initial_ground_batches:int=world.terrain_chunk_mesh.multimesh.instance_count
     var previous_instances:int=world.scenery_placed
     world.player.global_position=Vector3(100,0,0)
     world._sync_mobile_landmarks()
@@ -56,7 +51,7 @@ func _run()->void:
         fail("Distant chunk mesh/collision remained resident");return
     if world.chunk_nodes.size()>25 or world.mobile_scenery.size()>=420:
         fail("Active chunk memory budget exceeded");return
-    if world.ground_cover_layer.batches.size()!=0:
+    if world.ground_cover_layer!=null:
         fail("Distant groundcover GPU batches not unloaded");return
     if world.terrain_render_center!=Vector2i(4,0):
         fail("Terrain did not stream with 100m player movement");return
@@ -82,11 +77,11 @@ func _run()->void:
         world.player.global_position=Vector3.ZERO
     if not is_instance_valid(restored) or restored.position.distance_to(Vector3(19,0,11.4))>0.01:
         fail("Reload changed deterministic campfire transform");return
-    if world.ground_cover_layer.batches.size()!=initial_ground_batches or world.chunk_pending.size()>0:
+    if world.terrain_chunk_mesh.multimesh.instance_count!=initial_ground_batches or world.chunk_pending.size()>0:
         fail("Return failed to rebuild groundcover and scene");return
     if world.terrain_render_center!=Vector2i.ZERO or world.scenery_placed<=previous_instances:
         fail("Terrain or scenery did not reload");return
-    print("CHUNK_STREAMING_V244_OK pc=",world.pc_mode," planned=420 initially=",resident," loaded_after=",world.mobile_scenery.size()," cover_sources=40")
+    print("CHUNK_STREAMING_V244_OK pc=",world.pc_mode," planned=420 initially=",resident," loaded_after=",world.mobile_scenery.size()," ground_types=6")
     world.queue_free()
     await process_frame
     quit(0)

@@ -18,11 +18,9 @@ func _run() -> void:
 			frame+=1
 		assert(not scene.is_processing())
 		assert(scene.scenery_finished)
-		assert(scene.ground_cover_layer.is_finished())
-		if DIAG.skip_cover(mode):
-			assert(scene.ground_cover_layer.batches.size()==0)
-		else:
-			assert(scene.ground_cover_layer.usable_variant_count==40)
+		assert(scene.ground_cover_layer==null)
+		assert(scene.terrain_layer!=null)
+		assert(scene.terrain_layer.terrain_counts.size()==6)
 		if DIAG.skip_enemies(mode):
 			assert(scene.enemies.player==null)
 		else:
@@ -33,7 +31,7 @@ func _run() -> void:
 			assert(scene.scenery_jobs.size()==420)
 			assert(scene.mobile_scenery.size()>0 and scene.mobile_scenery.size()<420)
 			assert(scene.chunk_nodes.size()<=9)
-		print("WORLD_DIAGNOSTIC_V239_MODE_OK ",mode," resident=",scene.mobile_scenery.size()," planned=",scene.scenery_jobs.size()," cover=",scene.ground_cover_layer.batches.size())
+		print("WORLD_DIAGNOSTIC_V239_MODE_OK ",mode," resident=",scene.mobile_scenery.size()," planned=",scene.scenery_jobs.size()," cover=",0)
 		scene.queue_free()
 		await process_frame
 	assert(DIAG.set_mode(DIAG.NORMAL))

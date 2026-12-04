@@ -306,3 +306,9 @@ No live non-ritual spell uses extended casting in the current catalog. Full end-
 
 ## 2026-12-03 — Character creation racial-proficiency navigation loop (v0.3.276 candidate)
 Reported Android/PC screenshots: completed Cleric Class Skills (2/2), but Review/Finish repeatedly demand unshown racial proficiency choices. Source repair opens first incomplete category, adds explicit right category picker and completion counts, fixes racial/class selection overlaps and clearer Finish redirect. Local scripted navigation passes; real phone/Windows UI and successful Create Character/world entry remain NOT VERIFIED. Also note existing Windows headless dummy renderer `material_get_instance_shader_parameters` null-material diagnostic after otherwise passing creator smokes. One early exploratory test potentially persisted Half-Elf appearance in default Windows developer test profile; subsequent tests isolated.
+
+## 2026-12-04 terrain replacement verification gaps
+
+- v0.3.277 generated ground and edge transitions passed headless source checks but still lack actual rendered PC visual approval and physical Android FPS/memory/crash benchmarks. The 47-way authored sheets are not an engine TileMapLayer; shader generates in-world edge connections from a six-material atlas. Compare visual blending, texture scaling and camera distance on devices before considering art complete.
+- Godot 4.5.1 Windows dummy renderer still reports historical resource cleanup warnings on successful world smoke exits, and null-material warning on successful creator smoke exits. Do not confuse exit-zero regression passes with clean renderer shutdown; investigate separately if reproduced with actual renderer.
+- Existing mobile diagnostic choice `No Ground Cover` is now a legacy no-op because imported ground cover is absent for every world mode. Retain settings/save compatibility until diagnostic UI is consciously revised.

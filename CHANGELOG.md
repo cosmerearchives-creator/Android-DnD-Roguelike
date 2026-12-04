@@ -409,3 +409,9 @@ Remove the male hostile from the forest and combat arena. Use the existing femal
 
 ## v0.3.276 — Verified release (2026-12-04 UTC)
 Android and Windows build 297 published. The character creator navigation hotfix and its regression tests passed CI. Both updater manifests and unchanged content pack references were verified. Physical device validation remains pending.
+
+## v0.3.277 (2026-12-04) — generic connected forest ground (publication candidate)
+
+- Replaces active imported forest-floor tiles and 40-variant ground-cover runtime with six user-requested generic five-foot biomes: grass, dirt, leaves, moss, mud and rocks; full 47-connected-pattern PNG sheets for each.
+- Complete 146x146 terrain map, six-material atlas with warped continuous blending, streamed mesh unchanged, original scenery placements retained; legacy high-quality assets archived unchanged and not instanced at runtime.
+- Fixes stale diagnostic smoke assertions and migrates world/phone tests to six-material runtime. Godot 4.5.1 PC/simulated Android local passes; signed publishing, updater verification and physical Android visual performance pending.
