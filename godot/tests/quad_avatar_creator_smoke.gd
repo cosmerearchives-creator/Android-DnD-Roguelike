@@ -12,6 +12,10 @@ func require(condition: bool, message: String) -> void:
     failures += 1
     push_error(message)
 
+func _choice_buttons(container: Control) -> Array:
+    # The category picker is an OptionButton, which also inherits Button.
+    return container.get_children().filter(func(node): return node is Button and not (node is OptionButton))
+
 func _check() -> void:
     var creator := (load("res://creator_workshop.tscn") as PackedScene).instantiate()
     root.add_child(creator)
@@ -27,13 +31,26 @@ func _check() -> void:
     creator._select_page("Proficiencies")
     require(creator._page_menu.visible, "Proficiency categories missing")
     creator._select_proficiency_category("Additional Skills")
-    var buttons: Array = creator.controls.get_children().filter(func(node): return node is Button)
+    var buttons := _choice_buttons(creator.controls)
     require(buttons.size() > 3, "Expected multiple skill choices")
     if buttons.size() > 2:
         require(buttons[0].position.y == buttons[1].position.y and buttons[0].position.x != buttons[1].position.x and buttons[2].position.y > buttons[0].position.y, "Choices should fill exactly two columns")
         buttons[0].pressed.emit()
-    creator._select_proficiency_category("Additional Tools")
-    var tools: Array = creator.controls.get_children().filter(func(node): return node is Button)
+        require(creator._racial_choices.get("skills", []).size() == 1 and creator._racial_choices.get("tools", []).is_empty(), "Expected a single selected racial skill before switching categories")
+    var picker := creator.controls.get_children().filter(func(node): return node is OptionButton)
+    require(picker.size() == 1, "Expected one proficiency category picker")
+    var tools_index := -1
+    if picker.size() == 1:
+        var categories := picker[0] as OptionButton
+        for index in categories.item_count:
+            if categories.get_item_text(index).begins_with("Additional Tools ("):
+                tools_index = index
+                break
+        if tools_index >= 0:
+            categories.select(tools_index)
+            categories.item_selected.emit(tools_index)
+    require(tools_index >= 0 and creator._proficiency_category == "Additional Tools", "Category picker did not open Additional Tools")
+    var tools := _choice_buttons(creator.controls)
     require(not tools.is_empty(), "Expected tool choices")
     if not tools.is_empty(): tools[0].pressed.emit()
     require(creator._racial_choices.get("skills", []).is_empty() and creator._racial_choices.get("tools", []).size() == 1, "Shared skill/tool limit broken")
