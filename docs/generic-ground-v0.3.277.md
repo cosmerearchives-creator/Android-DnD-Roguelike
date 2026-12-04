@@ -22,3 +22,7 @@ Date: 2026-12-04. User-authorized replacement of visually unsatisfactory legacy 
 ## Scope and follow-ups
 
 Keep minimal-combat arena's existing cheap floor unchanged. No original source asset deletions and no automatic pack redownload. The 47-blob PNG sheets are intentionally future-compatible authoring resources, not a 47-way engine TileMapLayer. Revisit biome appearance only after PC/Android rendered screenshots and actual mobile FPS/memory comparison. Release number: v0.3.277, versionCode 298; verify signed binaries and re-used pack hashes before changing release status.
+
+### Follow-up: mandatory CPU-budget test migration
+
+`mobile_cpu_budget_v251_smoke.gd` originally instantiated retired ground-cover rendering and assumed there could be no foliage 100m from spawn. The old component now sees the expanded 146x146 terrain bounds, so the obsolete fixture failed with `Distant cover batches were not freed` (not an active-game foliage failure). Migrated the test to instantiate the current world and assert a six-type terrain map, 81 streamed ground instances and no legacy cover node. Preserved enemy-AI distant/near timing assertions verbatim. Godot 4.5.1 simulated Android: `MOBILE_CPU_BUDGET_V251_OK ground_types=6 ground_buffer=81 legacy_cover=0 distant_ai_interval=4`, exit 0.

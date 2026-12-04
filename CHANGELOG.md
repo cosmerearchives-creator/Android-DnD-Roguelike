@@ -415,3 +415,5 @@ Android and Windows build 297 published. The character creator navigation hotfix
 - Replaces active imported forest-floor tiles and 40-variant ground-cover runtime with six user-requested generic five-foot biomes: grass, dirt, leaves, moss, mud and rocks; full 47-connected-pattern PNG sheets for each.
 - Complete 146x146 terrain map, six-material atlas with warped continuous blending, streamed mesh unchanged, original scenery placements retained; legacy high-quality assets archived unchanged and not instanced at runtime.
 - Fixes stale diagnostic smoke assertions and migrates world/phone tests to six-material runtime. Godot 4.5.1 PC/simulated Android local passes; signed publishing, updater verification and physical Android visual performance pending.
+
+- Follow-up regression repair: migrated the mobile CPU-budget test off obsolete imported ground-cover batching to assert six terrain types, the bounded streamed ground buffer and unchanged enemy AI cadence; local Android simulation passed.

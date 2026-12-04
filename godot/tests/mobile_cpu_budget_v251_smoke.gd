@@ -1,5 +1,4 @@
 extends SceneTree
-const COVER=preload("res://ground_cover_layer.gd")
 const TERRAIN=preload("res://terrain_layer.gd")
 const SPAWNER=preload("res://enemy_spawner.gd")
 func _initialize()->void:call_deferred("_run")
@@ -9,30 +8,21 @@ func fail(s:String)->void:
 func _run()->void:
  var root_node:=Node3D.new()
  root.add_child(root_node)
- root_node.add_child(TERRAIN.new())
- var cover:=COVER.new()
- root_node.add_child(cover)
- cover.set_density(0.38)
- cover.set_mobile_streaming(true)
- for i in 200:
-  if cover.is_finished():break
-  await process_frame
- if not cover.is_finished() or cover.chunk_sources.size()!=40:
-  fail("The unchanged 40 ground cover source variants must be available");return
- var first_chunks:int=cover.chunk_batches.size()
- var first_batches:int=cover.batches.size()
- if first_chunks>1 or first_chunks<1 or first_batches<=0:
-  fail("Mobile still allocated more than one cover chunk");return
- var before:MultiMesh=(cover.batches.values()[0] as MultiMeshInstance3D).multimesh
- cover.set_stream_center(Vector3(2,0,2))
- if cover.chunk_batches.size()!=first_chunks or (cover.batches.values()[0] as MultiMeshInstance3D).multimesh!=before:
-  fail("Same-chunk position rebuilt GPU MultiMesh buffers");return
- cover.set_stream_center(Vector3(100,0,0))
- if cover.batches.size()!=0:
-  fail("Distant cover batches were not freed");return
- cover.set_stream_center(Vector3.ZERO)
- if cover.chunk_batches.size()!=first_chunks or cover.batches.size()!=first_batches:
-  fail("Original cover was not restored when returning");return
+ # The forest now streams six atlas-backed ground materials, not forty
+ # imported vegetation variants. Preserve the existing AI budget checks below.
+ var terrain:=TERRAIN.new()
+ root_node.add_child(terrain)
+ if terrain.terrain_counts.size()!=6 or terrain.material.get_shader_parameter("ground_atlas")==null:
+  fail("Six connected terrain surfaces missing");return
+ var world:Node3D=(load("res://world.tscn") as PackedScene).instantiate()
+ root_node.add_child(world)
+ if world.ground_cover_layer!=null or world.terrain_chunk_mesh==null:
+  fail("Deprecated ground-cover instanced during mobile world startup");return
+ var mesh:MultiMesh=world.terrain_chunk_mesh.multimesh
+ if mesh==null or mesh.instance_count!=81 or mesh.mesh==null:
+  fail("Mobile terrain exceeded bounded streamed ground buffer");return
+ world.queue_free()
+ await process_frame
  var hero:=CharacterBody3D.new()
  root_node.add_child(hero)
  var enemy:=SPAWNER.new()
@@ -72,5 +62,5 @@ func _run()->void:
   fail("Distant enemy time delta was not accumulated accurately");return
  if absf(float(enemy.mobs[1].attack_cooldown)-(1.0-0.064))>0.005:
   fail("Nearby enemy timing diverged");return
- print("MOBILE_CPU_BUDGET_V251_OK cover_sources=40 active_chunks=",first_chunks," batches=",first_batches," distant_ai_interval=",SPAWNER.MOBILE_DISTANT_AI_INTERVAL)
+ print("MOBILE_CPU_BUDGET_V251_OK ground_types=6 ground_buffer=81 legacy_cover=0 distant_ai_interval=",SPAWNER.MOBILE_DISTANT_AI_INTERVAL)
  quit(0)
