@@ -37,7 +37,7 @@ func _check() -> void:
         require(buttons[0].position.y == buttons[1].position.y and buttons[0].position.x != buttons[1].position.x and buttons[2].position.y > buttons[0].position.y, "Choices should fill exactly two columns")
         buttons[0].pressed.emit()
         require(creator._racial_choices.get("skills", []).size() == 1 and creator._racial_choices.get("tools", []).is_empty(), "Expected a single selected racial skill before switching categories")
-    var picker := creator.controls.get_children().filter(func(node): return node is OptionButton)
+    var picker: Array = creator.controls.get_children().filter(func(node): return node is OptionButton)
     require(picker.size() == 1, "Expected one proficiency category picker")
     var tools_index := -1
     if picker.size() == 1:
