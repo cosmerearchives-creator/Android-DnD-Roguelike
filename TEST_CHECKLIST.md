@@ -396,9 +396,9 @@ v0.3.273 LOCAL PASS: OUTFIT_RIG_V273_OK (12 variants, original 28/66/82 bones/re
 
 ## 2026-12-03 — v0.3.274 Batch 1 and head fit presets
 
-Local head fit smoke passed the Aasimar to Human transfer, persisted preset, unrelated-data isolation and a mismatched Dwarf head. Shared casting passed in independent desktop and simulated Android profiles. Production signing, pack reuse and updater detection require release verification. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
+Local head fit smoke passed the Aasimar to Human transfer, persisted preset, unrelated-data isolation and a mismatched Dwarf head. Shared casting passed in independent desktop and simulated Android profiles. Production builds, both updater handlers and reuse of all twelve pack references verified for v0.3.274. See docs/batch1-head-fits-asset-audit-v0.3.274.md.
 
 
 ## 2026-12-03 — v0.3.275 shared casting
 
-Locally passed casting on Windows and simulated Android, inventory tabs and mobile world combat. Verify signed build/updater metadata and all cached pack references before marking this increment published. See docs/batch1-shared-spellcasting-v0.3.275.md.
+Locally passed casting on Windows and simulated Android, inventory tabs and mobile world combat. GitHub run 47229951670 passed after correcting the older hostile smoke fixture. Both published installer hashes and updater manifests matched. The updaters detected v0.3.275 over HTTP in the Windows test harness. All twelve cached pack references matched v0.3.274. Galaxy A15 5G validation is pending. See docs/batch1-shared-spellcasting-v0.3.275.md.

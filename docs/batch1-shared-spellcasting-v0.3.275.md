@@ -16,3 +16,7 @@ Rules reference: [2014 Basic Rules, Spellcasting](https://www.dndbeyond.com/sour
 ## v0.3.275 hostile roster update
 
 The forest and Mobile Combat Test Arena no longer request or spawn the original male hostile body. The remaining female humanoid still supplies the same encounter counts, race variation, gear and respawns. The original 82-joint male GLB remains available to the fitting room. Its weapon-clip compatibility reference loads only when an 82-joint rig is actually checked. Desktop hostile and legacy-rig tests plus simulated mobile arena and forest startup passed.
+
+## Publication verification
+
+[Android and Windows v0.3.275](https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/tag/v0.3.275) published from e3b39b696dafc5de0932444608117f3257ffaa2d in [GitHub Actions run 47229951670](https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/actions/runs/47229951670). An earlier run exposed a smoke test that still expected both hostile models. The corrected test requires female-only spawns and still checks the original rig, weapon and animation paths. The published manifests report version code 296 and match the installer URLs and SHA-256 digests. Both updaters detected the build via their public HTTP endpoints in the Windows test harness after the stale latest-release redirect refreshed. Each platform reused all six content-pack references from v0.3.274. Installation and play on the Galaxy A15 5G remain unverified.
