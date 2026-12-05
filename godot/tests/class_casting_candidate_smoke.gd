@@ -17,9 +17,12 @@ func _run()->void:
 	assert(CASTING.component_blocker("Chromatic Orb", true, {"held_focus":true}) == "50 gp diamond required")
 	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true}) == "Free a hand for the material")
 	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true,"free_hand":true}) == "")
-	var higher := {"resources": {"spell_slots_1":{"remaining":1},"spell_slots_2":{"remaining":1},"pact_slots_2":{"remaining":1}}}
+	var higher := {"resources": {"mana":{"remaining":2,"max":2}},"mana_spell_levels":[1,2]}
 	assert(CASTING.available_slot_levels("Wizard",higher) == [1,2])
-	assert(CASTING.available_slot_levels("Warlock",higher) == [2])
+	assert(CASTING.available_slot_levels("Warlock",higher).is_empty())
+	assert(CASTING.spend_mana(higher,2))
+	assert(CASTING.remaining(higher,CASTING.MANA)==0)
+	assert(not CASTING.spend_mana(higher,1))
 	assert(CASTING.casting_cycles(60.0) == 10)
 	assert(CASTING.preferred_reaction(["Shield","Opportunity Attack"],["Opportunity Attack","Shield"]) == "Shield")
 	assert(CASTING.preferred_reaction(["Opportunity Attack","Shield"],["Shield"]) == "Shield")
@@ -197,7 +200,7 @@ func _run()->void:
 	world.player_character["scores"]={"WIS":16}
 	world.player_actions=ACTIONS.initial()
 	world.clear_player_condition("unconscious","Sleep")
-	assert(world._cast_blocker("Detect Magic")=="No slots")
+	assert(world._cast_blocker("Detect Magic")=="Not enough mana")
 	world.enemies.mobs[0]["weapon_enhancement"]=1
 	assert(not world._nearby_magic(false).is_empty())
 	for mob in world.enemies.mobs:
@@ -314,12 +317,12 @@ func _run()->void:
 	world.rest_state=REST.new_state("Cleric")
 	CASTING.register_resources("Cleric",{"WIS":16},world.rest_state)
 	assert(INVENTORY.new().add_item("holy_symbol"))
-	assert(INVENTORY.new().set_slot("Neck","holy_symbol"))
+	assert(INVENTORY.new().set_slot("Accessory","holy_symbol"))
 	var emblem_gear = INVENTORY.new()
 	assert(emblem_gear.add_item("shield"))
 	assert(emblem_gear.toggle_shield_emblem() and INVENTORY.new().shield_has_emblem())
 	assert(emblem_gear.toggle_shield_emblem() and not INVENTORY.new().shield_has_emblem())
-	assert(emblem_gear.set_slot("Neck","holy_symbol"))
+	assert(emblem_gear.set_slot("Accessory","holy_symbol"))
 
 	world._begin_bane()
 	world._assign_bane(target)

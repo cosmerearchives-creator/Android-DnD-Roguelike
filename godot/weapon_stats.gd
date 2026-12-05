@@ -134,14 +134,14 @@ static func label(id:String,enhancement:int)->String:
 static func damage_text(id:String,enhancement:int=0)->String:
     var rule:Dictionary=data(id)
     if rule.is_empty():return ""
-    var dice:String="1" if id=="blowgun" else "Special (no hit point damage)" if int(rule.damage_dice)==0 else "%dd%d" % [int(rule.damage_dice),int(rule.damage_sides)]
-    return "%s %s%s" % [dice,str(rule.damage_type),(" +%d" % enhancement if enhancement>0 else "")]
+    var dice:String="1" if id=="blowgun" else "Special (no hit point damage)" if int(rule.damage_dice)==0 else "%d-%d" % [int(rule.damage_dice),int(rule.damage_dice)*int(rule.damage_sides)]
+    return "%s %s%s" % [dice,str(rule.damage_type).capitalize(),(" +%d" % enhancement if enhancement>0 else "")]
 
 static func details_text(id:String,enhancement:int=0)->String:
     var rule:Dictionary=data(id)
     if rule.is_empty():return ""
     var result:String=damage_text(id,enhancement)
-    if int(rule.versatile_sides)>0:result+="; versatile 1d%d" % int(rule.versatile_sides)
+    if int(rule.versatile_sides)>0:result+="; versatile 1-%d" % int(rule.versatile_sides)
     if int(rule.range_normal)>0:result+="; %d/%d ft" % [int(rule.range_normal),int(rule.range_long)]
     if not (rule.properties as Array).is_empty():result+="; "+", ".join(rule.properties)
     result+="; %s; %.2f gp" % [str(rule.category),float(rule.cost_gp)]

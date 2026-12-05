@@ -258,7 +258,24 @@ jobs:
           FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/generic_ground_v277_smoke.gd
           run_godot res://tests/terrain_tavern_physics.gd
           FOH_TEST_PC=1 run_godot res://tests/pc_platform_smoke.gd
-          run_godot res://tests/pc_update_smoke.gd
+          # Character-selector redesign checkpoint: preserve verified PC UI,
+          # isolated cleric practice, casting, corpse loot and pause behavior.
+          FOH_TEST_PC=1 run_godot res://tests/minimal_inventory_12_local_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/minimal_inventory_free_camera_local_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/combat_actions_panel_local_smoke.gd
+          FOH_TEST_PC=1 run_godot res://tests/damage_ranges_local_smoke.gd
+          for scene in corpse_loot_local_integration pc_pause_reference_local sacred_flame_combat_integration_local testing_branch_actions_integration_local; do
+            output="$(mktemp)"
+            if ! FOH_TEST_PC=1 timeout -k 15s 90s godot --headless --path godot --quit-after 240 "res://tests/${scene}.tscn" >"$output" 2>&1; then
+              cat "$output"; echo "::error::CHECKPOINT_SCENE_FAILED ${scene}"; exit 1
+            fi
+            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed|_FAIL' "$output" || ! grep -Eq 'CORPSE_LOOT_UI_OK|PC_PAUSE_REFERENCE_OK|SACRED_FLAME_FIGHT_OK|TESTING_BRANCH_ACTIONS_OK' "$output"; then
+              cat "$output"; echo "::error::CHECKPOINT_SCENE_BAD_MARKER ${scene}"; exit 1
+            fi
+            rm -f "$output"
+            echo "::notice::CHECKPOINT_SCENE_OK ${scene}"
+          done
+          FOH_TEST_PC=1 run_godot res://tests/pc_update_smoke.gd
           run_godot res://tests/fur_v218_smoke.gd
           run_godot res://tests/fur_creator_v218_smoke.gd
           run_godot res://tests/fur_normal_v219_smoke.gd

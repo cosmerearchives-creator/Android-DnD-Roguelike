@@ -8,7 +8,7 @@ func _run()->void:
 	var ui:Control=loaded.instantiate()
 	root.add_child(ui)
 	for i in 14:await process_frame
-	assert(ui.desktop_layout and ui.tab_controls.size()==4 and ui.slot_cells.size()==15)
+	assert(ui.desktop_layout and ui.tab_controls.size()==4 and ui.slot_cells.size()==12)
 	var found_sword:=false
 	var found_missing:=false
 	for child in ui.item_grid.get_children():
@@ -22,5 +22,5 @@ func _run()->void:
 	var image:Image=root.get_texture().get_image()
 	assert(image!=null)
 	assert(image.save_png(path)==OK)
-	print("INVENTORY_V219_GPU_OK swords use original GLB, ration broken-image placeholder, tabs=4 slots=15, capture=",path)
+	print("INVENTORY_V219_GPU_OK swords use original GLB, ration broken-image placeholder, tabs=4 slots=12, capture=",path)
 	quit(0)

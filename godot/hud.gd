@@ -15,6 +15,36 @@ var gameplay_speed:int=1
 var buttons := {}
 var pc_mode := false
 var loot_available := false
+# Compact desktop HUD: pure presentation of real combat counters.
+var clock_text:="08:00 AM"
+var hp_current:int=18
+var hp_max:int=18
+var mana_current:int=2
+var mana_max:int=2
+var action_count:int=1
+var bonus_count:int=1
+var testing_branch_room:bool=false
+var primary_action:String="Sacred Flame"
+var primary_weapon:String=""
+var primary_weapon_holder:Control
+
+func set_primary_action(id:String,weapon_id:String="")->void:
+	if primary_action==id and primary_weapon==weapon_id and is_instance_valid(primary_weapon_holder):
+		return
+	primary_action=id
+	primary_weapon=weapon_id
+	if is_instance_valid(primary_weapon_holder):
+		primary_weapon_holder.queue_free()
+		primary_weapon_holder=null
+	if weapon_id!="" and is_inside_tree():
+		primary_weapon_holder=Control.new()
+		primary_weapon_holder.name="ActiveWeaponPreview"
+		primary_weapon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		primary_weapon_holder.size=Vector2(62,40)
+		add_child(primary_weapon_holder)
+		preload("res://inventory_item_visual.gd").add_item_visual(primary_weapon_holder,weapon_id,Vector2.ZERO,Vector2(62,40))
+	queue_redraw()
+
 func _on_audio_mute_changed(_muted:bool)->void:
 	queue_redraw()
 func _ready():
@@ -161,29 +191,104 @@ func _draw() -> void:
 		var notice_w:=font.get_string_size(combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
 		draw_string(font,Vector2((w-notice_w)*0.5,bottom_strip_y-14),combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21,GOLD)
 
+func _minimal_plate(r:Rect2,cut:float,stroke:Color=Color("#cfad93"))->void:
+	var p:Vector2=r.position
+	var e:Vector2=r.end
+	var pts:=PackedVector2Array([
+		p+Vector2(cut,0),Vector2(e.x-cut,p.y),Vector2(e.x,p.y+cut),
+		Vector2(e.x,e.y-cut),e-Vector2(cut,0),p+Vector2(cut,r.size.y),
+		Vector2(p.x,e.y-cut),p+Vector2(0,cut)])
+	draw_colored_polygon(pts,Color(0.025,0.024,0.025,0.91))
+	pts.append(pts[0])
+	draw_polyline(pts,stroke,1.4,true)
+
+func _minimal_text(value:String,r:Rect2,px:int,color:Color=Color("#f3e5d6"))->void:
+	var width:float=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	draw_string(font,Vector2(r.get_center().x-width*0.5,r.get_center().y+px*0.34),
+		value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,color)
+
+func _draw_flame_icon(center:Vector2,s:float)->void:
+	draw_colored_polygon(PackedVector2Array([
+		center+Vector2(-s*0.50,s*0.65),center+Vector2(-s*0.58,s*0.06),
+		center+Vector2(-s*0.04,-s*0.42),center+Vector2(s*0.38,-s*0.95),
+		center+Vector2(s*0.33,-s*0.14),center+Vector2(s*0.67,-s*0.37),
+		center+Vector2(s*0.50,s*0.44),center+Vector2(0,s*0.72)
+	]),Color("#b92e09"))
+	draw_colored_polygon(PackedVector2Array([
+		center+Vector2(-s*0.26,s*0.58),center+Vector2(-s*0.22,-s*0.02),
+		center+Vector2(s*0.19,-s*0.57),center+Vector2(s*0.12,s*0.05),
+		center+Vector2(s*0.42,-s*0.08),center+Vector2(s*0.26,s*0.56)
+	]),Color("#ffd43d"))
+
+func _draw_run_icon(center:Vector2,s:float)->void:
+	var ink:=Color("#efe4d0")
+	draw_circle(center+Vector2(s*0.31,-s*0.42),s*0.19,ink)
+	draw_line(center+Vector2(s*0.14,-s*0.21),center+Vector2(-s*0.16,s*0.20),ink,maxf(2,s*0.20),true)
+	draw_line(center+Vector2(-s*0.06,-s*0.08),center+Vector2(-s*0.56,-s*0.16),ink,maxf(2,s*0.11),true)
+	draw_line(center+Vector2(-s*0.12,s*0.12),center+Vector2(s*0.47,s*0.37),ink,maxf(2,s*0.13),true)
+	draw_line(center+Vector2(-s*0.16,s*0.19),center+Vector2(-s*0.55,s*0.55),ink,maxf(2,s*0.12),true)
+	for i in 3:
+		draw_line(center+Vector2(-s*(0.54+i*0.09),s*(0.05+i*0.12)),
+			center+Vector2(-s*(0.82+i*0.09),s*(0.05+i*0.12)),ink,1.3,true)
+
 func _draw_pc_hud() -> void:
-	var w := size.x
-	buttons = {
-		"Abilities":Rect2(w*0.45,20,154,60),
-		"Racial":Rect2(w*0.45,87,154,50),
-		"Speed":Rect2(w*0.45+163,20,110,60),
-		"Lock":Rect2(w-330,20,76,60),
-		"A":Rect2(w-246,20,76,60),
-		"Menu":Rect2(w-162,20,145,60),
-		"Mute":Rect2(w-162,87,145,48)}
-	if loot_available: buttons["Loot"]=Rect2(w-515,20,175,60)
-	var glyphs := {"Lock":"LOCK","A":"AUTO","Menu":"MENU","Mute":"MUTED" if _audio_muted() else "SOUND ON","Loot":"SEARCH","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
-	for key in buttons:
-		var rect: Rect2 = buttons[key]
-		plate(rect,13,bool(toggles.get(key,false)))
-		label_at(glyphs[key],rect,18 if key=="Mute" else 21)
-	plate(Rect2(16,16,390,140),12)
-	draw_string(font,Vector2(30,49),hud_text,HORIZONTAL_ALIGNMENT_LEFT,-1,24,INK)
-	draw_line(Vector2(30,58),Vector2(390,58),GOLD,1,true)
-	draw_string(font,Vector2(30,142),combat_status,HORIZONTAL_ALIGNMENT_LEFT,-1,21,INK)
+	var w:float=size.x
+	var h:float=size.y
+	var s:float=clampf(minf(w/1648.0,h/900.0),0.72,1.45)
+	var clock_rect:=Rect2(Vector2((w-198.0*s)*0.5,11.0*s),Vector2(198.0,46.0)*s)
+	_minimal_plate(clock_rect,11.0*s)
+	_minimal_text(clock_text,clock_rect,27*s)
+	var bar_width:float=436.0*s
+	var bar_h:float=37.0*s
+	var bar_x:float=(w-bar_width)*0.5
+	var bar_y:float=h-23.0*s-bar_h
+	var bar_rect:=Rect2(bar_x,bar_y,bar_width,bar_h)
+	_minimal_plate(bar_rect,11.0*s)
+	var inside:=bar_rect.grow(-7.0*s)
+	var half:float=inside.size.x*0.5
+	var health_ratio:float=clampf(float(hp_current)/maxf(1.0,float(hp_max)),0.0,1.0)
+	var mana_ratio:float=clampf(float(mana_current)/maxf(1.0,float(mana_max)),0.0,1.0)
+	draw_rect(Rect2(inside.position,Vector2(half,inside.size.y)),Color("#360909"))
+	draw_rect(Rect2(inside.position+Vector2(half,0),Vector2(half,inside.size.y)),Color("#08203a"))
+	draw_rect(Rect2(inside.position,Vector2(half*health_ratio,inside.size.y)),Color("#d81816"))
+	draw_rect(Rect2(inside.position+Vector2(half,0),Vector2(half*mana_ratio,inside.size.y)),Color("#1165d0"))
+	draw_line(Vector2(bar_x+bar_width*0.5,bar_y+5*s),Vector2(bar_x+bar_width*0.5,bar_y+bar_h-5*s),Color("#e8c8a5"),2*s,true)
+	_minimal_text("%d / %d" % [hp_current,hp_max],Rect2(bar_x,bar_y,bar_width*0.5,bar_h),24*s)
+	_minimal_text("%d / %d" % [mana_current,mana_max],Rect2(bar_x+bar_width*0.5,bar_y,bar_width*0.5,bar_h),24*s)
+	var gaps:float=12*s
+	var widths: Array[float]=[70*s,98*s,98*s,70*s]
+	var total:float=widths[0]+widths[1]+widths[2]+widths[3]+gaps*3
+	var cursor:float=(w-total)*0.5
+	var icon_y:float=bar_y-54*s
+	var icon_h:float=43*s
+	buttons={}
+	for index in 4:
+		var r:=Rect2(cursor,icon_y,widths[index],icon_h)
+		_minimal_plate(r,10*s)
+		match index:
+			0:
+				if is_instance_valid(primary_weapon_holder) and primary_weapon!="":
+					primary_weapon_holder.position=r.position+Vector2(4*s,2*s)
+					primary_weapon_holder.scale=Vector2.ONE*s
+				else:
+					if primary_action in ["Sacred Flame","Fire Bolt","Guiding Bolt","Burning Hands"]:
+						_draw_flame_icon(r.get_center(),23*s)
+					else:
+						_minimal_text("✦",r,31*s)
+				buttons["Active Attack"]=r
+			1:
+				draw_circle(r.position+Vector2(28*s,21.5*s),11*s,Color("#eee5d0"))
+				_minimal_text("%d/1" % action_count,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s)
+			2:
+				var d:=r.position+Vector2(28*s,21.5*s)
+				draw_colored_polygon(PackedVector2Array([d+Vector2(0,-11*s),d+Vector2(11*s,0),d+Vector2(0,11*s),d+Vector2(-11*s,0)]),Color("#eee5d0"))
+				_minimal_text("%d/1" % bonus_count,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s)
+			3:
+				_draw_run_icon(r.get_center(),22*s)
+		cursor+=widths[index]+gaps
 	if not combat_notice.is_empty():
-		var notice_width := font.get_string_size(combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
-		draw_string(font,Vector2(maxf(20,(w-notice_width)*0.5),size.y-44),combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,22,GOLD)
+		var notice_rect:=Rect2((w-480*s)*0.5,icon_y-54*s,480*s,38*s)
+		_minimal_text(combat_notice,notice_rect,20*s,Color("#efdcb8"))
 
 func _input(event):
 	if pc_mode:

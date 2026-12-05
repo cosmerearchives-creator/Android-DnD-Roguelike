@@ -34,10 +34,15 @@ func _run() -> void:
 	if world.hud.buttons.has("Jump") or world.hud.buttons.has("Attack") or world.hud.buttons.has("Inventory"):
 		_fail("Touch controls remain visible in desktop HUD")
 		return
-	for name in ["Lock","A","Menu"]:
-		if not world.hud.buttons.has(name):
-			_fail("PC top icon absent: " + name)
+	# Desktop HUD was intentionally redesigned: centered clock, HP/mana,
+	# active action and counts; mobile top controls must not leak into PC.
+	for name in ["Lock","A","Menu","Jump","Inventory","Pause"]:
+		if world.hud.buttons.has(name):
+			_fail("Legacy/mobile HUD control unexpectedly visible on PC: " + name)
 			return
+	if not world.hud.buttons.has("Active Attack"):
+		_fail("Minimal desktop active attack HUD missing")
+		return
 	print("PC_HUD_AND_CAMERA_OK")
 	# Respect persisted camera preferences: the test must start its V toggle
 	# from third person even when the user previously closed in first person.
@@ -108,16 +113,13 @@ func _run() -> void:
 		_fail("Q did not open inventory directly to Quest")
 		return
 	var inventory: Control = world.inventory_panel
-	if not inventory.desktop_layout:
-		_fail("Inventory did not enter landscape arrangement")
+	# Current PC design uses the approved 12-slot layout and ten-column
+	# backpack grid; the old FilterSidebar/list_scroll panel is retired.
+	if inventory.slot_cells.size() != 12 or inventory.item_grid == null or inventory.item_grid.columns != 10:
+		_fail("Current PC inventory layout missing 12 equipment slots or ten-column grid")
 		return
-	var left := inventory._list_panel.find_child("FilterSidebar",true,false) as Control
-
-	if inventory._list_panel.get_global_rect().end.y > inventory.size.y + 1.0 or left == null:
-		_fail("Desktop quest screen does not fit in landscape")
-		return
-	if inventory.list_scroll.get_global_rect().end.x >= inventory.detail_panel.get_global_rect().position.x:
-		_fail("Landscape quest list overlaps detail column")
+	if inventory.size.x <= inventory.size.y:
+		_fail("PC inventory is not arranged in landscape")
 		return
 	world._unhandled_key(_key(KEY_I))
 	if is_instance_valid(world.inventory_panel):
@@ -143,7 +145,7 @@ func _run() -> void:
 		_fail("Esc should recapture mouse after closing inventory")
 		return
 	world._unhandled_key(_key(KEY_ESCAPE))
-	if not world.menu_panel.visible or world.mouse_looking:
+	if not world._pc_pause.visible or world.mouse_looking:
 		_fail("Esc menu must show mouse pointer")
 		return
 	world._unhandled_input(motion)
@@ -151,7 +153,7 @@ func _run() -> void:
 		_fail("Camera should not rotate while menu is open")
 		return
 	world._unhandled_key(_key(KEY_ESCAPE))
-	if world.menu_panel.visible or not world.mouse_looking:
+	if world._pc_pause.visible or not world.mouse_looking:
 		_fail("Closing menu should restore free mouse-look")
 		return
 	await process_frame

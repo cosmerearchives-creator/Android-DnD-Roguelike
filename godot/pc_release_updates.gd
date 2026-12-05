@@ -21,6 +21,11 @@ var zip_path := "user://windows-update.zip"
 func _ready() -> void:
 	if OS.has_feature("mobile") or OS.has_feature("web") or DisplayServer.get_name() == "headless":
 		return
+	# The developer/test launcher runs the source project through Godot.exe.
+	# It has no release-version.json and must never offer a downgrade to the
+	# packaged public build; only the shipped Windows executable updates itself.
+	if OS.get_executable_path().get_file().to_lower() != "forests-of-hell-pc.exe":
+		return
 	status.text = "Checking Windows updates..."
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(status)

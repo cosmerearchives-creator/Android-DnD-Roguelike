@@ -64,6 +64,7 @@ var world_lighting:Node3D
 var gameplay_speed:int=1
 # Dedicated low-cost combat arena: same combat AI with <=3 supplied humanoids.
 var arena_mode:bool=false
+var single_enemy_test:bool=false
 var player: CharacterBody3D
 var player_ac:int=COMBAT.TEST_PLAYER.ac
 var player_resistances:Array=[]
@@ -124,7 +125,7 @@ func _initial_spawn() -> void:
 		var error: Error = ResourceLoader.load_threaded_request(path,"PackedScene",true)
 		if error != OK:
 			push_warning("Could not background-load enemy %s (code %d)" % [path,error])
-	initial_remaining = 3 if arena_mode else STARTING_POPULATION
+	initial_remaining = 1 if single_enemy_test else 3 if arena_mode else STARTING_POPULATION
 	initial_index = 0
 	initial_timer = INITIAL_SPAWN_INTERVAL
 	initial_population = true
@@ -207,7 +208,7 @@ func random_hostile_weapon() -> Dictionary:
 	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1),"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 
 func _spawn(path: String, kind: String) -> void:
-	if mobs.size() >= (3 if arena_mode else MAX_ENEMIES) or not is_instance_valid(player): return
+	if mobs.size() >= (1 if single_enemy_test else 3 if arena_mode else MAX_ENEMIES) or not is_instance_valid(player): return
 	if not scenes.has(path):
 		if not ResourceLoader.exists(path):
 			push_warning("Missing enemy resource: " + path)
@@ -226,7 +227,7 @@ func _spawn(path: String, kind: String) -> void:
 	for attempt in range(28):
 		var angle := rng.randf_range(0.0,TAU)
 		var distance := rng.randf_range(7.0,10.0) if arena_mode else rng.randf_range(SPAWN_MIN,SPAWN_MAX)
-		spawn_point = player.global_position + Vector3(cos(angle),0,sin(angle))*distance
+		spawn_point = player.global_position + (Vector3(0,0,-9.0) if single_enemy_test else Vector3(cos(angle),0,sin(angle))*distance)
 		spawn_point.y = 0.0
 		if absf(spawn_point.x) > (17.0 if arena_mode else 93.0) or absf(spawn_point.z) > (17.0 if arena_mode else 93.0):
 			continue
@@ -277,7 +278,7 @@ func _spawn(path: String, kind: String) -> void:
 		# Arena enemies rotate through visual-fitting samples. Their existing
 		# creature stat blocks/AC remain unmodified; only the cosmetic test
 		# attachments change. Actual player-equipped armor uses normal rules.
-		if arena_mode:
+		if arena_mode and not single_enemy_test:
 			var sample:String=["leather_armor","chain_shirt","chain_mail"][mobs.size()%3]
 			var compatible:bool=LEATHER_PREVIEW.apply(mesh,sample) if sample=="leather_armor" else OUTFITS_PREVIEW.apply(mesh,sample)
 			if not compatible:
@@ -698,7 +699,7 @@ func _drop_command_weapon(mob:Dictionary)->void:
 	hint.position.y=0.35
 	hint.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	marker.add_child(hint)
-	corpses.append({"body":marker,"weapon":weapon,"variant":int(mob.get("weapon_variant",0)),"enhancement":int(mob.get("weapon_enhancement",0)),"looted":false})
+	corpses.append({"kind":"Dropped Weapon","body":marker,"weapon":weapon,"variant":int(mob.get("weapon_variant",0)),"enhancement":int(mob.get("weapon_enhancement",0)),"looted":false})
 	var visual:=mob.body.find_child(WEAPONS.ATTACHMENT_NAME,true,false) as Node3D
 	if is_instance_valid(visual):visual.hide()
 	mob["weapon"]=""
@@ -770,7 +771,7 @@ func _defeat_index(index: int) -> void:
 	body.add_child(hint)
 	var component_roll:=rng.randi_range(1,100)
 	var component:="spell_diamond" if component_roll<=6 else "holy_water" if component_roll<=26 else ""
-	corpses.append({"component":component,"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"enhancement":int(mob.get("weapon_enhancement",0)),"looted":false})
+	corpses.append({"kind":str(mob.kind),"component":component,"body":body,"weapon":str(mob.get("weapon","")),"variant":int(mob.get("weapon_variant",0)),"enhancement":int(mob.get("weapon_enhancement",0)),"looted":false})
 	var limit:=mobile_corpse_limit if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1" else CORPSE_LIMIT_DESKTOP
 	while corpses.size()>limit:
 		var oldest:Dictionary=corpses.pop_front()
@@ -794,7 +795,7 @@ func corpse_weapon(body:Node3D) -> Dictionary:
 	if not is_instance_valid(body):return {}
 	for corpse in corpses:
 		if corpse.get("body",null)==body and not bool(corpse.get("looted",false)):
-			return {"id":str(corpse.weapon),"variant":int(corpse.variant),"enhancement":int(corpse.get("enhancement",0)),"component":str(corpse.get("component",""))}
+			return {"id":str(corpse.weapon),"variant":int(corpse.variant),"enhancement":int(corpse.get("enhancement",0)),"component":str(corpse.get("component","")),"kind":str(corpse.get("kind","Corpse"))}
 	return {}
 
 func claim_corpse_weapon(body:Node3D) -> bool:
@@ -1076,7 +1077,7 @@ func _physics_process(delta: float) -> void:
 		spawn_clock += delta*float(gameplay_speed)
 		if spawn_clock >= SPAWN_INTERVAL:
 			spawn_clock = 0.0
-			if mobs.size() < (3 if arena_mode else MAX_ENEMIES):
+			if not single_enemy_test and mobs.size() < (3 if arena_mode else MAX_ENEMIES):
 				_spawn_random()
 	for index in range(mobs.size()-1,-1,-1):
 		var mob: Dictionary = mobs[index]

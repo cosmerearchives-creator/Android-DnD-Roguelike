@@ -7,17 +7,27 @@ const STARTER := [
 	{"id":"mess_kit","count":1},{"id":"tinderbox","count":1},{"id":"torch","count":10},
 	{"id":"ration","count":10},{"id":"waterskin","count":1},{"id":"rope_hemp","count":1}
 ]
-const SLOT_NAMES := ["Head","Eyes","Main Hand","Off Hand","Secondary","Hands","Wrists","Body","Neck","Cloak","Left Ring","Right Ring","Accessory","Waist","Feet"]
-const SLOT_SIGNS := ["\u265c","\u25c7","\u2694","\u25c6","\u279a","\u270b","\u25c8","\u25a4","\u2667","\u2726","\u25cb","\u25cb","\u2726","\u25ac","\u265f"]
+# Exactly twelve equippable positions in the approved inventory reference.
+const SLOT_NAMES := ["Head","Body","Main Hand","Left Ring","Waist","Hands","Eyes","Cloak","Off Hand","Right Ring","Accessory","Feet"]
+const SLOT_SIGNS := ["♜","♟","⚔","◇","▣","✋","◎","♧","⬟","◇","♧","♙"]
+
 const ITEM_DATA = preload("res://item_catalog.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const QUEST_IDS := ["artifact_fragment","guild_letter","guild_id","employer_insignia","enemy_trophy"]
 const CASTING_EQUIPMENT := {
-	"component_pouch": ["Waist"],
-	"holy_symbol": ["Neck"],
+	"component_pouch": ["Waist","Accessory"],
+	"holy_symbol": ["Accessory"],
 	"arcane_focus": ["Main Hand", "Off Hand"],
 }
 const STORAGE := "user://inventory_v1.json"
+# Isolated preset equipment: no reads/writes to the player's actual inventory.
+static var test_room_mode:bool=false
+# Shared only within the disposable combat room; never written to user://.
+static var test_room_session_items:Array[Dictionary]=[]
+
+static func reset_test_room_items()->void:
+	test_room_session_items.clear()
+
 var catalog: Dictionary = {}
 var atlas: Texture2D
 var items: Array[Dictionary] = []
@@ -41,6 +51,13 @@ func _init() -> void:
 		# Allows direct local script testing before the editor imports textures.
 		var img:=Image.load_from_file("res://inventory_icons.png")
 		if img!=null:atlas=ImageTexture.create_from_image(img)
+	if test_room_mode:
+		if test_room_session_items.is_empty():
+			test_room_session_items=[{"id":"mace","count":1,"variant":0,"enhancement":0},{"id":"leather_armor","count":1,"variant":0,"enhancement":0}]
+		for entry in test_room_session_items:items.append(entry.duplicate(true))
+		equipped={"Main Hand":"mace","Body":"leather_armor"}
+		strength=10
+		return
 	if not _load_saved():
 		for entry in STARTER:
 			items.append(entry.duplicate(true))
@@ -112,10 +129,26 @@ func _load_saved() -> bool:
 	if not equipped_variants is Dictionary:equipped_variants={}
 	equipped_enhancements=parsed.get("equipped_enhancements",{})
 	if not equipped_enhancements is Dictionary:equipped_enhancements={}
-	# Preserve saves from the prior 17-slot inventory.
-	if equipped.has("Ranged") and not equipped.has("Secondary"):
-		equipped["Secondary"]=equipped["Ranged"]
-	for legacy in ["Ranged","Ears","Legs"]: equipped.erase(legacy)
+	# Removed slot keys are migrated once; never delete inventory items.
+	# Earlier saves may have two weapon loadouts; keep the secondary item owned.
+	# Neck holy symbols remain owned and move to the Accessory position if empty.
+	if equipped.has("Neck") and not equipped.has("Accessory"):
+		equipped["Accessory"]=equipped["Neck"]
+		if equipped_variants.has("Neck"):equipped_variants["Accessory"]=equipped_variants["Neck"]
+		if equipped_enhancements.has("Neck"):equipped_enhancements["Accessory"]=equipped_enhancements["Neck"]
+	if equipped.has("Wrists") and not equipped.has("Hands"):
+		equipped["Hands"]=equipped["Wrists"]
+		if equipped_variants.has("Wrists"):equipped_variants["Hands"]=equipped_variants["Wrists"]
+		if equipped_enhancements.has("Wrists"):equipped_enhancements["Hands"]=equipped_enhancements["Wrists"]
+	for legacy in ["Ranged","Ears","Legs","Secondary","Neck","Wrists"]:
+		equipped.erase(legacy)
+		equipped_variants.erase(legacy)
+		equipped_enhancements.erase(legacy)
+	for key in equipped.keys():
+		if str(key) not in SLOT_NAMES:
+			equipped.erase(key)
+			equipped_variants.erase(key)
+			equipped_enhancements.erase(key)
 	strength=clampi(int(parsed.get("strength",10)),1,30)
 	gold=maxi(0,int(parsed.get("gold",10)))
 	_shield_emblem = bool(parsed.get("shield_emblem", false))
@@ -135,6 +168,12 @@ func _load_saved() -> bool:
 		_save()
 	return true
 func _save() -> void:
+	if test_room_mode:
+		# Practice loot survives reopening the inventory in this session only.
+		# Real character inventory files are never touched by test mode.
+		test_room_session_items.clear()
+		for entry in items:test_room_session_items.append(entry.duplicate(true))
+		return
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
 	if f!=null: f.store_string(JSON.stringify({"starter_revision":4,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold,"shield_emblem":_shield_emblem}))
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
@@ -212,6 +251,7 @@ func icon(id:String) -> Texture2D:
 	region.region=Rect2(float(slot%10)*128,float(floori(float(slot)/10.0))*128.0,128,128)
 	return region
 func compatible(id:String,slot:String) -> bool:
+	if slot not in SLOT_NAMES:return false
 	var kind:=str(detail(id).get("type",""))
 	if id=="":return true
 	if count_of(id)<1:return false
@@ -220,8 +260,8 @@ func compatible(id:String,slot:String) -> bool:
 		"Body":return kind=="Armor"
 		"Main Hand":return kind=="Weapon"
 		"Off Hand":return kind=="Shield" or kind=="Weapon"
-		"Secondary":return kind=="Weapon"
-		"Head","Eyes","Neck","Cloak","Wrists","Hands","Waist","Feet","Left Ring","Right Ring","Accessory":return false
+		"Head","Eyes","Cloak","Hands","Waist","Feet","Left Ring","Right Ring":return false
+		"Accessory":return id=="pouch"
 	return false
 func set_slot(slot:String,id:String,variant:int=-1,enhancement:int=-1) -> bool:
 	if not compatible(id,slot):return false
@@ -268,10 +308,10 @@ func shield_has_emblem() -> bool:
 func toggle_shield_emblem() -> bool:
 	if not can_mark_shield(): return false
 	_shield_emblem = not _shield_emblem
-	if _shield_emblem and count_of("holy_symbol") == 1 and equipped_id("Neck") == "holy_symbol":
-		equipped.erase("Neck")
-		equipped_variants.erase("Neck")
-		equipped_enhancements.erase("Neck")
+	if _shield_emblem and count_of("holy_symbol") == 1 and equipped_id("Accessory") == "holy_symbol":
+		equipped.erase("Accessory")
+		equipped_variants.erase("Accessory")
+		equipped_enhancements.erase("Accessory")
 	_save()
 	return true
 

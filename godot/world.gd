@@ -1,6 +1,7 @@
 extends Node3D
 # Separate low-cost arena uses the same combat, inventory and character code.
 @export var combat_arena_mode:bool=false
+@export var testing_branch_room:bool=false
 var arena_leather_preview:bool=false
 var arena_preview_item:String=""
 const FOOT = 0.3048
@@ -32,6 +33,19 @@ var player_racial_profile:Dictionary={}
 var player_character:Dictionary={}
 const SECOND_WIND_RESOURCE := "fighter_second_wind"
 const CLASS_CASTING=preload("res://class_spellcasting.gd")
+const ACTION_CATALOG=preload("res://combat_action_catalog.gd")
+const ACTION_PREFERENCES=preload("res://combat_action_preferences.gd")
+const TARGETING=preload("res://combat_targeting_overlay.gd")
+const SACRED_FLAME_VFX=preload("res://sacred_flame_visual.gd")
+var action_preferences:RefCounted
+var active_combat_action:String=""
+var targeting_overlay:Control
+var target_mode:String=""
+var target_action:String=""
+var tactical_camera_restore:Transform3D
+var tactical_camera_projection:int=Camera3D.PROJECTION_PERSPECTIVE
+var sacred_flame_cast_count:int=0
+var sacred_flame_last_result:Dictionary={}
 var player_max_hp:=int(COMBAT.TEST_PLAYER.hp)
 var player_temp_hp:=0
 var player_speed_penalty_ft:=0
@@ -160,7 +174,22 @@ const EQUIPMENT_ABILITIES=preload("res://equipment_ability_effects.gd")
 var _original_player_scores:Dictionary={}
 const MODELS = WEARABLE.MODELS
 const MODEL_NAMES = WEARABLE.NAMES
+func _testing_branch_appearance()->Dictionary:
+	var preset:Dictionary=APPEARANCE.settings()
+	preset["race"]="Human"
+	preset["subrace"]=""
+	preset["gender"]="Female"
+	preset["head"]=0
+	preset["ears"]=0
+	preset["hair"]=0
+	preset["beard"]=0
+	preset["height_scale"]=1.0
+	preset["frame_scale"]=1.0
+	preset["weight_scale"]=1.0
+	return preset
+
 func _player_asset() -> String:
+	if testing_branch_room:return WEARABLE.asset(MODELS[0])
 	if model_index==0:
 		var profile:=ConfigFile.new()
 		if profile.load("user://hero.cfg")==OK and str(profile.get_value("hero","gender_display","Female"))=="Male":
@@ -226,6 +255,8 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		_last_fitted_weapon = ""
 		if not WEAPONS.attach_visual(visual,item_id,INVENTORY.new().equipped_variant("Main Hand"),"Auto",INVENTORY.new().equipped_enhancement("Main Hand")):
 			push_error("Equipped weapon visual missing or incompatible")
+		# Refresh the chosen attack icon after changing equipped weapons.
+		_update_active_attack_display()
 		# Preserve the AnimationTree source and immediately select the appropriate
 		# original authored clip for the newly equipped weapon.
 		var animator:=visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
@@ -238,8 +269,10 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 var status: Label
 var hud: Control
 var menu_panel: PanelContainer
+var _pc_pause:Control
 var inventory_panel: Control
-var loot_dialog:ConfirmationDialog
+var loot_dialog:Node
+var _loot_hud_previous_z:int=0
 var _loot_hud_available := false
 var terrain_layer: Node3D
 var ground_cover_layer: Node3D
@@ -337,7 +370,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 	var playable_goblin := not is_goblin and asset == WEARABLE.asset("female_goblin")
 	capsule.height = 1.05 if is_goblin else 2.0 if playable_goblin else 1.7
 	if not is_goblin:
-		var proportions:=APPEARANCE.body_scale(APPEARANCE.settings())
+		var proportions:=Vector3.ONE if testing_branch_room else APPEARANCE.body_scale(APPEARANCE.settings())
 		capsule.radius *= maxf(proportions.x,proportions.z)
 		capsule.height = maxf(capsule.height*proportions.y,capsule.radius*2.0)
 	c.shape = capsule
@@ -348,11 +381,11 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		model.name = "CharacterVisual"
 		b.add_child(model)
 		if not is_goblin:
-			model.scale *= APPEARANCE.body_scale(APPEARANCE.settings())
+			model.scale *= Vector3.ONE if testing_branch_room else APPEARANCE.body_scale(APPEARANCE.settings())
 			if playable_goblin: model.scale *= 2.0 / 1.7
 		ground_visual(model)
 		if not is_goblin:
-			APPEARANCE.apply(model)
+			APPEARANCE.apply(model,_testing_branch_appearance()) if testing_branch_room else APPEARANCE.apply(model)
 			WEARABLE.apply_item(model,INVENTORY.new().equipped_id("Body"))
 			var animator:AnimationPlayer=SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
 			if animator!=null:
@@ -405,6 +438,8 @@ func _build_arena_floor(ground:StaticBody3D)->void:
 			barrier.position=Vector3(side*19.8,1.25,0) if axis==0 else Vector3(0,1.25,side*19.8)
 
 func _ready():
+	INVENTORY.test_room_mode=testing_branch_room
+	if testing_branch_room:INVENTORY.reset_test_room_items()
 	_startup_note("world scene created")
 	ForestLoading.play_world_music()
 	PLATFORM.configure_window()
@@ -423,6 +458,13 @@ func _ready():
 		pc_camera_distance = preferences.camera_distance
 		camera_fov = preferences.camera_fov
 		first_person = preferences.camera_first_person if pc_mode else false
+	if testing_branch_room and pc_mode:
+		# The small testing arena owns its camera framing; never overwrite
+		# the player's forest camera settings or save these values globally.
+		first_person=false
+		pc_camera_distance=3.6
+		camera_pitch=deg_to_rad(8.0)
+		camera_yaw=0.0
 	if ForestLoading.visible:
 		ForestLoading.report(0.5, "Initializing character, lighting and world...")
 	rng.seed = 812
@@ -496,14 +538,29 @@ func _ready():
 		# Startup no longer waits for distant chunks to be built.
 		_refresh_streamed_scenery(Vector3.ZERO,true)
 	var profile := ConfigFile.new()
-	profile.load("user://hero.cfg")
-	player_racial_profile=RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
-	player_character=CHAR_PROFILE.read(profile)
+	if not testing_branch_room:profile.load("user://hero.cfg")
+	player_racial_profile=RACIAL_RULES.profile("Human","") if testing_branch_room else RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
+	player_character={
+		"race":"Human","subrace":"","scores":{"STR":10,"DEX":12,"CON":14,"INT":10,"WIS":16,"CHA":10},
+		"class":"Cleric","level":1,"complete":true,"cantrips":["Sacred Flame"],
+		"prepared_spells":[],"spellbook":[],"starting_equipment":{},
+		"background":"Acolyte","class_skills":["Medicine","Persuasion"],
+		"choices":{},"rolled":[],"assigned":[],"generation":"local-testing-branch"
+	} if testing_branch_room else CHAR_PROFILE.read(profile)
 	_original_player_scores=player_character.get("scores",{}).duplicate(true)
-	_hero_class=str(profile.get_value("hero","class","Fighter"))
+	_hero_class="Cleric" if testing_branch_room else str(profile.get_value("hero","class","Fighter"))
+	if testing_branch_room:_spell_hotbar[0]="Sacred Flame"
+	action_preferences=ACTION_PREFERENCES.new("testing_branch_cleric" if testing_branch_room else _combat_owner_key())
+	if testing_branch_room and action_preferences.bindings.is_empty():
+		action_preferences.assign(1,"Weapon Attack")
+		action_preferences.assign(2,"Sacred Flame")
+	var starting_action:String="Weapon Attack" if testing_branch_room else "Weapon Attack" if INVENTORY.new().equipped_id("Main Hand")!="" else "Unarmed Strike"
+	active_combat_action=str(action_preferences.active)
+	if active_combat_action=="":active_combat_action=starting_action
 	if not combat_arena_mode:world_clock.load_state(_combat_owner_key())
 	_load_combat_status()
 	rest_state=REST.new_state(_hero_class,1) if combat_arena_mode else REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
+	if testing_branch_room:CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
 	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
 	# Register spell resources only AFTER current Body gear has applied its
 	# equipment-derived scores. Otherwise an already-equipped Wisdom robe can
@@ -512,21 +569,25 @@ func _ready():
 		# Existing class placeholder defaults to Fighter; honor a previously saved class.
 		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
 		player_hp=player_max_hp
-		var saved_gear=INVENTORY.new()
-		var old_strength:int=int(saved_gear.strength)
-		var start_gear:Dictionary=player_character.get("starting_equipment",{})
-		if not start_gear.is_empty():
-			saved_gear.initialize_character(start_gear,str(profile.get_value("hero","generation","")),_hero_class,
-				str(player_character.get("background","Soldier")),CHAR_PROFILE.score(player_character,"STR"))
-		saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
-		if saved_gear.strength!=old_strength:saved_gear._save()
-		_refresh_equipped_abilities(saved_gear.equipped_id("Body"))
-	_refresh_player_armor_speed()
-	_refresh_player_ac()
+		if not testing_branch_room:
+			var saved_gear=INVENTORY.new()
+			var old_strength:int=int(saved_gear.strength)
+			var start_gear:Dictionary=player_character.get("starting_equipment",{})
+			if not start_gear.is_empty():
+				saved_gear.initialize_character(start_gear,str(profile.get_value("hero","generation","")),_hero_class,
+					str(player_character.get("background","Soldier")),CHAR_PROFILE.score(player_character,"STR"))
+			saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
+			if saved_gear.strength!=old_strength:saved_gear._save()
+			_refresh_equipped_abilities(saved_gear.equipped_id("Body"))
+	if not testing_branch_room:
+		_refresh_player_armor_speed()
+		_refresh_player_ac()
+	else:
+		player_cached_ac=11
 	if _saved_player_hp>=0:player_hp=mini(_saved_player_hp,player_max_hp)
 	player_hp=mini(player_hp,_effective_player_max_hp())
 	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
-	model_index = clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
+	model_index = 0 if testing_branch_room else clampi(int(profile.get_value("hero","model",0)),0,MODELS.size()-1)
 	player_weapon_item=INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset := _player_asset()
 	if not ResourceLoader.exists(hero_asset): push_error("Human model is missing")
@@ -537,6 +598,7 @@ func _ready():
 		quest_goblin_kills=clampi(int(quest_save.get_value("goblins","defeated",0)),0,10)
 	enemies = preload("res://enemy_spawner.gd").new()
 	enemies.arena_mode=combat_arena_mode
+	enemies.single_enemy_test=testing_branch_room
 	add_child(enemies)
 	enemies.cleared_goblins=quest_goblin_kills
 	if PHONE_QUALITY.is_phone():enemies.configure_phone_quality(phone_settings)
@@ -594,6 +656,8 @@ func _ready():
 	add_child(ui)
 	hud = preload("res://hud.gd").new()
 	hud.pc_mode = pc_mode
+	hud.testing_branch_room=testing_branch_room
+	hud.set_primary_action(active_combat_action,player_weapon_item if active_combat_action=="Weapon Attack" else "")
 	ui.add_child(hud)
 	damage_feedback=DAMAGE_FEEDBACK.new()
 	ui.add_child(damage_feedback)
@@ -604,10 +668,12 @@ func _ready():
 	hud.gameplay_speed=world_clock.speed
 	_condition_icons=HBoxContainer.new()
 	_condition_icons.name="ConditionStatusIcons"
+	_condition_icons.visible=not pc_mode
 	_condition_icons.position=Vector2(24,70)
 	ui.add_child(_condition_icons)
 	_world_time_label=Label.new()
 	_world_time_label.name="WorldTime"
+	_world_time_label.visible=not pc_mode
 	_world_time_label.position=Vector2(30,80)
 	_world_time_label.add_theme_font_size_override("font_size",17)
 	ui.add_child(_world_time_label)
@@ -642,6 +708,8 @@ func _ready():
 	add_child(marker)
 	target_marker = marker
 	_update_combat_hud()
+	# Retain the complete legacy/Android menu and its existing controls;
+	# desktop users see only the approved PC pause overlay.
 	menu_panel = PanelContainer.new()
 	menu_panel.position = Vector2(48,110) if pc_mode else Vector2(170,120)
 	menu_panel.custom_minimum_size = Vector2(380,0)
@@ -718,7 +786,7 @@ func _ready():
 			if title == "Close": hud_action("Menu")
 			elif title == "Main Menu": _leave_world()
 			else: action(title))
-	if combat_arena_mode:
+	if combat_arena_mode and not testing_branch_room:
 		var preview_btn:=Button.new()
 		preview_btn.name="ArenaLeatherPreview"
 		preview_btn.text="Leather Preview (visual only)"
@@ -741,7 +809,29 @@ func _ready():
 		grant.tooltip_text="Adds one missing Leather, Chain Shirt, Chain Mail and Robe of Wisdom. Equipping affects real inventory and combat stats."
 		grant.pressed.connect(_grant_arena_outfits)
 		menu.add_child(grant)
+	if testing_branch_room:
+		var retry:=Button.new()
+		retry.name="RestartTestingFight"
+		retry.text="Restart Fight (full HP and mana)"
+		retry.tooltip_text="Restart the isolated arena, restore the cleric and spawn one new enemy. Your normal save is not changed."
+		retry.pressed.connect(func():
+			get_tree().paused=false
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			get_tree().reload_current_scene())
+		menu.add_child(retry)
 	menu_panel.hide()
+	if pc_mode:
+		_pc_pause=preload("res://pc_pause_menu.gd").new()
+		_pc_pause.set("current_speed",world_clock.speed)
+		ui.add_child(_pc_pause)
+		_pc_pause.resume_requested.connect(func():_set_pause_visible(false))
+		_pc_pause.speed_requested.connect(func(rate:int):_apply_gameplay_speed(rate))
+		_pc_pause.settings_requested.connect(func():_pc_pause.open_settings())
+		_pc_pause.advanced_requested.connect(_open_pc_advanced_options)
+		_pc_pause.main_menu_requested.connect(_leave_world)
+		# This branch currently has no separately loadable Hub scene.
+		# Keep the reference button visible but disabled, not misrouted.
+		_pc_pause.set("hub_enabled",false)
 	_build_rest_menu(ui)
 	_sync_pc_mouse_mode()
 	_startup_note("scenery placing")
@@ -1009,7 +1099,7 @@ func _process(_delta: float) -> void:
 
 func _sync_pc_mouse_mode() -> void:
 	if not pc_mode: return
-	var ui_open := pending_ground_spell!="" or ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(menu_panel) and menu_panel.visible) or (is_instance_valid(_rest_popup) and _rest_popup.visible)
+	var ui_open := pending_ground_spell!="" or ForestLoading.visible or is_instance_valid(inventory_panel) or is_instance_valid(loot_dialog) or (is_instance_valid(_pc_pause) and _pc_pause.visible) or (is_instance_valid(menu_panel) and menu_panel.visible) or (is_instance_valid(_rest_popup) and _rest_popup.visible)
 	mouse_looking = not ui_open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED
@@ -1046,6 +1136,10 @@ func _inventory_closed() -> void:
 	if is_instance_valid(hud):
 		hud.visible = true
 		hud.set_process_input(true)
+		# The inventory releases shared item-preview viewports on close.
+		# Rebuild the HUD weapon preview from its original source GLB.
+		hud.set_primary_action("","")
+		_update_active_attack_display()
 	_sync_pc_mouse_mode()
 
 # Combat arena is intentionally disposable. Never replace the character's
@@ -1403,7 +1497,7 @@ func _open_class_spells()->void:
 		_abilities_list.remove_child(child)
 		child.queue_free()
 	var title:=Label.new()
-	title.text="Spellbook  |  Level 1 slots %d/2" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS)
+	title.text="Spellbook  |  Mana %d/2" % CLASS_CASTING.remaining(rest_state,CLASS_CASTING.MANA)
 	_abilities_list.add_child(title)
 	_manual_spell = ""
 	_manual_level = 0
@@ -1550,7 +1644,8 @@ func _spell_slot_level(spell: String) -> int:
 
 func _spend_casting_slot(spell: String) -> int:
 	var level := _spell_slot_level(spell)
-	if level == 0 or not spend_rest_resource(CLASS_CASTING.slot_resource(_hero_class, level)): return 0
+	if level == 0 or not CLASS_CASTING.spend_mana(rest_state,level):return 0
+	_persist_rest_state()
 	_manual_spell = ""
 	_manual_level = 0
 	return level
@@ -1603,16 +1698,22 @@ func _cast_blocker(spell:String,ritual:bool=false,action_already_spent:=false)->
 		return "Cantrip only after a bonus spell"
 	if not action_already_spent and not _extended_cast.is_empty() and cost == "action": return "Already casting"
 	if not action_already_spent and not ACTIONS.available(player_actions,player_conditions,cost):return "Action unavailable"
-	if not ritual and not bool(detail.get("cantrip",false)) and _spell_slot_level(spell)==0:return "No slots"
-	var gear=INVENTORY.new()
-	var main:String=gear.equipped_id("Main Hand")
-	var off:String=gear.equipped_id("Off Hand")
-	var armor:String=gear.equipped_id("Body")
-	if not ARMOR.proficient(armor,off=="shield",_hero_class,player_racial_profile.get("armors",[])):return "Armor proficiency required"
-	if spell=="Mage Armor" and not ARMOR.data(armor).is_empty():return "Remove armor first"
-	if spell=="Light" and main=="":return "Equip an object to illuminate"
-	var components := _spell_component_blocker(spell, gear)
-	if not components.is_empty(): return components
+	if not ritual and not bool(detail.get("cantrip",false)) and _spell_slot_level(spell)==0:return "Not enough mana"
+	if testing_branch_room:
+		var test_components:=CLASS_CASTING.component_blocker(spell,CONDITIONS.can_speak(player_conditions),{
+			"free_hand":true,"held_focus":false,"displayed_symbol":false,"pouch":false,
+			"diamond":false,"holy_water":false})
+		if not test_components.is_empty():return test_components
+	else:
+		var gear=INVENTORY.new()
+		var main:String=gear.equipped_id("Main Hand")
+		var off:String=gear.equipped_id("Off Hand")
+		var armor:String=gear.equipped_id("Body")
+		if not ARMOR.proficient(armor,off=="shield",_hero_class,player_racial_profile.get("armors",[])):return "Armor proficiency required"
+		if spell=="Mage Armor" and not ARMOR.data(armor).is_empty():return "Remove armor first"
+		if spell=="Light" and main=="":return "Equip an object to illuminate"
+		var components := _spell_component_blocker(spell, gear)
+		if not components.is_empty(): return components
 	if spell in ["Magic Missile","Bane"]:return "No visible target in range" if _magic_missile_targets(30.0 if spell=="Bane" else 120.0).is_empty() else ""
 	if str(detail.get("target",""))=="enemy":
 		var target:=_selected_enemy(float(detail.range)*FOOT)
@@ -1626,7 +1727,7 @@ func _spell_component_blocker(spell: String, gear: RefCounted) -> String:
 		"free_hand": main.is_empty() or off.is_empty(),
 		"held_focus": (_hero_class in ["Wizard", "Sorcerer", "Warlock"] and "arcane_focus" in [main, off] and gear.count_of("arcane_focus") > 0)
 			or (_hero_class == "Cleric" and off == "shield" and gear.shield_has_emblem()),
-		"displayed_symbol": _hero_class == "Cleric" and gear.equipped_id("Neck") == "holy_symbol" and gear.count_of("holy_symbol") > 0,
+		"displayed_symbol": _hero_class == "Cleric" and gear.equipped_id("Accessory") == "holy_symbol" and gear.count_of("holy_symbol") > 0,
 		"pouch": gear.equipped_id("Waist") == "component_pouch" and gear.count_of("component_pouch") > 0,
 		"diamond": gear.count_of("spell_diamond") > 0,
 		"holy_water": gear.count_of("holy_water") > 0,
@@ -1987,8 +2088,8 @@ func _move_spell_preview(screen_position: Vector2) -> void:
 	var point: Variant = _spell_ground_point(screen_position)
 	if point is Vector3: _preview_spell_point(point)
 
-func _aim_ground_spell(screen_position: Vector2) -> void:
-	var point: Variant = _spell_ground_point(screen_position)
+func _aim_ground_spell(screen_position: Vector2, forced_point:Variant=null) -> void:
+	var point: Variant = forced_point if forced_point is Vector3 else _spell_ground_point(screen_position)
 	if not point is Vector3 or not _spell_point_is_valid(pending_ground_spell, point):
 		_show_combat_notice("Choose a clear point in range")
 		return
@@ -2455,6 +2556,18 @@ func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector
 		return
 	var target:CharacterBody3D=null
 	if str(detail.get("target",""))=="enemy":target=_selected_enemy(float(detail.range)*FOOT)
+	if str(detail.get("target",""))=="enemy":
+		if not is_instance_valid(target) or not enemies.target_is_alive(target):
+			_show_combat_notice("No visible target in range")
+			return
+		if not _player_can_see(target):
+			_show_combat_notice("Target is not visible")
+			return
+		# Sacred Flame ignores cover for its Dexterity saving throw (2014 PHB).
+		# Physical line-blocking remains for ordinary ranged attacks.
+		if spell!="Sacred Flame" and _line_blocked(player,target):
+			_show_combat_notice("Target behind cover")
+			return
 	if target!=null and not _can_attack_target(target):return
 	var cantrip := bool(detail.get("cantrip", false))
 	var level := 0 if cantrip else _spend_casting_slot(spell)
@@ -2484,7 +2597,28 @@ func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector
 			strike["advantage"]=bool(enemies.mob_for_target(target).get("stats",{}).get("metal_armor",false))
 		if detail.get("attack",false) and not strike.melee:
 			strike["disadvantage"]=_has_adjacent_ranged_threat()
-		var hit:=_resolve_player_strike(target,strike)
+		var hit:bool=false
+		if spell=="Sacred Flame":
+			# The saved-for-zero-damage case is still a successful cast.
+			# Resolve the 2014 DEX save once, then display the SAME result.
+			var before_hp:int=int(enemies.get_target_stats(target).get("hp",0))
+			strike["conditions"]=player_conditions
+			strike["disadvantage"]=false
+			var result:Dictionary=enemies.damage_target(target,strike)
+			_reveal_attack_noise()
+			if bool(result.get("valid",false)):
+				var saved:bool=bool(result.get("saved",false))
+				var dealt:int=int(result.get("damage",0))
+				var defeated:bool=bool(result.get("defeated",false))
+				sacred_flame_cast_count+=1
+				sacred_flame_last_result={"saved":saved,"damage":dealt,"defeated":defeated,"hp_before":before_hp,"target":target}
+				_play_sacred_flame_visual(target,saved,dealt,sacred_flame_cast_count)
+				_play_sacred_flame_cast_animation()
+				_show_combat_notice("Sacred Flame: DEX save - no damage" if saved else "Sacred Flame: %d radiant damage%s" % [dealt," (defeated)" if defeated else ""])
+				hit=not saved
+				_refresh_target()
+		else:
+			hit=_resolve_player_strike(target,strike)
 		if spell=="Witch Bolt" and hit and enemies.target_is_alive(target):
 			start_concentration("Witch Bolt",60.0)
 			witch_bolt_target=target
@@ -2701,7 +2835,7 @@ func _build_rest_menu(layer:CanvasLayer)->void:
 	container.add_child(_rest_hit_dice)
 	_rest_arcane_recovery=Button.new()
 	_rest_arcane_recovery.name="ArcaneRecovery"
-	_rest_arcane_recovery.text="Arcane Recovery (1 spell slot)"
+	_rest_arcane_recovery.text="Arcane Recovery (1 mana)"
 	_rest_arcane_recovery.visible=false
 	_rest_arcane_recovery.pressed.connect(_use_arcane_recovery)
 	container.add_child(_rest_arcane_recovery)
@@ -2868,7 +3002,7 @@ func _use_arcane_recovery()->void:
 	if _hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe():return
 	if not CLASS_CASTING.recover_arcane_slot(rest_state,world_clock.elapsed):return
 	_persist_rest_state()
-	_refresh_rest_menu("Arcane Recovery restored one level-one spell slot.")
+	_refresh_rest_menu("Arcane Recovery restored 1 mana.")
 
 func _spend_rest_hit_die()->void:
 	if not _short_rest_in_progress:return
@@ -2974,6 +3108,7 @@ func _advance_combat_status(dt:float)->void:
 		_refresh_condition_icons()
 
 func _exit_tree() -> void:
+	INVENTORY.test_room_mode=false
 	_persist_world_clock()
 	_save_combat_status()
 	BOOT_DIAGNOSTICS.mark_clean_return()
@@ -2990,18 +3125,76 @@ func toggle_inventory(tab: String = "") -> void:
 	stick = Vector2.ZERO
 	hud.set_process_input(false)
 	hud.visible = false
-	var overlay := preload("res://inventory_screen.tscn").instantiate() as Control
+	var overlay:Control=preload("res://minimal_inventory_screen.tscn").instantiate() if pc_mode else preload("res://inventory_screen.tscn").instantiate()
 	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	if pc_mode:overlay.testing_branch_room=testing_branch_room
 	inventory_panel = overlay
 	hud.get_parent().add_child(overlay)
+	if pc_mode:overlay.set_hud_state(hud)
 	overlay.equipment_changed.connect(_on_equipment_changed)
 	overlay.set_model(MODELS[model_index])
 	overlay.set_goblin_kills(quest_goblin_kills)
 	overlay.set_character_summary(_character_sheet_summary())
+	if pc_mode:
+		overlay.set_action_data(_action_definitions(),str(action_preferences.owner),active_combat_action)
+		overlay.action_selected.connect(_select_combat_action)
+		overlay.shortcut_assigned.connect(func(_id:String,_digit:int):_update_active_attack_display())
+		overlay.casting_mode_changed.connect(func(_id:String,_mode:String):_update_active_attack_display())
 	if tab != "": overlay._select_tab(tab)
 	overlay.closed.connect(_inventory_closed)
 	_sync_pc_mouse_mode()
 	get_tree().paused = true
+
+func _open_pc_corpse_loot(corpse:Node3D,item:Dictionary)->void:
+	# The reference is visual only. List the corpse's actual weapon and
+	# rolled component, not the example sword, armor, gold and potions.
+	var drops:Array[Dictionary]=[]
+	var weapon_id:String=str(item.get("id",""))
+	var component_id:String=str(item.get("component",""))
+	if weapon_id!="":
+		drops.append({"id":weapon_id,"count":1,"variant":int(item.get("variant",0)),
+			"enhancement":int(item.get("enhancement",0))})
+	if component_id!="":drops.append({"id":component_id,"count":1})
+	var kind:String=str(item.get("kind","Corpse"))
+	var title:String=kind if kind=="Dropped Weapon" or kind.ends_with("Corpse") else kind+" Corpse"
+	var panel:Control=preload("res://corpse_loot_screen.gd").new()
+	panel.name="CorpseLootScreen"
+	panel.configure(title,drops)
+	panel.process_mode=Node.PROCESS_MODE_ALWAYS
+	hud.get_parent().add_child(panel)
+	loot_dialog=panel
+	_loot_hud_previous_z=hud.z_index
+	# The mockup preserves the clock and the four-action HUD over black.
+	hud.z_index=10
+	hud.set_process_input(false)
+	panel.closed.connect(func():panel.hide())
+	panel.take_all.connect(func():
+		# Transfer only verified real drops, retaining the corpse on failure.
+		if not is_instance_valid(corpse) or enemies.corpse_weapon(corpse).is_empty():
+			panel.set_error("This corpse is no longer available")
+			return
+		var gear=INVENTORY.new()
+		if not gear.add_item(weapon_id,int(item.get("variant",0)),int(item.get("enhancement",0))):
+			panel.set_error("Inventory could not store the weapon")
+			return
+		if enemies.claim_corpse_weapon(corpse):
+			if component_id!="":gear.add_item(component_id)
+			_show_combat_notice("Looted "+str(gear.detail(weapon_id).get("name",weapon_id)))
+			panel.hide()
+		else:
+			# Existing transfer path saves weapon before consuming corpse.
+			# Claim should be stable while the world is paused.
+			panel.set_error("Could not claim the corpse; check inventory"))
+	panel.visibility_changed.connect(func():
+		if panel.visible:return
+		if loot_dialog==panel:loot_dialog=null
+		hud.z_index=_loot_hud_previous_z
+		hud.set_process_input(true)
+		get_tree().paused=false
+		panel.queue_free()
+		_sync_pc_mouse_mode())
+	get_tree().paused=true
+	_sync_pc_mouse_mode()
 
 func _search_nearest_corpse() -> void:
 	if not is_instance_valid(enemies) or not is_instance_valid(player):return
@@ -3012,6 +3205,10 @@ func _search_nearest_corpse() -> void:
 		return
 	var item:Dictionary=enemies.corpse_weapon(corpse)
 	if item.is_empty():return
+	if pc_mode:
+		_open_pc_corpse_loot(corpse,item)
+		return
+	# Android keeps its existing compact loot confirmation and controls.
 	var id:=str(item.id)
 	var details:Dictionary=INVENTORY.new().detail(id)
 	var item_name:=str(details.get("name",id))+(" +%d" % int(item.get("enhancement",0)) if int(item.get("enhancement",0))>0 else "")
@@ -3047,6 +3244,28 @@ func _search_nearest_corpse() -> void:
 	get_tree().paused=true
 	_sync_pc_mouse_mode()
 
+func _open_pc_advanced_options()->void:
+	if not pc_mode or not is_instance_valid(_pc_pause):return
+	# Preserve existing Rest, Wait, terrain sliders and update controls in a
+	# secondary PC settings route; they never clutter the approved pause view.
+	_pc_pause.close_pause()
+	get_tree().paused=false
+	menu_panel.show()
+	_sync_pc_mouse_mode()
+
+func _set_pause_visible(open:bool)->void:
+	if pc_mode and is_instance_valid(_pc_pause):
+		if open:
+			menu_panel.hide()
+			_pc_pause.open_pause()
+		else:
+			_pc_pause.close_pause()
+		get_tree().paused=open
+	else:
+		menu_panel.visible=open
+	stick=Vector2.ZERO
+	_sync_pc_mouse_mode()
+
 func _unhandled_key(event: InputEvent) -> void:
 	if not pc_mode or not (event is InputEventKey): return
 	var key := event as InputEventKey
@@ -3054,17 +3273,20 @@ func _unhandled_key(event: InputEvent) -> void:
 	if key.keycode == KEY_ESCAPE:
 		if is_instance_valid(inventory_panel):
 			toggle_inventory()
-		else:
+		elif not is_instance_valid(loot_dialog):
 			hud_action("Menu")
 	elif key.keycode == KEY_I:
 		toggle_inventory()
 	elif key.keycode == KEY_Q:
-		toggle_inventory("Quest")
-	elif is_instance_valid(inventory_panel) or menu_panel.visible:
+		if not testing_branch_room:toggle_inventory("Quest")
+	elif is_instance_valid(inventory_panel) or menu_panel.visible or (is_instance_valid(_pc_pause) and _pc_pause.visible):
 		return
-	elif key.keycode in _spell_hotbar_keys:
-		_activate_hotbar(_spell_hotbar_keys.find(key.keycode))
-		get_viewport().set_input_as_handled()
+	elif key.keycode in [KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9]:
+		var digit:int=key.keycode-KEY_0
+		var chosen:String=action_preferences.action_for(digit)
+		if chosen!="":
+			_select_combat_action(chosen)
+			get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_E:
 		_search_nearest_corpse()
 	elif key.keycode == KEY_SPACE:
@@ -3114,7 +3336,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed and not menu_panel.visible and not is_instance_valid(inventory_panel):
-			action("Attack")
+			_execute_active_action()
 	elif event is InputEventMouseMotion and mouse_looking:
 		camera_yaw -= event.relative.x * MOUSE_SENSITIVITY
 		camera_pitch = clampf(camera_pitch+event.relative.y*MOUSE_SENSITIVITY,deg_to_rad(-75),deg_to_rad(85))
@@ -3174,17 +3396,215 @@ func _first_person_body_mesh(original: Mesh) -> ArrayMesh:
 		result.surface_set_material(surface,original.surface_get_material(surface))
 	return result
 
+func _action_definitions()->Array[Dictionary]:
+	return ACTION_CATALOG.build(_hero_class,player_character,player_weapon_item)
+
+func _action_record(id:String)->Dictionary:
+	for entry in _action_definitions():
+		if str(entry.get("id",""))==id:return entry
+	return {}
+
+func _update_active_attack_display()->void:
+	if not is_instance_valid(hud):return
+	var weapon_id:String=player_weapon_item if active_combat_action=="Weapon Attack" else ""
+	hud.set_primary_action(active_combat_action,weapon_id)
+
+func _select_combat_action(id:String)->void:
+	if _action_record(id).is_empty():return
+	if is_instance_valid(targeting_overlay):_cancel_combat_targeting()
+	active_combat_action=id
+	if action_preferences!=null:action_preferences.select(id)
+	_update_active_attack_display()
+	_show_combat_notice("Selected: "+id)
+
+func _cast_sacred_flame_at(target:CharacterBody3D)->void:
+	if not is_instance_valid(target) or not is_instance_valid(enemies) or not enemies.target_is_alive(target):
+		_show_combat_notice("Sacred Flame: no living target")
+		return
+	var reach:float=float(CLASS_CASTING.SPELLS.detail("Sacred Flame").get("range",60))*FOOT
+	if enemies.flat_distance(player.global_position,target.global_position)>reach:
+		_show_combat_notice("Sacred Flame: target outside 60 feet")
+		return
+	if not _player_can_see(target):
+		_show_combat_notice("Sacred Flame: target out of sight")
+		return
+	var previous:CharacterBody3D=locked_target
+	locked_target=target
+	_cast_class_spell("Sacred Flame")
+	# Lock-on off must not leave a persistent invisible lock.
+	if not lock_enabled:
+		locked_target=previous if enemies.target_is_alive(previous) else null
+
+func _play_sacred_flame_cast_animation()->void:
+	var visual:Node=player.get_node_or_null("CharacterVisual")
+	if not is_instance_valid(visual):return
+	var animator:AnimationPlayer=visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
+	if not is_instance_valid(animator) or not animator.has_animation("Cast_RangedWeakOneHanded_01_Standard"):
+		push_warning("Supplied ranged cast clip unavailable on player rig; Sacred Flame gameplay remains active")
+		return
+	var layer:AnimationTree=visual.get_node_or_null(LAYERED.NODE_NAME) as AnimationTree
+	if is_instance_valid(layer):
+		LAYERED.attack(layer,"Cast_RangedWeakOneHanded_01_Standard",1.0)
+	else:
+		animator.play("Cast_RangedWeakOneHanded_01_Standard")
+
+func _play_sacred_flame_visual(target:CharacterBody3D,saved:bool,damage:int=0,cast_number:int=0)->void:
+	if not is_instance_valid(target):return
+	var effect:Node3D=SACRED_FLAME_VFX.new()
+	effect.name="SacredFlameVFX_%d" % cast_number
+	# Configure the damage/save result BEFORE _ready builds the 3D label,
+	# colors and audio. Otherwise the first frame can display -0 RADIANT.
+	effect.configure(target,saved,damage)
+	add_child(effect)
+
+func _execute_active_action()->void:
+	if not pc_mode:
+		action("Attack")
+		return
+	if is_instance_valid(targeting_overlay) or is_instance_valid(inventory_panel) or menu_panel.visible:return
+	var data:Dictionary=_action_record(active_combat_action)
+	if data.is_empty():
+		_show_combat_notice("Select an available action")
+		return
+	var mode:String=action_preferences.mode_for(active_combat_action) if action_preferences!=null else "Instant"
+	var kind:String=str(data.get("kind",""))
+	var targeted:bool=kind=="weapon" or (kind=="spell" and (str(data.get("target",""))=="enemy" or bool(data.get("area",false))))
+	if mode in ["Hold","Tactical"] and targeted:
+		_begin_combat_targeting(active_combat_action,mode,data)
+	else:
+		_execute_action_direct(active_combat_action)
+
+func _execute_action_direct(id:String)->void:
+	var data:Dictionary=_action_record(id)
+	if data.is_empty():return
+	match str(data.get("kind","")):
+		"weapon":
+			_attack_once()
+		"general":
+			_use_general_ability(id)
+		"spell":
+			var detail:Dictionary=CLASS_CASTING.SPELLS.detail(id)
+			if CLASS_CASTING.is_ground_spell(id):
+				# Instant AoE lands at the currently locked/nearest target,
+				# never at a guessed position if none is visible.
+				var target:CharacterBody3D=_selected_enemy(float(detail.get("range",0))*FOOT)
+				if not is_instance_valid(target):
+					_show_combat_notice("No visible target in range")
+					return
+				pending_ground_spell=id
+				_aim_ground_spell(Vector2.ZERO,target.global_position)
+			elif id in ["Burning Hands","Thunderwave"]:
+				var target:CharacterBody3D=_selected_enemy(15.0*FOOT)
+				var direction:=_spell_direction(target.global_position) if is_instance_valid(target) else Vector2.ZERO
+				_cast_class_spell(id,"",direction)
+			elif id in ["Shield","Magic Missile","Bane","Acid Splash","Create or Destroy Water","Thaumaturgy","Chromatic Orb","Command"]:
+				# Reuse existing resolver/choice dialogs rather than bypassing
+				# spell-specific mechanics or material requirements.
+				_dispatch_book_spell(id)
+			elif id=="Sacred Flame":
+				var reach:float=float(detail.get("range",60))*FOOT
+				var target:CharacterBody3D=_selected_enemy(reach)
+				if not is_instance_valid(target):
+					_show_combat_notice("Sacred Flame: aim at an enemy within 60 feet")
+					return
+				_cast_sacred_flame_at(target)
+			else:
+				_cast_class_spell(id)
+
+func _begin_combat_targeting(id:String,mode:String,record:Dictionary)->void:
+	if not pc_mode or is_instance_valid(targeting_overlay) or not is_instance_valid(camera):return
+	var range_text:String=str(record.get("Range/Area","60 ft."))
+	var max_range:float=60.0
+	if record.get("kind","")=="weapon":
+		max_range=_player_attack_range()/FOOT
+	elif str(record.get("kind",""))=="spell":
+		max_range=float(CLASS_CASTING.SPELLS.detail(id).get("range",60))
+	if max_range<=0.0:return
+	if id=="Sacred Flame":
+		var blocker:String=_cast_blocker(id)
+		# Out-of-range without an automatic target is permitted when the
+		# player explicitly chooses a target during Hold or Tactical.
+		if not blocker.is_empty() and blocker!="No visible target in range":
+			_show_combat_notice(blocker)
+			return
+	target_action=id
+	target_mode=mode
+	tactical_camera_restore=camera.global_transform
+	tactical_camera_projection=camera.projection
+	targeting_overlay=TARGETING.new()
+	targeting_overlay.name="CombatTargeting"
+	targeting_overlay.process_mode=Node.PROCESS_MODE_ALWAYS
+	hud.get_parent().add_child(targeting_overlay)
+	targeting_overlay.begin(self,id,mode,max_range,bool(record.get("area",false)))
+	targeting_overlay.confirmed.connect(_confirm_combat_targeting)
+	targeting_overlay.cancelled.connect(_cancel_combat_targeting)
+	if mode=="Tactical":
+		camera.projection=Camera3D.PROJECTION_PERSPECTIVE
+		camera.position=player.global_position+Vector3(0,25.0,1.3)
+		camera.look_at(player.global_position,Vector3.UP)
+	get_tree().paused=true
+	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+
+func _finish_combat_targeting()->void:
+	var ui:Control=targeting_overlay
+	targeting_overlay=null
+	target_mode=""
+	target_action=""
+	if is_instance_valid(ui):ui.queue_free()
+	get_tree().paused=false
+	if is_instance_valid(camera):
+		camera.projection=tactical_camera_projection
+		camera.global_transform=tactical_camera_restore
+	_sync_pc_mouse_mode()
+
+func _cancel_combat_targeting()->void:
+	if not is_instance_valid(targeting_overlay):return
+	_finish_combat_targeting()
+	_show_combat_notice("Targeting cancelled; no action spent")
+
+func _confirm_combat_targeting(enemy:CharacterBody3D,point:Vector3)->void:
+	var id:String=target_action
+	var record:Dictionary=_action_record(id)
+	var kind:String=str(record.get("kind",""))
+	var ground_spell:bool=bool(record.get("area",false))
+	var range_m:float=_player_attack_range() if kind=="weapon" else float(CLASS_CASTING.SPELLS.detail(id).get("range",0))*FOOT
+	var valid:bool=false
+	if ground_spell:
+		valid=point is Vector3 and player.global_position.distance_to(point)<=range_m
+	else:
+		valid=is_instance_valid(enemy) and enemies.target_is_alive(enemy) and enemies.flat_distance(player.global_position,enemy.global_position)<=range_m and _player_can_see(enemy)
+		if valid and id!="Sacred Flame":valid=not _line_blocked(player,enemy)
+	if not valid:
+		_show_combat_notice("Select a valid target in range")
+		return
+	_finish_combat_targeting()
+	if is_instance_valid(enemy):locked_target=enemy
+	if id=="Sacred Flame" and is_instance_valid(enemy):
+		# Preserve the selected creature for this resolution even if lock-on
+		# is disabled; no nearest-enemy substitution during confirmation.
+		_cast_sacred_flame_at(enemy)
+		return
+	if ground_spell and id in ["Sleep","Grease","Fog Cloud"]:
+		pending_ground_spell=id
+		_aim_ground_spell(Vector2.ZERO,point)
+	elif ground_spell and id in ["Burning Hands","Thunderwave"]:
+		_cast_class_spell(id,"",_spell_direction(point))
+	else:
+		_execute_action_direct(id)
+
 func hud_action(name: String):
 	if name=="Mute":
 		ForestLoading.toggle_mute()
 		return
 	if is_instance_valid(inventory_panel): return
-	if menu_panel.visible and name != "Menu": return
+	if (menu_panel.visible or (is_instance_valid(_pc_pause) and _pc_pause.visible)) and name != "Menu": return
+	if name=="Sacred Flame" and testing_branch_room:
+		_execute_active_action()
+		return
 	if name == "Menu":
-		menu_panel.visible = not menu_panel.visible
-		stick = Vector2.ZERO
-		_sync_pc_mouse_mode()
-	elif name == "Attack": action("Attack")
+		_set_pause_visible(not (_pc_pause.visible if pc_mode and is_instance_valid(_pc_pause) else menu_panel.visible))
+	elif name == "Attack": _execute_active_action()
+	elif name == "Active Attack": _execute_active_action()
 	elif name == "Abilities":
 		if pending_ground_spell!="":_cancel_ground_spell()
 		_open_general_abilities()
@@ -3210,9 +3630,7 @@ func hud_action(name: String):
 	elif name == "Loot": _search_nearest_corpse()
 	elif name == "Inventory": toggle_inventory()
 	elif name == "Pause":
-		menu_panel.show()
-		stick = Vector2.ZERO
-		_sync_pc_mouse_mode()
+		_set_pause_visible(true)
 	else:
 		var notice := AcceptDialog.new()
 		notice.dialog_text = name + " is not yet migrated."
@@ -3591,6 +4009,7 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 
 func _apply_gameplay_speed(rate:int)->void:
 	world_clock.set_speed(rate)
+	if is_instance_valid(_pc_pause):_pc_pause.set_speed(world_clock.speed)
 	_persist_world_clock()
 	if is_instance_valid(_speed_selector):_speed_selector.select(world_clock.speed-1)
 	if is_instance_valid(hud):
@@ -3602,7 +4021,7 @@ func _simulation_blocked()->bool:
 	return _gameplay_started_once and not _simulation_active()
 
 func _simulation_active()->bool:
-	return _gameplay_active and not ForestLoading.visible and not is_instance_valid(inventory_panel) and not is_instance_valid(loot_dialog) and not menu_panel.visible and not (is_instance_valid(_rest_popup) and _rest_popup.visible) and not get_tree().paused
+	return _gameplay_active and not ForestLoading.visible and not is_instance_valid(inventory_panel) and not is_instance_valid(loot_dialog) and not menu_panel.visible and not (is_instance_valid(_pc_pause) and _pc_pause.visible) and not (is_instance_valid(_rest_popup) and _rest_popup.visible) and not get_tree().paused
 
 func _nearest_visible_target(max_distance:float)->CharacterBody3D:
 	if not is_instance_valid(enemies) or not is_instance_valid(player):return null
@@ -3624,8 +4043,16 @@ func _refresh_enemy_visibility()->void:
 		if is_instance_valid(target):target.visible=_player_can_see(target)
 
 func _update_world_clock_label()->void:
-	if not is_instance_valid(_world_time_label):return
-	_world_time_label.text="%s   %dx" % [world_clock.formatted(),world_clock.speed]
+	var parts:PackedStringArray=world_clock.formatted().split(" ")
+	if is_instance_valid(hud) and parts.size()>=4:
+		var clock_value:String=str(parts[2])
+		if clock_value.split(":")[0].length()==1:clock_value="0"+clock_value
+		var display_value:String=clock_value+" "+str(parts[3])
+		if hud.clock_text!=display_value:
+			hud.clock_text=display_value
+			hud.queue_redraw()
+	if is_instance_valid(_world_time_label):
+		_world_time_label.text="%s   %dx" % [world_clock.formatted(),world_clock.speed]
 
 func _update_world_lighting()->void:
 	if combat_arena_mode:return
@@ -3643,7 +4070,7 @@ func _update_world_lighting()->void:
 	_world_environment.environment.adjustment_saturation=0.0 if darkvision_active else 1.0
 	_last_darkvision_visual=darkvision_active
 	if is_instance_valid(_sunlight_indicator):
-		_sunlight_indicator.visible=is_instance_valid(player) and LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),false)
+		_sunlight_indicator.visible=not pc_mode and is_instance_valid(player) and LIGHTING.sunlight_disadvantage(player_racial_profile,_sunlight_at(player.global_position),false)
 	_update_world_clock_label()
 
 func _cover_at(position:Vector3)->String:
@@ -3743,6 +4170,24 @@ func _update_combat_hud() -> void:
 	if auto_attack_enabled: value += "   AUTO"
 	if lock_enabled: value += "   LOCK"
 	if player_hidden: value += "   HIDDEN"
+	if pc_mode:
+		var hp_value:int=_effective_player_max_hp()
+		# The level-one pool has the same 2-point numeric budget pending the
+		# global multi-level mana conversion in the subsequent combat overhaul.
+		var mana_max:int=2 if _hero_class in ["Cleric","Wizard"] else 0
+		var mana_now:int=CLASS_CASTING.remaining(rest_state,CLASS_CASTING.FIRST_LEVEL_SLOTS) if mana_max>0 else 0
+		if testing_branch_room and rest_state.get("resources",{}).get(CLASS_CASTING.FIRST_LEVEL_SLOTS,{}).is_empty():
+			mana_now=2
+		var primary:int=1 if ACTIONS.available(player_actions,player_conditions,"action") else 0
+		var bonus:int=1 if ACTIONS.available(player_actions,player_conditions,"bonus") else 0
+		if hud.hp_current!=player_hp or hud.hp_max!=hp_value or hud.mana_current!=mana_now or hud.mana_max!=mana_max or hud.action_count!=primary or hud.bonus_count!=bonus:
+			hud.hp_current=player_hp
+			hud.hp_max=hp_value
+			hud.mana_current=mana_now
+			hud.mana_max=mana_max
+			hud.action_count=primary
+			hud.bonus_count=bonus
+			hud.queue_redraw()
 	if hud.combat_status != value or hud.combat_notice != combat_notice:
 		hud.combat_status = value
 		hud.combat_notice = combat_notice
@@ -3759,6 +4204,7 @@ func _physics_process(dt):
 		_light_update_elapsed+=dt
 		if _light_update_elapsed>=0.25:
 			_light_update_elapsed=0.0
+			_update_world_clock_label()
 			_update_world_lighting()
 		if _clock_save_elapsed>=5.0:
 			_clock_save_elapsed=0.0

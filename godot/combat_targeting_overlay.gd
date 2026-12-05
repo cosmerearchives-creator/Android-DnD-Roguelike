@@ -1,0 +1,192 @@
+extends Control
+## Camera targeting while the world SceneTree is paused. No combat resources
+## are spent until the owning world validates and commits the selected target.
+signal confirmed(enemy:CharacterBody3D,ground:Vector3)
+signal cancelled
+const GOLD=Color("#f2cb82")
+const RED=Color("#fc8e72")
+const FOOT=0.3048
+var game:Node3D
+var selected_action:String=""
+var target_mode:String=""
+var chosen_enemy:CharacterBody3D
+var chosen_ground:Vector3=Vector3.ZERO
+var can_confirm:bool=false
+var _finishing:bool=false
+var radius_ft:float=0.0
+var is_area:bool=false
+var max_range_ft:float=0.0
+var hint:Label
+var confirm_button:Button
+
+func begin(world:Node3D,action:String,mode:String,range_feet:float=60.0,area:bool=false)->void:
+	game=world
+	selected_action=action
+	target_mode=mode
+	max_range_ft=range_feet
+	is_area=area
+	radius_ft=20.0 if action in ["Sleep","Fog Cloud","Fireball"] else 5.0 if action in ["Grease","Create or Destroy Water"] else 0.0
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter=Control.MOUSE_FILTER_STOP
+	set_process_input(true)
+	if is_inside_tree():_set_hint()
+
+func _ready()->void:
+	var top:=PanelContainer.new()
+	top.name="TargetingHint"
+	top.position=Vector2(24,18)
+	top.custom_minimum_size=Vector2(450,44)
+	top.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	hint=Label.new()
+	hint.name="TargetingText"
+	hint.add_theme_color_override("font_color",GOLD)
+	hint.add_theme_font_size_override("font_size",19)
+	top.add_child(hint)
+	confirm_button=Button.new()
+	confirm_button.name="ConfirmTarget"
+	confirm_button.text="Confirm"
+	confirm_button.anchor_left=1.0
+	confirm_button.anchor_right=1.0
+	confirm_button.anchor_top=1.0
+	confirm_button.anchor_bottom=1.0
+	confirm_button.offset_left=-192
+	confirm_button.offset_right=-28
+	confirm_button.offset_top=-96
+	confirm_button.offset_bottom=-44
+	confirm_button.process_mode=Node.PROCESS_MODE_ALWAYS
+	confirm_button.pressed.connect(_commit)
+	add_child(confirm_button)
+	_set_hint()
+
+func _set_hint()->void:
+	if is_instance_valid(hint):
+		hint.text=selected_action+"  |  "+("Release to cast  •  Esc cancels" if target_mode=="Hold" else "Click target/ground  •  Confirm  •  Esc cancels")
+	if is_instance_valid(confirm_button):
+		confirm_button.visible=target_mode=="Tactical"
+		confirm_button.disabled=not can_confirm
+
+func _target_valid(enemy:CharacterBody3D)->bool:
+	if not is_instance_valid(game) or not is_instance_valid(enemy):return false
+	if not game.enemies.target_is_alive(enemy):return false
+	if game.enemies.flat_distance(game.player.global_position,enemy.global_position)>max_range_ft*FOOT:return false
+	# Sacred Flame ignores cover; the creature must still be visible.
+	if selected_action=="Sacred Flame":return game._player_can_see(enemy)
+	return game._player_can_see(enemy) and not game._line_blocked(game.player,enemy)
+
+func _ground_from_mouse(position:Vector2)->Variant:
+	if not is_instance_valid(game) or not is_instance_valid(game.camera):return null
+	var origin:Vector3=game.camera.project_ray_origin(position)
+	var vector:Vector3=game.camera.project_ray_normal(position)
+	return Plane(Vector3.UP,0.0).intersects_ray(origin,vector)
+
+func _pick_target(position:Vector2)->CharacterBody3D:
+	if not is_instance_valid(game) or not is_instance_valid(game.enemies):return null
+	var nearest:CharacterBody3D=null
+	var distance:float=45.0
+	for mob in game.enemies.mobs:
+		var body:CharacterBody3D=mob.get("body")
+		if not _target_valid(body):continue
+		if game.camera.is_position_behind(body.global_position+Vector3.UP):continue
+		var screen:Vector2=game.camera.unproject_position(body.global_position+Vector3.UP*0.8)
+		var difference:float=screen.distance_to(position)
+		if difference<distance:
+			nearest=body
+			distance=difference
+	return nearest
+
+func _preview(position:Vector2)->void:
+	var ground:Variant=_ground_from_mouse(position)
+	var picked:CharacterBody3D=_pick_target(position)
+	if is_instance_valid(picked):
+		chosen_enemy=picked
+		chosen_ground=picked.global_position
+		can_confirm=true
+	elif ground is Vector3:
+		if is_area and game.player.global_position.distance_to(ground)<=max_range_ft*FOOT:
+			chosen_enemy=null
+			chosen_ground=ground
+			can_confirm=true
+		elif not is_area:
+			can_confirm=false
+			chosen_enemy=null
+		else:
+			can_confirm=false
+	if is_instance_valid(game) and can_confirm:
+		var facing:Vector3=chosen_ground-game.player.global_position
+		facing.y=0.0
+		if facing.length_squared()>0.001:
+			game.player.rotation.y=atan2(facing.x,facing.z)
+	_set_hint()
+	queue_redraw()
+
+func _gui_input(event:InputEvent)->void:
+	if event is InputEventMouseMotion:
+		_preview(event.position)
+		accept_event()
+	elif event is InputEventMouseButton:
+		if event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_preview(event.position)
+				accept_event()
+			elif target_mode=="Hold":
+				if can_confirm:_commit()
+				else:_cancel()
+				accept_event()
+		elif event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
+			_cancel()
+			accept_event()
+
+func _input(event:InputEvent)->void:
+	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+		_cancel()
+		get_viewport().set_input_as_handled()
+	# During hold mode the original attack press occurred before this overlay
+	# existed. A release outside its rectangle must still cancel or confirm.
+	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and target_mode=="Hold":
+		if can_confirm:_commit()
+		else:_cancel()
+		get_viewport().set_input_as_handled()
+
+func _cancel()->void:
+	if _finishing:return
+	_finishing=true
+	cancelled.emit()
+
+func _commit()->void:
+	if _finishing or not can_confirm:return
+	_finishing=true
+	confirmed.emit(chosen_enemy,chosen_ground)
+
+func _ring(world_pos:Vector3,radius:float,color:Color)->void:
+	if not is_instance_valid(game) or not is_instance_valid(game.camera):return
+	var points:=PackedVector2Array()
+	for i in 49:
+		var angle:float=TAU*float(i)/48.0
+		var at:Vector3=world_pos+Vector3(cos(angle),0,sin(angle))*radius+Vector3.UP*0.13
+		points.append(game.camera.unproject_position(at))
+	draw_polyline(points,color,2.5,true)
+
+func _draw()->void:
+	if not can_confirm or not is_instance_valid(game):return
+	var center:Vector3=chosen_ground+Vector3.UP*0.1
+	if is_instance_valid(chosen_enemy):center=chosen_enemy.global_position
+	_ring(center,0.5,GOLD)
+	if is_area:
+		if selected_action=="Burning Hands":
+			var start:Vector3=game.player.global_position+Vector3.UP*0.1
+			var forward:Vector3=(center-start)*Vector3(1,0,1)
+			if forward.length_squared()>0.001:
+				forward=forward.normalized()*15.0*FOOT
+				var side:=Vector3(-forward.z,0,forward.x)*0.5
+				draw_polyline(PackedVector2Array([game.camera.unproject_position(start),game.camera.unproject_position(start+forward+side),game.camera.unproject_position(start+forward-side),game.camera.unproject_position(start)]),GOLD,2.0,true)
+		elif radius_ft>0.0:_ring(chosen_ground,radius_ft*FOOT,GOLD)
+		elif selected_action=="Thunderwave":_ring(game.player.global_position,15.0*FOOT,GOLD)
+	if selected_action=="Chain Lightning" and is_instance_valid(chosen_enemy):
+		_ring(chosen_enemy.global_position,30.0*FOOT,GOLD)
+		for mob in game.enemies.mobs:
+			var body:CharacterBody3D=mob.get("body")
+			if body==chosen_enemy or not _target_valid(body):continue
+			if chosen_enemy.global_position.distance_to(body.global_position)<=30.0*FOOT:
+				_ring(body.global_position,0.35,RED)

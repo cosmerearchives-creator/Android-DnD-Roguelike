@@ -300,8 +300,8 @@ func _construct() -> void:
 		turn.position=Vector2(pair[2],equipment_height-57)
 		turn.size=Vector2(42,38)
 		primary.add_child(turn)
-	# Fifteen approved equipment slots: no separate Ears or Legs, Ranged is Secondary.
-	var columns := [["Head","Cloak","Hands","Wrists","Left Ring","Main Hand"],["Neck","Body","Waist","Feet"],["Eyes","Accessory","Off Hand","Right Ring","Secondary"]]
+	# Twelve equipment slots in the newly approved reference (six per side).
+	var columns := [["Head","Body","Main Hand","Left Ring","Waist","Hands"],[],["Eyes","Cloak","Off Hand","Right Ring","Accessory","Feet"]]
 	var step:float=(equipment_height-28)/6.0
 	for col in range(3):
 		for row in range(columns[col].size()):
@@ -1018,8 +1018,8 @@ func _construct_desktop() -> void:
 	preview_camera.look_at(Vector3(0,1.06,0))
 	left_view.gui_input.connect(_rotate_preview)
 	# Stone platform is embedded in the character stage artwork, no duplicate ellipse.
-	var left_slots := ["Head","Eyes","Main Hand","Off Hand","Secondary","Hands","Wrists"]
-	var right_slots := ["Body","Neck","Cloak","Left Ring","Right Ring","Accessory","Waist","Feet"]
+	var left_slots := ["Head","Body","Main Hand","Left Ring","Waist","Hands"]
+	var right_slots := ["Eyes","Cloak","Off Hand","Right Ring","Accessory","Feet"]
 	# Square equipment cells: the saved portrait stage remains unobstructed.
 	# Same 76x76 art on both sides, unlike the old 132x77/137x75 buttons.
 	for row in range(left_slots.size()):
@@ -1625,12 +1625,12 @@ func _item_property_text(id: String) -> String:
 		var trained:bool=WEAPON_STATS.is_proficient(id,hero_class,race,subrace)
 		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")
 	match id:
-		"longsword": return "1d8 Slashing\nVersatile (1d10)"
+		"longsword": return "1-8 Slashing\nVersatile (1-10)"
 		"robe_of_wisdom": return "+2 Wisdom score while worn\nUnarmored; no proficiency requirement"
 		"chain_shirt": return "AC 13 + DEX (max +2)\nMedium Armor"
 		"chain_mail": return "AC 16\nHeavy Armor"
 		"shield": return "+2 AC when wielded"
-		"handaxe": return "1d6 Slashing\nLight, Thrown"
+		"handaxe": return "1-6 Slashing\nLight, Thrown"
 		"ration": return "Food (1 day)"
 		"torch": return "Light source"
 		"rope_hemp": return "50 feet long"
@@ -1690,9 +1690,10 @@ func _character_sheet_text()->String:
 	sections.append("Hit Dice %s   Exhaustion %d" % [str(info.get("Hit Dice","--")),int(info.get("Exhaustion",0))])
 	var weapon:Dictionary=info.get("Attack",{})
 	if not weapon.is_empty():
-		sections.append("Weapon: %s   Attack %+d   Damage %dd%d %+d   %s" % [
+		var amount:int=int(weapon.get("damage_dice",0))
+		sections.append("Weapon: %s   Attack %+d   Damage %d-%d %+d   %s" % [
 			str(weapon.get("attack_label","Unarmed")),int(weapon.get("attack_bonus",0)),
-			int(weapon.get("damage_dice",0)),int(weapon.get("damage_sides",0)),
+			amount,amount*int(weapon.get("damage_sides",0)),
 			int(weapon.get("damage_bonus",0)),str(weapon.get("attack_type",""))])
 	sections.append("")
 	sections.append("SKILLS")

@@ -3,7 +3,9 @@ extends RefCounted
 const SPELLS=preload("res://level_one_spells.gd")
 const CORE=preload("res://character_rules.gd")
 const REST=preload("res://rest_rules.gd")
-const FIRST_LEVEL_SLOTS:="spell_slots_1"
+# Actual mana resource; the legacy constant name remains a migration alias.
+const MANA:="mana"
+const FIRST_LEVEL_SLOTS:=MANA
 const ARCANE_RECOVERY:="wizard_arcane_recovery"
 const WAR_PRIEST:="war_priest_uses"
 const ONE_DAY:=86400.0
@@ -90,13 +92,29 @@ const EXTRA_DAMAGE_DICE := ["Burning Hands","Chromatic Orb","Guiding Bolt","Infl
 const EXTRA_TARGETS := ["Bane","Command","Magic Missile"]
 
 static func available_slot_levels(class_id: String, state: Dictionary) -> Array[int]:
-	var levels: Array[int] = []
-	for level in range(1, 10):
-		if remaining(state, slot_resource(class_id, level)) > 0: levels.append(level)
+	# Only first-level spells are currently live. Higher levels must be
+	# explicitly implemented; sufficient mana alone does not unlock a tier.
+	var levels:Array[int]=[]
+	if not is_caster(class_id):return levels
+	var budget:int=remaining(state,MANA)
+	for tier in state.get("mana_spell_levels",[1]):
+		var n:int=int(tier)
+		if n>0 and n<=9 and budget>=n and n not in levels:levels.append(n)
+	levels.sort()
 	return levels
 
-static func slot_resource(class_id: String, level: int) -> String:
-	return ("pact_slots_%d" if class_id == "Warlock" else "spell_slots_%d") % level
+static func slot_resource(_class_id: String, _level: int) -> String:
+	return MANA
+
+static func spend_mana(state:Dictionary,amount:int)->bool:
+	if amount<=0:return true
+	var resources:Dictionary=state.get("resources",{}).duplicate(true)
+	var pool:Dictionary=resources.get(MANA,{})
+	if int(pool.get("remaining",0))<amount:return false
+	pool["remaining"]=int(pool.get("remaining",0))-amount
+	resources[MANA]=pool
+	state["resources"]=resources
+	return true
 
 static func slot_benefit(spell: String, level: int) -> String:
 	var tiers := maxi(0, level - 1)
@@ -121,7 +139,13 @@ static func preferred_reaction(priority: Array[String], eligible: Array[String])
 
 static func register_resources(class_id:String,scores:Dictionary,state:Dictionary)->void:
 	if not is_caster(class_id):return
-	REST.register_resource(state,FIRST_LEVEL_SLOTS,2,"long")
+	var resources:Dictionary=state.get("resources",{}).duplicate(true)
+	# Preserve resources from older slot-based saves without duplicating points.
+	if not resources.has(MANA) and resources.has("spell_slots_1"):
+		resources[MANA]=resources["spell_slots_1"].duplicate(true)
+	resources.erase("spell_slots_1")
+	state["resources"]=resources
+	REST.register_resource(state,MANA,2,"long")
 	if class_id=="Cleric":
 		REST.register_resource(state,WAR_PRIEST,maxi(1,casting_modifier(class_id,scores)),"long")
 

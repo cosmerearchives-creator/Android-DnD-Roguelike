@@ -417,3 +417,41 @@ Android and Windows build 297 published. The character creator navigation hotfix
 - Fixes stale diagnostic smoke assertions and migrates world/phone tests to six-material runtime. Godot 4.5.1 PC/simulated Android local passes; signed publishing, updater verification and physical Android visual performance pending.
 
 - Follow-up regression repair: migrated the mobile CPU-budget test off obsolete imported ground-cover batching to assert six terrain types, the bounded streamed ground buffer and unchanged enemy AI cadence; local Android simulation passed.
+
+
+## Unreleased local preview — 2026-12-04 (NOT a published version)
+PC minimal gameplay HUD prototype following approved time/action/bonus/movement/HP/mana reference; standalone main menu `Testing Branch Room`; isolated level-one Human Cleric with Sacred Flame; precisely one hostile adventurer initially nine meters away, no replacement spawning; Android HUD unchanged. Local PC Godot integration, menu, and simulated Android HUD regressions passed; visual playtest and full mana-resource conversion pending. No version bump, commit, push, or GitHub publication.
+
+
+## Unreleased local review — 2026-12-04 new minimal inventory
+New 12-equipment-slot PC inventory mockup as user provided, I key, accessible in preset Cleric Testing Branch Room, 6 character stats, front 3D character portrait, 10x5 storage tiles with category tabs and old ownership data, existing combat HUD clock/health/mana. Equipment keys migrated Neck to Accessory and Wrists to Hands where possible; Secondary no longer equippable but its item remains owned. Old 12-key Android inventory remains functional. Actions header reserved for subsequent approved design. Local headless + GPU + pause integration tests passed; visual approval and release still pending. No release number advanced.
+
+
+## Unreleased local preview — 2026-12-04 inventory free camera
+Inventory 3D preview now supports independent camera orbit with mouse drag, pan with right/Shift drag, orthographic wheel zoom and middle reset. Model stays fixed; 12 slots remain. Local automated and GPU screenshot checks passed; no public build.
+
+
+## Unreleased LOCAL PREVIEW — 2026-12-04 Actions screen and active weapon
+In-game I > Actions opens a 14-slot combat action grid and matching Bonus Actions list with user hover-bound 0–9 shortcuts and persistent per-ability Casting Type dropdown (Instant/Hold/Tactical). Weapon Attack is an ordinary action alongside spells; test-room level1 Cleric now carries supplied mace model and a leather armor preview and Sacred Flame, default 1/2 selection. Actual HUD shows model preview for weapon, spell icon otherwise. Pause/freeze/camera/reticle implemented for Hold/Tactical with explicit confirm/cancel. Removed level1 slot resource in favor of real mana spend, atomic N-point costs; original saved slot pool migrates to mana. Local tests and real GPU preview passed, broader regressions and physical visuals pending. No version, commit, build or release.
+
+
+## 2026-12-04 Unreleased local — Sacred Flame fight-ready demo
+Sacred Flame now has actual character casting animation, glowing descending golden flame model, impact, chime, damage/save feedback and 2014-rule damage (1d8 radiant vs Dexterity save, 60 feet, no mana). Cast using Instant, Hold or Tactical; invalid target/cancel costs nothing. The single opponent pursues and attacks; ESC can restart the practice fight. Rendered NVIDIA GPU scene and gameplay integration verified; no GitHub commit/build or public release.
+
+
+## 2026-12-04 Unreleased local — reference-style PC loot UI
+Added original black-and-gold corpse looting panel with 6x3 slots, selectable items, inventory-icon previews, weapon details and Take All/Close buttons while clock/combat HUD remain visible. Connected one-time transfers to actual corpse loot, preserved Android dialog. Isolated testing room now retains grabbed items for current session only; replay resets them. PC NVIDIA GPU and loot regression tests passed. No commit/build/publish.
+
+
+## 2026-12-04 Unreleased LOCAL PREVIEW — Pause menu reference
+New PC-only black/gold clipped pause screen matches user reference with Resume, 1x/2x/3x, Settings, Return To Hub (currently unavailable), Return To Main Menu. Pause freezes game while accepting mouse and Escape; speed choice persists using existing rules. Settings lets user mute/unmute globally and reach older Rest/Wait/developer controls without clutter. Android untouched. Previous weapon-damage display request implemented as numeric ranges (1d10 -> 1-10, 2d6 -> 2-12) while underlying rolls are unchanged. Functional QA, responsive layouts and GPU screenshot passed; stale older PC HUD test still needs update; no commit, build or release.
+
+## 2026-12-04 — Armor Fitting Room update
+Unreleased local developer-only Armor Fitting Room; no gameplay, version, commit or publication change.
+2026-12-04 — Armor Fitting Room LOCAL TEST READY; REVIEW PENDING. Created godot/armor_fitting_room.gd and armor_fitting_room.tscn, using the existing female Valkyrie skinned preview GLB with all eight armor meshes and original complete 28-bone rig. UI supports independent XYZ positions, XYZ rotations and XYZ scaling with sliders and exact numeric fields, optional paired-piece mirroring, single-piece visibility, body toggle, Rest/Walking/Running playback, timeline, camera orbit/pan/zoom, Reset Piece/All, and validated JSON Save Fitting/Load Saved. Dedicated launch path G:/ChatGPT Projects/Forests of Hell/Launch Armor Fitting Room.cmd; old Valkyrie launcher points here too. Review save: G:/ChatGPT Projects/Forests of Hell/Leather Armor Extraction Review/Female Original UV Armor Fitting Review/armor_fit_adjustments.json; schema includes all 28 original bone names and eight sets of 9-axis offsets, approval_state review_only. Test evidence: armor_fitting_room_local_smoke.gd pass exit0 (independent editing, mirror, resetting, both user:// and absolute JSON save-load); 1280x720 + 1600x900 real GTX1080Ti OpenGL screenshots pass; helmet moved while Walking GPU screenshot pass; legacy weapon fitting room and fitting presets regression pass (presets test emits inherited shutdown RID warnings). Original user skeleton files, bone maps, texture PNGs, animation clips and game saves remain unchanged; no gameplay equipment integrated, no user fit approval, no release/version bump or commit. The reusable tool currently registers only one Valkyrie source outfit. Known visual fitting issues include toes visible under boots and thigh/torso clipping; slider offsets alone may not fix all weight/mesh errors. User review required before production integration.
+
+
+## v0.3.278 (build 299) — 2026-12-05 — Publishing candidate
+- Consolidates locally tested PC minimal HUD, 12 equipment slots/50-item backpack/portrait camera, Actions & Bonus Actions, per-action casting controls and bindings, Sacred Flame Cleric test fight, corpse loot, PC pause menu, and numeric min-max damage strings; Android layout preserved.
+- Desktop Godot source launcher no longer runs the public binary auto-update check; packaged Windows auto-update remains active.
+- Fixes outdated PC regression test expectations for new minimal HUD and inventory. Armor fitting candidate and large local GLBs deliberately excluded. Release status is unverified until GitHub CI, APK, Windows ZIP and manifests are checked.

@@ -11,7 +11,7 @@ func _fail(message: String) -> void:
 	quit(1)
 
 func _run() -> void:
-	if DATA.SLOT_NAMES.size()!=15 or DATA.SLOT_NAMES.has("Ears") or DATA.SLOT_NAMES.has("Legs") or DATA.SLOT_NAMES.has("Ranged") or not DATA.SLOT_NAMES.has("Secondary"):
+	if DATA.SLOT_NAMES.size()!=12 or DATA.SLOT_NAMES.has("Ears") or DATA.SLOT_NAMES.has("Legs") or DATA.SLOT_NAMES.has("Ranged") or DATA.SLOT_NAMES.has("Secondary") or DATA.SLOT_NAMES.has("Neck") or DATA.SLOT_NAMES.has("Wrists"):
 		_fail("Incorrect approved equipment slots")
 		return
 	var ground := TERRAIN.new()
@@ -60,5 +60,5 @@ func _run() -> void:
 		_fail("Inventory didn't fully restore world")
 		return
 	ground.set_blend_inches(6.0)
-	print("INVENTORY_PAUSE_BLEND_SMOKE_OK slots=15 kinds=6 saved=13 paused=true resumed=true")
+	print("INVENTORY_PAUSE_BLEND_SMOKE_OK slots=12 kinds=6 saved=13 paused=true resumed=true")
 	quit(0)

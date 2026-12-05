@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/testing_branch_actions_integration_local.gd" id="1"]
+[ext_resource type="PackedScene" path="res://testing_branch_room.tscn" id="2"]
+
+[node name="TestingBranchActionsIntegration" type="Node3D"]
+script = ExtResource("1")
+process_mode = 3
+
+[node name="Room" parent="." instance=ExtResource("2")]

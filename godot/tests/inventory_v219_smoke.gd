@@ -9,7 +9,7 @@ func _run()->void:
 	var screen:Control=(load("res://inventory_screen.tscn") as PackedScene).instantiate()
 	root.add_child(screen)
 	await process_frame
-	assert(screen.slot_cells.size()==15 and screen.tab_controls.size()==4)
+	assert(screen.slot_cells.size()==12 and screen.tab_controls.size()==4)
 	assert(screen.find_child("NewInventoryHeading",true,false)!=null)
 	# Probe the original visual contract without assuming every newly created
 	# Fighter/Wizard/Cleric owns the historical Fighter test inventory.
@@ -26,6 +26,6 @@ func _run()->void:
 	for tab in ["Equipment","Items","Materials","Quest"]:
 		screen._select_tab(tab)
 		assert(screen.active_tab==tab)
-	print("INVENTORY_V219_OK 15 equipped slots, tabs, PSD panels, model source lookup and missing-item icons")
+	print("INVENTORY_V219_OK 12 equipped slots, tabs, PSD panels, model source lookup and missing-item icons")
 	screen.queue_free()
 	quit(0)

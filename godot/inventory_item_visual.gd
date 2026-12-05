@@ -46,9 +46,9 @@ static func add_item_visual(parent:Control,id:String,location:Vector2,dimensions
                     viewport.process_mode=Node.PROCESS_MODE_ALWAYS
                     var root:=Node3D.new()
                     viewport.add_child(root)
-                    item.rotation_degrees=Vector3(-8,24,-28)
-                    item.scale=Vector3.ONE*(1.5/radius)
-                    item.position=-bounds.get_center()*(1.5/radius)
+                    item.rotation_degrees=Vector3(-55,30,-24)
+                    item.scale=Vector3.ONE*(2.05/radius)
+                    item.position=-bounds.get_center()*(2.05/radius)
                     root.add_child(item)
                     var env:=WorldEnvironment.new()
                     env.environment=Environment.new()
@@ -64,10 +64,10 @@ static func add_item_visual(parent:Control,id:String,location:Vector2,dimensions
                     root.add_child(light)
                     var camera:=Camera3D.new()
                     camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-                    camera.size=2.45
-                    camera.position=Vector3(2,1.3,4)
+                    camera.size=2.2
+                    camera.position=Vector3(1.25,0.95,4)
                     root.add_child(camera)
-                    camera.look_at_from_position(Vector3(2,1.3,4),Vector3.ZERO)
+                    camera.look_at_from_position(Vector3(1.25,0.95,4),Vector3.ZERO)
                     camera.current=true
                     _viewports[id]=viewport
                     # Put live viewports under the root instead of the tile.

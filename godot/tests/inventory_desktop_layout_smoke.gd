@@ -1,5 +1,5 @@
 extends SceneTree
-## PC-only regression gate for approved 15-slot landscape inventory skin.
+## PC-only regression gate for approved 12-slot landscape inventory skin.
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -15,7 +15,7 @@ func _run() -> void:
 	if not screen.desktop_layout:
 		_fail("PC landscape mode not active")
 		return
-	if screen.slot_cells.size()!=15 or screen.tab_controls.size()!=4:
+	if screen.slot_cells.size()!=12 or screen.tab_controls.size()!=4:
 		_fail("Lost approved equipment slots or tabs")
 		return
 	var canvas := screen.find_child("InventoryCanvas",true,false) as Control
@@ -86,5 +86,5 @@ func _run() -> void:
 	if not ResourceLoader.exists("res://ui_skin/panel.png") or not ResourceLoader.exists("res://ui_skin/slot.png") or not ResourceLoader.exists("res://ui_skin/tab_active.png") or not ResourceLoader.exists("res://ui_skin/portrait_backdrop.png"):
 		_fail("The custom artwork assets are missing")
 		return
-	print("INVENTORY_DESKTOP_LAYOUT_OK 1600x900 slots=15 tabs=4 art=true")
+	print("INVENTORY_DESKTOP_LAYOUT_OK 1600x900 slots=12 tabs=4 art=true")
 	quit(0)

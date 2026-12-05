@@ -25,6 +25,7 @@ var desktop_creator := false
 var preview_base_scale := 1.0
 var preview_bottom := 0.0
 var mute_button:Button
+var testing_branch_button:Button
 
 func _refresh_mute_button(_ignored:bool=false)->void:
 	if is_instance_valid(mute_button):
@@ -70,6 +71,23 @@ func _ready():
 	# Keep this clickable above the full-screen menu container and backdrop.
 	move_child(mute_button,get_child_count()-1)
 	mute_button.z_index=5
+	# Standalone PC testing access, deliberately outside the central menu list.
+	if not PHONE_QUALITY.is_phone():
+		testing_branch_button=Button.new()
+		testing_branch_button.name="TestingBranchRoom"
+		testing_branch_button.text="Testing Branch Room"
+		testing_branch_button.anchor_left=1.0
+		testing_branch_button.anchor_right=1.0
+		testing_branch_button.offset_left=-256.0
+		testing_branch_button.offset_right=-18.0
+		testing_branch_button.offset_top=18.0
+		testing_branch_button.offset_bottom=69.0
+		testing_branch_button.add_theme_font_override("font",font)
+		testing_branch_button.add_theme_font_size_override("font_size",19)
+		testing_branch_button.z_index=6
+		testing_branch_button.disabled=true
+		testing_branch_button.pressed.connect(enter_testing_branch_room)
+		add_child(testing_branch_button)
 	# Both PC and Android main menus use the entire screen; the CenterContainer
 	# places the compact scroll panel in the actual viewport center.
 	var scroll := ScrollContainer.new()
@@ -102,6 +120,7 @@ func _ready():
 		_content_ready()
 
 func _content_ready() -> void:
+	if is_instance_valid(testing_branch_button):testing_branch_button.disabled=false
 	main_menu()
 	# If Android stopped before the forest was ready, surface the last
 	# persisted startup checkpoint so a screenshot can identify the stage.
@@ -132,6 +151,7 @@ func _refresh_menu_geometry() -> void:
 	content.custom_minimum_size.x=width-10.0
 
 func clear():
+	if is_instance_valid(testing_branch_button):testing_branch_button.hide()
 	_remove_preview()
 	if menu_scroll != null:
 		_refresh_menu_geometry()
@@ -161,6 +181,7 @@ func button(value: String, callback: Callable):
 	b.pressed.connect(callback)
 func main_menu():
 	clear()
+	if is_instance_valid(testing_branch_button):testing_branch_button.show()
 	# The panel itself stays compact, but its parent spans the full screen.
 	menu_scroll.get_parent().set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_refresh_menu_geometry()
@@ -241,6 +262,13 @@ func settings():
 		status.text = BOOT_DIAGNOSTICS.summary()
 		content.add_child(status)
 	button("Back",main_menu)
+func enter_testing_branch_room()->void:
+	if ForestLoading.visible:return
+	BOOT_DIAGNOSTICS.begin_world()
+	ForestLoading.begin()
+	ForestLoading.report(0.12,"Preparing cleric combat testing room...")
+	get_tree().change_scene_to_file("res://testing_branch_room.tscn")
+
 func enter_combat_test_arena()->void:
 	if not profile.has_section("hero"):
 		creator()
