@@ -372,3 +372,6 @@ Next gate: user adjusts, saves and approves actual fit; then rework base/armor c
 
 ## 2026-12-05 — Release current local improvements, then redesign
 First publish current locally tested PC HUD, 12-slot inventory, free portrait camera, Actions/Bonus Actions, level-one Cleric practice room, Sacred Flame, corpse loot, PC pause and damage ranges. Preserve current Android controls and game systems. After release verification, enter planning of selectable predefined characters and narrative/plot. Do not remove the creator or replace character models in this checkpoint. Armor fitting experiments remain archived local-only and require user visual signoff.
+
+### 2026-12-05 immediate publication blocker
+Restore same-version v0.3.278 build 299 publication: default Godot 4.5 project feature declaration currently blocks historical content-pack reuse. Fix narrowly, rerun fingerprint and pack reuse gates, push repair, verify APK, Windows ZIP, both update manifests, content reuse before beginning planned character-selector design.

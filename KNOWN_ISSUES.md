@@ -386,3 +386,6 @@ UI currently registers one female Valkyrie set; manual user validation pending. 
 
 ## 2026-12-05 — Release checkpoint outstanding QA
 Godot headless scene suites still print dummy renderer RID/Font/CanvasItem/ObjectDB cleanup warnings; pc_platform_smoke passes with a null-material shader-parameter warning. No physical Android UI/performance/controls test performed in this checkpoint. Return to Hub remains disabled because no dedicated Hub scene. Original player modular armor remains visibly unapproved; preserve local Valkyrie fitting and sources off-release. Do not confuse source-based launchers with published Windows binary or infer release from local smoke alone.
+
+### 2026-12-05 build 299 content fingerprint failure
+GitHub Actions 47541552571 failed after complete Godot regression suite at test_project_fingerprint_stability_v242.py: config/features=PackedStringArray("4.5") auto-emitted by editor was considered a new import setting despite historical same Godot 4.5 baseline. Local narrowly scoped code/test repair passes; published release not yet verified. Do not bypass real import setting change detection, and do not cause unnecessary multi-GB repack/download.

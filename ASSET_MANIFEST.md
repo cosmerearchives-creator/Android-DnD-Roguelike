@@ -325,3 +325,6 @@ Local trial uses res://assets/armor_preview_local/valkyrie_female_rig_fit_trial.
 
 ## 2026-12-05 — Checkpoint packaging boundary
 No new supplied armor skeleton/texture/model is approved for gameplay integration. Original 28-bone female Valkyrie candidate and all four 2048px source PBR maps remain preserved in local Leather Armor Extraction Review; res://assets/armor_preview_local and all test viewers/fit tools remain untracked and excluded from this release candidate. Ship only gameplay/UI script and scene changes, plus tests/docs; no source texture compression/downscale or bone map changes. Existing release content-pack fingerprint/reuse logic must remain intact.
+
+### 2026-12-05 historical content preservation gate
+No source assets modified for build 299 CI repair. Existing published source hashes and 2048px PBR images, all user rigs/bone maps unchanged. The default Godot 4.5 config/features declaration must not force a new multi-GB content download; changed/custom features and renderer/import settings must invalidate fingerprints. Scripts-only repair; release pack SHA and URL equivalence require new Actions verification.

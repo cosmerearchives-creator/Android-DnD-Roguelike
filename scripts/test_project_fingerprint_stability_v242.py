@@ -17,6 +17,17 @@ alternative=baseline.replace(b"window/handheld/orientation=1",b"window/handheld/
 alternative=alternative.replace(b"window/size/viewport_width=720",b"window/size/viewport_width=1280")
 alternative=alternative.replace(b"window/size/viewport_height=1280",b"window/size/viewport_height=720")
 assert module.project_import_fingerprint_bytes(alternative)==baseline
+# Godot 4.5 writes its default feature declaration when opening the project;
+# the baseline implicitly used that same feature set. Reuse historical packs.
+implicit_45=alternative.replace(b'run/main_scene="res://front_menu.tscn"',
+    b'run/main_scene="res://front_menu.tscn"\nconfig/features=PackedStringArray("4.5")')
+assert module.project_import_fingerprint_bytes(implicit_45)==baseline
+# Any changed or additional engine feature still invalidates imported content.
+for features in [b'PackedStringArray("4.6")',b'PackedStringArray("4.5", "GL Compatibility")',
+                 b'PackedStringArray("4.5", "new_custom_feature")']:
+    changed_features=implicit_45.replace(b'PackedStringArray("4.5")',features)
+    assert module.project_import_fingerprint_bytes(changed_features)!=baseline, (
+        "Changed/additional engine features must invalidate old content")
 # Non-content changes elsewhere in project.godot also must not invalidate PCKs.
 alternative+=b'\n[input]\nquick_menu={"deadzone":0.5}\n'
 assert module.project_import_fingerprint_bytes(alternative)==baseline

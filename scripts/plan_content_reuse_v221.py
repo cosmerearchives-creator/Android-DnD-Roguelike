@@ -40,6 +40,13 @@ def project_import_fingerprint_bytes(content):
             if b"=" not in line:continue
             key,value=line.split(b"=",1)
             key=key.strip()
+            # Godot 4.5 writes its versioned default feature declaration when
+            # opening project.godot in the editor. The published v0.3.239
+            # baseline implicitly used the same 4.5 feature set. Treat only
+            # this exact default as equivalent; new/changed features still
+            # invalidate all affected packs, as do renderer/import settings.
+            if section==b"application" and key==b"config/features" and value.strip()==b'PackedStringArray("4.5")':
+                continue
             if (section in (b"rendering",b"importer_defaults",b"filesystem")
                     or (section==b"application" and key==b"config/features")):
                 relevant.append((section,key,value.strip()))

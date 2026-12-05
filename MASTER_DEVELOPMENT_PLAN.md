@@ -471,3 +471,6 @@ Approved permanent character-creator-like developer fitting UI, not a change to 
 
 ## 2026-12-05 — Approved publishing checkpoint before direction reset
 User authorizes shipping the locally tested PC interface and combat work before beginning the new character-selector strategy. Preserve the current character creator and gameplay in this checkpoint release (do not delete yet). Future redesign planning: replace the creator with a predefined-character selector; locked weapon specialization with separately attached/upgradable weapons and integrated outfit meshes is a proposed approach, not implemented. Game title Forests of Hell remains a placeholder. No story, roster or character selection mechanics finalized.
+
+### 2026-12-05 publication recovery before character selector planning
+Source v0.3.278 build 299 was pushed and full Godot CI passed; content pack export failed solely at project default-feature fingerprint compatibility. Repair only the exact Godot 4.5 default equivalence, add regression proof for changed features, and re-run full signed release workflow. Preserve prior source snapshot, gameplay, user assets and independent local armor review, then resume character-selector narrative planning after publication verified.

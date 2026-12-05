@@ -533,3 +533,6 @@ Saved fitting adjustments are review records and do not imply production equipme
 
 ## 2026-12-05 — Approval: preservation release before narrative redesign
 User approved promoting the current locally tested gameplay/UI source to a stable release before embarking on a new design direction. No authorization to ship visibly flawed Valkyrie armor, to replace the creator immediately, to invent new skeletons, or to delete previous models/data. Future character-selector design and fixed weapon specialties remain planning. Forests of Hell is a temporary name.
+
+### 2026-12-05 stable content-pack reuse policy clarification
+Godot 4.5 editor-inserted default config/features=PackedStringArray("4.5") is equivalent to the implicit same version baseline used in previously published content packs. This precise string is exempt from a needless rebuild; a different or added feature, changed rendering/import settings, new source files or modified assets remain fingerprint-invalidating. Never bypass the reuse guards or re-download unchanged historical packs.
