@@ -474,3 +474,6 @@ User authorizes shipping the locally tested PC interface and combat work before 
 
 ### 2026-12-05 publication recovery before character selector planning
 Source v0.3.278 build 299 was pushed and full Godot CI passed; content pack export failed solely at project default-feature fingerprint compatibility. Repair only the exact Godot 4.5 default equivalence, add regression proof for changed features, and re-run full signed release workflow. Preserve prior source snapshot, gameplay, user assets and independent local armor review, then resume character-selector narrative planning after publication verified.
+
+### 2026-12-05 — Publish milestone v0.3.278 finished
+Stable checkpoint v0.3.278 build299 verified on GitHub Actions 47544511561 and release tag targeting 4e32a39. Current PC HUD, 12-slot inventory, action panel, Cleric trial Sacred Flame, corpse loot and pause UI retained with original character creator intact. Content fingerprint repaired and all unchanged packs retain previous URLs and hashes, avoiding repeated multi-GB downloads. Next work Planning Mode for selectable predefined characters and plot, then separately implement agreed redesign. No physical device acceptance yet.

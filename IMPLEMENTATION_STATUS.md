@@ -401,3 +401,6 @@ Local Godot targeted PASS: minimal_inventory_12_local_smoke, minimal_inventory_f
 
 ### 2026-12-05 v0.3.278 build 299 publishing recovery
 Initial full CI run 47541552571: checkout/toolchain/import and export both platforms SUCCESS (including full Godot runtime regressions); Export downloadable content packs and compact installers FAILED at the historical project fingerprint test. Actual issue: editor-generated default Godot 4.5 feature config differs textually from baseline; does not establish changed importer/renderer/asset source. Precise allowed-default canonicalization and tests pass locally, including refusal to treat changed/custom feature declarations as unchanged. Workflow retry/release not yet verified.
+
+### 2026-12-05 — RELEASE VERIFIED v0.3.278 build 299
+Push commit 4e32a39 exact main HEAD and release target; successful GitHub Actions 47544511561 full Godot test, content preparation, package, Android production signing, artifact upload, stable release. APK size 120092965 bytes, PC ZIP 127831693 bytes. Published update manifests map 0.3.278 code299 to the exact release APK/ZIP SHA256 hashes. Historical 6 Android + 6 Windows PCK URLs/SHA256/sizes reused byte-identically from published 0.3.277 manifests. Outstanding device-level GUI/updater tests; no Valkyrie preview integration.

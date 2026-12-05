@@ -389,3 +389,6 @@ Godot headless scene suites still print dummy renderer RID/Font/CanvasItem/Objec
 
 ### 2026-12-05 build 299 content fingerprint failure
 GitHub Actions 47541552571 failed after complete Godot regression suite at test_project_fingerprint_stability_v242.py: config/features=PackedStringArray("4.5") auto-emitted by editor was considered a new import setting despite historical same Godot 4.5 baseline. Local narrowly scoped code/test repair passes; published release not yet verified. Do not bypass real import setting change detection, and do not cause unnecessary multi-GB repack/download.
+
+### 2026-12-05 — Build 299 fingerprint CI failure resolved
+Failed run 47541552571 fixed by exact default Godot 4.5 feature compatibility exception, with changed renderer/custom feature invalidation intact. Successful rerun 47544511561 published v0.3.278 with signed binaries and manifests; all existing PCK URL/size/hash values retained across 0.3.277->0.3.278. Existing Godot dummy-renderer shutdown warnings still appear in some local tests. Physical Android and PC update installation not yet exercised.

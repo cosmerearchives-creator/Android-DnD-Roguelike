@@ -328,3 +328,6 @@ No new supplied armor skeleton/texture/model is approved for gameplay integratio
 
 ### 2026-12-05 historical content preservation gate
 No source assets modified for build 299 CI repair. Existing published source hashes and 2048px PBR images, all user rigs/bone maps unchanged. The default Godot 4.5 config/features declaration must not force a new multi-GB content download; changed/custom features and renderer/import settings must invalidate fingerprints. Scripts-only repair; release pack SHA and URL equivalence require new Actions verification.
+
+### 2026-12-05 — Published original content reuse verified
+For v0.3.278 build299, compared released content-android.json and content-windows.json against v0.3.277: six existing packs per platform preserve all URLs, SHA256 hashes and byte sizes. Historical character pack from v0.3.266, remaining five from v0.3.227 unchanged. No armor preview candidate or unapproved new rig/texture exported. Production main APK/PC ZIP only updated; no forced multi-GB source pack replacement.

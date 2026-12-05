@@ -375,3 +375,6 @@ First publish current locally tested PC HUD, 12-slot inventory, free portrait ca
 
 ### 2026-12-05 immediate publication blocker
 Restore same-version v0.3.278 build 299 publication: default Godot 4.5 project feature declaration currently blocks historical content-pack reuse. Fix narrowly, rerun fingerprint and pack reuse gates, push repair, verify APK, Windows ZIP, both update manifests, content reuse before beginning planned character-selector design.
+
+### 2026-12-05 — Release checkpoint completed; next: character selector planning
+Verified release v0.3.278 build299 on GitHub via successful workflow 47544511561, matching update manifests and historical pack reuse. Next user-authorized design phase is to define predefined selectable characters, their motivations and central story/world without constraining design to the working title Forests of Hell; then separately approve any creator retirement, character/weapon model changes and their integration tests. Do not delete preserved sources/backups.

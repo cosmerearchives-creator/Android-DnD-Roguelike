@@ -536,3 +536,6 @@ User approved promoting the current locally tested gameplay/UI source to a stabl
 
 ### 2026-12-05 stable content-pack reuse policy clarification
 Godot 4.5 editor-inserted default config/features=PackedStringArray("4.5") is equivalent to the implicit same version baseline used in previously published content packs. This precise string is exempt from a needless rebuild; a different or added feature, changed rendering/import settings, new source files or modified assets remain fingerprint-invalidating. Never bypass the reuse guards or re-download unchanged historical packs.
+
+### 2026-12-05 — CI verified unchanged content assets
+Release v0.3.278 preserves all historical content-pack references on Android and Windows; only exact original Godot 4.5 default features are fingerprint-equivalent. Actual import/renderer/new features must continue to invalidate packs. User approval to replace the creator with selector is planning direction only; current functioning creator stays in version 0.3.278.
