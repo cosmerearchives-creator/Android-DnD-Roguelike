@@ -13,10 +13,10 @@ func _run()->void:
 	assert(CASTING.component_blocker("True Strike", false, {"free_hand":true}) == "")
 	assert(CASTING.component_blocker("Light", true, {"displayed_symbol":true}) == "")
 	assert(CASTING.component_blocker("Guiding Bolt", true, {"held_focus":true}) == "Free a hand")
-	assert(CASTING.component_blocker("Bane", true, {"held_focus":true}) == "")
-	assert(CASTING.component_blocker("Chromatic Orb", true, {"held_focus":true}) == "50 gp diamond required")
-	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true}) == "Free a hand for the material")
-	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true,"free_hand":true}) == "")
+	assert(CASTING.component_blocker("Bane", true, {"held_focus":true}) == "Free a hand")
+	assert(CASTING.component_blocker("Chromatic Orb", true, {"diamond":true}) == "Free a hand")
+	assert(CASTING.component_blocker("Chromatic Orb", true, {"free_hand":true}) == "")
+	assert(CASTING.component_blocker("Chromatic Orb", false, {"free_hand":true}) == "Cannot speak")
 	var higher := {"resources": {"mana":{"remaining":2,"max":2}},"mana_spell_levels":[1,2]}
 	assert(CASTING.available_slot_levels("Wizard",higher) == [1,2])
 	assert(CASTING.available_slot_levels("Warlock",higher).is_empty())
@@ -40,7 +40,7 @@ func _run()->void:
 	state=REST.load_state("arcane-check","Wizard",1,"user://arcane-check.cfg")
 	assert(not CASTING.recover_arcane_slot(state,2000.0))
 	assert(CASTING.recover_arcane_slot(state,88000.0))
-	assert(CASTING.prepared("Wizard",{"INT":10},["Shield","Jump"],["Fire Bolt","Jump","Jump","Shield"])==["Jump"])
+	assert(CASTING.prepared("Wizard",{"INT":10},["Shield","Jump"],["Jump"])==CASTING.preparation_options("Wizard",[]))
 	var hero:=ConfigFile.new()
 	hero.set_value("hero","generation","class-casting-candidate")
 	hero.set_value("hero","race","Human")
@@ -63,7 +63,7 @@ func _run()->void:
 	assert(available.count("Shield of Faith")==1 and available.has("Divine Favor"))
 	world._assign_spell_hotbar(0, "Healing Word")
 	world._assign_spell_hotbar(1, "Bane")
-	assert(world._spell_hotbar[0] == "Healing Word" and world._spell_hotbar[1].is_empty())
+	assert(world._spell_hotbar[0] == "Healing Word" and world._spell_hotbar[1] == "Bane")
 	world._spell_hotbar[0] = ""
 	world._load_combat_status()
 	assert(world._spell_hotbar[0] == "Healing Word")
@@ -212,9 +212,9 @@ func _run()->void:
 	assert(world.class_effect_active("Detect Magic"))
 	assert(world.world_clock.elapsed-time_before>=606.0 and world.world_clock.elapsed-time_before<608.0)
 	var studied := {"spellbook": ["Detect Magic"], "prepared_spells": [], "scores": {"INT": 16}}
-	assert("Detect Magic" not in CASTING.available_spells("Wizard",studied))
+	assert("Detect Magic" in CASTING.available_spells("Wizard",studied))
 	assert(CASTING.ritual_spells("Wizard",studied)==["Detect Magic"])
-	assert(CASTING.ritual_spells("Cleric",studied).is_empty())
+	assert(CASTING.ritual_spells("Cleric",studied)==["Detect Magic"])
 	assert(CASTING.preparation_seconds(["Bless","Detect Magic"],["Detect Magic","Bless"])==0.0)
 	assert(CASTING.preparation_seconds(["Bless"],["Bane","Detect Magic"])==120.0)
 	var distant_area := Vector3(95,0,95)
@@ -361,11 +361,8 @@ func _run()->void:
 	world._hero_class="Wizard"
 	world.player_character["spellbook"]=["Chromatic Orb"]
 	world.player_character["prepared_spells"]=["Chromatic Orb"]
-	assert(world._cast_blocker("Chromatic Orb")=="50 gp diamond required")
-	assert(INVENTORY.new().add_item("spell_diamond"))
 	assert(world._cast_blocker("Chromatic Orb")=="")
 	world._cast_class_spell("Chromatic Orb","cold")
-	assert(INVENTORY.new().count_of("spell_diamond")==1)
 	var chill:=CASTING.strike_profile("Wizard",{"INT":16},"Chill Touch")
 	chill["spell"]="Chill Touch"
 	chill["attack_bonus"]=100
@@ -384,10 +381,10 @@ func _run()->void:
 	world.rest_state=REST.new_state("Cleric")
 	CASTING.register_resources("Cleric",{"WIS":16},world.rest_state)
 	world.player_actions=ACTIONS.initial()
-	assert(world._cast_blocker("Protection from Evil and Good")=="Holy water required")
+	assert(world._cast_blocker("Protection from Evil and Good")=="")
 	assert(INVENTORY.new().add_item("holy_water"))
 	world._cast_class_spell("Protection from Evil and Good")
-	assert(INVENTORY.new().count_of("holy_water")==0)
+	assert(INVENTORY.new().count_of("holy_water")==1)
 	assert(world.protected_from_creature({"stats":{"creature_type":"fey"}}))
 	assert(not world.protected_from_creature({"stats":{"creature_type":"beast"}}))
 	world.player_actions=ACTIONS.initial()

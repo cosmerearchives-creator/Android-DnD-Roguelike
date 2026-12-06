@@ -184,7 +184,9 @@ func _ready() -> void:
 	panel.add_child(vertical)
 	title.text = "FORESTS OF HELL"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var serif:Font=preload("res://hud_serif.ttf")
+	var serif:Font=ThemeDB.fallback_font
+	if ResourceLoader.exists("res://hud_serif.ttf", "Font"):
+		serif=load("res://hud_serif.ttf") as Font
 	title.add_theme_font_override("font",serif)
 	title.add_theme_font_size_override("font_size",42)
 	title.add_theme_color_override("font_color",Color("#d7b68d"))

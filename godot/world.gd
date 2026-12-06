@@ -2757,7 +2757,6 @@ func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector
 	var cantrip := bool(detail.get("cantrip", false))
 	var level := 0 if cantrip else _spend_casting_slot(spell)
 	if not cantrip and level == 0: return
-	if spell=="Protection from Evil and Good":INVENTORY.new().remove_item("holy_water")
 	var cost:=CLASS_CASTING.action_cost(spell)
 	if not action_already_spent:
 		if cost=="action":_spend_primary_action()

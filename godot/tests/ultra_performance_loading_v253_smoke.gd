@@ -30,6 +30,7 @@ func _run()->void:
 	root.add_child(menu)
 	await process_frame
 	menu.settings()
+	(menu.content.get_node("Menu_Performance") as Button).pressed.emit()
 	await process_frame
 	var selector:=menu.find_child("PhoneQualityPreset",true,false) as OptionButton
 	if not is_instance_valid(selector) or selector.item_count!=5 or selector.selected!=0:

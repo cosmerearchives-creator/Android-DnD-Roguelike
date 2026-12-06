@@ -970,3 +970,8 @@ release.
 
 ## 2026-12-06 — v0.3.280 publication handoff
 The combined local update has passed Godot 4.5.1 editor import/parse, the combined UI/gameplay assertions, and complete Gnome and Unknown Shifter creation → original gameplay hub → menu → saved-hub reload flows. The published candidate is versionCode 301 / versionName 0.3.280. CI is responsible for signed Android and Windows release packaging and update-manifest generation. Publication is not considered verified until the GitHub Actions run and attached release artifacts are inspected. Outstanding device/manual checks remain listed in `KNOWN_ISSUES.md` and `TEST_CHECKLIST.md`.
+## 2026-12-06 — v0.3.280 CI repair
+
+GitHub Actions run 47712770845 stopped before export because the phone graphics smoke test still expected the preset selector on the old Settings page. The local repair follows the current Performance and Dev Menu navigation, uses the restored main menu layout for the responsive check, and aligns spellcasting coverage with automatic spell access and the removal of material components. Protection from Evil and Good now preserves holy water in inventory. The loading autoload uses the Godot fallback font until the game font is importable.
+
+Godot 4.5.1 local checks passed for phone graphics presets, Ultra Performance startup, world diagnostics, desktop and simulated Android main menu layout, and desktop and simulated Android spellcasting. Some checks logged teardown resource warnings and exited successfully. The production workflow has not rerun and the APK and Windows ZIP remain unverified.

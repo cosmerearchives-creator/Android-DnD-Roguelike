@@ -39,6 +39,8 @@ func _run() -> void:
 	root.add_child(menu)
 	await process_frame
 	menu.settings()
+	(menu.content.get_node("Menu_Dev_Menu") as Button).pressed.emit()
+	(menu.content.get_node("Menu_World_Diagnostics") as Button).pressed.emit()
 	await process_frame
 	var picker:=menu.find_child("WorldDiagnosticMode",true,false) as OptionButton
 	assert(picker!=null and picker.item_count==DIAG.OPTIONS.size())
