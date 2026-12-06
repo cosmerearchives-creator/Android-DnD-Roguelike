@@ -85,6 +85,8 @@ var _prepared_spells:Array=[]
 var _background_languages:Array=[]
 var _starting_equipment:Dictionary={}
 var _equipment_choices:Array=[]
+var _origin_handoff_id:String=""
+var _origin_gold_only:bool=false
 
 func _ready() -> void:
 	tab_tex=_load_image(PSD_ROOT+"top_button.png")
@@ -128,6 +130,7 @@ func _ready() -> void:
 	gender_selection=str(_profile.get_value("hero","gender_display",appearance.get("gender","Female")))
 	if gender_selection not in ["Male","Female"]:gender_selection="Female"
 	APPEARANCE.switch_gender(appearance,gender_selection)
+	_consume_origin_handoff()
 	selected_height_inches=clampf(68.0*float(appearance.get("height_scale",1.0)),30.0,120.0)
 	selected_weight_lb=clampf(145.0*float(appearance.get("weight_scale",1.0)),40.0,300.0)
 	_ui_root=Control.new()
@@ -139,9 +142,58 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_build()
 	_fit()
-	_select_page("Race")
+	_select_page("Appearance" if _origin_handoff_id=="unknown_gnome" else "Race")
 	cancelled.connect(func():get_tree().change_scene_to_file("res://front_menu.tscn"))
 
+# Consume only this one-time origin selection, never overwrite a valid existing hero save.
+func _consume_origin_handoff()->void:
+	var incoming:=ConfigFile.new()
+	var path:="user://origin_creation_handoff.cfg"
+	if incoming.load(path)!=OK:
+		return
+	_origin_handoff_id=str(incoming.get_value("origin","id",""))
+	if _origin_handoff_id=="":
+		return
+	# New origin means a new character; never inherit an existing save’s class, spells,
+	# scores, equipment or proficiencies before applying the chosen origin.
+	_selected_class="Fighter"
+	_selected_background="Soldier"
+	_class_skills=[]
+	_background_replacements=[]
+	_background_languages=[]
+	_rolled_scores=[]
+	_assigned_scores=[]
+	_racial_choices={}
+	_cantrips=[]
+	_spellbook=[]
+	_prepared_spells=[]
+	_equipment_choices=[]
+	_starting_equipment={}
+	var chosen_race:String=str(incoming.get_value("origin","race",""))
+	if RACES.GROUPS.has(chosen_race):
+		appearance["race"]=chosen_race
+		var chosen_subrace:String=str(incoming.get_value("origin","subrace",""))
+		appearance["subrace"]=chosen_subrace if chosen_subrace in RACES.subraces(chosen_race) else ""
+	_hero_name=str(incoming.get_value("origin","name","Avatar"))
+	if _origin_handoff_id=="unknown_gnome":
+		_selected_class="Wizard"
+		_selected_background="Hermit"
+		_class_skills=incoming.get_value("origin","class_skills",["Arcana","Investigation"])
+		_background_replacements=[]
+		_background_languages=incoming.get_value("origin","background_languages",["Elvish"])
+		_cantrips=incoming.get_value("origin","cantrips",[])
+		_spellbook=incoming.get_value("origin","spellbook",[])
+		_prepared_spells=_spellbook.slice(0,mini(4,_spellbook.size()))
+		var scores:Variant=incoming.get_value("origin","abilities",[])
+		if scores is Array and scores.size()==6 and CORE.valid_assignment(scores,scores):
+			_rolled_scores=scores.duplicate()
+			_assigned_scores=scores.duplicate()
+		_origin_gold_only=bool(incoming.get_value("origin","gold_only",false))
+		_starting_equipment={}
+		_equipment_choices.clear()
+	var cleanup:int=DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if cleanup!=OK:
+		push_warning("Could not remove consumed origin handoff: "+str(cleanup))
 func _load_image(path:String) -> Texture2D:
 	var resource:Resource=load(path) if ResourceLoader.exists(path) else null
 	if resource is Texture2D:return resource as Texture2D
@@ -1745,8 +1797,8 @@ func _finish() -> void:
 		_select_page("Background")
 		_warning_label.text="Complete background language choices."
 		return
-	var computed_equipment:Dictionary=CHAR_PROFILE.equipment_from_choices(_selected_class,_equipment_choices,_selected_background)
-	if computed_equipment.is_empty():
+	var computed_equipment:Dictionary={} if _origin_gold_only else CHAR_PROFILE.equipment_from_choices(_selected_class,_equipment_choices,_selected_background)
+	if computed_equipment.is_empty() and not _origin_gold_only:
 		_select_page("Equipment")
 		_warning_label.text="Finish your starting equipment choices."
 		return
@@ -1764,6 +1816,8 @@ func _finish() -> void:
 	_profile.set_value("hero","prepared_spells",_prepared_spells.duplicate())
 	_profile.set_value("hero","background_languages",_background_languages.duplicate())
 	_profile.set_value("hero","starting_equipment",_starting_equipment.duplicate(true))
+	_profile.set_value("hero","origin_id",_origin_handoff_id)
+	_profile.set_value("hero","ability_generation_method","origin_point_buy" if _origin_gold_only else "rolled")
 	_profile.set_value("hero","name",_hero_name)
 	_profile.set_value("hero","model",0)
 	_profile.set_value("hero","gender_display",gender_selection)
@@ -2122,6 +2176,12 @@ func _choose_background(value:String)->void:
 	_select_page("Background")
 
 func _show_equipment_page()->void:
+	if _origin_gold_only:
+		_control_label("Starting Gold Only • 5 GP",36,24)
+		_control_label("Your Hermit origin starts without equipment. The 5 GP is granted by your background.",94,17)
+		controls.custom_minimum_size.y=620.0
+		FANTASY.style_tree(controls)
+		return
 	_control_label("Starting Equipment",20,26)
 	var groups:Array=CHAR_PROFILE.STARTING_EQUIPMENT_OPTIONS.get(_selected_class,[])
 	var y:float=94.0

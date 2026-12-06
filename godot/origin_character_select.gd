@@ -1,0 +1,1872 @@
+extends Control
+## Origin roster with save-safe handoff to the existing gameplay character creator.
+const FONT: Font = preload("res://hud_serif.ttf")
+const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
+const IDLE_SOURCE=preload("res://assets/origin_preview_local/unknown_shifter_source.glb")
+const RACIAL_RULES=preload("res://racial_rules.gd")
+const CHARACTER_PROFILE=preload("res://character_profile.gd")
+const LEVEL_ONE_SPELLS=preload("res://level_one_spells.gd")
+const SPELL_ICONS=preload("res://spell_icon_registry.gd")
+const GNOME_CLASS_SKILLS=["Arcana","Investigation"]
+const ABILITIES=["STR","DEX","CON","INT","WIS","CHA"]
+const ABILITY_DEFAULT=[8,15,14,15,10,8]
+const POINT_COSTS={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9}
+const BENCH_SOURCE=preload("res://assets/origin_preview_local/ancient_stone_bench_source.glb")
+const GRASS_SOURCE=preload("res://assets/terrain/grass_0.jpg")
+const GRASS_ORM=preload("res://assets/terrain/grass_1.png")
+const GRASS_NORMAL=preload("res://assets/terrain/grass_2.png")
+const GRASS_SHADER=preload("res://assets/origin_preview_local/origin_grass_atlas.gdshader")
+const GNOME_SITTING_SOURCE=preload("res://assets/origin_preview_local/unknown_gnome_sitting_source.glb")
+const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
+const ROSTER := [
+    {"id":"john","name":"John","race":"Human","type":"Origin character","model":"res://assets/male_no_race_base.glb"},
+    {"id":"jane","name":"Jane","race":"Human","type":"Origin character","model":"res://assets/female_no_race_base.glb"},
+    {"id":"vaelith","name":"Vaelith","race":"Astral Elf","type":"Mysterious guide","model":"res://assets/astral_preview_local/violet_astral_enchantress_source.glb"},
+    {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/origin_preview_local/unknown_gnome_source.glb"},
+    {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},
+    {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","type":"Origin character","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
+]
+const GOLD := Color("#d7b68d")
+const WHITE := Color("#f8f0e4")
+const DIM := Color("#aa9d90")
+var selection := 0
+var current_step: String = "Origin"
+var race_view: Control
+var race_navigation_nodes: Dictionary = {}
+var race_field_values: Dictionary = {}
+var origin_panel: PanelContainer
+var character_details_panel: PanelContainer
+var race_center_name: Label
+var race_feature_list: BoxContainer
+var race_step_log: String = ""
+var wizard_class_view: PanelContainer
+var wizard_class_label: Label
+var wizard_class_features: RichTextLabel
+var wizard_skill_summary: Label
+var cantrip_view:PanelContainer
+var cantrip_grid:GridContainer
+var cantrip_card_buttons:Dictionary={}
+var chosen_wizard_cantrips:Array[String]=[]
+var chosen_wizard_spells:Array[String]=[]
+var spell_view:PanelContainer
+var spell_grid:GridContainer
+var spell_card_buttons:Dictionary={}
+var spell_selection_count:Label
+var back_button:Button
+var summary_chosen:RichTextLabel
+var background_view:PanelContainer
+var abilities_view:PanelContainer
+var ability_buttons:Dictionary={}
+var ability_points_label:Label
+var ability_scores:Array[int]=[8,15,14,15,10,8]
+var ability_allocated:bool=false
+var bench_instances:Array[Node3D]=[]
+var sitting_started:bool=false
+var focus_tween:Tween
+var stage_figures:Array[Node3D]=[]
+var stage_seats:Array[Dictionary]=[]
+var selected_origin:bool=false
+var background_rect:TextureRect
+var initial_camera_view:bool=true
+var character_standing:Dictionary={}
+var character_ground_positions:Dictionary={}
+var character_ground_generation:Dictionary={}
+var camera_animation:Tween
+var selection_seat_index:int=-1
+var bench_click_buttons:Array[Button]=[]
+var cantrip_selection_count:Label
+var gnome_sitting_reference:Node3D
+var gnome_sitting_import_report:Dictionary={}
+var render_area: SubViewportContainer
+var viewport: SubViewport
+var stage: Node3D
+var model: Node3D
+var camera: Camera3D
+var info_title: Label
+var info_origin: Label
+var info_detail: RichTextLabel
+var chosen_label: Label
+var action_button: Button
+var status: Label
+var drag := false
+var display_angle := 0.0
+var portrait_grid: GridContainer
+var portrait_buttons: Array[Button] = []
+var portrait_scenes: Array[SubViewport] = []
+var nav_labels: Array[Label] = []
+var orbit_yaw:=0.0
+var orbit_pitch:=0.10
+var orbit_target:=Vector3(0,1,0)
+var orbit_distance:=3.8
+var mouse_left:=false
+var mouse_right:=false
+var preview_platform:Node3D
+var idle_source: String = ""
+var chosen_idle_clip: String = ""
+var retarget_report:Dictionary={}
+var idle_source_figure:Node3D
+var rng:=RandomNumberGenerator.new()
+func _ready() -> void:
+    rng.randomize()
+    idle_source_figure=IDLE_SOURCE.instantiate()
+    idle_source_figure.name="RetargetReferenceRig"
+    gnome_sitting_reference=GNOME_SITTING_SOURCE.instantiate()
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _layout()
+    _create_all_stage_characters()
+    _show_roster_overview()
+    resized.connect(_reflow)
+    call_deferred("_reflow")
+func _label(text:String, font_size:int, color:Color=WHITE) -> Label:
+    var l := Label.new()
+    l.text = text
+    l.add_theme_font_override("font",FONT)
+    l.add_theme_font_size_override("font_size",font_size)
+    l.add_theme_color_override("font_color",color)
+    return l
+func _frame() -> StyleBoxFlat:
+    var style:=StyleBoxFlat.new()
+    style.bg_color=Color(0,0,0,0.96)
+    style.border_color=GOLD
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(15)
+    style.content_margin_left=18
+    style.content_margin_right=18
+    style.content_margin_top=14
+    style.content_margin_bottom=14
+    return style
+func _button(text:String) -> Button:
+    var b:=Button.new()
+    b.text=text
+    b.add_theme_font_override("font",FONT)
+    b.add_theme_font_size_override("font_size",21)
+    b.add_theme_color_override("font_color",WHITE)
+    var normal:=_frame()
+    normal.bg_color=Color("#10191c")
+    var hover:=normal.duplicate() as StyleBoxFlat
+    hover.bg_color=Color("#17343a")
+    b.add_theme_stylebox_override("normal",normal)
+    b.add_theme_stylebox_override("hover",hover)
+    b.add_theme_stylebox_override("pressed",hover)
+    return b
+func _layout() -> void:
+    var black:=ColorRect.new()
+    black.color=Color.BLACK
+    black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    black.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    add_child(black)
+    _build_navigation()
+    var left:=PanelContainer.new()
+    origin_panel=left
+    left.name="OriginPanel"
+    left.add_theme_stylebox_override("panel",_frame())
+    left.anchor_left=0.14
+    left.anchor_right=0.43
+    left.anchor_top=0.08
+    left.anchor_bottom=0.82
+    add_child(left)
+    var lcol:=VBoxContainer.new()
+    lcol.add_theme_constant_override("separation",14)
+    left.add_child(lcol)
+    var title:=_label("Origin",35)
+    title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    lcol.add_child(title)
+    chosen_label=_label("John",23)
+    chosen_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    lcol.add_child(chosen_label)
+    var line:=HSeparator.new()
+    lcol.add_child(line)
+    var origin_label:=_label("Origin Characters",23,GOLD)
+    origin_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    lcol.add_child(origin_label)
+    var scroll:=ScrollContainer.new()
+    scroll.name="OriginsScroll"
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+    scroll.custom_minimum_size.y=350
+    lcol.add_child(scroll)
+    portrait_grid=GridContainer.new()
+    portrait_grid.name="OriginPortraitGrid"
+    portrait_grid.columns=3
+    portrait_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    portrait_grid.add_theme_constant_override("h_separation",8)
+    portrait_grid.add_theme_constant_override("v_separation",14)
+    portrait_grid.custom_minimum_size.x=412
+    scroll.add_child(portrait_grid)
+    for i in ROSTER.size():
+        _create_portrait_tile(i)
+    lcol.add_spacer(false)
+    var note:=_label("Six source models • additional origins to come",16,DIM)
+    note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    lcol.add_child(note)
+    render_area=SubViewportContainer.new()
+    render_area.name="CharacterPreview"
+    render_area.anchor_left=0.0
+    render_area.anchor_right=1.0
+    render_area.anchor_top=0.0
+    render_area.anchor_bottom=1.0
+    render_area.stretch=false
+    render_area.mouse_filter=Control.MOUSE_FILTER_PASS
+    add_child(render_area)
+    move_child(render_area,1)
+    viewport=SubViewport.new()
+    viewport.transparent_bg=false
+    viewport.own_world_3d=true
+    viewport.size=Vector2i(1600,900)
+    viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+    render_area.add_child(viewport)
+    stage=Node3D.new()
+    viewport.add_child(stage)
+    _create_platform()
+    var env:=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("#34442c")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("#d8cfda")
+    env.environment.ambient_light_energy=0.9
+    stage.add_child(env)
+    var sun:=DirectionalLight3D.new()
+    sun.rotation_degrees=Vector3(-35,25,0)
+    sun.light_energy=1.5
+    stage.add_child(sun)
+    camera=Camera3D.new()
+    camera.current=true
+    camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+    camera.size=2.8
+    camera.position=Vector3(0,1,4)
+    stage.add_child(camera)
+    camera.look_at(Vector3(0,1,0))
+    render_area.gui_input.connect(_preview_input)
+    var right:=PanelContainer.new()
+    character_details_panel=right
+    right.name="CharacterDetails"
+    right.add_theme_stylebox_override("panel",_frame())
+    right.anchor_left=0.775
+    right.anchor_right=0.98
+    right.anchor_top=0.08
+    right.anchor_bottom=0.82
+    add_child(right)
+    var rcol:=VBoxContainer.new()
+    rcol.add_theme_constant_override("separation",16)
+    right.add_child(rcol)
+    info_title=_label("",29)
+    info_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rcol.add_child(info_title)
+    info_origin=_label("",21,GOLD)
+    info_origin.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rcol.add_child(info_origin)
+    rcol.add_child(HSeparator.new())
+    info_detail=RichTextLabel.new()
+    info_detail.bbcode_enabled=true
+    info_detail.scroll_active=false
+    info_detail.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    info_detail.add_theme_font_override("normal_font",FONT)
+    info_detail.add_theme_font_size_override("normal_font_size",20)
+    info_detail.add_theme_color_override("default_color",WHITE)
+    rcol.add_child(info_detail)
+    status=_label("",16,DIM)
+    status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rcol.add_child(status)
+    action_button=_button("Proceed")
+    action_button.name="Proceed"
+    action_button.anchor_left=0.39
+    action_button.anchor_right=0.61
+    action_button.anchor_top=0.89
+    action_button.anchor_bottom=0.955
+    action_button.pressed.connect(_proceed)
+    add_child(action_button)
+    _create_race_view()
+    _create_wizard_class_view()
+    _create_cantrip_selection_view()
+    _create_spell_selection_view()
+    _create_background_view()
+    _create_abilities_view()
+    back_button=_button("Back")
+    back_button.name="Back"
+    back_button.anchor_left=0.25
+    back_button.anchor_right=0.38
+    back_button.anchor_top=0.89
+    back_button.anchor_bottom=0.955
+    back_button.pressed.connect(_go_back)
+    back_button.visible=false
+    add_child(back_button)
+    var back:=_button("×")
+    back.name="Close"
+    back.anchor_left=0.952
+    back.anchor_right=0.987
+    back.anchor_top=0.01
+    back.anchor_bottom=0.065
+    back.pressed.connect(func():get_tree().change_scene_to_file("res://front_menu.tscn"))
+    add_child(back)
+func _reflow() -> void:
+    if viewport and is_instance_valid(render_area) and render_area.size.x > 0 and render_area.size.y > 0:
+        viewport.size=Vector2i(maxi(1,int(render_area.size.x)),maxi(1,int(render_area.size.y)))
+func _select(index:int) -> void:
+    if index<0 or index>=stage_figures.size():
+        return
+    if current_step!="Origin":
+        _show_step("Origin")
+    if selected_origin and selection!=index:
+        _reseat_origin(selection)
+    if not selected_origin or selection!=index:
+        chosen_wizard_cantrips.clear()
+        chosen_wizard_spells.clear()
+        ability_scores.assign(ABILITY_DEFAULT)
+    selection=index
+    selected_origin=true
+    initial_camera_view=false
+    model=stage_figures[index]
+    sitting_started=false
+    gnome_sitting_import_report=stage_seats[index].get("gnome_sitting_report",{})
+    idle_source=str(stage_seats[index].get("idle_source",""))
+    chosen_idle_clip=str(stage_seats[index].get("idle_name",""))
+    retarget_report=stage_seats[index].get("idle_retarget_report",{})
+    _highlight_portrait(index)
+    var entry:Dictionary=ROSTER[index]
+    chosen_label.text=str(entry["name"])
+    info_title.text=str(entry["name"])
+    info_origin.text=str(entry["race"])+" • "+str(entry["type"])
+    var description:=""
+    match str(entry["id"]):
+        "john": description="Male No Race Base model. Individual abilities, background, and class not yet assigned."
+        "jane": description="Female No Race Base model. Individual abilities, background, and class not yet assigned."
+        "vaelith": description="A mysterious Astral Elf and guide. Her character statistics remain undecided."
+        "unknown_gnome": description="A mysterious Forest Gnome Wizard whose life of quiet study led to a significant discovery.\n\nHermit • Elvish • 5 GP."
+        "unknown_shifter": description="A Shifter whose history, class and statistics remain undecided."
+        "unknown_sea_elf": description="An unknown Sea Elf whose history, class and statistics remain undecided."
+    info_detail.text=description
+    status.text="Continue to the character creator to save and enter the world."
+    action_button.text="Proceed"
+    action_button.disabled=false
+    _stand_origin(index)
+    _focus_origin(index,true)
+    print("ORIGIN_SELECTED ",entry["id"]," bones=",(model.find_child("Skeleton3D",true,false) as Skeleton3D).get_bone_count())
+func _preview_input(event:InputEvent) -> void:
+    if event is InputEventMouseButton:
+        if event.button_index==MOUSE_BUTTON_LEFT and event.pressed and current_step=="Origin":
+            _handle_stage_click(event.position)
+        if event.button_index==MOUSE_BUTTON_LEFT:mouse_left=event.pressed
+        if event.button_index==MOUSE_BUTTON_RIGHT or event.button_index==MOUSE_BUTTON_MIDDLE:mouse_right=event.pressed
+        if event.pressed and event.button_index==MOUSE_BUTTON_WHEEL_UP:
+            camera.size=clampf(camera.size*0.9,0.65,9.0)
+            _update_camera()
+        if event.pressed and event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+            camera.size=clampf(camera.size/0.9,0.65,9.0)
+            _update_camera()
+    if event is InputEventMouseMotion:
+        if mouse_left:
+            orbit_yaw-=event.relative.x*0.009
+            orbit_pitch=clampf(orbit_pitch-event.relative.y*0.007,-1.35,1.35)
+            _update_camera()
+        elif mouse_right:
+            orbit_target.x-=event.relative.x*camera.size/480.0
+            orbit_target.y+=event.relative.y*camera.size/480.0
+            _update_camera()
+func _proceed() -> void:
+    if current_step=="Origin":
+        _show_step("Race")
+        return
+    if current_step=="Race":
+        if str(ROSTER[selection]["id"])!="unknown_gnome":
+            _continue_in_creator()
+        else:
+            _show_step("Subrace")
+        return
+    if current_step=="Subrace":
+        if str(ROSTER[selection]["id"])=="unknown_gnome":
+            _show_step("Class")
+        else:
+            race_step_log="Subrace/class not assigned for this origin."
+        return
+    if current_step=="Class":
+        # Class skills are predetermined. Cantrips and spells remain user-selected.
+        _show_step("Cantrips")
+        return
+    if current_step=="Cantrips":
+        if chosen_wizard_cantrips.size()==3:
+            _show_step("Spells")
+        return
+    if current_step=="Spells":
+        if chosen_wizard_spells.size()==6:
+            _show_step("Background")
+        return
+    if current_step=="Background":
+        _show_step("Abilities")
+        return
+    if current_step=="Abilities":
+        if _points_remaining()==0:
+            _continue_in_creator()
+        return
+    var entry:Dictionary=ROSTER[selection]
+    if str(entry["id"])=="vaelith":
+        get_tree().change_scene_to_file("res://astral_character_preview.tscn")
+    else:
+        status.text=str(entry["name"])+" selected for the local UI prototype. Character-specific gameplay is not connected yet."
+        print("ORIGIN_PROCEED_PREVIEW_ONLY ",entry["id"])
+
+# Bridge the new origin selection to the existing, verified save-capable creator.
+# The origin scene itself must not create an incomplete hero.cfg.
+func _continue_in_creator()->void:
+    if selection<0 or selection>=ROSTER.size():
+        return
+    var entry:Dictionary=ROSTER[selection]
+    var transfer:=ConfigFile.new()
+    transfer.set_value("origin","id",str(entry["id"]))
+    transfer.set_value("origin","name",str(entry["name"]))
+    var catalog_race:String="Elf" if str(entry["id"])=="unknown_sea_elf" else str(entry["race"])
+    transfer.set_value("origin","race",catalog_race)
+    if str(entry["id"])=="unknown_sea_elf":
+        transfer.set_value("origin","subrace","Sea Elf")
+    if str(entry["id"])=="unknown_gnome":
+        transfer.set_value("origin","subrace","Forest Gnome")
+        transfer.set_value("origin","class","Wizard")
+        transfer.set_value("origin","background","Hermit")
+        transfer.set_value("origin","class_skills",GNOME_CLASS_SKILLS.duplicate())
+        transfer.set_value("origin","cantrips",chosen_wizard_cantrips.duplicate())
+        transfer.set_value("origin","spellbook",chosen_wizard_spells.duplicate())
+        transfer.set_value("origin","abilities",ability_scores.duplicate())
+        transfer.set_value("origin","background_languages",["Elvish"])
+        transfer.set_value("origin","gold_only",true)
+    var error:int=transfer.save("user://origin_creation_handoff.cfg")
+    if error!=OK:
+        status.text="Could not transfer origin choices to the character creator."
+        push_error("ORIGIN_HANDOFF_SAVE_FAILED "+str(error))
+        return
+    get_tree().change_scene_to_file("res://creator_workshop.tscn")
+func _build_navigation() -> void:
+    var left_rail:=VBoxContainer.new()
+    left_rail.name="OriginSteps"
+    left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    left_rail.position=Vector2(12,82)
+    left_rail.custom_minimum_size=Vector2(195,610)
+    left_rail.add_theme_constant_override("separation",12)
+    add_child(left_rail)
+    left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    left_rail.position=Vector2(12,82)
+    left_rail.size=Vector2(195,610)
+    var steps:=["Origin","Race","Subrace","Class","Cantrips","Spells","Background","Abilities"]
+    for step in steps:
+        var line:=HBoxContainer.new()
+        line.add_theme_constant_override("separation",5)
+        left_rail.add_child(line)
+        var circle:=_label("◯",20,GOLD)
+        circle.custom_minimum_size.x=23
+        circle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        line.add_child(circle)
+        var content:=VBoxContainer.new()
+        content.custom_minimum_size.x=155
+        content.add_theme_constant_override("separation",0)
+        line.add_child(content)
+        var heading:=_label(step,18,WHITE)
+        heading.custom_minimum_size.x=155
+        heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        content.add_child(heading)
+        var detail:=_label("Select origin" if step=="Origin" else "Not configured",13,DIM)
+        detail.custom_minimum_size.x=155
+        detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        content.add_child(detail)
+        race_navigation_nodes[step]={"line":line,"circle":circle,"detail":detail}
+        if step=="Origin":
+            circle.text="✓"
+            nav_labels.append(detail)
+func _create_portrait_tile(index:int) -> void:
+    var entry:Dictionary=ROSTER[index]
+    var tile:=VBoxContainer.new()
+    tile.name="PortraitTile"+str(entry["name"])
+    tile.custom_minimum_size=Vector2(122,164)
+    tile.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    tile.add_theme_constant_override("separation",4)
+    portrait_grid.add_child(tile)
+    var frame:=PanelContainer.new()
+    frame.name="PortraitBorder"
+    frame.custom_minimum_size=Vector2(112,118)
+    frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    var border:=_frame()
+    border.bg_color=Color("#0b0b12")
+    border.set_corner_radius_all(9)
+    border.content_margin_left=2
+    border.content_margin_right=2
+    border.content_margin_top=2
+    border.content_margin_bottom=2
+    frame.add_theme_stylebox_override("panel",border)
+    tile.add_child(frame)
+    var portrait:=SubViewportContainer.new()
+    portrait.name="SourcePortrait"
+    portrait.custom_minimum_size=Vector2(105,122)
+    portrait.stretch=true
+    portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    frame.add_child(portrait)
+    var vp:=SubViewport.new()
+    vp.size=Vector2i(120,142)
+    vp.transparent_bg=true
+    vp.own_world_3d=true
+    vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+    portrait.add_child(vp)
+    portrait_scenes.append(vp)
+    var environment:=WorldEnvironment.new()
+    environment.environment=Environment.new()
+    environment.environment.background_mode=Environment.BG_COLOR
+    environment.environment.background_color=Color("#0b0b12")
+    environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    environment.environment.ambient_light_color=Color.WHITE
+    environment.environment.ambient_light_energy=1.0
+    vp.add_child(environment)
+    var light:=DirectionalLight3D.new()
+    light.rotation_degrees=Vector3(-25,20,0)
+    light.light_energy=1.7
+    vp.add_child(light)
+    var packed:=load(str(entry["model"])) as PackedScene
+    if packed:
+        var figure:=packed.instantiate() as Node3D
+        vp.add_child(figure)
+        _apply_stationary_pose(figure)
+        var bounds:=_character_bounds(figure)
+        var cam:=Camera3D.new()
+        cam.current=true
+        cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+        # An upper-body portrait rather than a tiny full-length figure.
+        cam.size=maxf(0.75,bounds.size.y*0.60)
+        var focus_y:=bounds.position.y+bounds.size.y*0.76
+        cam.position=Vector3(0,focus_y,3.0)
+        vp.add_child(cam)
+        cam.look_at(Vector3(0,focus_y,0))
+    var click:=Button.new()
+    click.name="Choose"+str(entry["name"])
+    click.text=str(entry["name"])
+    click.custom_minimum_size.y=32
+    click.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    click.add_theme_font_override("font",FONT)
+    click.add_theme_font_size_override("font_size",18)
+    click.add_theme_color_override("font_color",WHITE)
+    click.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+    click.add_theme_stylebox_override("hover",StyleBoxEmpty.new())
+    click.pressed.connect(_select.bind(index))
+    tile.add_child(click)
+    var cover:=Button.new()
+    cover.name="PortraitClick"+str(entry["name"])
+    cover.flat=true
+    cover.mouse_filter=Control.MOUSE_FILTER_STOP
+    frame.add_child(cover)
+    cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    cover.pressed.connect(_select.bind(index))
+    portrait_buttons.append(cover)
+func _character_bounds(figure:Node3D) -> AABB:
+    var out:=AABB()
+    var has_bounds:=false
+    for child in figure.find_children("*","MeshInstance3D",true,false):
+        var mesh:=child as MeshInstance3D
+        var bounds:=mesh.get_aabb()
+        var trans:=figure.global_transform.affine_inverse()*mesh.global_transform
+        for i in 8:
+            var pt:=trans*bounds.get_endpoint(i)
+            if not has_bounds:
+                out=AABB(pt,Vector3.ZERO)
+                has_bounds=true
+            else:
+                out=out.expand(pt)
+    return out if has_bounds else AABB(Vector3.ZERO,Vector3(0,1.9,0))
+func _highlight_portrait(index:int) -> void:
+    for i in portrait_grid.get_child_count():
+        var tile:=portrait_grid.get_child(i) as VBoxContainer
+        var frame:=tile.get_node("PortraitBorder") as PanelContainer
+        var style:=_frame()
+        style.set_corner_radius_all(9)
+        style.content_margin_left=2
+        style.content_margin_right=2
+        style.content_margin_top=2
+        style.content_margin_bottom=2
+        style.border_color=Color("#f5d69a") if i==index else Color("#70604d")
+        style.set_border_width_all(3 if i==index else 1)
+        style.bg_color=Color("#10111a")
+        frame.add_theme_stylebox_override("panel",style)
+    if not nav_labels.is_empty():
+        nav_labels[0].text=str(ROSTER[index]["name"])
+    var scroll:=portrait_grid.get_parent() as ScrollContainer
+    if scroll:
+        var row:int=index/3
+        scroll.set_deferred("scroll_vertical",row*190)
+
+func _create_platform() -> void:
+    # Preview-only stage. Do not attach it to, or edit, the original skinned model.
+    preview_platform=Node3D.new()
+    preview_platform.name="CharacterDisplayPlatform"
+    stage.add_child(preview_platform)
+    _create_bench_clearing()
+    var base:=MeshInstance3D.new()
+    base.name="DisplayPlatformBase"
+    var cylinder:=CylinderMesh.new()
+    cylinder.top_radius=0.67
+    cylinder.bottom_radius=0.70
+    cylinder.height=0.15
+    base.mesh=cylinder
+    base.position.y=-0.09
+    var metal:=StandardMaterial3D.new()
+    metal.albedo_color=Color("#2d2623")
+    metal.metallic=0.56
+    metal.roughness=0.45
+    base.material_override=metal
+    preview_platform.add_child(base)
+    var rim:=MeshInstance3D.new()
+    rim.name="GoldPlatformRim"
+    var rim_mesh:=CylinderMesh.new()
+    rim_mesh.top_radius=0.69
+    rim_mesh.bottom_radius=0.69
+    rim_mesh.height=0.036
+    rim.mesh=rim_mesh
+    rim.position.y=0.0
+    var gold:=StandardMaterial3D.new()
+    gold.albedo_color=Color("#b99663")
+    gold.metallic=0.65
+    gold.roughness=0.38
+    rim.material_override=gold
+    preview_platform.add_child(rim)
+    preview_platform.visible=false
+func _update_camera() -> void:
+    if not is_instance_valid(camera):
+        return
+    var horizontal:=cos(orbit_pitch)
+    camera.position=orbit_target+Vector3(sin(orbit_yaw)*horizontal,sin(orbit_pitch),cos(orbit_yaw)*horizontal)*orbit_distance
+    camera.look_at(orbit_target,Vector3.UP)
+func _apply_stationary_pose(figure:Node3D, track_selection:bool=false) -> String:
+    var player:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if track_selection:
+        chosen_idle_clip=""
+    if player==null:
+        return "missing animation player; rest pose only"
+    player.stop()
+    retarget_report=IDLE_RETARGET.install(figure,idle_source_figure)
+    if not bool(retarget_report.get("ok",false)):
+        push_error("ORIGIN_RETARGET_FAILED "+str(retarget_report))
+        return "retarget blocked; source idle unavailable"
+    var available_idles:Array=IDLE_RETARGET.IDLE_NAMES.duplicate()
+    var chosen:String=available_idles[rng.randi_range(0,available_idles.size()-1)] if track_selection else available_idles[0]
+    player.play("origin_retarget/"+chosen)
+    if track_selection:
+        chosen_idle_clip=chosen
+    return "retargeted looping source idle: "+chosen
+
+func _base_race_profile(race:String)->Dictionary:
+    # Read-only base race data. The gameplay profile() intentionally requires a subrace.
+    var base:Dictionary=RACIAL_RULES.BASE.get(race,{})
+    if base.is_empty():
+        return {}
+    var out:Dictionary=base.duplicate(true)
+    if not out.has("size"):
+        out["size"]="Medium"
+    if not out.has("speed_ft"):
+        out["speed_ft"]=30
+    return out
+func _race_description(race:String)->String:
+    match race:
+        "Gnome": return "Curious, inventive, and resilient, gnomes are clever folk known for their boundless curiosity, quick minds, and ingenious creativity."
+        "Human": return "Adaptable and resourceful, humans live among many cultures and pursue a wide variety of callings."
+        "Shifter": return "Humanoids whose bestial heritage grants heightened senses and the ability to shift."
+        "Elf": return "Long-lived folk with keen senses and a connection to magic."
+        _: return "The origin's racial description and traits are pending catalog verification."
+func _titleize_trait(id:String)->String:
+    return id.replace("_"," ").capitalize()
+func _trait_description(id:String)->String:
+    match id:
+        "darkvision": return "Darkvision: see in darkness within 60 feet as though dim light (shades of gray)."
+        "gnome_cunning": return "Gnome Cunning: advantage on Intelligence, Wisdom, and Charisma saving throws against magic."
+        _: return "Racial trait: "+_titleize_trait(id)+". Gameplay integration should be verified independently."
+func _create_race_view() -> void:
+    race_view=Control.new()
+    race_view.name="RaceScreen"
+    race_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    race_view.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    add_child(race_view)
+    race_view.visible=false
+    var panel:=PanelContainer.new()
+    panel.name="RaceDescriptionPanel"
+    panel.add_theme_stylebox_override("panel",_frame())
+    panel.anchor_left=0.14
+    panel.anchor_right=0.43
+    panel.anchor_top=0.08
+    panel.anchor_bottom=0.82
+    race_view.add_child(panel)
+    race_view.move_child(panel,0)
+    var col:=VBoxContainer.new()
+    col.add_theme_constant_override("separation",16)
+    panel.add_child(col)
+    var heading:=_label("Race",36)
+    heading.name="RaceStageHeading"
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    race_field_values["stage_heading"]=heading
+    col.add_child(heading)
+    race_center_name=_label("",30,GOLD)
+    race_center_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(race_center_name)
+    var desc:=RichTextLabel.new()
+    desc.name="RaceDescription"
+    desc.custom_minimum_size.y=205
+    desc.scroll_active=false
+    desc.fit_content=false
+    desc.add_theme_font_override("normal_font",FONT)
+    desc.add_theme_font_size_override("normal_font_size",22)
+    desc.add_theme_color_override("default_color",WHITE)
+    col.add_child(desc)
+    race_field_values["description"]=desc
+    var features:=_label("Race Features",24,GOLD)
+    features.name="FeaturesStageHeading"
+    race_field_values["feature_heading"]=features
+    features.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(features)
+    col.add_child(HSeparator.new())
+    race_feature_list=HBoxContainer.new()
+    race_feature_list.name="RaceFeatureIcons"
+    race_feature_list.add_theme_constant_override("separation",9)
+    col.add_child(race_feature_list)
+    var right:=PanelContainer.new()
+    right.name="RaceStatisticsPanel"
+    right.add_theme_stylebox_override("panel",_frame())
+    right.anchor_left=0.775
+    right.anchor_right=0.98
+    right.anchor_top=0.08
+    right.anchor_bottom=0.82
+    race_view.add_child(right)
+    var right_scroll:=ScrollContainer.new()
+    right_scroll.name="SummaryScroll"
+    right_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    right_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+    right.add_child(right_scroll)
+    var rc:=VBoxContainer.new()
+    rc.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    rc.add_theme_constant_override("separation",4)
+    right_scroll.add_child(rc)
+    var race_title:=_label("",32)
+    race_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rc.add_child(race_title)
+    race_field_values["title"]=race_title
+    rc.add_child(HSeparator.new())
+    _create_character_summary(rc)
+func _show_step(next:String)->void:
+    current_step=next
+    var viewing_race:=next in ["Race","Subrace","Class","Cantrips","Spells","Background","Abilities"]
+    origin_panel.visible=not viewing_race
+    character_details_panel.visible=not viewing_race
+    race_view.visible=viewing_race
+    (race_field_values["stage_heading"] as Label).get_parent().get_parent().visible=next in ["Race","Subrace"]
+    wizard_class_view.visible=next=="Class" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    cantrip_view.visible=next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    spell_view.visible=next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    background_view.visible=next=="Background" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    abilities_view.visible=next=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    back_button.visible=next!="Origin"
+    var has_choices:bool=not chosen_wizard_cantrips.is_empty() or not chosen_wizard_spells.is_empty()
+    var show_magic:bool=next in ["Class","Cantrips","Spells","Background","Abilities"] or has_choices
+    (race_field_values["selected_heading"] as Label).visible=show_magic
+    (race_field_values["selected_rule"] as HSeparator).visible=show_magic
+    summary_chosen.visible=show_magic
+    if viewing_race:
+        _refresh_race_data()
+        if next=="Subrace":
+            _show_subrace_preview()
+            action_button.text="Proceed" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Subrace Pending"
+            action_button.disabled=str(ROSTER[selection]["id"])!="unknown_gnome"
+        elif next=="Class":
+            _show_wizard_class()
+            action_button.text="Proceed to Cantrips"
+            action_button.disabled=str(ROSTER[selection]["id"])!="unknown_gnome"
+        elif next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome":
+            _refresh_cantrip_selection()
+        elif next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome":
+            _refresh_spell_selection()
+        elif next=="Background" and str(ROSTER[selection]["id"])=="unknown_gnome":
+            _show_background()
+        elif next=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome":
+            _show_abilities()
+        elif next in ["Cantrips","Spells","Background","Abilities"]:
+            _show_pending_spell_step(next)
+            action_button.text="Selection Pending"
+            action_button.disabled=true
+        else:
+            action_button.text="Continue in Character Creator" if next=="Race" and str(ROSTER[selection]["id"])!="unknown_gnome" else "Proceed"
+            action_button.disabled=false
+    else:
+        action_button.disabled=false
+        action_button.text="Proceed"
+    if str(ROSTER[selection]["id"])=="unknown_gnome":
+        _refresh_ability_summary()
+        _refresh_chosen_summary()
+    for step in race_navigation_nodes.keys():
+        var state:Dictionary=race_navigation_nodes[step]
+        var circle:Label=state["circle"]
+        var detail:Label=state["detail"]
+        circle.text="✓" if step=="Origin" else ("●" if step==next else "◯")
+        if step=="Origin":
+            detail.text=str(ROSTER[selection]["name"])
+        elif step=="Race":
+            detail.text=str(ROSTER[selection]["race"])
+        elif step=="Subrace":
+            detail.text="Forest Gnome" if next in ["Subrace","Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+        elif step=="Class":
+            detail.text="Wizard" if next in ["Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+        elif step=="Cantrips":
+            detail.text="%d / 3 selected" % chosen_wizard_cantrips.size()
+        elif step=="Spells":
+            detail.text="%d / 6 selected" % chosen_wizard_spells.size()
+        elif step=="Background":
+            detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+        elif step=="Abilities":
+            detail.text="27-point buy" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+        else:
+            detail.text="Not configured"
+func _refresh_race_data()->void:
+    var entry:Dictionary=ROSTER[selection]
+    var race:String=str(entry["race"])
+    var data:Dictionary=_base_race_profile(race)
+    race_center_name.text=race
+    (race_field_values["stage_heading"] as Label).text="Race"
+    (race_field_values["feature_heading"] as Label).text="Race Features"
+    (race_field_values["title"] as Label).text=race
+    (race_field_values["summary_subtitle"] as Label).text="Race"
+    (race_field_values["description"] as RichTextLabel).text=_race_description(race)
+    for child in race_feature_list.get_children():
+        race_feature_list.remove_child(child)
+        child.queue_free()
+    var feature_ids:Array=["movement_speed"]
+    feature_ids.append_array(data.get("traits",[]))
+    for feature_id in feature_ids:
+        var icon_tile:=VBoxContainer.new()
+        icon_tile.custom_minimum_size.x=94
+        var frame:=PanelContainer.new()
+        frame.custom_minimum_size=Vector2(86,69)
+        frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        var frame_style:=_frame()
+        frame_style.bg_color=Color("#11161b")
+        frame_style.set_corner_radius_all(7)
+        frame_style.content_margin_left=10
+        frame_style.content_margin_right=10
+        frame_style.content_margin_top=6
+        frame_style.content_margin_bottom=6
+        frame.add_theme_stylebox_override("panel",frame_style)
+        icon_tile.add_child(frame)
+        var icon_image:=TextureRect.new()
+        icon_image.name="Icon_"+str(feature_id)
+        icon_image.custom_minimum_size=Vector2(55,55)
+        icon_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        icon_image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon_image.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        var icon_path:="res://assets/origin_preview_local/racial_icons/"+str(feature_id)+".svg"
+        if ResourceLoader.exists(icon_path):
+            icon_image.texture=load(icon_path)
+        frame.add_child(icon_image)
+        var feature_label:="Movement Speed" if str(feature_id)=="movement_speed" else _titleize_trait(str(feature_id))
+        var text_label:=_label(feature_label,13,WHITE)
+        text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        icon_tile.add_child(text_label)
+        if str(feature_id)=="movement_speed":
+            icon_tile.tooltip_text="Base racial walking speed: %d ft." % int(data.get("speed_ft",30))
+        else:
+            icon_tile.tooltip_text=_trait_description(str(feature_id))
+        race_feature_list.add_child(icon_tile)
+    _refresh_ability_summary()
+    (race_field_values["cantrips"] as Label).text="Minor Illusion + %d / 3 chosen" % chosen_wizard_cantrips.size() if race=="Gnome" else "??"
+    if race=="Gnome":
+        _refresh_gnome_proficiencies()
+    else:
+        (race_field_values["proficiencies"] as RichTextLabel).text="Not configured"
+
+func _create_character_summary(rc:VBoxContainer)->void:
+    var subtitle:=_label("Race",19,GOLD)
+    subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.name="CharacterSummarySubtitle"
+    race_field_values["summary_subtitle"]=subtitle
+    rc.add_child(subtitle)
+    rc.add_child(HSeparator.new())
+    var abilities:=GridContainer.new()
+    abilities.name="AbilityScoreGrid"
+    abilities.columns=6
+    abilities.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    abilities.add_theme_constant_override("h_separation",2)
+    rc.add_child(abilities)
+    for stat_name in RACIAL_RULES.ABILITIES:
+        var cell:=VBoxContainer.new()
+        cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        cell.custom_minimum_size.x=36
+        var key:=_label(str(stat_name),15,WHITE)
+        key.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        cell.add_child(key)
+        var value:=_label("??",22,WHITE)
+        value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        value.name="Ability_"+str(stat_name)
+        cell.add_child(value)
+        abilities.add_child(cell)
+        race_field_values["ability_"+str(stat_name)]=value
+    var badge_row:=HBoxContainer.new()
+    badge_row.alignment=BoxContainer.ALIGNMENT_CENTER
+    badge_row.add_theme_constant_override("separation",27)
+    rc.add_child(badge_row)
+    for badge_type in ["attack","health"]:
+        var badge:=PanelContainer.new()
+        var style:=_frame()
+        style.bg_color=Color("#090a0b")
+        style.set_corner_radius_all(10)
+        style.border_color=GOLD
+        badge.add_theme_stylebox_override("panel",style)
+        badge.custom_minimum_size=Vector2(66,56)
+        badge_row.add_child(badge)
+        var content:=VBoxContainer.new()
+        badge.add_child(content)
+        var symbol:=_label("⚔" if badge_type=="attack" else "♥",19,GOLD)
+        symbol.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        content.add_child(symbol)
+        var val:=_label("??",18,WHITE)
+        val.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        content.add_child(val)
+        race_field_values[badge_type]=val
+    var identity:=_label("Forest Gnome  •  Wizard  •  Hermit",16,GOLD)
+    identity.name="EstablishedCharacterIdentity"
+    identity.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    identity.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    rc.add_child(identity)
+    race_field_values["identity"]=identity
+    var cantrip_heading:=_label("Cantrips",20,WHITE)
+    cantrip_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rc.add_child(cantrip_heading)
+    rc.add_child(HSeparator.new())
+    var cantrip_label:=_label("??",17,GOLD)
+    cantrip_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    cantrip_label.name="CantripsValue"
+    rc.add_child(cantrip_label)
+    race_field_values["cantrips"]=cantrip_label
+    var selected_heading:=_label("Selected Magic",20,WHITE)
+    selected_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    selected_heading.name="SelectedMagicHeading"
+    race_field_values["selected_heading"]=selected_heading
+    rc.add_child(selected_heading)
+    var selected_rule:=HSeparator.new()
+    selected_rule.name="SelectedMagicSeparator"
+    race_field_values["selected_rule"]=selected_rule
+    rc.add_child(selected_rule)
+    summary_chosen=RichTextLabel.new()
+    summary_chosen.name="SelectedMagicSummary"
+    summary_chosen.bbcode_enabled=true
+    summary_chosen.scroll_active=true
+    summary_chosen.custom_minimum_size.y=95
+    summary_chosen.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+    summary_chosen.add_theme_font_override("normal_font",FONT)
+    summary_chosen.add_theme_font_size_override("normal_font_size",16)
+    summary_chosen.add_theme_color_override("default_color",WHITE)
+    rc.add_child(summary_chosen)
+    var proficiency_heading:=_label("Proficiencies",20,WHITE)
+    proficiency_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rc.add_child(proficiency_heading)
+    rc.add_child(HSeparator.new())
+    var professions:=RichTextLabel.new()
+    professions.name="ProficiencyGroups"
+    professions.bbcode_enabled=true
+    professions.scroll_active=false
+    professions.custom_minimum_size.y=82
+    professions.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+    professions.add_theme_font_override("normal_font",FONT)
+    professions.add_theme_font_size_override("normal_font_size",16)
+    professions.add_theme_color_override("default_color",WHITE)
+    rc.add_child(professions)
+    race_field_values["proficiencies"]=professions
+    var inventory_heading:=_label("Starting Equipment",20,WHITE)
+    inventory_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    rc.add_child(inventory_heading)
+    rc.add_child(HSeparator.new())
+    var equipment:=_label("5 GP" if str(ROSTER[selection]["id"])=="unknown_gnome" else "??",18,GOLD)
+    equipment.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    equipment.name="StartingEquipmentGold"
+    race_field_values["starting_equipment"]=equipment
+    rc.add_child(equipment)
+    # Base racial information stays available to inspect without fabricating character stats.
+
+
+func _install_gnome_sitting_library(figure:Node3D)->Dictionary:
+    var target:Skeleton3D=figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    var source:Skeleton3D=gnome_sitting_reference.find_child("Skeleton3D",true,false) as Skeleton3D
+    var player:AnimationPlayer=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    var source_player:AnimationPlayer=gnome_sitting_reference.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if not target or not source or not player or not source_player:
+        return {"ok":false,"reason":"source or target rig/animation player absent"}
+    if target.get_bone_count()!=source.get_bone_count():
+        return {"ok":false,"reason":"bone count mismatch"}
+    for bone_id in target.get_bone_count():
+        if target.get_bone_name(bone_id)!=source.get_bone_name(bone_id):
+            return {"ok":false,"reason":"missing bone "+str(bone_id)}
+        if target.get_bone_parent(bone_id)!=source.get_bone_parent(bone_id):
+            return {"ok":false,"reason":"changed bone parent "+str(bone_id)}
+        if not target.get_bone_rest(bone_id).is_equal_approx(source.get_bone_rest(bone_id)):
+            return {"ok":false,"reason":"changed bone rest "+str(bone_id)}
+    var library:=AnimationLibrary.new()
+    var mapped:Dictionary={}
+    for clip in GNOME_SITTING_CLIPS:
+        if not source_player.has_animation(clip):
+            return {"ok":false,"reason":"missing source clip "+clip}
+        var original:Animation=source_player.get_animation(clip)
+        for track in original.get_track_count():
+            var bone_name:String=String(original.track_get_path(track).get_subname(0))
+            if bone_name!="" and target.find_bone(bone_name)<0:
+                return {"ok":false,"reason":"unmapped track "+bone_name}
+            mapped[bone_name]=true
+        # Identical supplied rest pose and bone hierarchy: source tracks can be duplicated intact.
+        var duplicate:Animation=original.duplicate(true) as Animation
+        if clip=="Sit_and_Doze_Off":
+            duplicate.loop_mode=Animation.LOOP_LINEAR
+        library.add_animation(clip,duplicate)
+    if player.has_animation_library("gnome_sitting"):
+        player.remove_animation_library("gnome_sitting")
+    var err:Error=player.add_animation_library("gnome_sitting",library)
+    print("GNOME_SITTING_LIBRARY_IMPORTED err=",err," names=",library.get_animation_list()," mapped=",mapped.size())
+    return {"ok":err==OK,"mapped":mapped.size(),"clips":GNOME_SITTING_CLIPS.duplicate()}
+
+func _show_subrace_preview()->void:
+    var entry:Dictionary=ROSTER[selection]
+    var is_gnome:bool=str(entry["id"])=="unknown_gnome"
+    var subrace:String="Forest Gnome" if is_gnome else "??"
+    race_center_name.text=subrace
+    (race_field_values["stage_heading"] as Label).text="Subrace"
+    (race_field_values["feature_heading"] as Label).text="Subrace Features"
+    (race_field_values["title"] as Label).text=subrace
+    (race_field_values["summary_subtitle"] as Label).text="Subrace"
+    (race_field_values["description"] as RichTextLabel).text=(
+        "Forest gnomes are elusive woodland folk whose natural magic helps them conceal themselves and communicate with small animals."
+        if is_gnome else "This origin character's subrace has not been established."
+    )
+    for child in race_feature_list.get_children():
+        race_feature_list.remove_child(child)
+        child.queue_free()
+    var features:Array=["Dexterity +1","Natural Illusionist","Speak with Small Beasts"] if is_gnome else ["??"]
+    for i in features.size():
+        var tile:=VBoxContainer.new()
+        tile.custom_minimum_size.x=102
+        race_feature_list.add_child(tile)
+        var frame:=PanelContainer.new()
+        var style:=_frame()
+        style.bg_color=Color("#11161b")
+        style.content_margin_left=8
+        style.content_margin_right=8
+        style.content_margin_top=8
+        style.content_margin_bottom=8
+        frame.add_theme_stylebox_override("panel",style)
+        frame.custom_minimum_size=Vector2(95,72)
+        tile.add_child(frame)
+        var glyph:=_label(["+1","✦","♧"][i] if is_gnome else "??",29,GOLD)
+        glyph.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        frame.add_child(glyph)
+        var label:=_label(str(features[i]),12,WHITE)
+        label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        tile.add_child(label)
+    var nav:Dictionary=race_navigation_nodes.get("Subrace",{})
+    if nav.has("detail"):
+        (nav["detail"] as Label).text=subrace
+    # Origin-specific ability scores remain unknown. A racial +1 DEX is not a full score.
+    var cantrip:Label=race_field_values["cantrips"] as Label
+    cantrip.text="Minor Illusion" if is_gnome else "??"
+
+func _create_wizard_class_view()->void:
+    wizard_class_view=PanelContainer.new()
+    wizard_class_view.name="WizardClassPanel"
+    var class_panel_style:=_frame()
+    class_panel_style.bg_color=Color.BLACK
+    wizard_class_view.add_theme_stylebox_override("panel",class_panel_style)
+    wizard_class_view.anchor_left=0.14
+    wizard_class_view.anchor_right=0.43
+    wizard_class_view.anchor_top=0.08
+    wizard_class_view.anchor_bottom=0.82
+    race_view.add_child(wizard_class_view)
+    wizard_class_view.visible=false
+    var columns:=VBoxContainer.new()
+    columns.add_theme_constant_override("separation",9)
+    wizard_class_view.add_child(columns)
+    var heading:=_label("Class",36,WHITE)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    columns.add_child(heading)
+    wizard_class_label=_label("Wizard",30,GOLD)
+    wizard_class_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    columns.add_child(wizard_class_label)
+    var description:=RichTextLabel.new()
+    description.name="WizardDescription"
+    description.custom_minimum_size.y=125
+    description.scroll_active=false
+    description.fit_content=false
+    description.add_theme_font_override("normal_font",FONT)
+    description.add_theme_font_size_override("normal_font_size",20)
+    description.add_theme_color_override("default_color",WHITE)
+    description.text="Wizards study arcane magic through careful research and practice, unlocking an expanding repertoire of spells."
+    columns.add_child(description)
+    var feature_heading:=_label("Class Features",23,GOLD)
+    feature_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    columns.add_child(feature_heading)
+    columns.add_child(HSeparator.new())
+    wizard_class_features=RichTextLabel.new()
+    wizard_class_features.name="WizardClassFeatures"
+    wizard_class_features.custom_minimum_size.y=103
+    wizard_class_features.scroll_active=false
+    wizard_class_features.add_theme_font_override("normal_font",FONT)
+    wizard_class_features.add_theme_font_size_override("normal_font_size",17)
+    wizard_class_features.add_theme_color_override("default_color",WHITE)
+    columns.add_child(wizard_class_features)
+    var skill_title:=_label("Class Skills",23,GOLD)
+    skill_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    columns.add_child(skill_title)
+    columns.add_child(HSeparator.new())
+    wizard_skill_summary=_label("Arcana  •  Investigation",20,WHITE)
+    wizard_skill_summary.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    wizard_skill_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    columns.add_child(wizard_skill_summary)
+    var fixed_note:=_label("Preselected for Unknown Gnome",14,DIM)
+    fixed_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    columns.add_child(fixed_note)
+func _show_wizard_class()->void:
+    var is_gnome:bool=str(ROSTER[selection]["id"])=="unknown_gnome"
+    if not is_gnome:
+        wizard_class_view.visible=false
+        return
+    var allowed:Array=CHARACTER_PROFILE.CLASS_SKILLS.get("Wizard",[])
+    var valid:bool=GNOME_CLASS_SKILLS.size()==2 and GNOME_CLASS_SKILLS[0]!=GNOME_CLASS_SKILLS[1]
+    for skill in GNOME_CLASS_SKILLS:
+        valid=valid and skill in allowed
+    if not valid:
+        push_error("Wizard class skills do not match source catalog")
+        action_button.disabled=true
+        return
+    wizard_class_view.visible=true
+    wizard_class_features.text="Hit Die: d6\nSaves: Intelligence, Wisdom\nSpellcasting: Intelligence\nArcane Recovery: restores magic after a short rest"
+    wizard_skill_summary.text="Arcana  •  Investigation"
+    (race_field_values["title"] as Label).text="Wizard"
+    (race_field_values["summary_subtitle"] as Label).text="Class"
+    _refresh_gnome_proficiencies()
+    _refresh_chosen_summary()
+func _show_pending_spell_step(step:String)->void:
+    wizard_class_view.visible=false
+    (race_field_values["stage_heading"] as Label).text=step
+    (race_field_values["feature_heading"] as Label).text="Next step pending"
+    (race_field_values["description"] as RichTextLabel).text="Background selection has not been built yet. Your Wizard cantrip and spell choices are kept in this local preview."
+    race_center_name.text=step
+    (race_field_values["title"] as Label).text="Wizard"
+    (race_field_values["summary_subtitle"] as Label).text=step
+    _refresh_gnome_proficiencies()
+    _refresh_chosen_summary()
+
+func _create_cantrip_selection_view()->void:
+    cantrip_view=PanelContainer.new()
+    cantrip_view.name="CantripSelectionPanel"
+    var style:=_frame()
+    style.bg_color=Color.BLACK
+    cantrip_view.add_theme_stylebox_override("panel",style)
+    cantrip_view.anchor_left=0.14
+    cantrip_view.anchor_right=0.43
+    cantrip_view.clip_contents=true
+    cantrip_view.anchor_top=0.08
+    cantrip_view.anchor_bottom=0.82
+    race_view.add_child(cantrip_view)
+    cantrip_view.visible=false
+    var column:=VBoxContainer.new()
+    column.add_theme_constant_override("separation",9)
+    cantrip_view.add_child(column)
+    var heading:=_label("Cantrips",32,WHITE)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(heading)
+    cantrip_selection_count=_label("Choose 3 Wizard Cantrips  •  0 / 3",20,GOLD)
+    cantrip_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(cantrip_selection_count)
+    var explanation:=_label("Minor Illusion is granted by your Forest Gnome subrace.",15,DIM)
+    explanation.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(explanation)
+    column.add_child(HSeparator.new())
+    var scroll:=ScrollContainer.new()
+    scroll.name="CantripScroll"
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    column.add_child(scroll)
+    cantrip_grid=GridContainer.new()
+    cantrip_grid.name="CantripGrid"
+    cantrip_grid.columns=3
+    cantrip_grid.add_theme_constant_override("h_separation",5)
+    cantrip_grid.add_theme_constant_override("v_separation",9)
+    scroll.add_child(cantrip_grid)
+    for spell in LEVEL_ONE_SPELLS.cantrips("Wizard"):
+        var name:String=str(spell)
+        var tile:=VBoxContainer.new()
+        tile.custom_minimum_size.x=119
+        tile.add_theme_constant_override("separation",3)
+        cantrip_grid.add_child(tile)
+        var button:=Button.new()
+        button.name="Cantrip_"+name.replace(" ","_")
+        button.custom_minimum_size=Vector2(108,91)
+        button.toggle_mode=false
+        button.tooltip_text=name
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
+        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
+        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
+        tile.add_child(button)
+        var icon:=TextureRect.new()
+        icon.name="SpellIcon"
+        icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        icon.offset_left=17
+        icon.offset_top=7
+        icon.offset_right=-17
+        icon.offset_bottom=-7
+        icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon.texture=SPELL_ICONS.texture_for(name)
+        button.add_child(icon)
+        var text_label:=_label(name,14,WHITE)
+        text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        text_label.custom_minimum_size.y=35
+        tile.add_child(text_label)
+        button.pressed.connect(_toggle_wizard_cantrip.bind(name))
+        cantrip_card_buttons[name]=button
+    var racial:=HBoxContainer.new()
+    racial.add_theme_constant_override("separation",10)
+    column.add_child(racial)
+    var racial_icon:=TextureRect.new()
+    racial_icon.custom_minimum_size=Vector2(36,36)
+    racial_icon.texture=SPELL_ICONS.texture_for("Minor Illusion")
+    racial_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+    racial_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    racial.add_child(racial_icon)
+    racial.add_child(_label("Racial Cantrip: Minor Illusion",16,GOLD))
+func _cantrip_tile_style(selected:bool)->StyleBoxFlat:
+    var panel:=_frame()
+    panel.bg_color=Color("#273B43") if selected else Color("#101519")
+    panel.border_color=Color("#F2D391") if selected else GOLD
+    panel.set_border_width_all(3 if selected else 2)
+    panel.set_corner_radius_all(9)
+    panel.content_margin_left=3
+    panel.content_margin_right=3
+    panel.content_margin_top=3
+    panel.content_margin_bottom=3
+    return panel
+func _toggle_wizard_cantrip(name:String)->void:
+    if current_step!="Cantrips" or not LEVEL_ONE_SPELLS.cantrips("Wizard").has(name):
+        return
+    if chosen_wizard_cantrips.has(name):
+        chosen_wizard_cantrips.erase(name)
+    elif chosen_wizard_cantrips.size()<3:
+        chosen_wizard_cantrips.append(name)
+    _refresh_cantrip_selection()
+func _refresh_cantrip_selection()->void:
+    var count:int=chosen_wizard_cantrips.size()
+    cantrip_selection_count.text="Choose 3 Wizard Cantrips  •  %d / 3" % count
+    for name in cantrip_card_buttons:
+        var selected:bool=chosen_wizard_cantrips.has(str(name))
+        var button:Button=cantrip_card_buttons[name] as Button
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(selected))
+        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
+        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
+        button.tooltip_text=str(name)+(" (selected)" if selected else "")
+        button.disabled=count>=3 and not selected
+    (race_field_values["title"] as Label).text="Wizard"
+    (race_field_values["summary_subtitle"] as Label).text="Cantrips"
+    _refresh_chosen_summary()
+    _refresh_gnome_proficiencies()
+    action_button.text="Proceed to Spells" if count==3 else "Choose 3 Cantrips"
+    action_button.disabled=count!=3
+    if race_navigation_nodes.has("Cantrips"):
+        ((race_navigation_nodes["Cantrips"] as Dictionary)["detail"] as Label).text="%d / 3 selected" % count
+
+func _create_spell_selection_view()->void:
+    spell_view=PanelContainer.new()
+    spell_view.name="WizardSpellsSelectionPanel"
+    var frame:=_frame()
+    frame.bg_color=Color.BLACK
+    spell_view.add_theme_stylebox_override("panel",frame)
+    spell_view.anchor_left=0.14
+    spell_view.anchor_right=0.43
+    spell_view.anchor_top=0.08
+    spell_view.anchor_bottom=0.82
+    spell_view.clip_contents=true
+    race_view.add_child(spell_view)
+    spell_view.visible=false
+    var column:=VBoxContainer.new()
+    column.add_theme_constant_override("separation",9)
+    spell_view.add_child(column)
+    var heading:=_label("Spells",32,WHITE)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(heading)
+    spell_selection_count=_label("Choose 6 Level-One Spells  •  0 / 6",20,GOLD)
+    spell_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(spell_selection_count)
+    var note:=_label("Choose six spells for your Wizard spellbook.",15,DIM)
+    note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(note)
+    column.add_child(HSeparator.new())
+    var scroll:=ScrollContainer.new()
+    scroll.name="SpellScroll"
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    column.add_child(scroll)
+    spell_grid=GridContainer.new()
+    spell_grid.name="SpellGrid"
+    spell_grid.columns=3
+    spell_grid.add_theme_constant_override("h_separation",5)
+    spell_grid.add_theme_constant_override("v_separation",9)
+    scroll.add_child(spell_grid)
+    for spell in LEVEL_ONE_SPELLS.first_level("Wizard"):
+        var name:String=str(spell)
+        var tile:=VBoxContainer.new()
+        tile.custom_minimum_size.x=119
+        tile.add_theme_constant_override("separation",3)
+        spell_grid.add_child(tile)
+        var button:=Button.new()
+        button.name="Spell_"+name.replace(" ","_")
+        button.custom_minimum_size=Vector2(108,91)
+        button.tooltip_text=name
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
+        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
+        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
+        tile.add_child(button)
+        var artwork:=TextureRect.new()
+        artwork.name="SpellIcon"
+        artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        artwork.offset_left=17
+        artwork.offset_right=-17
+        artwork.offset_top=7
+        artwork.offset_bottom=-7
+        artwork.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        artwork.texture=SPELL_ICONS.texture_for(name)
+        button.add_child(artwork)
+        var caption:=_label(name,14,WHITE)
+        caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        caption.custom_minimum_size.y=42
+        tile.add_child(caption)
+        button.pressed.connect(_toggle_wizard_spell.bind(name))
+        spell_card_buttons[name]=button
+    var footnote:=_label("Chosen spells appear in the character summary.",15,DIM)
+    footnote.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    footnote.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(footnote)
+func _toggle_wizard_spell(name:String)->void:
+    if current_step!="Spells" or not LEVEL_ONE_SPELLS.first_level("Wizard").has(name):
+        return
+    if chosen_wizard_spells.has(name):
+        chosen_wizard_spells.erase(name)
+    elif chosen_wizard_spells.size()<6:
+        chosen_wizard_spells.append(name)
+    _refresh_spell_selection()
+func _refresh_spell_selection()->void:
+    var count:int=chosen_wizard_spells.size()
+    spell_selection_count.text="Choose 6 Level-One Spells  •  %d / 6" % count
+    for name in spell_card_buttons:
+        var selected:bool=chosen_wizard_spells.has(str(name))
+        var button:Button=spell_card_buttons[name] as Button
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(selected))
+        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
+        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
+        button.tooltip_text=str(name)+(" (selected)" if selected else "")
+        button.disabled=count>=6 and not selected
+    (race_field_values["title"] as Label).text="Wizard"
+    (race_field_values["summary_subtitle"] as Label).text="Spells"
+    _refresh_gnome_proficiencies()
+    _refresh_chosen_summary()
+    action_button.text="Proceed to Background" if count==6 else "Choose 6 Spells"
+    action_button.disabled=count!=6
+    if race_navigation_nodes.has("Spells"):
+        ((race_navigation_nodes["Spells"] as Dictionary)["detail"] as Label).text="%d / 6 selected" % count
+func _refresh_chosen_summary()->void:
+    if str(ROSTER[selection]["id"])!="unknown_gnome":
+        return
+    (race_field_values["cantrips"] as Label).text="Minor Illusion + %d / 3 chosen" % chosen_wizard_cantrips.size()
+    var cantrip_lines:Array[String]=["Cantrips (including racial):","• Minor Illusion (racial)"]
+    for spell in chosen_wizard_cantrips:
+        cantrip_lines.append("• "+spell)
+    if chosen_wizard_cantrips.is_empty():
+        cantrip_lines.append("• No Wizard cantrips selected")
+    var spell_lines:Array[String]=["Level 1 Spells: %d / 6" % chosen_wizard_spells.size()]
+    if chosen_wizard_spells.is_empty():
+        spell_lines.append("• None selected")
+    else:
+        for spell in chosen_wizard_spells:
+            spell_lines.append("• "+spell)
+    var magic_groups:Array[String]=[]
+    if current_step in ["Spells","Background","Abilities"]:
+        magic_groups.append("\n".join(spell_lines))
+        magic_groups.append("\n".join(cantrip_lines))
+    else:
+        magic_groups.append("\n".join(cantrip_lines))
+        magic_groups.append("\n".join(spell_lines))
+    summary_chosen.text="\n\n".join(magic_groups)
+func _go_back()->void:
+    var history:Dictionary={"Race":"Origin","Subrace":"Race","Class":"Subrace",
+        "Cantrips":"Class","Spells":"Cantrips","Background":"Spells","Abilities":"Background"}
+    if history.has(current_step):
+        _show_step(str(history[current_step]))
+
+
+func _refresh_gnome_proficiencies()->void:
+    (race_field_values["proficiencies"] as RichTextLabel).text="Weapons - Daggers, darts, slings, quarterstaffs, light crossbows\nArmour - None\nSkills - Arcana, Investigation, Medicine, Religion\nTools - Herbalism Kit\nLanguages - Common, Gnomish, Elvish"
+    if race_field_values.has("starting_equipment"):
+        (race_field_values["starting_equipment"] as Label).text="5 GP"
+
+func _points_spent()->int:
+    var result:=0
+    for score in ability_scores:
+        result+=int(POINT_COSTS.get(score,99))
+    return result
+func _points_remaining()->int:
+    return 27-_points_spent()
+func _racial_bonus(stat:int)->int:
+    return 2 if stat==3 else (1 if stat==1 else 0)
+func _final_ability(stat:int)->int:
+    return ability_scores[stat]+_racial_bonus(stat)
+func _ability_modifier(score:int)->int:
+    return floori((score-10)/2.0)
+func _refresh_ability_summary()->void:
+    if str(ROSTER[selection]["id"])!="unknown_gnome":
+        return
+    for i in ABILITIES.size():
+        (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
+    (race_field_values["attack"] as Label).text="+%d" % (2+_ability_modifier(_final_ability(3)))
+    (race_field_values["health"] as Label).text=str(6+_ability_modifier(_final_ability(2)))
+func _create_background_view()->void:
+    background_view=PanelContainer.new()
+    background_view.name="HermitBackgroundPanel"
+    background_view.add_theme_stylebox_override("panel",_frame())
+    background_view.anchor_left=0.14
+    background_view.anchor_right=0.43
+    background_view.anchor_top=0.08
+    background_view.anchor_bottom=0.82
+    race_view.add_child(background_view)
+    background_view.visible=false
+    var col:=VBoxContainer.new()
+    col.add_theme_constant_override("separation",16)
+    background_view.add_child(col)
+    var heading:=_label("Background",35)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(heading)
+    var name:=_label("Hermit",30,GOLD)
+    name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(name)
+    var desc:=_label("A life of quiet isolation and study has revealed a secret or discovery of lasting importance.",20)
+    desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    col.add_child(desc)
+    col.add_child(HSeparator.new())
+    for line in ["Starting Gold   5 GP","Skills   Medicine, Religion","Tool   Herbalism Kit","Language   Elvish","Feature   Discovery"]:
+        var l:=_label(line,20,GOLD if line.begins_with("Starting") else WHITE)
+        l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        col.add_child(l)
+    var note:=_label("No physical starting items. Custom utility items may be added later.",15,DIM)
+    note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    col.add_child(note)
+func _show_background()->void:
+    _refresh_gnome_proficiencies()
+    (race_field_values["title"] as Label).text="Hermit"
+    (race_field_values["summary_subtitle"] as Label).text="Background"
+    _refresh_chosen_summary()
+    action_button.text="Proceed to Abilities"
+    action_button.disabled=false
+func _create_abilities_view()->void:
+    abilities_view=PanelContainer.new()
+    abilities_view.name="WizardAbilityPointBuyPanel"
+    abilities_view.add_theme_stylebox_override("panel",_frame())
+    abilities_view.anchor_left=0.14
+    abilities_view.anchor_right=0.43
+    abilities_view.anchor_top=0.08
+    abilities_view.anchor_bottom=0.82
+    race_view.add_child(abilities_view)
+    abilities_view.visible=false
+    var col:=VBoxContainer.new()
+    col.add_theme_constant_override("separation",4)
+    abilities_view.add_child(col)
+    var heading:=_label("Ability Scores",29)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(heading)
+    ability_points_label=_label("",19,GOLD)
+    ability_points_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    col.add_child(ability_points_label)
+    col.add_child(HSeparator.new())
+    for i in ABILITIES.size():
+        var row:=HBoxContainer.new()
+        row.add_theme_constant_override("separation",7)
+        col.add_child(row)
+        var key:=_label(ABILITIES[i],16)
+        key.custom_minimum_size.x=65
+        row.add_child(key)
+        var less:=_button("−")
+        less.custom_minimum_size=Vector2(38,34)
+        less.pressed.connect(_adjust_ability.bind(i,-1))
+        row.add_child(less)
+        var value:=_label("",22,GOLD)
+        value.custom_minimum_size.x=92
+        value.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+        row.add_child(value)
+        var more:=_button("+")
+        more.custom_minimum_size=Vector2(38,34)
+        more.pressed.connect(_adjust_ability.bind(i,1))
+        row.add_child(more)
+        ability_buttons[i]={"less":less,"more":more,"value":value}
+    var desc:=_label("27-point buy • +2 INT, +1 DEX racial bonuses",15,DIM)
+    desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    col.add_child(desc)
+    var reset:=_button("Reset Recommended")
+    reset.add_theme_font_size_override("font_size",16)
+    reset.custom_minimum_size.y=35
+    reset.pressed.connect(_reset_ability_scores)
+    col.add_child(reset)
+func _adjust_ability(stat:int,delta:int)->void:
+    if current_step!="Abilities":
+        return
+    var old:int=ability_scores[stat]
+    var fresh:int=old+delta
+    if fresh<8 or fresh>15:
+        return
+    var cost:int=int(POINT_COSTS[fresh])-int(POINT_COSTS[old])
+    if cost>_points_remaining():
+        return
+    ability_scores[stat]=fresh
+    _refresh_abilities()
+func _reset_ability_scores()->void:
+    ability_scores.assign(ABILITY_DEFAULT)
+    _refresh_abilities()
+func _refresh_abilities()->void:
+    ability_points_label.text="Points remaining   %d / 27" % _points_remaining()
+    for i in ABILITIES.size():
+        var row:Dictionary=ability_buttons[i]
+        (row["value"] as Label).text="%d  →  %d" % [ability_scores[i],_final_ability(i)]
+        (row["less"] as Button).disabled=ability_scores[i]<=8
+        (row["more"] as Button).disabled=ability_scores[i]>=15 or _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
+    _refresh_ability_summary()
+    action_button.disabled=_points_remaining()!=0
+    action_button.text="Complete Character Setup" if _points_remaining()==0 else "Allocate Remaining Points"
+func _show_abilities()->void:
+    _refresh_gnome_proficiencies()
+    (race_field_values["title"] as Label).text="Wizard"
+    (race_field_values["summary_subtitle"] as Label).text="Ability Scores"
+    _refresh_abilities()
+
+func _create_bench_clearing()->void:
+    var clearing:=Node3D.new()
+    clearing.name="OriginGrassClearing"
+    stage.add_child(clearing)
+    var ground:=MeshInstance3D.new()
+    ground.name="OriginalGrassTextureGround"
+    var plane:=PlaneMesh.new()
+    # Extended grass clearing prevents camera-closeup horizon gaps at shallow angles.
+    plane.size=Vector2(200,200)
+    ground.mesh=plane
+    ground.position.y=-0.1
+    var grass:=ShaderMaterial.new()
+    grass.shader=GRASS_SHADER
+    grass.set_shader_parameter("grass_albedo_atlas",GRASS_SOURCE)
+    grass.set_shader_parameter("grass_orm_atlas",GRASS_ORM)
+    grass.set_shader_parameter("grass_normal_atlas",GRASS_NORMAL)
+    ground.material_override=grass
+    clearing.add_child(ground)
+    var positions:=[Vector3(-1.5,0,1.3),Vector3(1.5,0,1.3),Vector3(-1.5,0,-1.3),Vector3(1.5,0,-1.3),Vector3(0.0,0,-3.1)]
+    for i in positions.size():
+        var fixture:=BENCH_SOURCE.instantiate() as Node3D
+        fixture.name="AncientStoneBench%d" % (i+1)
+        fixture.position=positions[i]
+        # Fourth bench seats two: widen only X; preserve its original seat height/depth.
+        fixture.scale=Vector3(1.17,0.62,0.62) if i==3 else Vector3.ONE*0.62
+        # Source bench faces the clearing center. Preserve original mesh and maps.
+        fixture.rotation.y=atan2(-positions[i].x,-positions[i].z)
+        fixture.position.y=0.37
+        clearing.add_child(fixture)
+        bench_instances.append(fixture)
+func _create_all_stage_characters()->void:
+    if not stage_figures.is_empty():
+        return
+    # This scene owns six user-supplied rigs simultaneously, preserving original source rigs.
+    # Add a dedicated fifth bench for the Sea Elf; preserve all earlier seat positions.
+    for i in ROSTER.size():
+        var entry:Dictionary=ROSTER[i]
+        var packed:=load(str(entry["model"])) as PackedScene
+        if packed==null:
+            push_error("ORIGIN_ROSTER_MISSING_MODEL "+str(entry["model"]))
+            return
+        var figure:=packed.instantiate() as Node3D
+        figure.name="SeatedOrigin"+str(i)
+        stage.add_child(figure)
+        stage_figures.append(figure)
+        var baseline:Dictionary=_install_stage_seating(figure,i)
+        var bench_id:int=4 if i==5 else mini(i,3)
+        var bench:Node3D=bench_instances[bench_id]
+        figure.position=bench.position
+        figure.rotation.y=bench.rotation.y
+        # Center the actual animated pelvis over the seat; model pivots differ by rig.
+        # Both occupants of the wider fourth bench get their own seated position.
+        var bench_slot:float=0.0
+        if i==3:
+            bench_slot=-0.44
+        elif i==4:
+            bench_slot=0.44
+        elif i==5:
+            bench_slot=0.0
+        var seat_result:Dictionary=_align_seated_origin(figure,bench,bench_slot)
+        if i==3 and bool(seat_result.get("ok",false)):
+            # A small lift plus a forward shift puts her thighs at the stone edge.
+            # This adjusts the existing model instance, never its original rig.
+            var seat_lift:float=0.12
+            var seat_forward:Vector3=Vector3(sin(bench.rotation.y),0.0,cos(bench.rotation.y))
+            var seat_edge_shift:Vector3=seat_forward*0.23
+            figure.position+=Vector3.UP*seat_lift+seat_edge_shift
+            seat_result["pelvis_gap"]=float(seat_result["pelvis_gap"])+seat_lift
+            seat_result["actual_hips"]=(seat_result["actual_hips"] as Vector3)+Vector3.UP*seat_lift+seat_edge_shift
+            seat_result["target_hips"]=(seat_result["target_hips"] as Vector3)+Vector3.UP*seat_lift+seat_edge_shift
+            seat_result["edge_shift"]=seat_edge_shift
+        if not seat_result.get("ok",false):
+            push_error("ORIGIN_SEAT_ALIGNMENT_FAILED "+str(i)+" "+str(seat_result))
+        baseline["seat_position"]=figure.position
+        baseline["seat_rotation"]=figure.rotation.y
+        baseline["seat_alignment"]=seat_result
+        stage_seats.append(baseline)
+    print("ORIGIN_ROSTER_STAGED count=",stage_figures.size())
+func _align_seated_origin(figure:Node3D,bench:Node3D,seat_offset_x:float)->Dictionary:
+    var rig:=figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    var player:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if not rig or not player or not player.current_animation.begins_with("origin_seating/"):
+        return {"ok":false,"reason":"seated skeleton or animation unavailable"}
+    var hip_index:int=rig.find_bone("mixamorig_Hips")
+    if hip_index<0:
+        return {"ok":false,"reason":"supplied hip bone absent"}
+    var surface_top:float=-INF
+    for node in bench.find_children("*","MeshInstance3D",true,false):
+        var m:=node as MeshInstance3D
+        for point_index in 8:
+            var corner:Vector3=m.global_transform*m.get_aabb().get_endpoint(point_index)
+            surface_top=maxf(surface_top,corner.y)
+    if not is_finite(surface_top):
+        return {"ok":false,"reason":"bench seat geometry unavailable"}
+    # A seated pelvis belongs just above the top of the stone slab.
+    var seat_center:Vector3=bench.to_global(Vector3(seat_offset_x,0.0,0.0))
+    var desired_hips:=Vector3(seat_center.x,surface_top+0.065,seat_center.z)
+    var actual_hips:Vector3=rig.global_transform*rig.get_bone_global_pose(hip_index).origin
+    var correction:Vector3=desired_hips-actual_hips
+    figure.global_position+=correction
+    var final_hips:Vector3=rig.global_transform*rig.get_bone_global_pose(hip_index).origin
+    return {"ok":final_hips.distance_to(desired_hips)<0.001,
+        "hip_correction":correction,"target_hips":desired_hips,
+        "actual_hips":final_hips,"surface_y":surface_top,
+        "pelvis_gap":final_hips.y-surface_top}
+func _install_stage_seating(figure:Node3D,index:int)->Dictionary:
+    var player:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    var target:=figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    var source:=gnome_sitting_reference.find_child("Skeleton3D",true,false) as Skeleton3D
+    var source_player:=gnome_sitting_reference.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    var retarget_source:=idle_source_figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    var info:Dictionary={"ok":false,"idle_name":"","idle_source":"","gnome_sitting_report":{},"idle_retarget_report":{}}
+    if player==null or target==null or source==null or source_player==null:
+        push_error("ORIGIN_STAGE_SITTING_RIG_MISSING "+str(index))
+        return info
+    var source_names:=source_player.get_animation_list()
+    for required in GNOME_SITTING_CLIPS:
+        if not source_names.has(required):
+            push_error("ORIGIN_STAGE_SITTING_CLIP_MISSING "+required)
+            return info
+    var exact:=target.get_bone_count()==source.get_bone_count()
+    if exact:
+        for bone_id in target.get_bone_count():
+            if target.get_bone_name(bone_id)!=source.get_bone_name(bone_id) or target.get_bone_parent(bone_id)!=source.get_bone_parent(bone_id) or not target.get_bone_rest(bone_id).is_equal_approx(source.get_bone_rest(bone_id)):
+                exact=false
+                break
+    var library:=AnimationLibrary.new()
+    for clip in GNOME_SITTING_CLIPS:
+        var original:Animation=source_player.get_animation(clip)
+        var audit:Dictionary=IDLE_RETARGET.audit(source,target,original)
+        if not audit.get("unmapped_track_bones",[]).is_empty() or int(audit.get("mapped_bones",0))<24:
+            push_error("ORIGIN_STAGE_SITTING_MAP_INVALID "+str(index)+" "+str(audit))
+            return info
+        var mapped_animation:Animation=original.duplicate(true) as Animation if exact else IDLE_RETARGET.build(source,target,original)
+        if clip=="Sit_and_Doze_Off":
+            mapped_animation.loop_mode=Animation.LOOP_LINEAR
+        else:
+            mapped_animation.loop_mode=Animation.LOOP_NONE
+        if library.add_animation(clip,mapped_animation)!=OK:
+            push_error("ORIGIN_STAGE_SITTING_REGISTRATION_FAILED "+str(index)+" "+clip)
+            return info
+    if player.has_animation_library("origin_seating"):
+        player.remove_animation_library("origin_seating")
+    var error:=player.add_animation_library("origin_seating",library)
+    if error!=OK:
+        return info
+    # Keep original idle animations for transition-to-standing.
+    var idle_report:Dictionary=IDLE_RETARGET.install(figure,idle_source_figure)
+    if not bool(idle_report.get("ok",false)):
+        push_error("ORIGIN_STAGE_IDLE_MAP_INVALID "+str(index)+" "+str(idle_report))
+        return info
+    var idle_name:String=IDLE_RETARGET.IDLE_NAMES[rng.randi_range(0,IDLE_RETARGET.IDLE_NAMES.size()-1)]
+    player.play("origin_seating/Sit_and_Doze_Off")
+    player.advance(0.05)
+    info={"ok":true,"idle_name":idle_name,"idle_source":"retargeted looping source idle: "+idle_name,"gnome_sitting_report":{"ok":true,"mapped":25,"clips":GNOME_SITTING_CLIPS.duplicate()},"idle_retarget_report":idle_report,"exact":exact,"original_bones":target.get_bone_count()}
+    print("ORIGIN_STAGE_SEAT_READY ",index," exact=",exact," target_bones=",target.get_bone_count())
+    return info
+func _show_roster_overview()->void:
+    selected_origin=false
+    initial_camera_view=true
+    model=null
+    selection=-1
+    info_title.text="Choose an Origin"
+    info_origin.text="%d characters" % ROSTER.size()
+    info_detail.text="Choose a character from the portraits or the clearing."
+    chosen_label.text="Choose a Character"
+    status.text="Select a seated character to begin."
+    action_button.text="Select a Character"
+    action_button.disabled=true
+    orbit_yaw=0.0
+    orbit_pitch=0.48
+    orbit_target=Vector3(-2.0,0.85,0)
+    orbit_distance=13.2
+    camera.size=9.4
+    _update_camera()
+func _stand_origin(index:int)->void:
+    if character_standing.get(index,false):
+        return
+    var figure:Node3D=stage_figures[index]
+    var player:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if player==null or not player.has_animation("origin_seating/Sit_to_standTransition_Female_2"):
+        return
+    var animation_name:String="origin_seating/Sit_to_standTransition_Female_2"
+    var clip:Animation=player.get_animation(animation_name)
+    player.play(animation_name)
+    player.advance(0.0)
+    character_standing[index]=true
+    var generation:int=int(character_ground_generation.get(index,0))+1
+    character_ground_generation[index]=generation
+    var selected_ref:Node3D=figure
+    var duration:float=clip.length
+    # Preserve the seated location for the first 75% of the supplied animation.
+    # Snap to ground only once the character is nearly upright, without changing the rig.
+    get_tree().create_timer(duration*0.75).timeout.connect(func():
+        if is_instance_valid(selected_ref) and character_standing.get(index,false) and int(character_ground_generation.get(index,-1))==generation:
+            var active_player:=selected_ref.find_child("AnimationPlayer",true,false) as AnimationPlayer
+            if active_player and active_player.assigned_animation==animation_name:
+                _snap_selected_origin_to_ground(selected_ref,index)
+                if selected_origin and selection==index:
+                    _focus_origin(index,true)
+    )
+    get_tree().create_timer(duration).timeout.connect(func():
+        if is_instance_valid(selected_ref):
+            var ap:=selected_ref.find_child("AnimationPlayer",true,false) as AnimationPlayer
+            if ap and ap.assigned_animation==animation_name and character_standing.get(index,false) and int(character_ground_generation.get(index,-1))==generation:
+                ap.play("origin_retarget/"+str(stage_seats[index]["idle_name"]))
+                ap.advance(0.0)
+                # Align the feet once, then retain this local bench-relative landing location.
+                _place_selected_feet_on_ground(selected_ref)
+                character_ground_positions[index]=selected_ref.position
+                if selected_origin and selection==index:
+                    _focus_origin(index,true)
+    )
+func _snap_selected_origin_to_ground(figure:Node3D,index:int)->void:
+    # Hop down immediately in front of this character's OWN bench, not center stage.
+    # The bench faces the center, so its local forward axis points away from the seat.
+    var seat:Vector3=stage_seats[index]["seat_position"]
+    var seat_yaw:float=float(stage_seats[index]["seat_rotation"])
+    var toward_center:=Vector3(sin(seat_yaw),0.0,cos(seat_yaw))
+    var hop_distance:float=0.60 if index==3 else 1.05
+    # The Gnome shares a widened seat; step slightly toward the free side
+    # rather than clipping through the neighboring occupant's stone bench.
+    var seat_right:Vector3=Vector3(cos(seat_yaw),0.0,-sin(seat_yaw))
+    var side_clearance:Vector3=seat_right*-0.22 if index==3 else Vector3.ZERO
+    figure.global_position=Vector3(seat.x,0.0,seat.z)+toward_center*hop_distance+side_clearance
+    # Keep the character's original bench-facing direction on landing.
+    figure.rotation.y=seat_yaw
+    _place_selected_feet_on_ground(figure)
+    character_ground_positions[index]=figure.position
+func _place_selected_feet_on_ground(figure:Node3D)->void:
+    var rig:=figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    if rig==null:
+        push_error("ORIGIN_GROUND_ALIGNMENT_NO_SOURCE_RIG "+figure.name)
+        return
+    var lowest_foot:=INF
+    for bone_index in rig.get_bone_count():
+        var lower_name:=str(rig.get_bone_name(bone_index)).to_lower()
+        if lower_name.ends_with("leftfoot") or lower_name.ends_with("rightfoot"):
+            var world_foot:Vector3=rig.global_transform*rig.get_bone_global_pose(bone_index).origin
+            lowest_foot=minf(lowest_foot,world_foot.y)
+    if not is_finite(lowest_foot):
+        push_error("ORIGIN_GROUND_ALIGNMENT_NO_SUPPLIED_FEET "+figure.name)
+        return
+    # Ground plane is at -0.1; feet bones sit slightly above the boot sole.
+    figure.global_position.y+=-0.025-lowest_foot
+func _reseat_origin(index:int)->void:
+    if index<0 or index>=stage_figures.size():
+        return
+    if not character_standing.get(index,false):
+        return
+    character_standing[index]=false
+    character_ground_generation[index]=int(character_ground_generation.get(index,0))+1
+    character_ground_positions.erase(index)
+    var figure:Node3D=stage_figures[index]
+    var animation:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    # Snap directly back onto the elevated bench, with the original seat facing.
+    figure.position=stage_seats[index]["seat_position"]
+    figure.rotation.y=float(stage_seats[index]["seat_rotation"])
+    if animation and animation.has_animation("origin_seating/Stand_to_Sit_Transition_M"):
+        animation.play("origin_seating/Stand_to_Sit_Transition_M")
+        var duration:float=animation.get_animation("origin_seating/Stand_to_Sit_Transition_M").length
+        var expected:Node3D=figure
+        get_tree().create_timer(duration).timeout.connect(func():
+            if is_instance_valid(expected) and not character_standing.get(index,false):
+                var ap:=expected.find_child("AnimationPlayer",true,false) as AnimationPlayer
+                if ap and ap.assigned_animation=="origin_seating/Stand_to_Sit_Transition_M":
+                    ap.play("origin_seating/Sit_and_Doze_Off")
+        )
+    elif animation:
+        animation.play("origin_seating/Sit_and_Doze_Off")
+func _focus_origin(index:int,animated:bool=true)->void:
+    var figure:Node3D=stage_figures[index]
+    var bounds:=_character_bounds(figure)
+    var destination:=figure.position+Vector3(0,maxf(0.7,bounds.size.y*0.50),0)
+    # Shift view LEFT relative to camera-right so selected figure remains in the visible
+    # center column between the left and right creation panels (x=0.43..0.775).
+    var yaw:float=figure.rotation.y
+    destination-=Vector3(cos(yaw),0,-sin(yaw))*0.84
+    var new_size:=clampf(bounds.size.y*1.35,2.45,4.2)
+    if is_instance_valid(camera_animation) and camera_animation.is_running():
+        camera_animation.kill()
+    if animated:
+        camera_animation=create_tween()
+        camera_animation.set_parallel(true)
+        camera_animation.set_trans(Tween.TRANS_SINE)
+        camera_animation.set_ease(Tween.EASE_IN_OUT)
+        camera_animation.tween_property(self,"orbit_target",destination,0.75)
+        camera_animation.tween_property(self,"orbit_distance",maxf(3.8,new_size*1.6),0.75)
+        camera_animation.tween_property(camera,"size",new_size,0.75)
+        camera_animation.tween_property(self,"orbit_pitch",0.16,0.75)
+        camera_animation.tween_property(self,"orbit_yaw",figure.rotation.y,0.75)
+    else:
+        orbit_target=destination
+        orbit_distance=maxf(3.8,new_size*1.6)
+        orbit_pitch=0.16
+        orbit_yaw=figure.rotation.y
+        camera.size=new_size
+        _update_camera()
+func _process(_delta:float)->void:
+    # Preserve the ground transform across all onboarding pages. Only the camera moves.
+    if selected_origin and selection>=0 and selection<stage_figures.size() and character_ground_positions.has(selection):
+        var selected_figure:Node3D=stage_figures[selection]
+        var saved_ground_position:Vector3=character_ground_positions[selection]
+        if selected_figure.position.distance_squared_to(saved_ground_position)>0.000001:
+            selected_figure.position=saved_ground_position
+    if selected_origin and not stage_figures.is_empty():
+        _update_camera()
+func _handle_stage_click(location:Vector2)->void:
+    if current_step!="Origin":
+        return
+    var ray_origin:=camera.project_ray_origin(location)
+    var ray_end:=ray_origin+camera.project_ray_normal(location)*100.0
+    var closest_index:=-1
+    var closest_distance:=INF
+    for i in stage_figures.size():
+        var figure:Node3D=stage_figures[i]
+        for node in figure.find_children("*","MeshInstance3D",true,false):
+            var part:=node as MeshInstance3D
+            var inverse:=part.global_transform.affine_inverse()
+            if part.get_aabb().intersects_segment(inverse*ray_origin,inverse*ray_end):
+                var distance:float=ray_origin.distance_squared_to(part.global_position)
+                if distance<closest_distance:
+                    closest_distance=distance
+                    closest_index=i
+    if closest_index>=0:
+        _select(closest_index)

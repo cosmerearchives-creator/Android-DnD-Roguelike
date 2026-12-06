@@ -189,7 +189,8 @@ func main_menu():
 	heading("An adventure awaits",18)
 	if profile.has_section("hero"):
 		button("Continue",enter_world)
-	button("New Game",creator)
+	button("New Game",func():get_tree().change_scene_to_file("res://origin_character_select.tscn"))
+	button("Classic Character Creator",creator)
 	button("Mobile Combat Test Arena",enter_combat_test_arena)
 	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
 	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))

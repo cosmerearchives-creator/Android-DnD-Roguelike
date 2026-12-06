@@ -1,5 +1,13 @@
 # Consolidated change log (non-destructive index)
 
+## v0.3.279 — 2026-12-06 — Six-character origin onboarding, Unknown Sea Elf and playable creator handoff
+
+- Introduce a full-screen grass origin-selection scene with six original source models, seated around five user-supplied stone benches, three-column character portraits, and shared black/gold creation UI. The sixth model is the newly supplied Sapphire Tide Enchantress, labeled **Unknown Sea Elf**; keep all 28 supplied bones, walking/running clips, three embedded PNG textures and original GLB unchanged, with audited rest-pose-aware sitting/standing/idle retargeting.
+- Select a character to camera-focus on its assigned bench; play original sit-to-stand transition, snap at 75% of the clip onto grass directly in front of that character's own bench, retain original yaw, and lock position for the rest of onboarding. Returning to another origin snaps the previous back to its seat with the original stand-to-sit transition. No model is moved to the center stage.
+- Forest Gnome Wizard onboarding: race/subrace, class, select three Wizard cantrips and six spells from original icon grid, fixed Hermit background with Elvish and 5 GP/no equipment, and adjustable 27-point-buy scores. Add one-time handoff into the existing save-capable Creator Workshop so selections, skills and background gold persist and players may enter the world. Other origins, including Unknown Sea Elf, transfer their selected race to the existing creator (Sea Elf is Elf → Sea Elf); classes/stats remain user-selectable there. Keep the classic creator accessible.
+- Preserve original assets, full-resolution PBR inputs, full bone maps, existing gameplay, save-system generation and updater architecture. The new origin preview model is **not yet** automatically installed as the equipped in-world playable rig. External mobile device/animation+equipment quality validation remains open; some seated characters overlap bench edges in close-up.
+- Local Godot 4.5.1: six-source-model and 5-bench seat audits, full 75%-hop/selection/stale callback tests, Gnome save-file smoke in isolated APPDATA and Unknown Sea Elf creator handoff pass, GL-compatible visual captures inspected. Signed APK, Windows ZIP and update-manifest publication pending the v0.3.279 CI run.
+
 ## v0.3.270 - 2026-12-03 - Skin-tone consistency, early mute state, and creator fitting save
 
 - Apply palette-selected skin colors to all original textured quad race bodies and head materials (including Goblin, Hobgoblin, Goliath and Human), preserving imported PBR texture, eye/lip detail, source rigs and clothing pixels through masked shader overlays.

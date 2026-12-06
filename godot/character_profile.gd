@@ -105,7 +105,9 @@ const BACKGROUNDS={
     "Sage":{"skills":["Arcana","History"],"tools":[],"languages":2,"gold":10,
         "items":{"common_clothes":1}},
     "Acolyte":{"skills":["Insight","Religion"],"tools":[],"languages":2,"gold":15,
-        "items":{"holy_symbol":1,"common_clothes":1,"incense":5,"vestments":1}}
+        "items":{"holy_symbol":1,"common_clothes":1,"incense":5,"vestments":1}},
+    "Hermit":{"skills":["Medicine","Religion"],"tools":["herbalism kit"],"languages":1,"gold":5,
+        "items":{}}
 }
 static func class_choice_valid(record:Dictionary)->bool:
     var name:String=str(record.get("class",""))
