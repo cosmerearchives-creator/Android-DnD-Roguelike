@@ -13,6 +13,8 @@ const RAW := {
     "light_hammer": [1,4,"bludgeoning","simple",2.0,["light","thrown"],20,60],
     "mace": [1,6,"bludgeoning","simple",5.0,[]],
     "quarterstaff": [1,6,"bludgeoning","simple",0.2,["versatile"],0,0,8],
+    # User-provided visual staff, no unapproved magical properties or bonuses.
+    "mindcrystal_staff": [1,6,"bludgeoning","simple",0.2,["versatile"],0,0,8],
     "sickle": [1,4,"slashing","simple",1.0,["light"]],
     "spear": [1,6,"piercing","simple",1.0,["thrown","versatile"],20,60,8],
     "light_crossbow": [1,8,"piercing","simple",25.0,["ammunition","loading","two-handed"],80,320],
@@ -56,7 +58,7 @@ const CLASSES := {
     "Rogue":["simple","hand_crossbow","longsword","rapier","shortsword"],
     "Sorcerer":["dagger","dart","sling","quarterstaff","light_crossbow"],
     "Warlock":["simple"],
-    "Wizard":["dagger","dart","sling","quarterstaff","light_crossbow"]
+    "Wizard":["dagger","dart","sling","quarterstaff","mindcrystal_staff","light_crossbow"]
 }
 const RACE_WEAPONS := {
     "High Elf":["longsword","shortsword","shortbow","longbow"],

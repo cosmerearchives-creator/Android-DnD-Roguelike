@@ -1,4 +1,7 @@
 extends Control
+const SPELL_ART=preload("res://spell_icon_registry.gd")
+const ACTION_ART=preload("res://action_icon_registry.gd")
+const DAMAGE_ART=preload("res://damage_type_icon_registry.gd")
 ## Shared Actions / Bonus Actions page. No new ability is granted by this UI.
 signal selected_action(id:String)
 signal shortcut_assigned(id:String,digit:int)
@@ -21,6 +24,7 @@ var tab_buttons:Dictionary={}
 var detail_title:Label
 var detail_body:Label
 var detail_icon:Control
+var damage_type_icon:TextureRect
 var detail_fields:Dictionary={}
 var casting_box:OptionButton
 var _hovered:String=""
@@ -93,7 +97,16 @@ func _build()->void:
 	_frame(self,Rect2(0,0,1006,588),"ActionsOuter")
 	tab_buttons["action"]=_button(self,"Actions",Rect2(30,20,451,58),_set_category.bind("action"),true)
 	tab_buttons["bonus"]=_button(self,"Bonus Actions",Rect2(499,20,472,58),_set_category.bind("bonus"))
-	_grid=_frame(self,Rect2(19,95,968,238),"AbilityGrid")
+	var viewport:=ScrollContainer.new()
+	viewport.name="ScrollableAbilityGrid"
+	viewport.position=Vector2(19,95)
+	viewport.size=Vector2(968,238)
+	viewport.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	viewport.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	viewport.tooltip_text="Scroll to view every available class spell and action"
+	add_child(viewport)
+	_grid=_frame(viewport,Rect2(0,0,950,238),"AbilityGrid")
+	_grid.custom_minimum_size=Vector2(950,238)
 	var description:Control=_frame(self,Rect2(19,346,968,225),"AbilityDetails")
 	detail_icon=_frame(description,Rect2(21,13,120,113),"SelectedAbilityIcon")
 	detail_title=_caption(description,"Select an ability",Rect2(155,8,786,32),28)
@@ -115,7 +128,18 @@ func _build()->void:
 			casting_box.item_selected.connect(_on_casting_type)
 			f.add_child(casting_box)
 		else:
-			detail_fields[labels[i]]=_caption(f,"—",Rect2(4,27,widths[i]-8,39),17,true)
+			var text_width:float=widths[i]-44 if i==6 else widths[i]-8
+			detail_fields[labels[i]]=_caption(f,"—",Rect2(4,27,text_width,39),17,true)
+			if i==6:
+				damage_type_icon=TextureRect.new()
+				damage_type_icon.name="InlineDamageTypeIcon"
+				damage_type_icon.position=Vector2(widths[i]-38,31)
+				damage_type_icon.size=Vector2(26,26)
+				damage_type_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+				damage_type_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				damage_type_icon.mouse_filter=Control.MOUSE_FILTER_PASS
+				damage_type_icon.visible=false
+				f.add_child(damage_type_icon)
 
 func _set_category(value:String)->void:
 	if value not in ["action","bonus"]:return
@@ -143,7 +167,10 @@ func _refresh()->void:
 		child.queue_free()
 	tiles.clear()
 	var group:Array[Dictionary]=_available()
-	for index in 14:
+	# 14 visible cells at a time, scroll through subsequent rows instead of
+	# silently hiding the rest of the automatically available spell catalog.
+	_grid.custom_minimum_size.y=float(maxi(2,ceili(float(group.size())/7.0))*113+16)
+	for index in maxi(14,group.size()):
 		var row:int=index/7
 		var col:int=index%7
 		var tile:Control=_frame(_grid,Rect2(22+col*135,16+row*113,119,101),"AbilityTile%d"%index,false)
@@ -158,16 +185,13 @@ func _refresh()->void:
 		btn.tooltip_text=id+"\nClick to select; hover and press 0-9 to bind"
 		btn.flat=true
 		btn.focus_mode=Control.FOCUS_NONE
+		btn.disabled=not bool(ability.get("implemented",true))
+		if btn.disabled:btn.tooltip_text=id+" — effect pending implementation"
 		tile.add_child(btn)
 		btn.pressed.connect(_choose.bind(id))
 		btn.mouse_entered.connect(func():_hovered=id)
 		btn.mouse_exited.connect(_leave_hover.bind(id))
-		var item_id:String=str(ability.get("weapon_id",""))
-		if item_id!="":
-			ITEMS.add_item_visual(btn,item_id,Vector2(10,4),Vector2(91,78))
-		else:
-			var glyph:=_caption(btn,_symbol(id),Rect2(6,3,99,69),40,true)
-			glyph.add_theme_color_override("font_color",_symbol_color(id))
+		_add_ability_art(btn,id,str(ability.get("kind","general")),Rect2(7,5,97,77))
 		var number:String=preferences.key_for(id)
 		if number!="":_caption(btn,number,Rect2(80,64,27,24),21,true)
 		if highlight:
@@ -176,6 +200,23 @@ func _refresh()->void:
 			frame.queue_redraw()
 		tiles[id]=btn
 	_update_details()
+
+func _add_ability_art(parent:Control,id:String,kind:String,rect:Rect2)->void:
+	var art:Texture2D=SPELL_ART.texture_for(id) if kind=="spell" else ACTION_ART.texture_for(id)
+	if art!=null:
+		var icon:=TextureRect.new()
+		icon.name="AbilityArtwork"
+		icon.position=rect.position
+		icon.size=rect.size
+		icon.texture=art
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		parent.add_child(icon)
+		return
+	var fallback:=_caption(parent,_symbol(id),rect,48,true)
+	# Only universally accessible abilities use the monochrome gold style.
+	fallback.add_theme_color_override("font_color",Color("#d9bc98") if ACTION_ART.is_universal(id) else _symbol_color(id))
 
 func _symbol(id:String)->String:
 	if id=="Weapon Attack" or id=="Unarmed Strike":return "⚔"
@@ -215,17 +256,37 @@ func _update_details()->void:
 	var found:Dictionary={}
 	for entry in abilities:
 		if str(entry.get("id",""))==chosen:found=entry;break
+	for old in detail_icon.get_children():
+		detail_icon.remove_child(old)
+		old.queue_free()
 	if found.is_empty():
+		if is_instance_valid(damage_type_icon):damage_type_icon.visible=false
 		detail_title.text="Select an ability"
 		detail_body.text="Click an ability above to select it. Hover and press a number key from 0 to 9 to assign a shortcut."
 		for f in detail_fields.values():f.text="—"
 		casting_box.disabled=true
 		return
 	detail_title.text=chosen
+	_add_ability_art(detail_icon,chosen,str(found.get("kind","general")),Rect2(9,6,102,99))
 	detail_body.text=str(found.get("description",""))
+	if not bool(found.get("implemented",true)):
+		detail_body.text+="  (Effect not yet implemented in combat.)"
 	for field in detail_fields:
 		var key:String=str(field)
 		var value:String=str(found.get(key,"—"))
+		if key=="Damage":
+			var damage_kind:String=str(found.get("DamageType","")).to_lower()
+			if damage_kind.is_empty():
+				for candidate in DAMAGE_ART.DAMAGE_TYPES:
+					if value.to_lower().ends_with(" "+str(candidate)):
+						damage_kind=str(candidate)
+						break
+			var art:Texture2D=DAMAGE_ART.texture_for(damage_kind)
+			damage_type_icon.texture=art
+			damage_type_icon.visible=art!=null
+			damage_type_icon.tooltip_text=damage_kind.capitalize()
+			if art!=null and value.to_lower().ends_with(" "+damage_kind):
+				value=value.substr(0,value.length()-damage_kind.length()-1)
 		(detail_fields[field] as Label).text=value
 	casting_box.disabled=false
 	var mode:String=preferences.mode_for(chosen)

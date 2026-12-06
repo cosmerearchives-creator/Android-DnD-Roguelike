@@ -230,6 +230,13 @@ const ITEMS = {
     "type": "Weapon",
     "icon": 80
   },
+  "mindcrystal_staff": {
+    "id": "mindcrystal_staff",
+    "name": "Mindcrystal Staff",
+    "weight": 4.0,
+    "type": "Weapon",
+    "icon": 80
+  },
   "sickle": {
     "id": "sickle",
     "name": "Sickle",

@@ -20,6 +20,8 @@ static func read(profile:ConfigFile)->Dictionary:
     if valid_scores:
         for i in 6:base[CORE.ABILITIES[i]]=int(assigned[i])
     var final_scores:Dictionary=RACE.adjusted_abilities(base,race,subrace,choices.get("abilities",[])) if valid_scores and valid_choices else {}
+    if str(profile.get_value("hero","origin_id",""))=="unknown_shifter" and race=="Shifter" and subrace=="Longtooth" and valid_scores and valid_choices:
+        final_scores=preload("res://predefined_shifter.gd").profile(assigned).get("scores",{})
     var selected_class:String=str(profile.get_value("hero","class","Fighter"))
     var background:String=str(profile.get_value("hero","background","Soldier"))
     var class_skills:Array=profile.get_value("hero","class_skills",[])
@@ -31,7 +33,9 @@ static func read(profile:ConfigFile)->Dictionary:
     var equipment:Dictionary=profile.get_value("hero","starting_equipment",{})
     var background_languages:Array=profile.get_value("hero","background_languages",[])
     var generation:String=str(profile.get_value("hero","generation",""))
-    return {"race":race,"subrace":subrace,"rolled":rolled,"assigned":assigned,"choices":choices,
+    var origin_id:String=str(profile.get_value("hero","origin_id",""))
+    var racial_skills:Array=profile.get_value("hero","racial_skills",[])
+    return {"race":race,"subrace":subrace,"rolled":rolled,"assigned":assigned,"choices":choices,"origin_id":origin_id,"racial_skills":racial_skills,
         "scores":final_scores,"valid_scores":valid_scores,"valid_choices":valid_choices,"complete":not final_scores.is_empty(),
         "class":selected_class,"background":background,"class_skills":class_skills,"background_skill_replacements":extra_skills,
         "fighting_style":fighting_style,"spellbook":spells,"cantrips":cantrips,"prepared_spells":prepared,"starting_equipment":equipment,"background_languages":background_languages,"generation":generation}
@@ -96,6 +100,7 @@ static func level_one_max_hp(record:Dictionary,character_class:String)->int:
 const CLASS_SKILLS={
     "Fighter":["Acrobatics","Animal Handling","Athletics","History","Insight","Intimidation","Perception","Survival"],
     "Wizard":["Arcana","History","Insight","Investigation","Medicine","Religion"],
+    "Monk":["Acrobatics","Athletics","History","Insight","Religion","Stealth"],
     "Cleric":["History","Insight","Medicine","Persuasion","Religion"]
 }
 const FIGHTING_STYLES=["Archery","Defense","Dueling","Great Weapon Fighting","Protection","Two-Weapon Fighting"]
@@ -128,13 +133,8 @@ static func class_choice_valid(record:Dictionary)->bool:
         if not CORE.SKILLS.has(str(replacement)) or replacement in taken:return false
         taken.append(replacement)
     if name=="Fighter" and str(record.get("fighting_style","")) not in FIGHTING_STYLES:return false
-    var prepared:Array=record.get("prepared_spells",[])
-    if name=="Wizard":
-        if (record.get("cantrips",[]) as Array).size()!=3 or (record.get("spellbook",[]) as Array).size()!=6:return false
-        for spell in prepared:
-            if spell not in record.get("spellbook",[]):return false
-    elif name=="Cleric":
-        if (record.get("cantrips",[]) as Array).size()!=3:return false
+    # No mandatory cantrip, learned-spell or prepared-spell choices.
+    # Spell access is determined from class/race/level at runtime.
     return true
 
 # 2014 equipment choices use item IDs from the existing inventory catalog.

@@ -1,0 +1,67 @@
+{
+  "aasimar": {
+    "sha256": "aba199e5f73ad8e025d9651903f3116b426e0f42827fe64efb41ed059175260a",
+    "bytes": 13794168,
+    "skins": [
+      28
+    ],
+    "clips": [
+      "Running",
+      "Walking",
+      "Axe_Spin_Attack",
+      "Double_Combo_Attack",
+      "Right_Hand_Sword_Slash"
+    ],
+    "image_mimes": [
+      "image/png",
+      "image/png",
+      "image/png"
+    ],
+    "godot_source": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\origin_preview_local\\unknown_aasimar_source.glb"
+  },
+  "cow": {
+    "sha256": "69301761febb7b22cc484b993c0931cf8e62b19c7387c5b960be131687fa6151",
+    "bytes": 74243856,
+    "skins": [
+      33
+    ],
+    "clips": [
+      "cattle_Frun",
+      "cattle_Fwalk",
+      "cattle_alert",
+      "cattle_dead",
+      "cattle_idle",
+      "cattle_idle01",
+      "cattle_idle02"
+    ],
+    "image_mimes": [
+      "image/png",
+      "image/png",
+      "image/png"
+    ],
+    "godot_source": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\farm_cow_source.glb"
+  },
+  "hay_wagon": {
+    "sha256": "b19d2f2a768883016ba4d7d6027be21ca01533433930dd718fe780aeaa6d6b25",
+    "bytes": 43896356,
+    "skins": [],
+    "clips": [],
+    "image_mimes": [
+      "image/png",
+      "image/png",
+      "image/png"
+    ],
+    "godot_source": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\hay_wagon_source.glb"
+  },
+  "merchant_original_zip": {
+    "sha256": "5e4153f8fd85853356c4d34e22e02e812f2a25a228cfbdd4588a9434ab2adeb5",
+    "bytes": 13892530,
+    "extracted_full_pbr": [
+      "Meshy_AI_Merchant_s_Hearth_20261206_texture.fbx",
+      "Meshy_AI_Merchant_s_Hearth_20261206_texture.png",
+      "Meshy_AI_Merchant_s_Hearth_20261206_texture_metallic.png",
+      "Meshy_AI_Merchant_s_Hearth_20261206_texture_normal.png",
+      "Meshy_AI_Merchant_s_Hearth_20261206_texture_roughness.png"
+    ]
+  }
+}

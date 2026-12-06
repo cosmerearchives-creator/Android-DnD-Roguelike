@@ -465,3 +465,99 @@ User explicitly requested the Gnome's bench-to-ground position change to happen 
 
 ### 2026-12-06 v0.3.279 release gate note
 The exploratory legacy `godot/tests/level_one_classes_v263_smoke.gd` did not complete as a standalone Windows `--script` test: it encountered `SCRIPT ERROR: Compile Error: Identifier not found: ForestLoading` when preloading the complete world. That older smoke is **not called by** `.github/workflows/godot-android.yml`; it is **NOT** recorded as passed. The impacted new `creator_workshop` profile handoff and actual isolated hero.cfg save passed, as did six-origin model/PBR/material/full bone-map tests and the original nine origin screens. Treat real Android device/PC UI test, exact origin model in-world equipment integration and overlapping background actors as outstanding. CI binary and updater release remain subject to separate verification.
+
+## 2026-12-06 Local menu [LOCAL_MENU_DEC06]
+Enter Hub has no hub scene; new character onboarding is preview only; arena redirects to classic creator without a save. Windows 4.5.1 export templates missing.
+Local-only simplified main menu, December 6, 2026. Main screen: New Character, Enter Hub, Mobile Combat Arena, Settings. Four labels specified despite request saying five; fifth not invented. Settings includes Dev Menu, Performance (5 existing Android presets), persistent volume toggle, Check for Updates and version. Dev Menu includes fitting rooms, testing room, animation labs, bestiary, alignment and diagnostics. Hub is not yet implemented: button shows honest under-construction notice. Uses dark/gold minimal UI. Original game textures, skeletons, bone maps, animations and terrain preserved unchanged. No version bump, commit, push, APK or release. Godot 4.5.1 local menu and developer tests exit0; three real GPU capture saves succeed; existing shutdown ObjectDB warning persists. Source preview launcher in G:/ChatGPT Projects/Forests of Hell/Menu Local Preview. Windows standalone export-debug blocked by missing 4.5.1 templates, PCK attempt pending. Full device and integration tests remain.
+
+## 2026-12-06 — Local Windows preview verified [LOCAL_MENU_PACK_VERIFIED_2026_12_06]
+Godot 4.5.1 export-pack Windows Desktop succeeded with PACK_EXIT=0; preview PCK size 2969145606 bytes. Existing local Windows PC runtime confirmed Godot 4.5.1.stable.official.f62fdbde1 and copied, unchanged, under the matching name Forests-of-Hell-Menu-Preview.exe. Preview package headless startup PASS exit0; packaged main-menu smoke PASS exit0 with exact four menu labels, Settings/dev/performance and displayed Version 0.3.279 (local) when run from the preview folder with adjacent version.properties. Packaged runner is G:/ChatGPT Projects/Forests of Hell/Menu Local Preview/Launch Local Main Menu.cmd (isolated settings; sets working directory); Launch Live Source.cmd is separate live-source fallback. GPU image files Main Menu.png, Settings.png and Dev Menu.png saved and visually reviewed. This is a local PCK + matching unmodified PC runtime, NOT a signed or published release, and not the conventional export-debug output (Godot 4.5.1 export templates absent). Pre-existing shutdown ObjectDB warning persists, Android/hub/device testing not performed. No commit, version bump or GitHub push.
+
+## 2026-12-06 — First fenced hub prototype [HUB_V1_LOCAL_2026_12_06]
+INCOMPLETE CLEANUP: Main original game still has older head models, weapon manifest and 165 GLB library due live dependencies from creator, inventory, arena, and old world. The clean hub-only preview omits all old head/weapon models except maul and original Vaelith. Do NOT claim destructive cleanup finished. Hub is free-camera-only, without controllable player/NPC interaction. Smith's grip is right-hand attachment; sampled hammer head gets within 0.186m of anvil but full-cycle two-hand contact remains visually unverified. Physical Android/fence performance not tested. 400-square width is first-pass assumption. Origin regression exits0 with pre-existing renderer/RID cleanup warnings. No signed APK/Windows release.
+See docs/hub-v1-local-prototype-2026-12-06.md for asset provenance, fidelity flags, source/derived dimensions, scene wiring, measured strike alignment, screenshots, tests and unresolved cleanup.
+
+## 2026-12-06 — Gnome playable hub preview [GNOME_HUB_WALK_LOCAL_2026_12_06]
+Gnome hub exploration is playable walking only; no class/combat/inventory/save integration. The original source gnome lacks Idle clip, so paused Walking pose serves as stationary idle. Gnome sprint speed 7.62m/s is an unbalanced test preview, not approved D&D rule. Mobile touch controls haven't been device tested, camera clip/occlusion and terrain collider are first-pass. Original full repo retains earlier models for legacy creator dependencies. Standalone PCK is local preview and doesn't include main menu. Godot headless origin/movement checks can emit known resource/RID leak warnings despite exit0. Player movement input manually on Windows not verified.
+
+## 2026-12-06 — Predefined Unknown Shifter [UNKNOWN_SHIFTER_MONK_LOCAL_2026_12_06]
+Only a local test preview, no official version. Pending manual interactive enemy combat animations/hits, complete physical Android controls/performance, shifted model asset, future gear compatibility, broader action/UI QA. No full public release. Generic Shifter +2STR/+1DEX differs from user-specific origin +1STR/+2DEX.
+Source-connected local-only Unknown Shifter (Longtooth Shifter / Monk / Hermit), level1: approved base scores [12,15,13,8,14,10], character-specific adjusted scores [13,17,13,8,14,10]; HP9, unarmored AC15, proficiency+2, unarmed+5, DEX initiative+3, speed30ft, darkvision60, no mana, no initial gear or armor, 5 GP. Class skills Insight/Religion, racial Intimidation, background Medicine/Survival, saves STR/DEX, tools Woodcarver's Tools/Herbalism Kit, languages Common/Sylvan. Unique passive 'Tamed The Beast Within' with user-approved description; identity/history/alignment withheld. Explicit final ability table conflicts generic 2019 Longtooth +2 STR/+1 DEX in racial_rules; implemented this origin's +1 STR/+2 DEX override without altering generic racial rules. Adjustable scores recompute derived properties.
+New godot/predefined_shifter.gd, modified character_profile.gd, inventory_data.gd, combat_action_catalog.gd, origin_character_select.gd, world.gd and hub_v1.gd. Origin path Race→Longtooth→Monk→Hermit→Abilities skips Wizard spells and cantrips; source Shifter 28-bone GLB and all 11 source animations retained. Creator saves user://hero.cfg with one-shot backup of prior hero under previous_character_backups; then enters hub. Hub starts Shifter from saved origin or Gnome fallback, offers switch Gnome/Shifter, uses original Idle_03/Walking/Running. Full-world Shifter combat uses original compatible Punch_Combo source, no new skeleton or transformed model; Monk eligible 1d4 strike + independent 1d4 bonus; shifted bite replaces unarmed bonus, 1d6 piercing; shared 6s action/bonus timers, original game-speed clock; Shifting 60 game seconds, 1/rest, level+CON modifier temporary HP, absorption, status icon, voluntary end. No shifted visual model. Inventory correctly initializes bare 5GP on new generation, leaves slots available.
+Tests local: unknown_shifter_rules_local PASS exit0 for scores/AC/HP/proficiency/martial dice/bite/temp HP/short rest; unknown_shifter_origin_local PASS exit0 steps and 28 original bone map/hierarchy/rest, all eleven source clips and dynamic attack; unknown_shifter_runtime_local PASS exit0 actual world Monk/AC15/HP9/action rows/28-bone source Punch_Combo; unknown_shifter_persistence_local PASS exit0 in separate user dir with empty inventory/5GP, temp HP absorption, saved Shifting and recharge after short rest; unknown_shifter_attack_local PASS exit0 primary+5 1d4+3 and shifted 1d6+3 bite, shared bonus timer; hub_shifter_local PASS exit0 28 original bones, original Idle/Walk/Run, 30ft/6second movement, switching back to Gnome. Actual enemy damage path is wired via enemy_spawner.damage_target but complete interactive combat versus spawned opponents remains to be manually verified. Graphical hub Shifter screenshots saved 1600x900 with code0 and visually reviewed. Previous headless GPU/resource leak warnings persist after successful tests. Clean lean preview 8 original models and 27 unresized lossless image imports, Godot editor parse/reimport exit0, Windows export-pack exit0, existing matching Godot 4.5.1 runtime headless startup exit0; ~127 MB PCK.
+Status: LOCALLY IMPLEMENTED & TARGETED TESTED, not public release or signed Android APK. No commit, version bump or push; public 0.3.279/build300 unchanged. Remaining: physical Windows manual playthrough, Android real device controls/performance, full enemy target hit/damage visual QA, complete save-reload via full game/forest (test config persistence and world creation done), equipment compatibility with future gear, ability cooldown/status UI on device, and bespoke shifted model. Do not invent missing visuals or lore.
+
+## 2026-12-06 - Integrated full Windows local build [FULL_INTEGRATED_WINDOWS_LOCAL_2026_12_06]
+Full Windows test is usable; automated multi-scene packaged validation reaches PASS but Godot 4.5.1 may exit with 0xC0000005 and GPU resource warnings during script-test teardown. Normal packaged graphical menu + each individual saved-character hub exit code0. Manual end-to-end full UI+exit test pending. No Android device validation and no public release. Old full-model library remains in full package; compact hub-only preview is separate.
+
+## 2026-12-06 - Restore original world gameplay for hub [RESTORE_ORIGINAL_WORLD_HUB_2026_12_06]
+The old Full Integrated Local Test is obsolete (incorrect independent hub camera/controller). Use Restored Gameplay Test instead. Native Windows main menu and both character hubs exit0, but inherited GLES resource cleanup warnings remain. Manual prolonged PC controls and Android device not tested.
+
+## 2026-12-06 — Hub sizes, existing Vae idle, Gnome equipment [HUB_SCALE_VAE_IDLE_GNOME_EQUIPMENT_LOCAL_2026_12_06]
+Gnome original GLB lacks a source idle and still uses static paused Walking pose for native world idle; Vaelith now
+has retargeted Shifter Idle_03. Staff uses the user's original model, with visually upright bone attachment but
+full casting-animation/hand-grip QA remains; some PC screenshot black-on-black shaft contrast is low. Generic
+equipment attachment for unrelated armor remains incompatible with predefined source rigs and must pass full rig
+gates before equipping. Godot renderer shutdown warnings pre-existing; Windows hands-on, Android device unverified.
+No source textures compressed.
+
+## 2026-12-06 — Hub equipment full local Windows package [HUB_EQUIPMENT_PACKAGE_VERIFIED_2026_12_06]
+Local complete Windows EXE+PCK packaged and verified: G:\ChatGPT Projects\Forests of Hell\Hub Prototype\Restored Gameplay Test\Forests-of-Hell-Equipment-Test.exe paired with G:\ChatGPT Projects\Forests of Hell\Hub Prototype\Restored Gameplay Test\Forests-of-Hell-Equipment-Test.pck (3059998611 bytes; SHA256 a283678db3c9d52ea2fc10953b3b15de42191ebf60d5f9fdd6a493b7cc4e51f0). The existing launcher at G:/ChatGPT Projects/Forests of Hell/Play Full Local Test.cmd now opens this latest package; per-user isolated APPDATA/LOCALAPPDATA preserved from previous Restored Gameplay Test (test save data intact). Both scripted Gnome and Shifter selected-origin routes reach and reload the native world hub with assertions PASS. Shifter packaged headless harness exited0; Gnome harness reached PASS then encountered known Godot shutdown access violation -1073741819, reported as a QA caveat, not concealed. Real packaged graphical menu, Gnome hub and Shifter hub each ran and exited0. Godot GL resource leak warnings remain inherited. Manual extended Windows and Android testing not done. No commit, push, signed APK/PC release or public version change.
+
+## 2026-12-06 - Unknown Assimar and merchant farm [AASIMAR_MERCHANT_COW_PASTURE_LOCAL_2026_12_06]
+
+Unknown Assimar is selectable preview only, NOT playable yet: class/stats/background and a physical sword prop were deliberately not fabricated. Livestock is static idle (no walking AI), the pen is closed without a gate, and the merchant building currently has exterior-only collision with no sales UI. The original 8192px cow texture may use substantial Android memory; texture reduction is NOT authorized. Android and prolonged manual PC interactive QA are pending.
+
+## 2026-12-06 — Merchant/farm Windows package [AASIMAR_MERCHANT_FARM_PACKAGED_LOCAL_2026_12_06]
+VERIFIED LOCAL WINDOWS PACKAGE: G:\ChatGPT Projects\Forests of Hell\Hub Prototype\Restored Gameplay Test\Forests-of-Hell-Merchant-Farm-Test.pck (3191399686 bytes, SHA256 7cf3057edbb0f9b4d67733a7fda2e0fac9daade6a8e6540b5a97dc5251d86579). Matching runtime Forests-of-Hell-Merchant-Farm-Test.exe (96584192 bytes). Existing G:/ChatGPT Projects/Forests of Hell/Play Full Local Test.cmd now points to this package and retains prior isolated test saves. Godot source and packaged Gnome/Shifter menu -> character creation -> native original world hub -> saved reentry assertions PASS. Shifter packaged test process exit0, Gnome and separate asset integration packaged harnesses PASS their assertions but Godot exits with intermittent -1073741819 shutdown crash. Standalone graphical menu and native merchant/farm hub each launch and exit0. All original source assets/texture resolutions/bone maps/animations preserved; no public version bump, commit or push. Android and manual physical input testing remain outstanding.
+
+## 2026-12-06 — Corrected Tiefling and Sea Elf character slots [CORRECTED_TIEFLING_SEA_ELF_SLOTS_LOCAL_2026_12_06]
+
+Unknown Tiefling Paladin and Unknown Sea Elf (Male) Archer remain preview-only until profiles and stats are approved. Tiefling asset has Axe_Spin_Attack but no sword slash; never invent replacement. Pending blacksmith adjustments, camera height bug, Windows executable repack and Android QA.
+
+## 2026-12-06 - Corrected packaged roster and persistent loading UI [LOCAL_MENU_LOADING_AND_ROSTER_REPACKAGE_2026_12_06]
+
+Previous Merchant-Farm package contains stale John/Vaelith selector positions and must not be used after the
+updated package is verified. Loading UI remains visible even during scene main-thread initialization; this can
+briefly interrupt its rendering. Inherited GLES3/Dummy cleanup resource leaks on test-runner shutdown;
+sustained PC and Android not tested. Short-race camera and blacksmith alignment work remains separately
+pending.
+
+## 2026-12-06 - Verified local packaged roster and loading [LOCAL_PACKAGED_ROSTER_LOADING_VERIFIED_2026_12_06]
+LOCAL VERIFIED WINDOWS: packaged EXE Forests-of-Hell-Loading-Roster-Test.exe and PCK Forests-of-Hell-Loading-Roster-Test.pck (3215771248 bytes; SHA256 7e09fb140360c8ead5fba00abbd0559266454fa81ddf5227e755b9f7106d105b). Replaced old launcher target without deleting old packages; shortcut G:/ChatGPT Projects/Forests of Hell/Play Full Local Test.cmd now resolves to the matching new EXE/PCK. Real packaged main-menu and native hub graphical startup exit0. Packaged Gnome full gameplay/character persistence assertions PASS, but Godot headless harness crashed on shutdown (-1073741819); packaged Shifter complete flow PASS exit0. Packaged headless real UI menu->visible loading->corrected 6-slot selector->menu->visible hub loading->native world flow PASS exit0. Real packaged GLES3 GUI displayed both loading screens and all six correct portrait identities, reached original gameplay hub and printed LOADING_FLOW_PASS; graphics test harness crashed at teardown (-1, inherited resource cleanup). Source and packaged captures reviewed; loading screen matches minimalist black/gold UI. Stats for Tiefling Paladin and Male Sea Elf Archer remain placeholders; Aasimar in original Jane slot unchanged, Vaelith hub NPC retained. All original full-quality assets/rigs/maps unchanged. No public release or version increment, no commit/push. Manual Windows playthrough, Android and prior independent camera/blacksmith requests remain unverified.
+
+## 2026-12-06 - Native source-height camera correction [ORIGINAL_CAMERA_SOURCE_HEIGHT_LOCAL_VERIFIED_2026_12_06]
+
+The original old PC camera orbit distance is unchanged, and the first-person head-mesh trimming was originally authored
+for the white human body; this update does NOT change or validate source model face-clipping behavior in first person.
+Because the Gnome source head is 1.04m high, the camera now uses a lower source-bone-dependent anchor, but manual Gnome
+eye/torso clipping and visual framing on the user's display still need confirmation. Prior unrelated blacksmith building
+changes and hammer/anvil alignment remain pending. Existing Godot GLES3/Dummy shutdown resource warnings persist. No
+Android device QA.
+
+## 2026-12-06 - Approved combined local gameplay/UI [APPROVED_FULL_COMBINED_LOCAL_2026_12_06]
+
+Smith anvil-head exact alignment is provisional; per-frame maul-head/anvil collision not exhaustively
+measured. Existing Shifter idle retarget to Gnome is passed by initial source tests but physical
+animation/gear fit still needs verification. The spell catalog exposes all eligible spells, including ones
+without a current combat resolver, which show as informational disabled buttons. Scrollable Actions UI needs
+physical Android touch QA. User-created original source rigs, textures and all bone maps preserved. Inherited
+renderer shutdown warnings and intermittent headless/GL test-harness teardown crashes remain; do not confuse
+with gameplay assertions. No manual sustained PC input or Android hardware test yet. No public version or
+GitHub publication.
+
+## 2026-12-06 - Full local combined Windows package [LOCAL_COMBINED_PACKAGED_VERIFIED_2026_12_06]
+
+LOCAL WINDOWS MATCHING PACKAGE VERIFIED. Shortcut G:/ChatGPT Projects/Forests of Hell/Play Full Local Test.cmd
+points to Forests-of-Hell-Combined-Updates-Test.exe with matching Forests-of-Hell-Combined-Updates-Test.pck,
+3215955347 bytes, SHA256 7c9f012a6ccc58c6ffc7bf4c474f5de0b9420fee85ca07d0cb44a53e231653eb. Legacy source and
+public version unchanged. 9 original permanent documentation files updated. Godot4.5.1 full source complete
+Gnome/Shifter creation+native hub+save/reload tests exit0; source approved combined
+spell/class/catalog/icons/navigation/grass/smith test exit0; source hub smoke exit0. Real GPU four 1600x900 UI
+images reviewed and saved. Full Windows export exit0. Packaged GUI normal menu and Gnome gameplay hub exit0;
+packaged Shifter complete end-to-end exit0; packaged Gnome and combined assertions PASS before intermittent
+Godot headless teardown access violation -1073741819. Displayed original world controls/camera/HUD intact.
+Unverified exact hammer-head/anvil geometry throughout swing, real PC long-form animations at 1x/2x/3x,
+Android device/touch, and unimplemented spell effects beyond the currently LIVE catalog. Existing source
+rigs/maps/textures untouched, new icons original vectors. No commit, GitHub push, public version increment or
+release.

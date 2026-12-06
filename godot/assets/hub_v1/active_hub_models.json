@@ -1,0 +1,105 @@
+{
+  "world_edge_tiles": 400,
+  "tile_size_m": 1.524,
+  "world_span_m": 609.6,
+  "active_models": [
+    {
+      "name": "Blacksmith workshop",
+      "path": "res://assets/hub_v1/workshop.glb"
+    },
+    {
+      "name": "Blacksmith home",
+      "path": "res://assets/hub_v1/house.glb"
+    },
+    {
+      "name": "Ironhide minotaur",
+      "path": "res://assets/hub_v1/minotaur.glb",
+      "rig_bones": 28,
+      "idle": "Heavy_Hammer_Swing"
+    },
+    {
+      "name": "Two-handed maul",
+      "path": "res://assets/hub_v1/two_handed_maul.glb"
+    },
+    {
+      "name": "Vaelith Astral Elf",
+      "path": "res://assets/astral_preview_local/violet_astral_enchantress_source.glb",
+      "rig_bones": 28
+    },
+    {
+      "name": "Mindcrystal staff",
+      "path": "res://assets/hub_v1/staff.glb"
+    },
+    {
+      "name": "Playable Unknown Gnome",
+      "path": "res://assets/origin_preview_local/unknown_gnome_source.glb",
+      "rig_bones": 28,
+      "animations": [
+        "Walking",
+        "Running"
+      ],
+      "playable": true
+    },
+    {
+      "name": "Merchant House - western hub",
+      "path": "res://assets/hub_v1/merchant_house_source_pbr.glb",
+      "original_zip_sha256": "5e4153f8fd85853356c4d34e22e02e812f2a25a228cfbdd4588a9434ab2adeb5"
+    },
+    {
+      "name": "Three dairy cows - fenced south-west pasture",
+      "path": "res://assets/hub_v1/farm_cow_source.glb",
+      "instances": 3,
+      "rig_bones": 33,
+      "original_clips": [
+        "cattle_Frun",
+        "cattle_Fwalk",
+        "cattle_alert",
+        "cattle_dead",
+        "cattle_idle",
+        "cattle_idle01",
+        "cattle_idle02"
+      ]
+    },
+    {
+      "name": "Hay wagon - south of livestock pen",
+      "path": "res://assets/hub_v1/hay_wagon_source.glb",
+      "instances": 1
+    }
+  ],
+  "active_generated_terrain": [
+    "res://generated_ground/grass.png",
+    "res://generated_ground/dirt.png"
+  ],
+  "procedural": [
+    "modular perimeter fence",
+    "anvil",
+    "collision",
+    "paths",
+    "daylight",
+    "38 repeatable fence sections around cattle pasture",
+    "four cattle pen collision walls",
+    "merchant approach dirt path",
+    "livestock pasture approach dirt path"
+  ],
+  "legacy_assets_used_in_new_hub": false,
+  "legacy_assets_deleted": false,
+  "reason_legacy_preserved": "Original user assets retained; original creator, arena, world, character and item code still depends on them. No destructive cleanup until alternative dependency-safe resource pack is verified.",
+  "farmland_cows": {
+    "center_x": -8,
+    "center_z": 29,
+    "width_tiles": 11,
+    "depth_tiles": 8,
+    "cow_count": 3,
+    "wagon_position": [
+      -8,
+      0,
+      38.8
+    ],
+    "merchant_position": [
+      -29,
+      0,
+      -7
+    ],
+    "source_originals_preserved": true
+  }
+}

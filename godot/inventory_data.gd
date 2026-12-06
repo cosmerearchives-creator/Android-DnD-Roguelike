@@ -66,7 +66,7 @@ func _init() -> void:
 # Apply a just-created character's chosen gear exactly once. Do not touch
 # inventories from existing saves; the old test chest remains separate.
 func initialize_character(starting:Dictionary,owner:String,character_class:String,background:String,strength_score:int)->bool:
-	if owner.is_empty() or starting.is_empty():return false
+	if owner.is_empty() or (starting.is_empty() and not (character_class=="Monk" or (character_class=="Wizard" and background=="Hermit"))):return false
 	var marker:=ConfigFile.new()
 	var marker_path:="user://character_inventory_origin.cfg"
 	var marked:bool=marker.load(marker_path)==OK
@@ -91,7 +91,7 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 		if count_of(id)>0:
 			equipped["Body"]=id
 			break
-	var hand_candidates:Array=["longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier"]
+	var hand_candidates:Array=["mindcrystal_staff","longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier"]
 	for id in hand_candidates:
 		if count_of(id)>0:
 			equipped["Main Hand"]=id

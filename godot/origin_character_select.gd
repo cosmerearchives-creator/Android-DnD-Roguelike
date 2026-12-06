@@ -5,11 +5,15 @@ const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
 const IDLE_SOURCE=preload("res://assets/origin_preview_local/unknown_shifter_source.glb")
 const RACIAL_RULES=preload("res://racial_rules.gd")
 const CHARACTER_PROFILE=preload("res://character_profile.gd")
+const SHIFTER=preload("res://predefined_shifter.gd")
 const LEVEL_ONE_SPELLS=preload("res://level_one_spells.gd")
 const SPELL_ICONS=preload("res://spell_icon_registry.gd")
+const SHARED_GRASS=preload("res://shared_hub_grass_material.gd")
+const COMBAT_CATALOG=preload("res://combat_action_catalog.gd")
 const GNOME_CLASS_SKILLS=["Arcana","Investigation"]
 const ABILITIES=["STR","DEX","CON","INT","WIS","CHA"]
 const ABILITY_DEFAULT=[8,15,14,15,10,8]
+const SHIFTER_ABILITY_DEFAULT=[12,15,13,8,14,10]
 const POINT_COSTS={8:0,9:1,10:2,11:3,12:4,13:5,14:7,15:9}
 const BENCH_SOURCE=preload("res://assets/origin_preview_local/ancient_stone_bench_source.glb")
 const GRASS_SOURCE=preload("res://assets/terrain/grass_0.jpg")
@@ -19,9 +23,9 @@ const GRASS_SHADER=preload("res://assets/origin_preview_local/origin_grass_atlas
 const GNOME_SITTING_SOURCE=preload("res://assets/origin_preview_local/unknown_gnome_sitting_source.glb")
 const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
 const ROSTER := [
-    {"id":"john","name":"John","race":"Human","type":"Origin character","model":"res://assets/male_no_race_base.glb"},
-    {"id":"jane","name":"Jane","race":"Human","type":"Origin character","model":"res://assets/female_no_race_base.glb"},
-    {"id":"vaelith","name":"Vaelith","race":"Astral Elf","type":"Mysterious guide","model":"res://assets/astral_preview_local/violet_astral_enchantress_source.glb"},
+    {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","type":"Paladin placeholder","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
+    {"id":"unknown_aasimar","name":"Unknown Assimar","race":"Aasimar","type":"Placeholder","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb"},
+    {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","type":"Archer placeholder","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
     {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/origin_preview_local/unknown_gnome_source.glb"},
     {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},
     {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","type":"Origin character","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
@@ -117,6 +121,13 @@ func _ready() -> void:
     _show_roster_overview()
     resized.connect(_reflow)
     call_deferred("_reflow")
+    call_deferred("_finish_origin_scene_loading")
+
+func _finish_origin_scene_loading()->void:
+    # Loading remains visible while the six original source rigs and benches
+    # are built, then closes only once the first render frames are available.
+    if ForestLoading.loading_scene_target=="res://origin_character_select.tscn":
+        ForestLoading.finish_scene_when_ready("res://origin_character_select.tscn")
 func _label(text:String, font_size:int, color:Color=WHITE) -> Label:
     var l := Label.new()
     l.text = text
@@ -171,7 +182,7 @@ func _layout() -> void:
     var title:=_label("Origin",35)
     title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     lcol.add_child(title)
-    chosen_label=_label("John",23)
+    chosen_label=_label("Unknown Tiefling",23)
     chosen_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     lcol.add_child(chosen_label)
     var line:=HSeparator.new()
@@ -223,14 +234,14 @@ func _layout() -> void:
     var env:=WorldEnvironment.new()
     env.environment=Environment.new()
     env.environment.background_mode=Environment.BG_COLOR
-    env.environment.background_color=Color("#34442c")
+    env.environment.background_color=Color("#8199a5")
     env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-    env.environment.ambient_light_color=Color("#d8cfda")
-    env.environment.ambient_light_energy=0.9
+    env.environment.ambient_light_color=Color("#c9c9b8")
+    env.environment.ambient_light_energy=0.78
     stage.add_child(env)
     var sun:=DirectionalLight3D.new()
-    sun.rotation_degrees=Vector3(-35,25,0)
-    sun.light_energy=1.5
+    sun.rotation_degrees=Vector3(-48,-35,0)
+    sun.light_energy=1.35
     stage.add_child(sun)
     camera=Camera3D.new()
     camera.current=true
@@ -315,7 +326,7 @@ func _select(index:int) -> void:
     if not selected_origin or selection!=index:
         chosen_wizard_cantrips.clear()
         chosen_wizard_spells.clear()
-        ability_scores.assign(ABILITY_DEFAULT)
+        ability_scores.assign(SHIFTER_ABILITY_DEFAULT if str(ROSTER[index]["id"])=="unknown_shifter" else ABILITY_DEFAULT)
     selection=index
     selected_origin=true
     initial_camera_view=false
@@ -332,16 +343,17 @@ func _select(index:int) -> void:
     info_origin.text=str(entry["race"])+" • "+str(entry["type"])
     var description:=""
     match str(entry["id"]):
-        "john": description="Male No Race Base model. Individual abilities, background, and class not yet assigned."
-        "jane": description="Female No Race Base model. Individual abilities, background, and class not yet assigned."
-        "vaelith": description="A mysterious Astral Elf and guide. Her character statistics remain undecided."
+        "unknown_tiefling": description="Unknown Tiefling - Paladin. Ability scores, background and further details remain undecided."
+        "unknown_aasimar": description="An unknown Aasimar. Character details have not been determined yet.\n\nAnimation preview: one-handed sword slash."
+        "unknown_sea_elf_archer": description="Unknown Sea Elf (Male) - Archer. Ability scores, background and further details remain undecided."
         "unknown_gnome": description="A mysterious Forest Gnome Wizard whose life of quiet study led to a significant discovery.\n\nHermit • Elvish • 5 GP."
-        "unknown_shifter": description="A Shifter whose history, class and statistics remain undecided."
+        "unknown_shifter": description="Longtooth Shifter  •  Monk  •  Hermit\n\nTamed The Beast Within  •  5 GP"
         "unknown_sea_elf": description="An unknown Sea Elf whose history, class and statistics remain undecided."
     info_detail.text=description
-    status.text="Continue to the character creator to save and enter the world."
-    action_button.text="Proceed"
-    action_button.disabled=false
+    var placeholder:=str(entry["id"]) in ["unknown_aasimar","unknown_tiefling","unknown_sea_elf_archer"]
+    status.text="Placeholder only. Press Preview to view the supplied sword slash." if str(entry["id"])=="unknown_aasimar" else "Placeholder character. Stats and complete gameplay are not yet assigned." if placeholder else "Continue to the character creator to save and enter the world."
+    action_button.text="Preview Sword Slash" if str(entry["id"])=="unknown_aasimar" else "Details Pending" if placeholder else "Proceed"
+    action_button.disabled=placeholder and str(entry["id"])!="unknown_aasimar"
     _stand_origin(index)
     _focus_origin(index,true)
     print("ORIGIN_SELECTED ",entry["id"]," bones=",(model.find_child("Skeleton3D",true,false) as Skeleton3D).get_bone_count())
@@ -366,50 +378,172 @@ func _preview_input(event:InputEvent) -> void:
             orbit_target.x-=event.relative.x*camera.size/480.0
             orbit_target.y+=event.relative.y*camera.size/480.0
             _update_camera()
+func _preview_aasimar_slash()->bool:
+    if current_step!="Origin" or str(ROSTER[selection]["id"])!="unknown_aasimar":return false
+    if not character_ground_positions.has(selection):
+        status.text="The Aasimar must finish standing before previewing her attack."
+        return false
+    var actor:Node3D=stage_figures[selection]
+    var rig:=actor.find_child("Skeleton3D",true,false) as Skeleton3D
+    var animator:=actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if rig==null or rig.get_bone_count()!=28 or animator==null or not animator.has_animation("Right_Hand_Sword_Slash"):
+        push_error("AASIMAR_ASSET_GATE: Original 28-bone rig or supplied Right_Hand_Sword_Slash missing")
+        return false
+    if not animator.has_animation("origin_preview/SwordSlashOnce"):
+        var source:Animation=animator.get_animation("Right_Hand_Sword_Slash")
+        var preview:Animation=source.duplicate(true) as Animation
+        preview.loop_mode=Animation.LOOP_NONE
+        var library:=AnimationLibrary.new()
+        library.add_animation("SwordSlashOnce",preview)
+        if animator.add_animation_library("origin_preview",library)!=OK:
+            return false
+    animator.play("origin_preview/SwordSlashOnce")
+    animator.animation_finished.connect(func(name:StringName):
+        if name=="origin_preview/SwordSlashOnce" and is_instance_valid(animator) and animator.has_animation("origin_retarget/Idle_03"):
+            animator.play("origin_retarget/Idle_03")
+    ,CONNECT_ONE_SHOT)
+    status.text="Previewing original one-handed sword slash. Other details are not assigned."
+    return true
+
 func _proceed() -> void:
+    if current_step=="Origin" and str(ROSTER[selection]["id"])=="unknown_aasimar":
+        _preview_aasimar_slash()
+        return
+    if current_step=="Origin" and str(ROSTER[selection]["id"]) in ["unknown_tiefling","unknown_sea_elf_archer"]:
+        status.text="This character's stats and gameplay are still pending."
+        return
     if current_step=="Origin":
         _show_step("Race")
         return
     if current_step=="Race":
-        if str(ROSTER[selection]["id"])!="unknown_gnome":
+        if str(ROSTER[selection]["id"])=="unknown_shifter":
+            _show_step("Subrace")
+        elif str(ROSTER[selection]["id"])!="unknown_gnome":
             _continue_in_creator()
         else:
             _show_step("Subrace")
         return
     if current_step=="Subrace":
-        if str(ROSTER[selection]["id"])=="unknown_gnome":
+        if str(ROSTER[selection]["id"])=="unknown_shifter":
+            _show_step("Class")
+        elif str(ROSTER[selection]["id"])=="unknown_gnome":
             _show_step("Class")
         else:
             race_step_log="Subrace/class not assigned for this origin."
         return
     if current_step=="Class":
-        # Class skills are predetermined. Cantrips and spells remain user-selected.
-        _show_step("Cantrips")
+        _show_step("Background" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Cantrips")
         return
     if current_step=="Cantrips":
-        if chosen_wizard_cantrips.size()==3:
-            _show_step("Spells")
+        _show_step("Spells")
         return
     if current_step=="Spells":
-        if chosen_wizard_spells.size()==6:
-            _show_step("Background")
+        _show_step("Background")
         return
     if current_step=="Background":
         _show_step("Abilities")
         return
     if current_step=="Abilities":
-        if _points_remaining()==0:
-            _continue_in_creator()
+        if str(ROSTER[selection]["id"])=="unknown_shifter":
+            _save_predefined_shifter()
+        elif str(ROSTER[selection]["id"])=="unknown_gnome" and _points_remaining()==0:
+            _save_predefined_gnome()
         return
     var entry:Dictionary=ROSTER[selection]
-    if str(entry["id"])=="vaelith":
-        get_tree().change_scene_to_file("res://astral_character_preview.tscn")
+    if str(entry["id"]) in ["unknown_tiefling","unknown_sea_elf_archer"]:
+        status.text="This character is a preview placeholder. No incomplete save was created."
     else:
         status.text=str(entry["name"])+" selected for the local UI prototype. Character-specific gameplay is not connected yet."
         print("ORIGIN_PROCEED_PREVIEW_ONLY ",entry["id"])
 
 # Bridge the new origin selection to the existing, verified save-capable creator.
 # The origin scene itself must not create an incomplete hero.cfg.
+func _save_predefined_shifter()->void:
+    var record=SHIFTER.profile(ability_scores)
+    if record.is_empty():
+        status.text="Invalid Shifter ability values."
+        return
+    var save:=ConfigFile.new()
+    if not SHIFTER.write(save,ability_scores):
+        status.text="Could not prepare Unknown Shifter."
+        return
+    save.set_value("hero","generation","shifter-%d-%d" % [Time.get_unix_time_from_system(),rng.randi()])
+    _save_origin_and_enter_hub(save,SHIFTER.ID)
+
+func _save_predefined_gnome()->void:
+    # Keep the chosen Wizard spells and full 27-point buy; this completed
+    # selector must lead directly into the same hub as Unknown Shifter.
+    if str(ROSTER[selection]["id"])!="unknown_gnome" or _points_remaining()!=0:
+        status.text="Complete the Gnome's ability scores before saving."
+        return
+    # All Wizard spells/cantrips are automatically unlocked. No choices
+    # are needed to create a character; old saved lists are migration-only.
+    var cfg:=ConfigFile.new()
+    cfg.set_value("hero","generation","gnome-%d-%d" % [Time.get_unix_time_from_system(),rng.randi()])
+    cfg.set_value("hero","origin_id","unknown_gnome")
+    cfg.set_value("hero","name","Unknown Gnome")
+    cfg.set_value("hero","race","Gnome")
+    cfg.set_value("hero","subrace","Forest Gnome")
+    cfg.set_value("hero","class","Wizard")
+    cfg.set_value("hero","background","Hermit")
+    cfg.set_value("hero","level",1)
+    cfg.set_value("hero","class_skills",GNOME_CLASS_SKILLS.duplicate())
+    cfg.set_value("hero","racial_skills",[])
+    cfg.set_value("hero","background_skill_replacements",[])
+    cfg.set_value("hero","background_languages",["Elvish"])
+    cfg.set_value("hero","background_tools",["Herbalism Kit"])
+    cfg.set_value("hero","gold_only",true)
+    cfg.set_value("hero","starting_gold",5)
+    cfg.set_value("hero","equipment_choices",[])
+    # The supplied Mindcrystal Staff is the Gnome\'s nonmagical quarterstaff.
+    cfg.set_value("hero","starting_equipment",{"mindcrystal_staff":1})
+    cfg.set_value("hero","ability_generation_method","origin_point_buy")
+    cfg.set_value("hero","rolled_scores",ability_scores.duplicate())
+    cfg.set_value("hero","assigned_scores",ability_scores.duplicate())
+    cfg.set_value("hero","racial_choices",{"skills":[],"tools":[],"weapons":[],"abilities":[],"languages":[]})
+    cfg.set_value("hero","cantrips",LEVEL_ONE_SPELLS.cantrips("Wizard"))
+    cfg.set_value("hero","spellbook",LEVEL_ONE_SPELLS.first_level("Wizard"))
+    cfg.set_value("hero","prepared_spells",[])
+    var readback:Dictionary=CHARACTER_PROFILE.read(cfg)
+    if not bool(readback.get("complete",false)) or not CHARACTER_PROFILE.class_choice_valid(readback):
+        status.text="Unable to validate Gnome Wizard choices."
+        return
+    _save_origin_and_enter_hub(cfg,"unknown_gnome")
+
+func _save_origin_and_enter_hub(save:ConfigFile,expected_origin:String)->void:
+    # The original single active slot stays recoverable in separate backups.
+    var path:="user://hero.cfg"
+    if FileAccess.file_exists(path):
+        var previous:=FileAccess.get_file_as_bytes(path)
+        var directory:="user://previous_character_backups"
+        var dir_error:=DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+        if dir_error!=OK:
+            status.text="Could not create backup folder. Existing character unchanged."
+            return
+        var previous_config:=ConfigFile.new()
+        var previous_origin:="unknown"
+        if previous_config.load(path)==OK:
+            previous_origin=str(previous_config.get_value("hero","origin_id","prior"))
+        var backup_name:="hero_before_%s_%s_%d_%d.cfg" % [expected_origin,previous_origin,Time.get_unix_time_from_system(),rng.randi()]
+        var archive:FileAccess=FileAccess.open(directory.path_join(backup_name),FileAccess.WRITE)
+        if archive==null:
+            status.text="Could not back up previous character. No changes saved."
+            return
+        archive.store_buffer(previous)
+        archive.close()
+        if FileAccess.get_file_as_bytes(directory.path_join(backup_name))!=previous:
+            status.text="Previous character backup verification failed."
+            return
+    var error:=save.save(path)
+    if error!=OK:
+        status.text="Character save failed ("+str(error)+")"
+        return
+    var saved:=ConfigFile.new()
+    if saved.load(path)!=OK or str(saved.get_value("hero","origin_id",""))!=expected_origin:
+        status.text="Character save verification failed."
+        return
+    ForestLoading.transition_to_scene("res://world_hub.tscn","Loading the hub")
+
 func _continue_in_creator()->void:
     if selection<0 or selection>=ROSTER.size():
         return
@@ -426,8 +560,8 @@ func _continue_in_creator()->void:
         transfer.set_value("origin","class","Wizard")
         transfer.set_value("origin","background","Hermit")
         transfer.set_value("origin","class_skills",GNOME_CLASS_SKILLS.duplicate())
-        transfer.set_value("origin","cantrips",chosen_wizard_cantrips.duplicate())
-        transfer.set_value("origin","spellbook",chosen_wizard_spells.duplicate())
+        transfer.set_value("origin","cantrips",LEVEL_ONE_SPELLS.cantrips("Wizard"))
+        transfer.set_value("origin","spellbook",LEVEL_ONE_SPELLS.first_level("Wizard"))
         transfer.set_value("origin","abilities",ability_scores.duplicate())
         transfer.set_value("origin","background_languages",["Elvish"])
         transfer.set_value("origin","gold_only",true)
@@ -438,6 +572,22 @@ func _continue_in_creator()->void:
         return
     get_tree().change_scene_to_file("res://creator_workshop.tscn")
 func _build_navigation() -> void:
+    # The gold step labels previously blended with grass/character silhouettes.
+    # Keep the exact original navigation layout, adding one transparent panel
+    # BEHIND it without intercepting pointer/keyboard events.
+    var background:=Panel.new()
+    background.name="ProgressStepsTransparentBacking"
+    background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+    background.position=Vector2(6,71)
+    background.size=Vector2(214,658)
+    background.mouse_filter=Control.MOUSE_FILTER_IGNORE
+    var gold_frame:=StyleBoxFlat.new()
+    gold_frame.bg_color=Color(0.008,0.010,0.014,0.80)
+    gold_frame.border_color=Color(GOLD.r,GOLD.g,GOLD.b,0.55)
+    gold_frame.set_border_width_all(1)
+    gold_frame.set_corner_radius_all(9)
+    background.add_theme_stylebox_override("panel",gold_frame)
+    add_child(background)
     var left_rail:=VBoxContainer.new()
     left_rail.name="OriginSteps"
     left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -751,14 +901,15 @@ func _show_step(next:String)->void:
     character_details_panel.visible=not viewing_race
     race_view.visible=viewing_race
     (race_field_values["stage_heading"] as Label).get_parent().get_parent().visible=next in ["Race","Subrace"]
-    wizard_class_view.visible=next=="Class" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
+    wizard_class_view.visible=next=="Class" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
     cantrip_view.visible=next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome"
     spell_view.visible=next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome"
-    background_view.visible=next=="Background" and str(ROSTER[selection]["id"])=="unknown_gnome"
-    abilities_view.visible=next=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    background_view.visible=next=="Background" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
+    abilities_view.visible=next=="Abilities" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
     back_button.visible=next!="Origin"
-    var has_choices:bool=not chosen_wizard_cantrips.is_empty() or not chosen_wizard_spells.is_empty()
-    var show_magic:bool=next in ["Class","Cantrips","Spells","Background","Abilities"] or has_choices
+    # No selected-spell summary: the separate informational panels remain.
+    var show_magic:bool=false
     (race_field_values["selected_heading"] as Label).visible=show_magic
     (race_field_values["selected_rule"] as HSeparator).visible=show_magic
     summary_chosen.visible=show_magic
@@ -766,19 +917,19 @@ func _show_step(next:String)->void:
         _refresh_race_data()
         if next=="Subrace":
             _show_subrace_preview()
-            action_button.text="Proceed" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Subrace Pending"
-            action_button.disabled=str(ROSTER[selection]["id"])!="unknown_gnome"
+            action_button.text="Proceed" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else "Subrace Pending"
+            action_button.disabled=str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]
         elif next=="Class":
             _show_wizard_class()
-            action_button.text="Proceed to Cantrips"
-            action_button.disabled=str(ROSTER[selection]["id"])!="unknown_gnome"
+            action_button.text="Proceed to Background" if shifter else "Proceed to Cantrips"
+            action_button.disabled=str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]
         elif next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome":
             _refresh_cantrip_selection()
         elif next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome":
             _refresh_spell_selection()
-        elif next=="Background" and str(ROSTER[selection]["id"])=="unknown_gnome":
+        elif next=="Background" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
             _show_background()
-        elif next=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome":
+        elif next=="Abilities" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
             _show_abilities()
         elif next in ["Cantrips","Spells","Background","Abilities"]:
             _show_pending_spell_step(next)
@@ -790,9 +941,9 @@ func _show_step(next:String)->void:
     else:
         action_button.disabled=false
         action_button.text="Proceed"
-    if str(ROSTER[selection]["id"])=="unknown_gnome":
+    if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
         _refresh_ability_summary()
-        _refresh_chosen_summary()
+        if not shifter:_refresh_chosen_summary()
     for step in race_navigation_nodes.keys():
         var state:Dictionary=race_navigation_nodes[step]
         var circle:Label=state["circle"]
@@ -803,17 +954,17 @@ func _show_step(next:String)->void:
         elif step=="Race":
             detail.text=str(ROSTER[selection]["race"])
         elif step=="Subrace":
-            detail.text="Forest Gnome" if next in ["Subrace","Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Longtooth" if shifter else "Forest Gnome" if next in ["Subrace","Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
         elif step=="Class":
-            detail.text="Wizard" if next in ["Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Monk" if shifter else "Wizard" if next in ["Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
         elif step=="Cantrips":
-            detail.text="%d / 3 selected" % chosen_wizard_cantrips.size()
+            detail.text="All available"
         elif step=="Spells":
-            detail.text="%d / 6 selected" % chosen_wizard_spells.size()
+            detail.text="All available"
         elif step=="Background":
-            detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else "Not configured"
         elif step=="Abilities":
-            detail.text="27-point buy" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Adjustable default scores" if shifter else "27-point buy" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
         else:
             detail.text="Not configured"
 func _refresh_race_data()->void:
@@ -867,11 +1018,13 @@ func _refresh_race_data()->void:
             icon_tile.tooltip_text=_trait_description(str(feature_id))
         race_feature_list.add_child(icon_tile)
     _refresh_ability_summary()
-    (race_field_values["cantrips"] as Label).text="Minor Illusion + %d / 3 chosen" % chosen_wizard_cantrips.size() if race=="Gnome" else "??"
+    # Summary has no cantrip-selection counter (see information tabs).
     if race=="Gnome":
         _refresh_gnome_proficiencies()
     else:
         (race_field_values["proficiencies"] as RichTextLabel).text="Not configured"
+    if str(entry["id"])=="unknown_shifter":
+        _refresh_shifter_proficiencies()
 
 func _create_character_summary(rc:VBoxContainer)->void:
     var subtitle:=_label("Race",19,GOLD)
@@ -928,12 +1081,14 @@ func _create_character_summary(rc:VBoxContainer)->void:
     rc.add_child(identity)
     race_field_values["identity"]=identity
     var cantrip_heading:=_label("Cantrips",20,WHITE)
-    cantrip_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    cantrip_heading.visible=false
     rc.add_child(cantrip_heading)
-    rc.add_child(HSeparator.new())
-    var cantrip_label:=_label("??",17,GOLD)
-    cantrip_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    var cantrip_rule:=HSeparator.new()
+    cantrip_rule.visible=false
+    rc.add_child(cantrip_rule)
+    var cantrip_label:=_label("",17,GOLD)
     cantrip_label.name="CantripsValue"
+    cantrip_label.visible=false
     rc.add_child(cantrip_label)
     race_field_values["cantrips"]=cantrip_label
     var selected_heading:=_label("Selected Magic",20,WHITE)
@@ -1023,7 +1178,8 @@ func _install_gnome_sitting_library(figure:Node3D)->Dictionary:
 func _show_subrace_preview()->void:
     var entry:Dictionary=ROSTER[selection]
     var is_gnome:bool=str(entry["id"])=="unknown_gnome"
-    var subrace:String="Forest Gnome" if is_gnome else "??"
+    var is_shifter:bool=str(entry["id"])=="unknown_shifter"
+    var subrace:String="Forest Gnome" if is_gnome else "Longtooth" if is_shifter else "??"
     race_center_name.text=subrace
     (race_field_values["stage_heading"] as Label).text="Subrace"
     (race_field_values["feature_heading"] as Label).text="Subrace Features"
@@ -1031,12 +1187,12 @@ func _show_subrace_preview()->void:
     (race_field_values["summary_subtitle"] as Label).text="Subrace"
     (race_field_values["description"] as RichTextLabel).text=(
         "Forest gnomes are elusive woodland folk whose natural magic helps them conceal themselves and communicate with small animals."
-        if is_gnome else "This origin character's subrace has not been established."
+        if is_gnome else "Longtooth Shifters rely on primal instincts and have a bite attack while shifted." if is_shifter else "This origin character's subrace has not been established."
     )
     for child in race_feature_list.get_children():
         race_feature_list.remove_child(child)
         child.queue_free()
-    var features:Array=["Dexterity +1","Natural Illusionist","Speak with Small Beasts"] if is_gnome else ["??"]
+    var features:Array=["Dexterity +1","Natural Illusionist","Speak with Small Beasts"] if is_gnome else ["Strength +2","Intimidation","Longtooth Bite"] if is_shifter else ["??"]
     for i in features.size():
         var tile:=VBoxContainer.new()
         tile.custom_minimum_size.x=102
@@ -1063,7 +1219,7 @@ func _show_subrace_preview()->void:
         (nav["detail"] as Label).text=subrace
     # Origin-specific ability scores remain unknown. A racial +1 DEX is not a full score.
     var cantrip:Label=race_field_values["cantrips"] as Label
-    cantrip.text="Minor Illusion" if is_gnome else "??"
+    cantrip.text="Minor Illusion" if is_gnome else "None" if is_shifter else "??"
 
 func _create_wizard_class_view()->void:
     wizard_class_view=PanelContainer.new()
@@ -1121,6 +1277,15 @@ func _create_wizard_class_view()->void:
     columns.add_child(fixed_note)
 func _show_wizard_class()->void:
     var is_gnome:bool=str(ROSTER[selection]["id"])=="unknown_gnome"
+    if str(ROSTER[selection]["id"])=="unknown_shifter":
+        wizard_class_view.visible=true
+        wizard_class_label.text="Monk"
+        wizard_class_features.text="Hit Die: d8\nSaves: Strength, Dexterity\nUnarmored Defense: 10 + DEX + WIS\nMartial Arts: 1d4 bludgeoning, bonus strike\nTamed The Beast Within"
+        wizard_skill_summary.text="Insight  •  Religion"
+        (race_field_values["title"] as Label).text="Monk"
+        (race_field_values["summary_subtitle"] as Label).text="Class"
+        _refresh_shifter_proficiencies()
+        return
     if not is_gnome:
         wizard_class_view.visible=false
         return
@@ -1133,6 +1298,7 @@ func _show_wizard_class()->void:
         action_button.disabled=true
         return
     wizard_class_view.visible=true
+    wizard_class_label.text="Wizard"
     wizard_class_features.text="Hit Die: d6\nSaves: Intelligence, Wisdom\nSpellcasting: Intelligence\nArcane Recovery: restores magic after a short rest"
     wizard_skill_summary.text="Arcana  •  Investigation"
     (race_field_values["title"] as Label).text="Wizard"
@@ -1169,7 +1335,7 @@ func _create_cantrip_selection_view()->void:
     var heading:=_label("Cantrips",32,WHITE)
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    cantrip_selection_count=_label("Choose 3 Wizard Cantrips  •  0 / 3",20,GOLD)
+    cantrip_selection_count=_label("All Wizard cantrips available",20,GOLD)
     cantrip_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(cantrip_selection_count)
     var explanation:=_label("Minor Illusion is granted by your Forest Gnome subrace.",15,DIM)
@@ -1243,33 +1409,41 @@ func _cantrip_tile_style(selected:bool)->StyleBoxFlat:
     panel.content_margin_top=3
     panel.content_margin_bottom=3
     return panel
+func _show_spell_information(name:String)->void:
+    var info:Dictionary=COMBAT_CATALOG.spell_row(name)
+    if info.is_empty():return
+    var popup:=AcceptDialog.new()
+    popup.name="SpellInformation"
+    popup.title=name
+    popup.dialog_text=(
+        str(info.get("description",""))+"\n\n"+
+        "Range: "+str(info.get("Range/Area","—"))+
+        " | Mana: "+str(info.get("Mana Cost","0"))+
+        " | School: "+str(info.get("School","—"))+
+        "\n"+str(info.get("Damage","—"))+" | "+str(info.get("Counter","—"))
+    )
+    add_child(popup)
+    popup.confirmed.connect(popup.queue_free)
+    popup.canceled.connect(popup.queue_free)
+    popup.popup_centered(Vector2i(550,280))
+
 func _toggle_wizard_cantrip(name:String)->void:
-    if current_step!="Cantrips" or not LEVEL_ONE_SPELLS.cantrips("Wizard").has(name):
-        return
-    if chosen_wizard_cantrips.has(name):
-        chosen_wizard_cantrips.erase(name)
-    elif chosen_wizard_cantrips.size()<3:
-        chosen_wizard_cantrips.append(name)
-    _refresh_cantrip_selection()
+    if current_step=="Cantrips":_show_spell_information(name)
+
 func _refresh_cantrip_selection()->void:
-    var count:int=chosen_wizard_cantrips.size()
-    cantrip_selection_count.text="Choose 3 Wizard Cantrips  •  %d / 3" % count
+    cantrip_selection_count.text="All eligible cantrips are available automatically"
     for name in cantrip_card_buttons:
-        var selected:bool=chosen_wizard_cantrips.has(str(name))
-        var button:Button=cantrip_card_buttons[name] as Button
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(selected))
-        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
-        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
-        button.tooltip_text=str(name)+(" (selected)" if selected else "")
-        button.disabled=count>=3 and not selected
+        var button:=cantrip_card_buttons[name] as Button
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
+        button.tooltip_text=str(name)+" - click for details; automatically unlocked"
+        button.disabled=false
     (race_field_values["title"] as Label).text="Wizard"
     (race_field_values["summary_subtitle"] as Label).text="Cantrips"
-    _refresh_chosen_summary()
     _refresh_gnome_proficiencies()
-    action_button.text="Proceed to Spells" if count==3 else "Choose 3 Cantrips"
-    action_button.disabled=count!=3
+    action_button.text="Proceed to Spells"
+    action_button.disabled=false
     if race_navigation_nodes.has("Cantrips"):
-        ((race_navigation_nodes["Cantrips"] as Dictionary)["detail"] as Label).text="%d / 3 selected" % count
+        ((race_navigation_nodes["Cantrips"] as Dictionary)["detail"] as Label).text="All available"
 
 func _create_spell_selection_view()->void:
     spell_view=PanelContainer.new()
@@ -1290,10 +1464,10 @@ func _create_spell_selection_view()->void:
     var heading:=_label("Spells",32,WHITE)
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    spell_selection_count=_label("Choose 6 Level-One Spells  •  0 / 6",20,GOLD)
+    spell_selection_count=_label("All level-one spells available",20,GOLD)
     spell_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(spell_selection_count)
-    var note:=_label("Choose six spells for your Wizard spellbook.",15,DIM)
+    var note:=_label("Inspect spells below. All are automatically unlocked at this level.",15,DIM)
     note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     column.add_child(note)
@@ -1342,66 +1516,44 @@ func _create_spell_selection_view()->void:
         tile.add_child(caption)
         button.pressed.connect(_toggle_wizard_spell.bind(name))
         spell_card_buttons[name]=button
-    var footnote:=_label("Chosen spells appear in the character summary.",15,DIM)
+    var footnote:=_label("No spell selection or preparation is required.",15,DIM)
     footnote.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     footnote.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(footnote)
 func _toggle_wizard_spell(name:String)->void:
-    if current_step!="Spells" or not LEVEL_ONE_SPELLS.first_level("Wizard").has(name):
-        return
-    if chosen_wizard_spells.has(name):
-        chosen_wizard_spells.erase(name)
-    elif chosen_wizard_spells.size()<6:
-        chosen_wizard_spells.append(name)
-    _refresh_spell_selection()
+    if current_step=="Spells":_show_spell_information(name)
+
 func _refresh_spell_selection()->void:
-    var count:int=chosen_wizard_spells.size()
-    spell_selection_count.text="Choose 6 Level-One Spells  •  %d / 6" % count
+    spell_selection_count.text="All eligible level-one spells are available"
     for name in spell_card_buttons:
-        var selected:bool=chosen_wizard_spells.has(str(name))
-        var button:Button=spell_card_buttons[name] as Button
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(selected))
-        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
-        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
-        button.tooltip_text=str(name)+(" (selected)" if selected else "")
-        button.disabled=count>=6 and not selected
+        var button:=spell_card_buttons[name] as Button
+        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
+        button.tooltip_text=str(name)+" - click for details; automatically unlocked"
+        button.disabled=false
     (race_field_values["title"] as Label).text="Wizard"
     (race_field_values["summary_subtitle"] as Label).text="Spells"
     _refresh_gnome_proficiencies()
-    _refresh_chosen_summary()
-    action_button.text="Proceed to Background" if count==6 else "Choose 6 Spells"
-    action_button.disabled=count!=6
+    action_button.text="Proceed to Background"
+    action_button.disabled=false
     if race_navigation_nodes.has("Spells"):
-        ((race_navigation_nodes["Spells"] as Dictionary)["detail"] as Label).text="%d / 6 selected" % count
+        ((race_navigation_nodes["Spells"] as Dictionary)["detail"] as Label).text="All available"
+
 func _refresh_chosen_summary()->void:
-    if str(ROSTER[selection]["id"])!="unknown_gnome":
-        return
-    (race_field_values["cantrips"] as Label).text="Minor Illusion + %d / 3 chosen" % chosen_wizard_cantrips.size()
-    var cantrip_lines:Array[String]=["Cantrips (including racial):","• Minor Illusion (racial)"]
-    for spell in chosen_wizard_cantrips:
-        cantrip_lines.append("• "+spell)
-    if chosen_wizard_cantrips.is_empty():
-        cantrip_lines.append("• No Wizard cantrips selected")
-    var spell_lines:Array[String]=["Level 1 Spells: %d / 6" % chosen_wizard_spells.size()]
-    if chosen_wizard_spells.is_empty():
-        spell_lines.append("• None selected")
-    else:
-        for spell in chosen_wizard_spells:
-            spell_lines.append("• "+spell)
-    var magic_groups:Array[String]=[]
-    if current_step in ["Spells","Background","Abilities"]:
-        magic_groups.append("\n".join(spell_lines))
-        magic_groups.append("\n".join(cantrip_lines))
-    else:
-        magic_groups.append("\n".join(cantrip_lines))
-        magic_groups.append("\n".join(spell_lines))
-    summary_chosen.text="\n\n".join(magic_groups)
+    # There is no prepared/selected magic. The catalog provides everything
+    # by current class, race and level, so keep the summary region hidden.
+    if is_instance_valid(summary_chosen):summary_chosen.text=""
+
 func _go_back()->void:
+    var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
     var history:Dictionary={"Race":"Origin","Subrace":"Race","Class":"Subrace",
-        "Cantrips":"Class","Spells":"Cantrips","Background":"Spells","Abilities":"Background"}
+        "Cantrips":"Class","Spells":"Cantrips","Background":"Class" if shifter else "Spells","Abilities":"Background"}
     if history.has(current_step):
         _show_step(str(history[current_step]))
 
+
+func _refresh_shifter_proficiencies()->void:
+    (race_field_values["proficiencies"] as RichTextLabel).text="Weapons - Simple weapons, shortswords\nArmour - None\nSkills - Insight, Religion, Intimidation, Medicine, Survival\nTools - Woodcarver's Tools, Herbalism Kit\nLanguages - Common, Sylvan"
+    (race_field_values["starting_equipment"] as Label).text="No equipment  •  5 GP"
 
 func _refresh_gnome_proficiencies()->void:
     (race_field_values["proficiencies"] as RichTextLabel).text="Weapons - Daggers, darts, slings, quarterstaffs, light crossbows\nArmour - None\nSkills - Arcana, Investigation, Medicine, Religion\nTools - Herbalism Kit\nLanguages - Common, Gnomish, Elvish"
@@ -1416,18 +1568,23 @@ func _points_spent()->int:
 func _points_remaining()->int:
     return 27-_points_spent()
 func _racial_bonus(stat:int)->int:
+    if str(ROSTER[selection]["id"])=="unknown_shifter":return 1 if stat==0 else 2 if stat==1 else 0
     return 2 if stat==3 else (1 if stat==1 else 0)
 func _final_ability(stat:int)->int:
     return ability_scores[stat]+_racial_bonus(stat)
 func _ability_modifier(score:int)->int:
     return floori((score-10)/2.0)
 func _refresh_ability_summary()->void:
-    if str(ROSTER[selection]["id"])!="unknown_gnome":
+    if str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]:
         return
+    var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
     for i in ABILITIES.size():
         (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
-    (race_field_values["attack"] as Label).text="+%d" % (2+_ability_modifier(_final_ability(3)))
-    (race_field_values["health"] as Label).text=str(6+_ability_modifier(_final_ability(2)))
+    (race_field_values["attack"] as Label).text="+%d" % (2+maxi(_ability_modifier(_final_ability(0)),_ability_modifier(_final_ability(1)))) if shifter else "+%d" % (2+_ability_modifier(_final_ability(3)))
+    (race_field_values["health"] as Label).text=str((8 if shifter else 6)+_ability_modifier(_final_ability(2)))
+    if shifter:
+        (race_field_values["identity"] as Label).text="Longtooth Shifter • Monk • Hermit"
+        (race_field_values["cantrips"] as Label).text="None"
 func _create_background_view()->void:
     background_view=PanelContainer.new()
     background_view.name="HermitBackgroundPanel"
@@ -1451,7 +1608,7 @@ func _create_background_view()->void:
     desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     col.add_child(desc)
     col.add_child(HSeparator.new())
-    for line in ["Starting Gold   5 GP","Skills   Medicine, Religion","Tool   Herbalism Kit","Language   Elvish","Feature   Discovery"]:
+    for line in (["Starting Gold   5 GP","Skills   Insight, Religion, Intimidation, Medicine, Survival","Tools   Woodcarver's Tools, Herbalism Kit","Language   Common, Sylvan","Feature   Discovery / Tamed The Beast Within"] if str(ROSTER[selection]["id"])=="unknown_shifter" else ["Starting Gold   5 GP","Skills   Medicine, Religion","Tool   Herbalism Kit","Language   Elvish","Feature   Discovery"]):
         var l:=_label(line,20,GOLD if line.begins_with("Starting") else WHITE)
         l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
         col.add_child(l)
@@ -1459,10 +1616,11 @@ func _create_background_view()->void:
     note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     col.add_child(note)
 func _show_background()->void:
-    _refresh_gnome_proficiencies()
+    if str(ROSTER[selection]["id"])=="unknown_shifter":_refresh_shifter_proficiencies()
+    else:_refresh_gnome_proficiencies()
     (race_field_values["title"] as Label).text="Hermit"
     (race_field_values["summary_subtitle"] as Label).text="Background"
-    _refresh_chosen_summary()
+    if str(ROSTER[selection]["id"])=="unknown_gnome":_refresh_chosen_summary()
     action_button.text="Proceed to Abilities"
     action_button.disabled=false
 func _create_abilities_view()->void:
@@ -1506,6 +1664,7 @@ func _create_abilities_view()->void:
         row.add_child(more)
         ability_buttons[i]={"less":less,"more":more,"value":value}
     var desc:=_label("27-point buy • +2 INT, +1 DEX racial bonuses",15,DIM)
+    desc.name="AbilitiesMethodNote"
     desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     col.add_child(desc)
     var reset:=_button("Reset Recommended")
@@ -1515,6 +1674,10 @@ func _create_abilities_view()->void:
     col.add_child(reset)
 func _adjust_ability(stat:int,delta:int)->void:
     if current_step!="Abilities":
+        return
+    if str(ROSTER[selection]["id"])=="unknown_shifter":
+        ability_scores[stat]=clampi(ability_scores[stat]+delta,3,18)
+        _refresh_abilities()
         return
     var old:int=ability_scores[stat]
     var fresh:int=old+delta
@@ -1526,21 +1689,25 @@ func _adjust_ability(stat:int,delta:int)->void:
     ability_scores[stat]=fresh
     _refresh_abilities()
 func _reset_ability_scores()->void:
-    ability_scores.assign(ABILITY_DEFAULT)
+    ability_scores.assign(SHIFTER_ABILITY_DEFAULT if str(ROSTER[selection]["id"])=="unknown_shifter" else ABILITY_DEFAULT)
     _refresh_abilities()
 func _refresh_abilities()->void:
-    ability_points_label.text="Points remaining   %d / 27" % _points_remaining()
+    var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
+    var method_note=abilities_view.find_child("AbilitiesMethodNote",true,false) as Label
+    if method_note!=null:method_note.text="Adjustable defaults • +1 STR, +2 DEX origin bonuses" if shifter else "27-point buy • +2 INT, +1 DEX racial bonuses"
+    ability_points_label.text="Adjustable starting scores" if shifter else "Points remaining   %d / 27" % _points_remaining()
     for i in ABILITIES.size():
         var row:Dictionary=ability_buttons[i]
         (row["value"] as Label).text="%d  →  %d" % [ability_scores[i],_final_ability(i)]
-        (row["less"] as Button).disabled=ability_scores[i]<=8
-        (row["more"] as Button).disabled=ability_scores[i]>=15 or _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
+        (row["less"] as Button).disabled=ability_scores[i]<=(3 if shifter else 8)
+        (row["more"] as Button).disabled=ability_scores[i]>=(18 if shifter else 15) or not shifter and _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
     _refresh_ability_summary()
-    action_button.disabled=_points_remaining()!=0
-    action_button.text="Complete Character Setup" if _points_remaining()==0 else "Allocate Remaining Points"
+    action_button.disabled=not shifter and _points_remaining()!=0
+    action_button.text="Save & Play Shifter" if shifter else "Save & Play Gnome" if _points_remaining()==0 else "Allocate Remaining Points"
 func _show_abilities()->void:
-    _refresh_gnome_proficiencies()
-    (race_field_values["title"] as Label).text="Wizard"
+    if str(ROSTER[selection]["id"])=="unknown_shifter":_refresh_shifter_proficiencies()
+    else:_refresh_gnome_proficiencies()
+    (race_field_values["title"] as Label).text="Monk" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Wizard"
     (race_field_values["summary_subtitle"] as Label).text="Ability Scores"
     _refresh_abilities()
 
@@ -1555,12 +1722,9 @@ func _create_bench_clearing()->void:
     plane.size=Vector2(200,200)
     ground.mesh=plane
     ground.position.y=-0.1
-    var grass:=ShaderMaterial.new()
-    grass.shader=GRASS_SHADER
-    grass.set_shader_parameter("grass_albedo_atlas",GRASS_SOURCE)
-    grass.set_shader_parameter("grass_orm_atlas",GRASS_ORM)
-    grass.set_shader_parameter("grass_normal_atlas",GRASS_NORMAL)
-    ground.material_override=grass
+    # Shared with the native hub: same grass texture and meter-based tiling,
+    # so the selector no longer shows a different atlas/ground color.
+    ground.material_override=SHARED_GRASS.make(plane.size)
     clearing.add_child(ground)
     var positions:=[Vector3(-1.5,0,1.3),Vector3(1.5,0,1.3),Vector3(-1.5,0,-1.3),Vector3(1.5,0,-1.3),Vector3(0.0,0,-3.1)]
     for i in positions.size():
@@ -1821,8 +1985,12 @@ func _focus_origin(index:int,animated:bool=true)->void:
     # Shift view LEFT relative to camera-right so selected figure remains in the visible
     # center column between the left and right creation panels (x=0.43..0.775).
     var yaw:float=figure.rotation.y
-    destination-=Vector3(cos(yaw),0,-sin(yaw))*0.84
+    # Camera-only offset to keep the selected Aasimar visible beside her own
+    # bench instead of overlapping Vaelith. No actor or bench is relocated.
+    var view_yaw:float=yaw+deg_to_rad(55.0) if index==1 else yaw
+    destination-=Vector3(cos(view_yaw),0,-sin(view_yaw))*0.84
     var new_size:=clampf(bounds.size.y*1.35,2.45,4.2)
+    var focused_distance:float=2.4 if index==1 else maxf(3.8,new_size*1.6)
     if is_instance_valid(camera_animation) and camera_animation.is_running():
         camera_animation.kill()
     if animated:
@@ -1831,15 +1999,15 @@ func _focus_origin(index:int,animated:bool=true)->void:
         camera_animation.set_trans(Tween.TRANS_SINE)
         camera_animation.set_ease(Tween.EASE_IN_OUT)
         camera_animation.tween_property(self,"orbit_target",destination,0.75)
-        camera_animation.tween_property(self,"orbit_distance",maxf(3.8,new_size*1.6),0.75)
+        camera_animation.tween_property(self,"orbit_distance",focused_distance,0.75)
         camera_animation.tween_property(camera,"size",new_size,0.75)
         camera_animation.tween_property(self,"orbit_pitch",0.16,0.75)
-        camera_animation.tween_property(self,"orbit_yaw",figure.rotation.y,0.75)
+        camera_animation.tween_property(self,"orbit_yaw",view_yaw,0.75)
     else:
         orbit_target=destination
-        orbit_distance=maxf(3.8,new_size*1.6)
+        orbit_distance=focused_distance
         orbit_pitch=0.16
-        orbit_yaw=figure.rotation.y
+        orbit_yaw=view_yaw
         camera.size=new_size
         _update_camera()
 func _process(_delta:float)->void:

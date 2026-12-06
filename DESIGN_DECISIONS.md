@@ -621,3 +621,114 @@ User explicitly requested the Gnome's bench-to-ground position change to happen 
 **Source-approved/tested locally, release status pending CI evidence.** Added user-provided GLB `godot/assets/origin_preview_local/unknown_sea_elf_source.glb` (13,060,680 bytes; SHA-256 `29E1B18AAB2DED767BC29D8F2CAC98F217CC317FB3EDF4BDB7A77746E1770547`, exact byte-for-byte copy of user original). It has all 28 supplied bones, Walking/Running clips and 3 embedded lossless PNG textures; Godot scene material albedo, normal and metallic/roughness channels verified present. Rest-pose-aware mapping includes all 24 animated bone names and retains the full 28-bone target. Sixth source model is named Unknown Sea Elf; fifth full-size original stone bench added at (0,0,-3.1), and all previous benches/seats preserved. Selected actors still drop at 75% into their own bench-relative ground positions and stay there, never moved to center. 3-column portrait grid shows six origins. The existing source GLB, rigs, textures, bone maps and original animations are unmodified.
 **New Game bridging:** New Game enters the origin selector, then a one-time `user://origin_creation_handoff.cfg` transfers into the existing playable/save-capable `creator_workshop.tscn`, consumed and erased after use (no premature overwrite of `hero.cfg`). Forest Gnome transfers fixed Wizard/Hermit, Arcana/Investigation, Elvish, 3 chosen cantrips/6 spellbook spells, first four prepared by default, 27-point-buy base abilities, and no physical starting inventory. `character_profile.gd` Hermit grants 5 GP, Medicine/Religion, herbalism kit proficiency, Elvish language. Other origin identities, including Unknown Sea Elf, start with a clean class/ability/gear slate; Sea Elf maps to the catalog race `Elf` and subrace `Sea Elf`. Classic creator remains available. The original visual origin GLBs are **not** yet substituted into world/equipment gameplay rigs; further animation+gear compatibility and real Android/Windows user QA remain outstanding. Original preview-onboarding layout has known partial occlusions with adjacent seats.
 **Local QA evidence:** `origin_sea_elf_asset_gate_local.gd`, `origin_sea_elf_integration_local.gd`, `origin_sea_elf_handoff_smoke_local.gd`, `origin_gnome_handoff_smoke_local.gd`, `origin_to_workshop_save_smoke_local.gd`, `origin_onboarding_seal_all_six_local.gd` PASS in Godot 4.5.1 on Windows; isolated Gnome hero.cfg persists Hermit, scores and zero starting items. Real GL screenshots of overview/selected/Race captured in `G:/ChatGPT Projects/Forests of Hell/Sea Elf Onboarding ... Local Preview.png` and inspected. Standalone Godot tests sometimes return process exit1 due preexisting editor/GLES resource cleanup warnings despite clear pass markers and saved images; CI release, device QA and update-manifest verification are separately required. VersionCode300/versionName0.3.279 queued; **do not mark PUBLISHED until release asset manifests and APK/PC ZIP confirmed**.
+
+## 2026-12-06 Local menu [LOCAL_MENU_DEC06]
+Four main options, dark background, thin bronze controls, dev tools under Settings. Android presets retained. Hub button intentionally unconnected.
+Local-only simplified main menu, December 6, 2026. Main screen: New Character, Enter Hub, Mobile Combat Arena, Settings. Four labels specified despite request saying five; fifth not invented. Settings includes Dev Menu, Performance (5 existing Android presets), persistent volume toggle, Check for Updates and version. Dev Menu includes fitting rooms, testing room, animation labs, bestiary, alignment and diagnostics. Hub is not yet implemented: button shows honest under-construction notice. Uses dark/gold minimal UI. Original game textures, skeletons, bone maps, animations and terrain preserved unchanged. No version bump, commit, push, APK or release. Godot 4.5.1 local menu and developer tests exit0; three real GPU capture saves succeed; existing shutdown ObjectDB warning persists. Source preview launcher in G:/ChatGPT Projects/Forests of Hell/Menu Local Preview. Windows standalone export-debug blocked by missing 4.5.1 templates, PCK attempt pending. Full device and integration tests remain.
+
+## 2026-12-06 — First fenced hub prototype [HUB_V1_LOCAL_2026_12_06]
+First hub prototype: 400 x 400 five-foot tiles; closed, modular post-and-two-rail fence perimeter with 400 sections per side (1600 total) using 4 MultiMeshes plus 4 collision walls. No terrain, models or clutter outside border. Only blacksmith house/workshop structures; Ironhide Minotaur at procedural anvil; original source Heavy_Hammer_Swing clip copied instance-only to a looping idle. Existing two-handed maul attached to original right-hand bone; Vaelith carries original Mindcrystal Staff. Source model quality unchanged. Free camera is an interim prototype, not a finalized character gameplay system.
+See docs/hub-v1-local-prototype-2026-12-06.md for asset provenance, fidelity flags, source/derived dimensions, scene wiring, measured strike alignment, screenshots, tests and unresolved cleanup.
+
+## 2026-12-06 — Gnome playable hub preview [GNOME_HUB_WALK_LOCAL_2026_12_06]
+Hub now starts as Unknown Gnome 3D CharacterBody3D with original source Walking/Running animation and skeleton, capsule collider, 25-foot per 6-second round walk pace (3.81m/sec), Shift sprint twice that as preview-only, Tab/free-camera toggle, camera following, simplified touch left-screen drag. Shop rotation +90° -> 0° local yaw (clockwise); 5x5m generated dirt footprint. Existing minotaur, maul, elf, staff, fence, and legacy asset backups unchanged.
+
+## 2026-12-06 — Predefined Unknown Shifter [UNKNOWN_SHIFTER_MONK_LOCAL_2026_12_06]
+Exclusive passive Tamed The Beast Within uses max(STR,DEX) racial attack/damage, Constitution for Shifting HP. Unarmored Defense 10+DEX+WIS only without armor/shield; Martial Arts 2014 dice 1d4->1d6->1d8->1d10 with independent bonus action. Longtooth bite replaces bonus strike while shifted. Source models/animations unchanged.
+Source-connected local-only Unknown Shifter (Longtooth Shifter / Monk / Hermit), level1: approved base scores [12,15,13,8,14,10], character-specific adjusted scores [13,17,13,8,14,10]; HP9, unarmored AC15, proficiency+2, unarmed+5, DEX initiative+3, speed30ft, darkvision60, no mana, no initial gear or armor, 5 GP. Class skills Insight/Religion, racial Intimidation, background Medicine/Survival, saves STR/DEX, tools Woodcarver's Tools/Herbalism Kit, languages Common/Sylvan. Unique passive 'Tamed The Beast Within' with user-approved description; identity/history/alignment withheld. Explicit final ability table conflicts generic 2019 Longtooth +2 STR/+1 DEX in racial_rules; implemented this origin's +1 STR/+2 DEX override without altering generic racial rules. Adjustable scores recompute derived properties.
+New godot/predefined_shifter.gd, modified character_profile.gd, inventory_data.gd, combat_action_catalog.gd, origin_character_select.gd, world.gd and hub_v1.gd. Origin path Race→Longtooth→Monk→Hermit→Abilities skips Wizard spells and cantrips; source Shifter 28-bone GLB and all 11 source animations retained. Creator saves user://hero.cfg with one-shot backup of prior hero under previous_character_backups; then enters hub. Hub starts Shifter from saved origin or Gnome fallback, offers switch Gnome/Shifter, uses original Idle_03/Walking/Running. Full-world Shifter combat uses original compatible Punch_Combo source, no new skeleton or transformed model; Monk eligible 1d4 strike + independent 1d4 bonus; shifted bite replaces unarmed bonus, 1d6 piercing; shared 6s action/bonus timers, original game-speed clock; Shifting 60 game seconds, 1/rest, level+CON modifier temporary HP, absorption, status icon, voluntary end. No shifted visual model. Inventory correctly initializes bare 5GP on new generation, leaves slots available.
+Tests local: unknown_shifter_rules_local PASS exit0 for scores/AC/HP/proficiency/martial dice/bite/temp HP/short rest; unknown_shifter_origin_local PASS exit0 steps and 28 original bone map/hierarchy/rest, all eleven source clips and dynamic attack; unknown_shifter_runtime_local PASS exit0 actual world Monk/AC15/HP9/action rows/28-bone source Punch_Combo; unknown_shifter_persistence_local PASS exit0 in separate user dir with empty inventory/5GP, temp HP absorption, saved Shifting and recharge after short rest; unknown_shifter_attack_local PASS exit0 primary+5 1d4+3 and shifted 1d6+3 bite, shared bonus timer; hub_shifter_local PASS exit0 28 original bones, original Idle/Walk/Run, 30ft/6second movement, switching back to Gnome. Actual enemy damage path is wired via enemy_spawner.damage_target but complete interactive combat versus spawned opponents remains to be manually verified. Graphical hub Shifter screenshots saved 1600x900 with code0 and visually reviewed. Previous headless GPU/resource leak warnings persist after successful tests. Clean lean preview 8 original models and 27 unresized lossless image imports, Godot editor parse/reimport exit0, Windows export-pack exit0, existing matching Godot 4.5.1 runtime headless startup exit0; ~127 MB PCK.
+Status: LOCALLY IMPLEMENTED & TARGETED TESTED, not public release or signed Android APK. No commit, version bump or push; public 0.3.279/build300 unchanged. Remaining: physical Windows manual playthrough, Android real device controls/performance, full enemy target hit/damage visual QA, complete save-reload via full game/forest (test config persistence and world creation done), equipment compatibility with future gear, ability cooldown/status UI on device, and bespoke shifted model. Do not invent missing visuals or lore.
+
+## 2026-12-06 - Integrated full Windows local build [FULL_INTEGRATED_WINDOWS_LOCAL_2026_12_06]
+For predefined Gnome and Shifter origins, completed character selector saves hero.cfg with prior-active-character backup, then enters the SAME playable hub. The Main Menu Enter Hub button reloads last saved origin. This supersedes Gnome's additional trip through classic creator, without removing that old creator from the Dev Menu. Test-only save data isolated per packaged build.
+
+## 2026-12-06 - Restore original world gameplay for hub [RESTORE_ORIGINAL_WORLD_HUB_2026_12_06]
+Never replace world.gd with hub_v1.gd as a gameplay root. world_hub.tscn sets hub_mode=true; hub_v1 is instanced with scenery_only=true to disable all duplicate cameras, players, HUD and input handling. Original gameplay restored: Main Menu and character creation now enter world_hub.tscn using original world.gd. The previous separate hub_v1.gd controller, isometric ortho camera, HUD and character pawn are not instantiated. hub_v1.tscn is environment-only, retaining 400x400 tile terrain, blacksmith house/shelter, perimeter fence, Minotaur maul/anvil and Vaelith staff. Existing native world.gd camera, PC controls, HUD, player movement, inventory, actions, clock and pause remain authoritative. Both predefined Gnome Wizard and Shifter Monk native 28-bone source GLBs/animations load without modified original rigs, maps, materials or textures. Gnome and Shifter 5GP empty inventories initialize without affecting old characters. Standalone full Windows corrected EXE+PCK is at G:\ChatGPT Projects\Forests of Hell\Hub Prototype\Restored Gameplay Test. Alias: G:\ChatGPT Projects\Forests of Hell\Play Full Local Test.cmd. No commit, push, public release or version bump.
+
+## 2026-12-06 — Hub sizes, existing Vae idle, Gnome equipment [HUB_SCALE_VAE_IDLE_GNOME_EQUIPMENT_LOCAL_2026_12_06]
+No rework to original player systems. Gnome starts with previously supplied Mindcrystal staff and 5 GP; no new
+magic abilities, quarterstaff rule equivalence. Shifter Monk stays physically unarmed + 5 GP. Vae gets existing
+Shifter Idle_03 retargeted to her original rig with all bone maps; no new animation. Uniform resize +1m workshop
+largest span / +2m house largest span. LOCAL IMPLEMENTED/TESTED (Windows source; no GitHub push): blacksmith
+workshop original 4.000m max span uniformly enlarged to 5.000m (scale 1.25), blacksmith house original 4.600m max
+span uniformly enlarged to 6.600m (scale 6.6/4.6); associated static colliders and shop dirt pad adjusted. Neither
+raw FBX/ZIP/GLB nor textures modified. Vaelith (original user-supplied 28-bone GLB, human form) uses an EXISTING
+Shifter-source Idle_03 animation, retargeted through the existing origin_idle_retarget.gd 28-bone
+name/hierarchy/rest-aware mapping. The original Vaelith Walking/Running/Skating and source Shifter
+Idle_03/Idle_10/Idle_4 clips remain untouched. No new animation or new skeleton. Removed wrongly attached
+Mindcrystal Staff from Vaelith; the user-supplied original staff is now the predefined Gnome Wizard's one physical
+starting item, equipped in Main Hand and instanced at the Gnome original mixamorig_RightHand source bone. Staff
+item ID mindcrystal_staff uses standard 2014 quarterstaff mechanics (1d6 bludgeoning, versatile 1d8, 4 lb, no added
+magical effects); original mesh/UV/PBR textures remain unchanged. To maintain upright mesh orientation, original
+2499 staff vertices were inspected; source shaft principal axis was measured 29.3 degrees from model Y. The
+source-bone rest orientation and original model diagonal are corrected via child-node transform only. Existing
+local Gnome saves get one nonduplicating staff grant with a persistent marker. New Gnome saves start with exactly
+one Mindcrystal Staff + 5 GP; Shifter Longtooth Monk remains unarmed, no armor/shield, cosmetic garments only, 5
+GP. The class/tool proficiencies do NOT create physical tool items automatically. Both existing PC
+minimal_inventory_screen.gd and phone inventory_screen.gd use the saved original Gnome or Shifter source GLB
+(28-bone rigs, all original clips/maps/skins preserved), not the old white human mannequin. The equipped Gnome
+staff is visible on player model and inventory portrait, and inventory item icons now render its original 3D asset
+instead of a missing-model symbol. Existing world.gd camera, HUD, player interactions, actions, combat and UI
+architecture remain unchanged.
+
+## 2026-12-06 - Unknown Assimar and merchant farm [AASIMAR_MERCHANT_COW_PASTURE_LOCAL_2026_12_06]
+
+Unknown Assimar replaces Jane at selector index one, using the original supplied Aasimar 28-bone GLB. The selected origin is intentionally placeholder only: no class, scores, background, starting gear or lore. Its Preview Sword Slash action plays a single loop-free copy of the user's original Right_Hand_Sword_Slash clip without altering that source animation. Only the Aasimar-specific preview camera yaw was adjusted to avoid occluding neighboring figures; no actor or bench was moved. Merchant house is west of the hub at (-29,0,-7), normalized from the original FBX to 6.6m maximum span with its original 2048px albedo, normal, metallic and roughness maps all preserved. Three dairy cows occupy a southwest pasture centered (-8,0,29), use the original 33-bone source model and three different original looping idle clips, and are enclosed by 38 existing-style repeatable fence segments with four collision walls. The original hay wagon is beside the enclosure at (-8,0,38.8). No farmer AI, crop mechanics, shop interaction or new gameplay controller was created. Godot mesh compression and automatic LODs are disabled; original image resolutions and lossless imports are preserved.
+
+## 2026-12-06 — Corrected Tiefling and Sea Elf character slots [CORRECTED_TIEFLING_SEA_ELF_SLOTS_LOCAL_2026_12_06]
+
+Keep original six selection positions and existing character mechanics. John slot replaced by Unknown Tiefling Paladin placeholder, Vaelith selector slot by Unknown Sea Elf (Male) Archer placeholder, former Jane Aasimar remains exactly as already integrated. No incomplete character saves for placeholders.
+
+## 2026-12-06 - Corrected packaged roster and persistent loading UI [LOCAL_MENU_LOADING_AND_ROSTER_REPACKAGE_2026_12_06]
+
+Fixed the local stale-executable issue: Play Full Local Test.cmd still launched a Merchant-Farm package built
+before correcting John/Vaelith selector slots. The CURRENT source origin_character_select.gd retains six slots
+in this order: Unknown Tiefling (Paladin placeholder), Unknown Assimar (Jane's prior position unchanged),
+Unknown Sea Elf (Male) (Archer placeholder replacing selector Vaelith), Unknown Gnome, Unknown Shifter, and
+previously existing Unknown Sea Elf. Vaelith remains a separate hub NPC. All source 28-bone GLBs and animation
+clips preserved; new placeholders remain deliberately not playable. Added an actual persistent loading screen
+using existing ForestLoading autoload for New Character, Enter Hub, and Gnome/Shifter Save&Play. A displayed
+overlay receives two render frames BEFORE heavy scene construction, then resources load on a graphical driver
+using ResourceLoader.load_threaded_request with progress reported, using safe synchronous path for
+Dummy/headless renderer. Overlay persists through destination setup, hides after the selector or world scene
+reports ready, handles failures without abandoning menus. Consistent existing black/gold minimal UI and serif
+HUD font. Original world controller/camera/HUD/action systems and character saves remain unchanged.
+
+## 2026-12-06 - Native source-height camera correction [ORIGINAL_CAMERA_SOURCE_HEIGHT_LOCAL_VERIFIED_2026_12_06]
+
+Fixed the PREVIOUSLY UNIMPLEMENTED short-character camera bug in the ORIGINAL world.gd gameplay camera; did not create a
+new hub camera or replace existing mouse look, zoom, stored projection/settings or gameplay. The prior PC camera used a
+fixed 1.57m eye point multiplied by the global appearance.cfg scale, even for predefined Gnome and Shifter source rigs
+that explicitly bypass appearance scaling. Now predefined-avatar eye height is computed from the actual imported 28-bone
+source Skeleton3D mixamorig_Head bone's Y position in the player reference frame. Camera source height = head bone
+Y+0.12m; first-person eye = source height-0.10m, third-person aim/focus = 0.68*source height. The camera retains its
+unchanged perspective yaw, pitch, distance, roll, input handling and action integration. The original customizable
+legacy character path stays unchanged, including its current appearance-scaling behavior. No original bones, bone maps,
+animations, source meshes, textures, model transforms, equipment mounts or collision geometry modified. Existing full
+native world hub/character selector/loading screens preserved.
+
+## 2026-12-06 - Approved combined local gameplay/UI [APPROVED_FULL_COMBINED_LOCAL_2026_12_06]
+
+Implemented approved combined LOCAL Windows source changes: blacksmith shelter max span 5m to 6m (scene scale
+1.5), expanded 6.9x6.7m dirt foundation and resized back collider, relocated smith back and aside to
+(29.95,0,-10.05) from (29.7,0,-9.7); user-supplied Minotaur original 28-bone Heavy_Hammer_Swing length
+1.833333s/56 tracks retained and full nonloop runtime duplicate plays all frames, holds final pose 0.25s,
+restarts only at animation_finished. Gnome uses the existing source Shifter Idle_03 retargeted using supplied
+28-bone maps/rest-aware project system; Shifter original Idle_03 plays via a separate runtime looping clip.
+Other legacy source attacks use authored speed, not an artificial universal 0.5s, retaining 6-second action
+timing and 2x/3x cooldown reduction. All eligible level-one Wizard/Cleric spells and cantrips automatically
+available by class/race/level, including Forest Gnome Minor Illusion. No selected, learned or prepared spell
+lists restrict use; no mandatory selection. No material component or focus requirements, with existing
+verbal/somatic restrictions retained. Character creator Cantrips/Spells screens display full eligible spell
+artwork and information on click, with free navigation and full spellbook saved; no selected-cantrip or
+selected-spell summary. Rest-time spell preparation UI disabled without deleting save compatibility. Origin
+clearing and hub now share one original full-quality grass texture, UV density and lighting. Original vector
+icons for universal gold Attack, Dodge, Dash, Disengage, Grapple, Shove, Knock Prone, Hide, Search; colored
+special class/race actions, and original existing spell-icons reused across the creator, Actions and PC HUD.
+Actions panel is vertically scrollable for all class-level eligible spells, with 43 named spell descriptions,
+full school/range/mana/counter information; not-yet-implemented spell effects remain visibly disabled.
+Bludgeoning and other damage types use a small tooltip-labeled inline icon in Actions details; normal weapon
+attack no longer displays 3D equipped item in Actions or PC primary HUD. Added 80-percent opaque black
+translucent gold-bordered background behind left origin steps, with original font/layout/navigation preserved.
+No skeletons, source clips, bone maps, original models or textures altered.

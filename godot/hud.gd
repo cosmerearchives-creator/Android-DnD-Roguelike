@@ -1,4 +1,6 @@
 extends Control
+const SPELL_ART=preload("res://spell_icon_registry.gd")
+const ACTION_ART=preload("res://action_icon_registry.gd")
 signal command(name: String)
 signal movement(value: Vector2)
 const GOLD = Color("#cfb576")
@@ -36,13 +38,9 @@ func set_primary_action(id:String,weapon_id:String="")->void:
 	if is_instance_valid(primary_weapon_holder):
 		primary_weapon_holder.queue_free()
 		primary_weapon_holder=null
-	if weapon_id!="" and is_inside_tree():
-		primary_weapon_holder=Control.new()
-		primary_weapon_holder.name="ActiveWeaponPreview"
-		primary_weapon_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		primary_weapon_holder.size=Vector2(62,40)
-		add_child(primary_weapon_holder)
-		preload("res://inventory_item_visual.gd").add_item_visual(primary_weapon_holder,weapon_id,Vector2.ZERO,Vector2(62,40))
+	# Normal attacks never show the equipped weapon's 3D model. Both PC
+	# and mobile HUDs use the same universal gold attack icon. A special
+	# ability granted by gear is still distinct from this base attack.
 	queue_redraw()
 
 func _on_audio_mute_changed(_muted:bool)->void:
@@ -267,14 +265,14 @@ func _draw_pc_hud() -> void:
 		_minimal_plate(r,10*s)
 		match index:
 			0:
-				if is_instance_valid(primary_weapon_holder) and primary_weapon!="":
-					primary_weapon_holder.position=r.position+Vector2(4*s,2*s)
-					primary_weapon_holder.scale=Vector2.ONE*s
+				var art:Texture2D=ACTION_ART.texture_for(primary_action)
+				if art==null:art=SPELL_ART.texture_for(primary_action)
+				if art!=null:
+					draw_texture_rect(art,Rect2(r.position+Vector2(12*s,2*s),Vector2(46*s,39*s)),false)
+				elif primary_action in ["Sacred Flame","Fire Bolt","Guiding Bolt","Burning Hands"]:
+					_draw_flame_icon(r.get_center(),23*s)
 				else:
-					if primary_action in ["Sacred Flame","Fire Bolt","Guiding Bolt","Burning Hands"]:
-						_draw_flame_icon(r.get_center(),23*s)
-					else:
-						_minimal_text("✦",r,31*s)
+					_minimal_text("✦",r,31*s)
 				buttons["Active Attack"]=r
 			1:
 				draw_circle(r.position+Vector2(28*s,21.5*s),11*s,Color("#eee5d0"))

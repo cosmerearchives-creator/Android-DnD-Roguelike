@@ -13,6 +13,7 @@ const SLOTS := DATA.SLOT_NAMES
 const SIGNS := DATA.SLOT_SIGNS
 const TABS := ["Equipment","Items","Materials","Quest"]
 const WEARABLE = preload("res://player_equipment_visual.gd")
+const GNOME_STAFF = preload("res://gnome_staff_equipment.gd")
 const PROFILE = WEARABLE.MODELS
 const PLATFORM = preload("res://platform_layout.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
@@ -74,7 +75,8 @@ func _ready() -> void:
 	selection = data.selected_id
 	var profile := ConfigFile.new()
 	profile.load("user://hero.cfg")
-	hero_model = PROFILE[clampi(int(profile.get_value("hero","model",0)),0,PROFILE.size()-1)]
+	var origin:String=str(profile.get_value("hero","origin_id",""))
+	hero_model=origin if GNOME_STAFF.asset_for_origin(origin)!="" else PROFILE[clampi(int(profile.get_value("hero","model",0)),0,PROFILE.size()-1)]
 	var character:Dictionary=CHAR_PROFILE.read(profile)
 	if bool(character.get("complete",false)):data.strength=CHAR_PROFILE.score(character,"STR")
 	var settings:=ConfigFile.new()
@@ -89,7 +91,7 @@ func _exit_tree() -> void:
 	MODEL_ITEMS.clear_previews()
 
 func set_model(model: String) -> void:
-	if not PROFILE.has(model): return
+	if not PROFILE.has(model) and GNOME_STAFF.asset_for_origin(model)=="": return
 	hero_model=model
 	if is_inside_tree(): _load_model()
 
@@ -612,19 +614,24 @@ func set_goblin_kills(count:int) -> void:
 func _load_model() -> void:
 	if not is_instance_valid(equipped_body):return
 	for child in equipped_body.get_children():child.queue_free()
-	var path:=WEARABLE.asset(hero_model)
+	var source_asset:String=GNOME_STAFF.asset_for_origin(hero_model)
+	var path:String=source_asset if source_asset!="" else WEARABLE.asset(hero_model)
 	if not ResourceLoader.exists(path):return
 	var body:Node3D=(load(path) as PackedScene).instantiate()
 	body.name="PortraitModel"
 	equipped_body.add_child(body)
-	APPEARANCE.apply(body)
-	WEARABLE.apply_item(body,data.equipped_id("Body"))
+	if source_asset=="":
+		APPEARANCE.apply(body)
+		WEARABLE.apply_item(body,data.equipped_id("Body"))
 	var bounds:=_find_bounds(body,Transform3D.IDENTITY)
 	if bounds.y>bounds.x and is_finite(bounds.x):
 		var scale:=1.85/(bounds.y-bounds.x)
-		body.scale=APPEARANCE.body_scale(APPEARANCE.settings())*scale
+		body.scale=Vector3.ONE*scale if source_asset!="" else APPEARANCE.body_scale(APPEARANCE.settings())*scale
 		body.position.y=-bounds.x*body.scale.y
 	body.rotation.y=portrait_turn
+	if hero_model==GNOME_STAFF.GNOME_ID:
+		if not GNOME_STAFF.attach(body,data.equipped_id("Main Hand")==GNOME_STAFF.ID):
+			push_error("Original Gnome equipment preview rig missing")
 func _find_bounds(node:Node3D, parent_transform:Transform3D) -> Vector2:
 	var transform:=parent_transform*node.transform
 	var bottom:=INF

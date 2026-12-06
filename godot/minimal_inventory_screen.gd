@@ -9,6 +9,7 @@ signal casting_mode_changed(id:String,mode:String)
 
 const DATA = preload("res://inventory_data.gd")
 const WEARABLE = preload("res://player_equipment_visual.gd")
+const GNOME_STAFF = preload("res://gnome_staff_equipment.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const CHAR_PROFILE = preload("res://character_profile.gd")
 const CORE = preload("res://character_rules.gd")
@@ -67,7 +68,8 @@ func _ready() -> void:
 	var profile := ConfigFile.new()
 	if not testing_branch_room:
 		profile.load("user://hero.cfg")
-		hero_model = WEARABLE.MODELS[clampi(int(profile.get_value("hero","model",0)),0,WEARABLE.MODELS.size()-1)]
+		var origin:String=str(profile.get_value("hero","origin_id",""))
+		hero_model=origin if GNOME_STAFF.asset_for_origin(origin)!="" else WEARABLE.MODELS[clampi(int(profile.get_value("hero","model",0)),0,WEARABLE.MODELS.size()-1)]
 	else:
 		# The testing cleric is a disposable preset, not the saved character.
 		hero_model = WEARABLE.MODELS[0]
@@ -367,32 +369,37 @@ func _load_model()->void:
 	for old in preview_body.get_children():
 		preview_body.remove_child(old)
 		old.queue_free()
-	var path:String=WEARABLE.asset(hero_model)
+	var source_asset:String=GNOME_STAFF.asset_for_origin(hero_model)
+	var path:String=source_asset if source_asset!="" else WEARABLE.asset(hero_model)
 	if not ResourceLoader.exists(path):
 		push_warning("No supplied character model for inventory "+hero_model)
 		return
 	var model:Node3D=(load(path) as PackedScene).instantiate()
 	model.name="PortraitModel"
 	preview_body.add_child(model)
-	if not testing_branch_room:APPEARANCE.apply(model)
-	else:
-		var appearance:=APPEARANCE.settings()
-		appearance["race"]="Human"
-		appearance["subrace"]=""
-		appearance["head"]=0
-		appearance["hair"]=0
-		appearance["beard"]=0
-		APPEARANCE.apply(model,appearance)
-	WEARABLE.apply_item(model,data.equipped_id("Body"))
+	if source_asset=="":
+		if not testing_branch_room:APPEARANCE.apply(model)
+		else:
+			var appearance:=APPEARANCE.settings()
+			appearance["race"]="Human"
+			appearance["subrace"]=""
+			appearance["head"]=0
+			appearance["hair"]=0
+			appearance["beard"]=0
+			APPEARANCE.apply(model,appearance)
+		WEARABLE.apply_item(model,data.equipped_id("Body"))
 	var bounds:Vector2=_bounds(model,Transform3D.IDENTITY)
 	if bounds.y>bounds.x and is_finite(bounds.x):
 		var scaling:float=1.88/(bounds.y-bounds.x)
-		model.scale=Vector3.ONE*scaling if testing_branch_room else APPEARANCE.body_scale(APPEARANCE.settings())*scaling
+		model.scale=Vector3.ONE*scaling if source_asset!="" or testing_branch_room else APPEARANCE.body_scale(APPEARANCE.settings())*scaling
 		model.position.y=-bounds.x*model.scale.y
 	model.rotation.y=portrait_turn
+	if hero_model==GNOME_STAFF.GNOME_ID:
+		if not GNOME_STAFF.attach(model,data.equipped_id("Main Hand")==GNOME_STAFF.ID):
+			push_error("Inventory Gnome staff bone map incompatible")
 
 func set_model(model:String)->void:
-	if not WEARABLE.MODELS.has(model):return
+	if not WEARABLE.MODELS.has(model) and GNOME_STAFF.asset_for_origin(model)=="":return
 	hero_model=model
 	if is_inside_tree():_load_model()
 

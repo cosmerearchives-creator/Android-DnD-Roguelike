@@ -1,0 +1,84 @@
+{
+  "workshop": {
+    "original": "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.zip",
+    "original_sha256": "0615e54252000a04b72ed1291f51738fd08cbd575c9ae27393e69318c01532ed",
+    "original_bytes": 15675883,
+    "fbx": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.fbx",
+    "texture_files": [
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_metallic.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_normal.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_roughness.png"
+    ]
+  },
+  "house": {
+    "original": "Meshy_AI_The_Hearthforge_Inn_20261206_texture.zip",
+    "original_sha256": "0d922d5d6ff933316c7311a637e2cf7e43a2a3eb240cdf1057d140a9f6caffc1",
+    "original_bytes": 16525019,
+    "fbx": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture.fbx",
+    "texture_files": [
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_metallic.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_normal.png",
+      "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_roughness.png"
+    ]
+  },
+  "minotaur": {
+    "original": "Meshy_AI_Ironhide_Minotaur_20261206_animate.glb",
+    "original_sha256": "299eb0c1e4efe0ae012928bd85fe1463f6caac9ecb5a7df804bb8bef5d1eee64",
+    "original_bytes": 13509420,
+    "path": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\minotaur.glb",
+    "skins": 1,
+    "joints": [
+      "mixamorig:Hips",
+      "mixamorig:Spine",
+      "mixamorig:Spine1",
+      "mixamorig:Spine2",
+      "mixamorig:Neck",
+      "mixamorig:Head",
+      "mixamorig:HeadTop_End",
+      "headfront",
+      "mixamorig:LeftShoulder",
+      "mixamorig:LeftArm",
+      "mixamorig:LeftForeArm",
+      "mixamorig:LeftHand",
+      "mixamorig:LeftHandMiddle4",
+      "mixamorig:RightShoulder",
+      "mixamorig:RightArm",
+      "mixamorig:RightForeArm",
+      "mixamorig:RightHand",
+      "mixamorig:RightHandMiddle4",
+      "mixamorig:LeftUpLeg",
+      "mixamorig:LeftLeg",
+      "mixamorig:LeftFoot",
+      "mixamorig:LeftToeBase",
+      "mixamorig:LeftToe_End",
+      "mixamorig:RightUpLeg",
+      "mixamorig:RightLeg",
+      "mixamorig:RightFoot",
+      "mixamorig:RightToeBase",
+      "mixamorig:RightToe_End"
+    ],
+    "clips": [
+      "Running",
+      "Walking",
+      "Heavy_Hammer_Swing"
+    ],
+    "image_count": 3
+  },
+  "staff": {
+    "original": "Meshy_AI_Mindcrystal_Staff_20261206_texture_remesh_quad.glb",
+    "original_sha256": "133b8d6bbf7da8b747aa252e66337e8792591ce4e6169b9fc262fb03e988123f",
+    "original_bytes": 9119492,
+    "path": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\staff.glb",
+    "skins": 0,
+    "joints": [],
+    "clips": [],
+    "image_count": 3
+  },
+  "maul": {
+    "source": "res://assets/weapons/maul_1.glb",
+    "sha256": "58eb116b54c7bd08d4a15e4491c4bfc27bd62a7d34dd4aed02c882b49c901d30",
+    "copy": "res://assets/hub_v1/two_handed_maul.glb"
+  }
+}

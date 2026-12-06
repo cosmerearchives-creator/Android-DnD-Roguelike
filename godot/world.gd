@@ -2,6 +2,9 @@ extends Node3D
 # Separate low-cost arena uses the same combat, inventory and character code.
 @export var combat_arena_mode:bool=false
 @export var testing_branch_room:bool=false
+## The hub changes the map/NPCs only. Gameplay ownership stays in world.gd.
+@export var hub_mode:bool=false
+var hub_scenery:Node3D
 var arena_leather_preview:bool=false
 var arena_preview_item:String=""
 const FOOT = 0.3048
@@ -21,6 +24,10 @@ const APPEARANCE = preload("res://character_appearance.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
 const CORE = preload("res://character_rules.gd")
 const CHAR_PROFILE = preload("res://character_profile.gd")
+const SHIFTER_MONK=preload("res://predefined_shifter.gd")
+const SOURCE_IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
+const GNOME_IDLE_REFERENCE=preload("res://assets/origin_preview_local/unknown_shifter_source.glb")
+const GNOME_STAFF=preload("res://gnome_staff_equipment.gd")
 const ARMOR = preload("res://armor_rules.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
@@ -48,6 +55,11 @@ var sacred_flame_cast_count:int=0
 var sacred_flame_last_result:Dictionary={}
 var player_max_hp:=int(COMBAT.TEST_PLAYER.hp)
 var player_temp_hp:=0
+var shifter_shift:Dictionary={}
+var monk_bonus_ready:=false
+var shifter_status_icon:Label
+var shifter_source_anim:AnimationPlayer
+var origin_source_anim:AnimationPlayer
 var player_speed_penalty_ft:=0
 var player_cached_ac:=int(COMBAT.TEST_PLAYER.ac)
 var _hero_class:String="Fighter"
@@ -189,12 +201,117 @@ func _testing_branch_appearance()->Dictionary:
 	return preset
 
 func _player_asset() -> String:
+	if _is_predefined_origin():
+		return SHIFTER_MONK.MODEL if _is_shifter_monk() else "res://assets/origin_preview_local/unknown_gnome_source.glb"
+	if _is_shifter_monk():return SHIFTER_MONK.MODEL
 	if testing_branch_room:return WEARABLE.asset(MODELS[0])
 	if model_index==0:
 		var profile:=ConfigFile.new()
 		if profile.load("user://hero.cfg")==OK and str(profile.get_value("hero","gender_display","Female"))=="Male":
 			return WEARABLE.asset("male_no_race")
 	return WEARABLE.asset(MODELS[model_index])
+
+func _is_shifter_monk()->bool:
+	return _hero_class=="Monk" and str(player_character.get("origin_id",""))==SHIFTER_MONK.ID
+
+func _is_predefined_origin()->bool:
+	return str(player_character.get("origin_id","")) in ["unknown_gnome","unknown_shifter"]
+
+func _is_predefined_gnome()->bool:
+	return str(player_character.get("origin_id",""))=="unknown_gnome" and _hero_class=="Wizard"
+
+func _provision_gnome_staff()->void:
+	# One-time upgrade of pre-existing local Gnome saves, without resetting or
+	# changing any player-chosen inventory. New Gnomes already start equipped.
+	if not _is_predefined_gnome():return
+	var generation:String=str(player_character.get("generation",""))
+	if generation.is_empty():return
+	var marker:=ConfigFile.new()
+	var stamp:="user://gnome_mindcrystal_grant.cfg"
+	if marker.load(stamp)==OK and str(marker.get_value("gnome","generation",""))==generation:return
+	var gear=INVENTORY.new()
+	if gear.count_of(GNOME_STAFF.ID)==0 and not gear.add_item(GNOME_STAFF.ID):
+		push_error("Could not grant original Mindcrystal Staff to existing Gnome save")
+		return
+	if gear.equipped_id("Main Hand")=="" and not gear.set_slot("Main Hand",GNOME_STAFF.ID):
+		push_error("Mindcrystal Staff is owned but not equipable")
+		return
+	marker.set_value("gnome","generation",generation)
+	if marker.save(stamp)!=OK:push_error("Mindcrystal Staff grant marker could not be saved")
+
+func _original_predefined_attack()->String:
+	return "Punch_Combo" if _is_shifter_monk() else "Attack"
+
+func _shifter_martial_eligible()->bool:
+	if not _is_shifter_monk():return false
+	var inv=INVENTORY.new()
+	var wd:Dictionary=WEAPON_STATS.data(inv.equipped_id("Main Hand"))
+	return SHIFTER_MONK.qualify_martial_arts(inv.equipped_id("Main Hand"),inv.equipped_id("Off Hand"),inv.equipped_id("Body"),wd.get("properties",[]),str(wd.get("category","")))
+
+func _shifter_status_text()->String:
+	return "SHIFT %ds | THP %d" % [ceili(float(shifter_shift.get("seconds",0))),int(shifter_shift.get("temp_hp",0))] if bool(shifter_shift.get("active",false)) else ""
+
+func _update_shifter_status()->void:
+	if is_instance_valid(shifter_status_icon):
+		shifter_status_icon.text="◆ "+_shifter_status_text()
+		shifter_status_icon.visible=bool(shifter_shift.get("active",false))
+
+func _shift_command(name:String)->void:
+	if not _is_shifter_monk() or not is_instance_valid(player) or player_hp<=0:return
+	if name=="End Shifting":
+		if bool(shifter_shift.get("active",false)):
+			SHIFTER_MONK.stop_shifting(shifter_shift)
+			player_temp_hp=0
+			_show_combat_notice("Shifting ended")
+	elif name=="Shifting":
+		if not ACTIONS.available(player_actions,player_conditions,"bonus") or int(shifter_shift.get("uses",0))<=0 or int(rest_state.get("resources",{}).get(SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",0))<=0:
+			_show_combat_notice("Shifting unavailable until rest")
+			return
+		if SHIFTER_MONK.begin_shifting(shifter_shift,player_actions,player_character.get("scores",{}),1):
+			if not REST.spend_resource(rest_state,SHIFTER_MONK.SHIFT_RESOURCE):
+				SHIFTER_MONK.stop_shifting(shifter_shift)
+				return
+			_persist_rest_state()
+			player_temp_hp=int(shifter_shift.get("temp_hp",0))
+			_show_combat_notice("Shifting active: %d temporary HP" % player_temp_hp)
+	elif name in ["Martial Arts Bonus Strike","Longtooth Bite"]:
+		if not _shifter_martial_eligible() or not monk_bonus_ready or not ACTIONS.available(player_actions,player_conditions,"bonus"):
+			_show_combat_notice("Martial Arts bonus action unavailable")
+			return
+		var shifted:=bool(shifter_shift.get("active",false))
+		if (name=="Longtooth Bite")!=shifted:
+			_show_combat_notice("Wrong bonus attack for Shifting state")
+			return
+		monk_bonus_ready=false
+		player_actions=ACTIONS.spend(player_actions,"bonus")
+		var target:CharacterBody3D=_selected_enemy()
+		if is_instance_valid(target):
+			var profile:Dictionary=SHIFTER_MONK.attack(player_character.get("scores",{}),1,shifted)
+			_play_shifter_source_attack()
+			_resolve_player_strike(target,profile)
+		else:
+			_show_combat_notice("No target in melee range")
+	_save_combat_status()
+	_update_shifter_status()
+	_update_combat_hud()
+
+func _shifter_tick(delta:float)->void:
+	if not _is_shifter_monk():return
+	var was_active:=bool(shifter_shift.get("active",false))
+	if was_active:
+		SHIFTER_MONK.tick_shifting(shifter_shift,delta)
+		if not bool(shifter_shift.get("active",false)):
+			player_temp_hp=0
+			_show_combat_notice("Shifting expired")
+		else:player_temp_hp=int(shifter_shift.get("temp_hp",0))
+	_update_shifter_status()
+
+func _play_shifter_source_attack()->void:
+	if not _is_shifter_monk():return
+	if not is_instance_valid(shifter_source_anim):return
+	# Source model, source rig and source clip are all from one user-supplied GLB.
+	if shifter_source_anim.has_animation("Punch_Combo"):
+		shifter_source_anim.play("Punch_Combo")
 
 func _toggle_arena_leather_preview()->void:
 	_toggle_arena_outfit_preview("leather_armor")
@@ -247,6 +364,15 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 	if is_instance_valid(enemies):enemies.player_ac=_current_player_ac()
 	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
 	if visual==null:return
+	if _is_predefined_origin():
+		# Both originals retain their own 28-bone rigs and source animations.
+		# Never attach the unrelated legacy 66/82-bone weapon/armor rig.
+		if slot=="Main Hand":player_weapon_item=item_id
+		if _is_predefined_gnome() and slot=="Main Hand":
+			if not GNOME_STAFF.attach(visual,item_id==GNOME_STAFF.ID):
+				push_error("Original Gnome staff attachment failed")
+		_update_active_attack_display()
+		return
 	if slot=="Body":
 		WEARABLE.apply_item(visual,arena_preview_item if combat_arena_mode and not arena_preview_item.is_empty() else item_id)
 	elif slot=="Main Hand":
@@ -380,11 +506,38 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 		var model = load(asset).instantiate()
 		model.name = "CharacterVisual"
 		b.add_child(model)
-		if not is_goblin:
+		if not is_goblin and not _is_predefined_origin():
 			model.scale *= Vector3.ONE if testing_branch_room else APPEARANCE.body_scale(APPEARANCE.settings())
 			if playable_goblin: model.scale *= 2.0 / 1.7
 		ground_visual(model)
-		if not is_goblin:
+		if not is_goblin and _is_predefined_origin():
+			# Only the user's actual original model, 28-bone rig and source clips.
+			# No unrelated player skeleton or retargeted movement controller.
+			origin_source_anim=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+			shifter_source_anim=origin_source_anim if _is_shifter_monk() else null
+			var own_rig=model.find_child("Skeleton3D",true,false) as Skeleton3D
+			if own_rig==null or own_rig.get_bone_count()!=28 or origin_source_anim==null:
+				push_error("STOP: Original predefined character 28-bone rig missing")
+			else:
+				for needed in ["Walking","Running",_original_predefined_attack()]:
+					if not origin_source_anim.has_animation(needed):
+						push_error("STOP: Predefined character source animation missing: "+needed)
+			if _is_predefined_gnome():
+				var reference:=GNOME_IDLE_REFERENCE.instantiate() as Node3D
+				var mapping:Dictionary=SOURCE_IDLE_RETARGET.install(model,reference)
+				reference.free()
+				if not bool(mapping.get("ok",false)) or not origin_source_anim.has_animation("origin_retarget/Idle_03"):
+					push_error("STOP: Original Gnome idle source retarget incompatible: "+str(mapping))
+			elif _is_shifter_monk() and origin_source_anim.has_animation("Idle_03"):
+				# Keep original idle track untouched, force a separate runtime loop.
+				var source_idle:Animation=origin_source_anim.get_animation("Idle_03").duplicate(true)
+				source_idle.loop_mode=Animation.LOOP_LINEAR
+				var library:=AnimationLibrary.new()
+				library.add_animation("Idle_03",source_idle)
+				origin_source_anim.add_animation_library("runtime_idle",library)
+			if _is_predefined_gnome() and not GNOME_STAFF.attach(model,player_weapon_item==GNOME_STAFF.ID):
+				push_error("STOP: User-provided Gnome staff rig attachment incompatible")
+		elif not is_goblin:
 			APPEARANCE.apply(model,_testing_branch_appearance()) if testing_branch_room else APPEARANCE.apply(model)
 			WEARABLE.apply_item(model,INVENTORY.new().equipped_id("Body"))
 			var animator:AnimationPlayer=SHARED.attach(model,true,playable_goblin or MODELS[model_index] in ["human_adventurer","female_leather_trial"])
@@ -472,7 +625,7 @@ func _ready():
 	add_child(ground)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(40,1,40) if combat_arena_mode else Vector3(220,1,220)
+	box.size = Vector3(40,1,40) if combat_arena_mode else Vector3(609.6,1,609.6) if hub_mode else Vector3(220,1,220)
 	shape.shape = box
 	ground.add_child(shape)
 	ground.position.y = -0.5
@@ -480,6 +633,14 @@ func _ready():
 	# imported scenery assets. Full original hero and enemy models remain.
 	if combat_arena_mode:
 		_build_arena_floor(ground)
+		scenery_finished=true
+	elif hub_mode:
+		# Reuse the blacksmith structures, terrain tiles, fences, and NPC assets
+		# without the prototype hub's own camera/player/controls/HUD.
+		hub_scenery=preload("res://hub_v1.tscn").instantiate() as Node3D
+		hub_scenery.set("scenery_only",true)
+		hub_scenery.name="HubSceneryOnly"
+		add_child(hub_scenery)
 		scenery_finished=true
 	else:
 		terrain_layer = preload("res://terrain_layer.gd").new()
@@ -558,8 +719,12 @@ func _ready():
 	active_combat_action=str(action_preferences.active)
 	if active_combat_action=="":active_combat_action=starting_action
 	if not combat_arena_mode:world_clock.load_state(_combat_owner_key())
-	_load_combat_status()
 	rest_state=REST.new_state(_hero_class,1) if combat_arena_mode else REST.load_state(_combat_owner_key(),_hero_class,1,REST.SAVE_PATH,world_clock.elapsed)
+	_load_combat_status()
+	if _is_shifter_monk():
+		REST.register_resource(rest_state,SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
+		if shifter_shift.is_empty():shifter_shift=SHIFTER_MONK.new_shift_state()
+		shifter_shift["uses"]=int(rest_state.get("resources",{}).get(SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
 	if testing_branch_room:CLASS_CASTING.register_resources(_hero_class,player_character.get("scores",{}),rest_state)
 	if _is_player_fighter():REST.register_resource(rest_state,SECOND_WIND_RESOURCE,1,"short")
 	# Register spell resources only AFTER current Body gear has applied its
@@ -573,17 +738,22 @@ func _ready():
 			var saved_gear=INVENTORY.new()
 			var old_strength:int=int(saved_gear.strength)
 			var start_gear:Dictionary=player_character.get("starting_equipment",{})
-			if not start_gear.is_empty():
+			if not start_gear.is_empty() or _is_predefined_origin():
 				saved_gear.initialize_character(start_gear,str(profile.get_value("hero","generation","")),_hero_class,
 					str(player_character.get("background","Soldier")),CHAR_PROFILE.score(player_character,"STR"))
 			saved_gear.strength=CHAR_PROFILE.score(player_character,"STR")
 			if saved_gear.strength!=old_strength:saved_gear._save()
+			if _is_predefined_gnome():_provision_gnome_staff()
 			_refresh_equipped_abilities(saved_gear.equipped_id("Body"))
 	if not testing_branch_room:
 		_refresh_player_armor_speed()
 		_refresh_player_ac()
 	else:
 		player_cached_ac=11
+	if _is_shifter_monk():
+		player_max_hp=CHAR_PROFILE.level_one_max_hp(player_character,_hero_class)
+		_refresh_player_armor_speed()
+		_refresh_player_ac()
 	if _saved_player_hp>=0:player_hp=mini(_saved_player_hp,player_max_hp)
 	player_hp=mini(player_hp,_effective_player_max_hp())
 	if CONDITIONS.exhaustion_level(player_conditions)>=6:player_hp=0
@@ -602,7 +772,12 @@ func _ready():
 	add_child(enemies)
 	enemies.cleared_goblins=quest_goblin_kills
 	if PHONE_QUALITY.is_phone():enemies.configure_phone_quality(phone_settings)
-	if pc_mode:enemies.setup(player)
+	if hub_mode:
+		# No forest mob spawning in the safe hub; retain object for all existing
+		# combat/HUD/targeting APIs, and do not rewrite those systems.
+		enemies.set_process(false)
+		enemies.set_physics_process(false)
+	elif pc_mode:enemies.setup(player)
 	elif DIAG_MODE.skip_enemies(diagnostic_mode):
 		enemies.set_physics_process(false)
 	# Mobile enemy source scenes begin loading after the scenery/terrain gate;
@@ -663,6 +838,13 @@ func _ready():
 	ui.add_child(damage_feedback)
 	damage_feedback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shifter_status_icon=Label.new()
+	shifter_status_icon.name="ShiftingStatusIcon"
+	shifter_status_icon.position=Vector2(20,125)
+	shifter_status_icon.add_theme_font_size_override("font_size",18)
+	shifter_status_icon.add_theme_color_override("font_color",Color("#e6bb77"))
+	ui.add_child(shifter_status_icon)
+	_update_shifter_status()
 	hud.movement.connect(func(value): stick = value)
 	hud.command.connect(hud_action)
 	hud.gameplay_speed=world_clock.speed
@@ -758,7 +940,7 @@ func _ready():
 		_apply_gameplay_speed(_speed_selector.get_item_id(index))
 		_update_world_clock_label())
 	time_row.add_child(_speed_selector)
-	if not combat_arena_mode:
+	if not combat_arena_mode and not hub_mode:
 		# Live, saved edge-only terrain blending: 0-30 inches per neighboring edge.
 		var blending_row := HBoxContainer.new()
 		menu.add_child(blending_row)
@@ -829,8 +1011,7 @@ func _ready():
 		_pc_pause.settings_requested.connect(func():_pc_pause.open_settings())
 		_pc_pause.advanced_requested.connect(_open_pc_advanced_options)
 		_pc_pause.main_menu_requested.connect(_leave_world)
-		# This branch currently has no separately loadable Hub scene.
-		# Keep the reference button visible but disabled, not misrouted.
+		# Hub is now the real world controller with scenery-only hub geometry.
 		_pc_pause.set("hub_enabled",false)
 	_build_rest_menu(ui)
 	_sync_pc_mouse_mode()
@@ -1004,7 +1185,7 @@ func _process_chunk_queue()->void:
 			chunk_pending_ids.erase(key)
 
 func _refresh_mobile_scenery(dt:float)->void:
-	if combat_arena_mode:return
+	if combat_arena_mode or hub_mode:return
 	# Despite the legacy name, identical scene streaming is used on PC/Android.
 	if not is_instance_valid(player):return
 	chunk_update_left-=dt
@@ -1041,7 +1222,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	if scenery_finished:
-		if not pc_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
+		if not pc_mode and not hub_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
 			if not DIAG_MODE.skip_enemies(diagnostic_mode):
 				_startup_note("enemies scheduling")
 				enemies.setup(player)
@@ -1178,6 +1359,13 @@ func _load_combat_status() -> void:
 	var same_class:=saved_class==_hero_class
 	var effects:Variant=cfg.get_value("combat","class_spell_effects",{}) if same_class else {}
 	if effects is Dictionary:class_spell_effects=effects.duplicate(true)
+	if _is_shifter_monk():
+		var shift_saved:Variant=cfg.get_value("combat","shifter_shift",{})
+		if shift_saved is Dictionary:
+			shifter_shift=shift_saved.duplicate(true)
+			if not bool(shifter_shift.get("active",false)):shifter_shift["temp_hp"]=0
+			shifter_shift["uses"]=mini(int(shifter_shift.get("uses",0)),int(rest_state.get("resources",{}).get(SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))) if not rest_state.is_empty() else int(shifter_shift.get("uses",0))
+			player_temp_hp=maxi(0,int(shifter_shift.get("temp_hp",0)))
 	if class_effect_active("False Life"):player_temp_hp=maxi(0,int(cfg.get_value("combat","temp_hp",0)))
 	last_action_spell_level=int(cfg.get_value("combat","last_action_spell_level",-1)) if same_class else -1
 	last_bonus_was_spell=bool(cfg.get_value("combat","last_bonus_was_spell",false)) and same_class
@@ -1233,6 +1421,7 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","class_spell_effects",class_spell_effects)
 	cfg.set_value("combat","campfire_extinguished",campfire_extinguished)
 	cfg.set_value("combat","temp_hp",player_temp_hp)
+	if _is_shifter_monk():cfg.set_value("combat","shifter_shift",shifter_shift.duplicate(true))
 	cfg.set_value("combat","last_action_spell_level",last_action_spell_level)
 	cfg.set_value("combat","last_bonus_was_spell",last_bonus_was_spell)
 	cfg.set_value("combat","hp",player_hp)
@@ -1523,12 +1712,8 @@ func _open_class_spells()->void:
 		button.disabled=not reason.is_empty()
 		button.pressed.connect(_select_book_spell.bind(spell))
 		_abilities_list.add_child(button)
-	var known: Array = player_character.get("spellbook", []) if _hero_class == "Wizard" else CLASS_CASTING.SPELLS.first_level(_hero_class)
-	for name in known:
-		if name in available: continue
-		var unavailable := Label.new()
-		unavailable.text = "%s (unprepared)" % name
-		_abilities_list.add_child(unavailable)
+	# Old spellbook/prepared lists are retained for save migration only;
+	# all class-level-eligible spells are already in 'available'.
 	for name in CLASS_CASTING.ritual_spells(_hero_class, player_character):
 		var spell := str(name)
 		var ritual := Button.new()
@@ -1686,7 +1871,7 @@ func _cast_blocker(spell:String,ritual:bool=false,action_already_spent:=false)->
 	if ritual:
 		if spell not in CLASS_CASTING.ritual_spells(_hero_class, player_character): return "Ritual unavailable"
 		if _spell_combat_active(): return "Ritual unavailable during combat"
-	elif spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Not prepared"
+	elif spell not in CLASS_CASTING.available_spells(_hero_class,player_character):return "Spell unavailable at current level"
 	if spell=="Spare the Dying":return "Deferred until downed allies exist"
 	if spell not in CLASS_CASTING.LIVE:return "Effect pending"
 	var detail:=CLASS_CASTING.SPELLS.detail(spell)
@@ -2786,6 +2971,7 @@ func advance_wait(seconds:float)->void:
 	if amount<=0.0:return
 	world_clock.wait_seconds(amount)
 	_advance_combat_status(amount)
+	_shifter_tick(amount)
 	var exhaustion:int=REST.advance_survival(rest_state,world_clock.elapsed,CORE.modifier(CHAR_PROFILE.score(player_character,"CON")),rng,false,CONDITIONS.exhaustion_level(player_conditions))
 	if exhaustion>0:_gain_survival_exhaustion(exhaustion)
 	if is_instance_valid(enemies):
@@ -2914,15 +3100,16 @@ func _begin_rest(kind:String)->void:
 		if bool(result.get("recover_exhaustion",false)):
 			player_conditions=CONDITIONS.recover_exhaustion(player_conditions)
 		player_hp=_effective_player_max_hp()
-		if CLASS_CASTING.is_caster(_hero_class) and bool(player_character.get("complete",false)):
-			_rest_preparation_open=true
-			_rest_prepare_draft=CLASS_CASTING.prepared(_hero_class,player_character.get("scores",{}),player_character.get("spellbook",[]),player_character.get("prepared_spells",[]))
-			_show_rest_preparation()
+		# No spell preparation step at a long rest. Eligible magic is
+		# granted automatically by the shared class/race/level catalog.
 		report="%s complete. HP restored; %d Hit Dice recovered." % ["Trance" if trance else "Long rest",int(result.get("hit_dice",0))]
 	else:
 		REST.finish_short(rest_state)
 		_short_rest_in_progress=true
 		report="Short rest complete. Spend individual Hit Dice below."
+	if _is_shifter_monk():
+		shifter_shift["uses"]=int(rest_state.get("resources",{}).get(SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
+		_update_shifter_status()
 	_save_combat_status()
 	_persist_rest_state()
 	_refresh_condition_icons()
@@ -2930,73 +3117,20 @@ func _begin_rest(kind:String)->void:
 	_refresh_rest_menu(report)
 
 func _show_rest_preparation()->void:
-	for child in _rest_prepare_section.get_children():
-		_rest_prepare_section.remove_child(child)
-		child.queue_free()
-	var title:=Label.new()
-	var scores:Dictionary=player_character.get("scores",{})
-	var limit:=CLASS_CASTING.SPELLS.prepare_limit(_hero_class,int(scores.get(CLASS_CASTING.SPELLS.ability(_hero_class),10)))
-	title.text = "Prepare spells (%d/%d)" % [_rest_prepare_draft.size(), limit]
-	_rest_prepare_section.add_child(title)
-	if _hero_class == "Cleric":
-		var domain := Label.new()
-		domain.text = "Always prepared: " + ", ".join(CLASS_CASTING.SPELLS.DOMAIN)
-		_rest_prepare_section.add_child(domain)
-	var scroll:=ScrollContainer.new()
-	scroll.custom_minimum_size.y=170
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	_rest_prepare_section.add_child(scroll)
-	var list:=VBoxContainer.new()
-	scroll.add_child(list)
-	for option in CLASS_CASTING.preparation_options(_hero_class,player_character.get("spellbook",[])):
-		var spell:=str(option)
-		var item:=CheckButton.new()
-		item.text=spell
-		item.button_pressed=spell in _rest_prepare_draft
-		item.disabled=not item.button_pressed and _rest_prepare_draft.size()>=limit
-		item.toggled.connect(_toggle_rest_preparation.bind(spell,limit))
-		list.add_child(item)
-	var apply:=Button.new()
-	apply.text="Save prepared spells"
-	apply.disabled=_rest_prepare_draft.is_empty()
-	apply.pressed.connect(_save_rest_preparation)
-	_rest_prepare_section.add_child(apply)
-	var skip := Button.new()
-	skip.text = "Keep Current Spells"
-	skip.pressed.connect(func():
-		_rest_preparation_open = false
-		_rest_prepare_section.hide()
-		_refresh_rest_menu("Current preparation kept."))
-	_rest_prepare_section.add_child(skip)
-	_rest_prepare_section.show()
-
-func _toggle_rest_preparation(chosen:bool,spell:String,limit:int)->void:
-	if not _rest_preparation_open:return
-	if chosen and _rest_prepare_draft.size()<limit:
-		_rest_prepare_draft.append(spell)
-	elif not chosen:
-		_rest_prepare_draft.erase(spell)
-	_show_rest_preparation()
-
-func _save_rest_preparation()->void:
-	if not _rest_preparation_open or not _rest_safe() or _rest_prepare_draft.is_empty():return
-	var cfg:=ConfigFile.new()
-	if cfg.load("user://hero.cfg")!=OK:return
-	if str(cfg.get_value("hero","generation",""))!=str(player_character.get("generation","")):return
-	if str(cfg.get_value("hero","class",""))!=_hero_class:return
-	var selected:=CLASS_CASTING.prepared(_hero_class,player_character.get("scores",{}),player_character.get("spellbook",[]),_rest_prepare_draft)
-	if selected.is_empty():return
-	cfg.set_value("hero","prepared_spells",selected)
-	if cfg.save("user://hero.cfg")!=OK:
-		_refresh_rest_menu("Unable to save prepared spells.")
-		return
-	var previous := CLASS_CASTING.prepared(_hero_class, player_character.get("scores", {}), player_character.get("spellbook", []), player_character.get("prepared_spells", []))
-	player_character["prepared_spells"]=selected
+	# Informational only: all class-eligible spells are available without
+	# selection. Existing direct call sites cannot reopen the old checklist.
 	_rest_preparation_open=false
 	_rest_prepare_section.hide()
-	var elapsed := CLASS_CASTING.preparation_seconds(previous, selected)
-	if elapsed > 0.0: advance_wait(elapsed)
-	_refresh_rest_menu("Prepared spells saved.")
+	_refresh_rest_menu("All eligible spells are always available.")
+
+func _toggle_rest_preparation(_chosen:bool,_spell:String,_limit:int)->void:
+	# Intentionally inert. Preparation has been removed from this ruleset.
+	return
+
+func _save_rest_preparation()->void:
+	# Old UI callbacks must not write a restricted prepared_spells save list.
+	_rest_preparation_open=false
+	_rest_prepare_section.hide()
 
 func _use_arcane_recovery()->void:
 	if _hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe():return
@@ -3066,6 +3200,7 @@ func _advance_combat_status(dt:float)->void:
 	var old_shield:=class_effect_active("Shield")
 	var spell_armor_before:=class_effect_active("Shield of Faith") or class_effect_active("Mage Armor")
 	player_actions=ACTIONS.tick(player_actions,dt)
+	if _is_shifter_monk() and float(player_actions.get("action",0.0))<=0.0:monk_bonus_ready=false
 	_advance_grease(dt)
 	if float(player_actions.get("action",0.0))<=0.0:last_action_spell_level=-1
 	if float(player_actions.get("bonus",0.0))<=0.0:last_bonus_was_spell=false
@@ -3132,7 +3267,7 @@ func toggle_inventory(tab: String = "") -> void:
 	hud.get_parent().add_child(overlay)
 	if pc_mode:overlay.set_hud_state(hud)
 	overlay.equipment_changed.connect(_on_equipment_changed)
-	overlay.set_model(MODELS[model_index])
+	overlay.set_model(str(player_character.get("origin_id","")) if _is_predefined_origin() else MODELS[model_index])
 	overlay.set_goblin_kills(quest_goblin_kills)
 	overlay.set_character_summary(_character_sheet_summary())
 	if pc_mode:
@@ -3342,6 +3477,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_pitch = clampf(camera_pitch+event.relative.y*MOUSE_SENSITIVITY,deg_to_rad(-75),deg_to_rad(85))
 		get_viewport().set_input_as_handled()
 
+func _camera_character_height()->float:
+	# Keep the existing adjustable-body path unchanged for original creator
+	# characters. Only predefined source avatars bypass those appearance scales.
+	if not is_instance_valid(player):return 1.70
+	var collider:=player.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var capsule:=collider.shape as CapsuleShape3D if collider!=null else null
+	var fallback:float=capsule.height if capsule!=null else 1.70
+	if not _is_predefined_origin():
+		return fallback
+	var visual:=player.get_node_or_null("CharacterVisual") as Node3D
+	if visual==null:return fallback
+	# The original supplied 28-bone rig is the authority for character size.
+	# Bone names and rest poses are never changed. Head is used over hair/hat,
+	# staff and equipment meshes so accessories cannot elevate the camera.
+	var skeleton:=visual.find_child("Skeleton3D",true,false) as Skeleton3D
+	if skeleton!=null:
+		for name in ["mixamorig_Head","mixamorig_HeadTop_End","Head"]:
+			var index:int=skeleton.find_bone(name)
+			if index>=0:
+				var head:Vector3=player.to_local(skeleton.to_global(skeleton.get_bone_global_pose(index).origin))
+				if is_finite(head.y) and head.y>0.30 and head.y<3.50:
+					return head.y+0.12
+	# A conservative fallback only if the source head bone is unavailable:
+	# the visible original skinned geometry, excluding child equipment meshes.
+	var top:float=0.0
+	for node in visual.find_children("*","MeshInstance3D",true,false):
+		var instance:=node as MeshInstance3D
+		if instance==null or instance.skin==null:continue
+		for corner in 8:
+			var bound:Vector3=player.to_local(instance.to_global(instance.get_aabb().get_endpoint(corner)))
+			top=maxf(top,bound.y)
+	if top>0.30 and top<3.50:return top
+	return fallback
+
+func _camera_eye_height()->float:
+	if not is_instance_valid(player):return 1.57
+	if _is_predefined_origin():
+		# Eyes are slightly below the original head-top / head joint.
+		return clampf(_camera_character_height()-0.10,0.38,2.7)
+	return 1.57*APPEARANCE.body_scale(APPEARANCE.settings()).y
+
+func _camera_third_person_focus_height()->float:
+	if _is_predefined_origin():
+		# Shoulder / upper-torso framing; eyes are used for first person only.
+		return clampf(_camera_character_height()*0.68,0.28,2.0)
+	return _camera_eye_height()
+
 func _save_camera_preferences() -> void:
 	var preferences := get_node_or_null("/root/DesktopFullscreen")
 	if preferences != null:
@@ -3480,6 +3662,8 @@ func _execute_action_direct(id:String)->void:
 	match str(data.get("kind","")):
 		"weapon":
 			_attack_once()
+		"monk":
+			_shift_command(id)
 		"general":
 			_use_general_ability(id)
 		"spell":
@@ -3641,6 +3825,26 @@ func hud_action(name: String):
 
 func play_imported_animation(state: String) -> void:
 	if player_hp<=0:return
+	if _is_predefined_origin():
+		if not is_instance_valid(origin_source_anim):return
+		var attack_clip:=_original_predefined_attack()
+		if state=="attack":
+			if origin_source_anim.has_animation(attack_clip):origin_source_anim.play(attack_clip)
+			return
+		# Keep the existing world/camera/action cadence. Reuse ONLY source clips.
+		if origin_source_anim.assigned_animation==attack_clip and origin_source_anim.is_playing():return
+		if state=="idle":
+			var idle_clip:String="origin_retarget/Idle_03" if _is_predefined_gnome() else "runtime_idle/Idle_03" if _is_shifter_monk() else "Idle_03"
+			if not origin_source_anim.has_animation(idle_clip):
+				push_error("STOP: Compatible original source idle unavailable: "+idle_clip)
+				return
+			if origin_source_anim.assigned_animation!=idle_clip or not origin_source_anim.is_playing():
+				origin_source_anim.play(idle_clip)
+			return
+		var clip:="Running" if state=="run" else "Walking"
+		if origin_source_anim.has_animation(clip) and (origin_source_anim.assigned_animation!=clip or not origin_source_anim.is_playing()):
+			origin_source_anim.play(clip)
+		return
 	var visual := player.get_node_or_null("CharacterVisual")
 	if visual == null: return
 	var animator := visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
@@ -3661,8 +3865,10 @@ func play_imported_animation(state: String) -> void:
 	if not animator.has_animation(clip) and state=="idle":clip="Idle"
 	if not animator.has_animation(clip): return
 	var resource := animator.get_animation(clip)
-	var speed:float=resource.length / (1.0 if MODELS[model_index] == "female_goblin" else 0.5) if state == "attack" else resource.length / 0.65 if state == "jump" else 1.0
-	# A fitted animation playback rate changes animation only, not 5e attack/cooldown rules.
+	# Do not force source attacks into a half-second window. The existing
+	# six-second action cycle and 2x/3x cooldown reduction are independent
+	# of the authored animation speed (and remain interruptible).
+	var speed:float=resource.length / 0.65 if state == "jump" else 1.0
 	speed*=WEAPONS.animation_rate(visual,player_weapon_item,clip)
 	# Idle/walk animation may be requested 60 times a second. Saved profile
 	# reads and 66/82-bone grip remapping need only run on a clip change.
@@ -3737,6 +3943,9 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			var absorbed:int=mini(player_temp_hp,remaining)
 			player_temp_hp-=absorbed
 			remaining-=absorbed
+			if _is_shifter_monk() and bool(shifter_shift.get("active",false)):
+				shifter_shift["temp_hp"]=player_temp_hp
+				_update_shifter_status()
 		player_hp = maxi(0,player_hp-remaining)
 		if damage>0 and not player_concentration.is_empty():
 			var con_bonus:int=CHAR_PROFILE.saving_throw_bonus(player_character,_hero_class,"CON")
@@ -3814,6 +4023,8 @@ func _offhand_attack()->void:
 	_resolve_player_strike(target,strike)
 
 func _player_attack_profile(slot:String="Main Hand")->Dictionary:
+	if _shifter_martial_eligible() and slot=="Main Hand" and INVENTORY.new().equipped_id("Main Hand")=="":
+		return SHIFTER_MONK.attack(player_character.get("scores",{}),1,false)
 	var gear=INVENTORY.new()
 	var id:String=gear.equipped_id(slot)
 	var rules:Dictionary=WEAPON_STATS.data(id)
@@ -3823,6 +4034,7 @@ func _player_attack_profile(slot:String="Main Hand")->Dictionary:
 	var strength_mod:int=CORE.modifier(CHAR_PROFILE.score(player_character,"STR")) if bool(player_character.get("complete",false)) else CORE.modifier(int(gear.strength))
 	var dexterity_mod:int=CORE.modifier(CHAR_PROFILE.score(player_character,"DEX")) if bool(player_character.get("complete",false)) else 0
 	var ability:int=strength_mod
+	if _shifter_martial_eligible():ability=maxi(strength_mod,dexterity_mod)
 	if (rules.properties as Array).has("finesse"):
 		ability=maxi(strength_mod,dexterity_mod)
 	if (rules.properties as Array).has("ammunition"):
@@ -3942,6 +4154,8 @@ func _attack_once(war_priest:bool=false) -> void:
 		player_actions=ACTIONS.spend(player_actions,"bonus")
 		war_priest_followup_left=0.0
 		_save_combat_status()
+	if _shifter_martial_eligible() and not war_priest and player_weapon_item=="":
+		monk_bonus_ready=true
 	_resolve_player_strike(target,strike)
 
 func _has_adjacent_ranged_threat()->bool:
@@ -4225,6 +4439,7 @@ func _physics_process(dt):
 			_gameplay_checkpoint_second = checkpoint
 			if checkpoint > 0: BOOT_DIAGNOSTICS.mark("gameplay %ds" % checkpoint,checkpoint)
 	_advance_combat_status(time_delta)
+	_shifter_tick(time_delta)
 	_advance_extended_cast(time_delta)
 	var input_stick := stick
 	if pc_mode:
@@ -4324,11 +4539,13 @@ func _physics_process(dt):
 	if pc_mode:
 		camera.v_offset = 0.0
 		camera.h_offset = 0.0
-		var cam_eye := player.position+Vector3.UP*(1.57*APPEARANCE.body_scale(APPEARANCE.settings()).y)
+		var cam_eye:=player.position+Vector3.UP*_camera_eye_height()
+		var cam_focus:=player.position+Vector3.UP*_camera_third_person_focus_height()
 		var orbit := Vector3(0,0,pc_camera_distance).rotated(Vector3.RIGHT,-camera_pitch).rotated(Vector3.UP,camera_yaw)
-		# Offset first-person eye slightly forward of the face. Look-down
-		# reveals the original skinned torso/legs/feet (head triangles omitted).
-		camera.position = cam_eye - Vector3(0,0,0.30).rotated(Vector3.UP,camera_yaw) if first_person else cam_eye + orbit
+		# First-person eye height follows the current source model's original
+		# head bone. Third-person orbit follows upper torso rather than a fixed
+		# human-size appearance setting, preserving distance, pitch and yaw.
+		camera.position = cam_eye - Vector3(0,0,0.30).rotated(Vector3.UP,camera_yaw) if first_person else cam_focus + orbit
 		camera.rotation = Vector3(-camera_pitch,camera_yaw,0)
 	else:
 		var pitch := deg_to_rad(camera_angle)
@@ -4370,6 +4587,9 @@ func _refresh_player_ac()->void:
 	player_cached_ac=ARMOR.ac(body_id,equipment.equipped_id("Off Hand")=="shield",
 		CHAR_PROFILE.score(player_character,"DEX"),
 		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"),defense)
+	if _is_shifter_monk():
+		var unarmored:=SHIFTER_MONK.unarmored_ac(player_character.get("scores",{}),body_id,equipment.equipped_id("Off Hand")=="shield")
+		if unarmored>=0:player_cached_ac=unarmored
 	if class_effect_active("Mage Armor") and ARMOR.data(body_id).is_empty():player_cached_ac+=3
 	if class_effect_active("Shield of Faith"):player_cached_ac+=2
 	if class_effect_active("Shield"):player_cached_ac+=5
@@ -4397,6 +4617,9 @@ func _character_sheet_summary()->Dictionary:
 		features.append("Spellbook")
 	elif _hero_class=="Cleric":
 		features.append("War Domain")
+	elif _is_shifter_monk():
+		features.append_array(["Martial Arts","Unarmored Defense","Tamed The Beast Within","Discovery"])
+		result["Shifting"]=_shifter_status_text() if bool(shifter_shift.get("active",false)) else "Ready" if int(shifter_shift.get("uses",0))>0 else "Spent"
 	result["Background"]=str(player_character.get("background","Soldier"))
 	var profs:Array=skills.duplicate()
 	for key in ["weapons","armors","tools"]:
@@ -4415,6 +4638,9 @@ func _character_sheet_summary()->Dictionary:
 		result["Skills"][skill]=CORE.skill_modifier(skill,player_character.scores,skills,1)
 	result["Resistances"]=CORE.resistances(str(player_character.race),str(player_character.subrace))
 	result["Features"]=features
+	if _is_shifter_monk():
+		for field in ["Simple weapons","shortswords","Woodcarver's Tools","Herbalism Kit","Common","Sylvan","Strength saving throws","Dexterity saving throws"]:
+			if field not in profs:profs.append(field)
 	result["Proficiencies"]=profs
 	result["Attack"]=_player_attack_profile()
 	return result

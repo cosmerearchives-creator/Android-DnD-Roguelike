@@ -1,0 +1,35 @@
+{
+  "source_fbx": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_merchant_cattle_2026_12_06\\merchant_original_full_pbr\\Meshy_AI_Merchant_s_Hearth_20261206_texture.fbx",
+  "source_images": {
+    "Meshy_AI_Merchant_s_Hearth_20261206_texture": {
+      "sha256": "de6924a7f6a4807a91e601388b17ebe933272f4179089073b66d8826ec406723",
+      "bytes": 2557776
+    },
+    "Meshy_AI_Merchant_s_Hearth_20261206_texture_metallic": {
+      "sha256": "1adfc39705c41531f91605fb406d658e5ad8f45d10995737ffae7f6ea282b6e7",
+      "bytes": 7987
+    },
+    "Meshy_AI_Merchant_s_Hearth_20261206_texture_roughness": {
+      "sha256": "ad95a60cb6613a19c4e0746de52be9ac12c03dd00cbb4d679b3fe6230204baf0",
+      "bytes": 844589
+    },
+    "Meshy_AI_Merchant_s_Hearth_20261206_texture_normal": {
+      "sha256": "94301fd6b4ea27255ddd49fae762d17c5fbb07944a059d6c63c348c22d917d56",
+      "bytes": 3390954
+    }
+  },
+  "raw_dimensions": [
+    4.428257942199707,
+    4.125394105911255,
+    3.0999997897341274
+  ],
+  "raw_vertex_count": 4630,
+  "uniform_scale": 1.4904280839434332,
+  "derived_dimensions": [
+    6.6,
+    6.148603232784844,
+    4.620326746838481
+  ],
+  "output": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\merchant_house_source_pbr.glb",
+  "output_bytes": 8119216
+}

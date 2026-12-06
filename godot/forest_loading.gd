@@ -14,6 +14,97 @@ var panel := CenterContainer.new()
 const MENU_SONG_PATH := "res://audio/menu_song.mp3"
 const ADVENTURE_SONG_PATH := "res://audio/adventure_song_1.mp3"
 var _music_cache:Dictionary={}
+var loading_scene_target:String=""
+var _scene_transition_pending:bool=false
+var _scene_transition_error:int=OK
+signal scene_transition_failed(path:String,code:int)
+
+## Keep the existing autoload loading UI on screen BEFORE creating resource-heavy
+## character selection or native hub. The source models, rigs, and scene logic
+## are never duplicated, replaced or compressed.
+func transition_to_scene(path:String,description:String)->void:
+	if _scene_transition_pending or visible:
+		return
+	if not ResourceLoader.exists(path):
+		push_error("FOREST_LOADING_NO_SCENE "+path)
+		return
+	_scene_transition_pending=true
+	_scene_transition_error=OK
+	loading_scene_target=path
+	begin()
+	report(0.02,description)
+	_open_scene_after_visible.call_deferred(path,description)
+
+func _open_scene_after_visible(path:String,description:String)->void:
+	# Showing a control and immediately constructing a heavy scene in the
+	# same frame appears as a freeze; allow real draw frames first.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if DisplayServer.get_name()=="headless":
+		# Godot's Dummy renderer cannot allocate imported mesh resources
+		# safely on a worker thread. Preserve our existing headless tests.
+		report(0.85,"Preparing "+description.to_lower()+"...")
+		var headless_result:int=get_tree().change_scene_to_file(path)
+		_scene_transition_pending=false
+		if headless_result!=OK:_scene_transition_failed(path,headless_result)
+		return
+	var request:int=ResourceLoader.load_threaded_request(path,"PackedScene",true)
+	if request!=OK:
+		push_warning("FOREST_LOADING_THREADED_FALLBACK "+path+" code="+str(request))
+		report(0.85,"Preparing "+description.to_lower()+"...")
+		await get_tree().process_frame
+		var fallback_result:int=get_tree().change_scene_to_file(path)
+		_scene_transition_pending=false
+		if fallback_result!=OK:_scene_transition_failed(path,fallback_result)
+		return
+	while _scene_transition_pending and loading_scene_target==path:
+		var progress:Array=[]
+		var state:int=ResourceLoader.load_threaded_get_status(path,progress)
+		if state==ResourceLoader.THREAD_LOAD_LOADED:
+			var resource:=ResourceLoader.load_threaded_get(path) as PackedScene
+			if resource==null:
+				_scene_transition_failed(path,ERR_FILE_CORRUPT)
+				return
+			report(0.90,"Building "+description.to_lower()+"...")
+			await get_tree().process_frame
+			var result:int=get_tree().change_scene_to_packed(resource)
+			_scene_transition_pending=false
+			if result!=OK:_scene_transition_failed(path,result)
+			else:print("FOREST_LOADING_SCENE_OPEN ",path)
+			return
+		if state in [ResourceLoader.THREAD_LOAD_FAILED,ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:
+			_scene_transition_failed(path,ERR_CANT_OPEN)
+			return
+		var loaded:float=clampf(float(progress[0]),0.0,1.0) if not progress.is_empty() else 0.0
+		report(0.04+0.80*loaded,description+"  %d%%" % int(loaded*100.0))
+		await get_tree().process_frame
+
+func _scene_transition_failed(path:String,error:int)->void:
+	_scene_transition_error=error
+	_scene_transition_pending=false
+	# Remain on the prior screen and display an actionable failure.
+	loading_scene_target=""
+	report(0.0,"Could not load "+path.get_file()+" (code "+str(error)+")")
+	push_error("FOREST_LOADING_SCENE_FAILED "+path+" code="+str(error))
+	scene_transition_failed.emit(path,error)
+	# Do not permanently cover the previous menu if loading fails.
+	_dismiss_failed_scene.call_deferred()
+
+func _dismiss_failed_scene()->void:
+	await get_tree().create_timer(1.0,true).timeout
+	if _scene_transition_error!=OK and not _scene_transition_pending:
+		finish()
+
+func finish_scene_when_ready(path:String)->void:
+	if loading_scene_target!=path:
+		return
+	report(1.0,"Ready")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if loading_scene_target==path:
+		print("FOREST_LOADING_SCENE_READY ",path)
+		finish()
+
 
 # Lazy resource loading avoids first-import preload races in fresh Linux CI.
 # Godot exports MP3 as imported AudioStreamMP3; FileAccess cannot read the
@@ -81,7 +172,7 @@ func _ready() -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"),_audio_muted)
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	background.color = Color(0.035, 0.065, 0.065, 1.0)
+	background.color = Color("#0c1015")
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -93,14 +184,32 @@ func _ready() -> void:
 	panel.add_child(vertical)
 	title.text = "FORESTS OF HELL"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
+	var serif:Font=preload("res://hud_serif.ttf")
+	title.add_theme_font_override("font",serif)
+	title.add_theme_font_size_override("font_size",42)
+	title.add_theme_color_override("font_color",Color("#d7b68d"))
 	vertical.add_child(title)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.text = "Preparing the forest..."
+	subtitle.add_theme_font_override("font",serif)
+	subtitle.add_theme_font_size_override("font_size",23)
+	subtitle.add_theme_color_override("font_color",Color("#f8f0e4"))
 	vertical.add_child(subtitle)
-	bar.custom_minimum_size.y = 24
+	bar.custom_minimum_size.y = 28
 	bar.max_value = 100
 	bar.value = 0
+	bar.add_theme_font_override("font",serif)
+	bar.add_theme_color_override("font_color",Color("#f8f0e4"))
+	var progress_border:=StyleBoxFlat.new()
+	progress_border.bg_color=Color("#12191d")
+	progress_border.border_color=Color("#b7a072")
+	progress_border.set_border_width_all(2)
+	progress_border.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background",progress_border)
+	var progress_fill:=StyleBoxFlat.new()
+	progress_fill.bg_color=Color("#a6855d")
+	progress_fill.set_corner_radius_all(2)
+	bar.add_theme_stylebox_override("fill",progress_fill)
 	vertical.add_child(bar)
 	hide()
 
@@ -116,6 +225,8 @@ func report(fraction: float, message: String) -> void:
 
 func finish() -> void:
 	bar.value = 100
+	loading_scene_target=""
+	_scene_transition_pending=false
 	hide()
 	for path in entry_paths:
 		cache.erase(path)

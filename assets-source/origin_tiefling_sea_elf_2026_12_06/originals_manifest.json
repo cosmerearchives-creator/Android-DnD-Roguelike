@@ -1,0 +1,43 @@
+{
+  "unknown_tiefling_paladin_source.glb": {
+    "source_original": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\origin_tiefling_sea_elf_2026_12_06\\Meshy_AI_Crimson_Hellguard_20261206_animate.glb",
+    "runtime": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\origin_preview_local\\unknown_tiefling_paladin_source.glb",
+    "sha256": "f52c6f52ad74e6f59db066ee502036178570b1b530c299790736607acd48e541",
+    "bytes": 14132796,
+    "joints": [
+      28
+    ],
+    "animations": [
+      "Running",
+      "Walking",
+      "Axe_Spin_Attack"
+    ],
+    "images": [
+      "image/png",
+      "image/png",
+      "image/png"
+    ]
+  },
+  "unknown_sea_elf_male_archer_source.glb": {
+    "source_original": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\origin_tiefling_sea_elf_2026_12_06\\Meshy_AI_Azure_Sentinel_20261206_animate.glb",
+    "runtime": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\origin_preview_local\\unknown_sea_elf_male_archer_source.glb",
+    "sha256": "ffda266e0d13d84a40150a5d2e7afd0fa2989502c93336e03d26ea7ed3e02412",
+    "bytes": 14114724,
+    "joints": [
+      28
+    ],
+    "animations": [
+      "Running",
+      "Walking",
+      "hand_crossbow",
+      "Archery_Shot",
+      "Archery_Shot_1",
+      "Archery_Shot_2"
+    ],
+    "images": [
+      "image/png",
+      "image/png",
+      "image/png"
+    ]
+  }
+}

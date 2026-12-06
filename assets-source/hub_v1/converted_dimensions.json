@@ -1,0 +1,44 @@
+{
+  "workshop": {
+    "raw_dimensions": [
+      4.222794055938721,
+      3.3769938945770264,
+      4.000000084180691
+    ],
+    "scale": 0.9472401322471802,
+    "derived_size": [
+      4.0,
+      3.1988241432970623,
+      3.7889606087280496
+    ],
+    "pbr_source_files": {
+      "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture": "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png",
+      "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_metallic": "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_metallic.png",
+      "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_normal": "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_normal.png",
+      "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_roughness": "Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_roughness.png"
+    },
+    "output": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\workshop.glb",
+    "source": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\workshop\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_fbx\\Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.fbx"
+  },
+  "house": {
+    "raw_dimensions": [
+      58.71980285644531,
+      54.646427154541016,
+      43.0000001418524
+    ],
+    "scale": 0.07833813766789725,
+    "derived_size": [
+      4.6,
+      4.280899333491153,
+      3.3685399308320343
+    ],
+    "pbr_source_files": {
+      "Meshy_AI_The_Hearthforge_Inn_20261206_texture": "Meshy_AI_The_Hearthforge_Inn_20261206_texture.png",
+      "Meshy_AI_The_Hearthforge_Inn_20261206_texture_metallic": "Meshy_AI_The_Hearthforge_Inn_20261206_texture_metallic.png",
+      "Meshy_AI_The_Hearthforge_Inn_20261206_texture_normal": "Meshy_AI_The_Hearthforge_Inn_20261206_texture_normal.png",
+      "Meshy_AI_The_Hearthforge_Inn_20261206_texture_roughness": "Meshy_AI_The_Hearthforge_Inn_20261206_texture_roughness.png"
+    },
+    "output": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\godot\\assets\\hub_v1\\house.glb",
+    "source": "G:\\ChatGPT Projects\\Forests of Hell\\ForestsOfHellSource\\assets-source\\hub_v1\\house\\Meshy_AI_The_Hearthforge_Inn_20261206_texture_fbx\\Meshy_AI_The_Hearthforge_Inn_20261206_texture.fbx"
+  }
+}

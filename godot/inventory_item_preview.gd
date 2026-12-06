@@ -9,6 +9,11 @@ static var _generated:int=0
 const MAX_THUMBNAILS:=40
 
 static func model_path(id:String)->String:
+    # The Gnome staff is a user-supplied, full-quality hub asset, not in the
+    # legacy weapon catalogue. Use its original model for item thumbnails.
+    if id=="mindcrystal_staff":
+        var supplied:="res://assets/hub_v1/staff.glb"
+        return supplied if ResourceLoader.exists(supplied) else ""
     var entries:Array=WEAPONS.variants(id)
     if entries.is_empty():return ""
     var path:String=str((entries[0] as Dictionary).get("path",""))

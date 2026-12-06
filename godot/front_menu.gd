@@ -29,7 +29,7 @@ var testing_branch_button:Button
 
 func _refresh_mute_button(_ignored:bool=false)->void:
 	if is_instance_valid(mute_button):
-		mute_button.text="Sound: MUTED" if ForestLoading.is_muted() else "Sound: ON"
+		mute_button.text="Volume: MUTED" if ForestLoading.is_muted() else "Volume: ON"
 		mute_button.tooltip_text="Toggle all game audio on or off (saved across restarts)"
 
 func _toggle_mute()->void:
@@ -42,64 +42,31 @@ func _ready():
 	custom_minimum_size = Vector2.ZERO
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
-	mute_button=Button.new()
-	mute_button.name="MainMenuMute"
-	mute_button.position=Vector2(18,18)
-	mute_button.custom_minimum_size=Vector2(170,54)
-	mute_button.size=Vector2(170,54)
-	mute_button.add_theme_font_override("font",font)
-	mute_button.add_theme_font_size_override("font_size",19)
-	mute_button.pressed.connect(_toggle_mute)
-	add_child(mute_button)
-	ForestLoading.mute_changed.connect(_refresh_mute_button)
-	_refresh_mute_button()
-	var bg := TextureRect.new()
-	bg.texture = preload("res://menu_landscape.png")
+	# Minimal dark canvas shared with character selection and current HUD.
+	var bg := ColorRect.new()
 	bg.name = "MenuBackground"
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.color = Color("#0c1015")
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.custom_minimum_size = Vector2.ZERO
 	var center := CenterContainer.new()
 	center.name = "MenuControls"
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.custom_minimum_size = Vector2.ZERO
 	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	# Keep this clickable above the full-screen menu container and backdrop.
-	move_child(mute_button,get_child_count()-1)
-	mute_button.z_index=5
-	# Standalone PC testing access, deliberately outside the central menu list.
-	if not PHONE_QUALITY.is_phone():
-		testing_branch_button=Button.new()
-		testing_branch_button.name="TestingBranchRoom"
-		testing_branch_button.text="Testing Branch Room"
-		testing_branch_button.anchor_left=1.0
-		testing_branch_button.anchor_right=1.0
-		testing_branch_button.offset_left=-256.0
-		testing_branch_button.offset_right=-18.0
-		testing_branch_button.offset_top=18.0
-		testing_branch_button.offset_bottom=69.0
-		testing_branch_button.add_theme_font_override("font",font)
-		testing_branch_button.add_theme_font_size_override("font_size",19)
-		testing_branch_button.z_index=6
-		testing_branch_button.disabled=true
-		testing_branch_button.pressed.connect(enter_testing_branch_room)
-		add_child(testing_branch_button)
 	# Both PC and Android main menus use the entire screen; the CenterContainer
 	# places the compact scroll panel in the actual viewport center.
 	var scroll := ScrollContainer.new()
 	menu_scroll=scroll
-	scroll.custom_minimum_size = Vector2(350, 500)
+	scroll.custom_minimum_size = Vector2(430, 590)
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	center.add_child(scroll)
 	content = VBoxContainer.new()
-	content.custom_minimum_size.x = 340
+	content.custom_minimum_size.x = 418
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation",7)
+	content.add_theme_constant_override("separation",11)
 	# Responsive geometry, not platform-specific sizes.
 	resized.connect(_refresh_menu_geometry)
 	call_deferred("_refresh_menu_geometry")
@@ -122,33 +89,16 @@ func _ready():
 func _content_ready() -> void:
 	if is_instance_valid(testing_branch_button):testing_branch_button.disabled=false
 	main_menu()
-	# If Android stopped before the forest was ready, surface the last
-	# persisted startup checkpoint so a screenshot can identify the stage.
-	# This is diagnostic only; it never deletes settings or cached content.
-	if OS.has_feature("android"):
-		var startup:=ConfigFile.new()
-		if startup.load("user://world_startup_diagnostics.cfg")==OK:
-			var stage:=str(startup.get_value("world","stage",""))
-			if not stage.is_empty() and stage!="ready":
-				var note:=Label.new()
-				note.text="Previous world load reached: "+stage
-				note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-				note.add_theme_color_override("font_color",Color("#ffd3a0"))
-				content.add_child(note)
-				content.move_child(note,0)
-	if DisplayServer.get_name() != "headless":
-		# On phones do not preload high-resolution forest resources behind the
-		# menu while the user may choose the lightweight combat test arena.
-		# Normal forest entry still performs its usual prefetch under loading UI.
-		if not PHONE_QUALITY.is_phone():call_deferred("_begin_world_prefetch")
+	# Keep the first menu lightweight. Forest resource prefetch remains
+	# available when enter_world() is called from an approved gameplay flow.
+	# Startup diagnostics are available in Settings > Dev Menu.
 func _refresh_menu_geometry() -> void:
-	if not is_instance_valid(menu_scroll):return
+	if not is_instance_valid(menu_scroll): return
 	var area:Vector2=size if size.x>0.0 and size.y>0.0 else get_viewport_rect().size
-	# Preserve the compact approved proportions at all landscape resolutions.
-	var width:float=minf(350.0,maxf(250.0,area.x*0.46))
-	var height:float=minf(500.0,maxf(250.0,area.y*0.83))
+	var width:float=minf(430.0,maxf(270.0,area.x*0.54))
+	var height:float=minf(590.0,maxf(220.0,area.y*0.85))
 	menu_scroll.custom_minimum_size=Vector2(width,height)
-	content.custom_minimum_size.x=width-10.0
+	content.custom_minimum_size.x=width-12.0
 
 func clear():
 	if is_instance_valid(testing_branch_button):testing_branch_button.hide()
@@ -166,103 +116,152 @@ func heading(value: String, px: int):
 	l.add_theme_font_size_override("font_size",px)
 	l.add_theme_color_override("font_color",Color("#f3dfb8"))
 	content.add_child(l)
-func button(value: String, callback: Callable):
+func button(value: String, callback: Callable) -> Button:
 	var b := Button.new()
+	b.name = "Menu_" + value.replace(" ","_").replace(":","").replace("/","")
 	b.text = value
-	b.custom_minimum_size.y = 48
+	b.custom_minimum_size.y = 54
+	b.add_theme_font_override("font",font)
+	b.add_theme_font_size_override("font_size",21)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#182124e0")
-	style.border_color = Color("#cfb576")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
+	style.bg_color = Color("#12191de8")
+	style.border_color = Color("#b7a072")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	style.content_margin_left=16
+	style.content_margin_right=16
 	b.add_theme_stylebox_override("normal",style)
+	var hover:=style.duplicate() as StyleBoxFlat
+	hover.bg_color=Color("#253039")
+	hover.border_color=Color("#f1d18b")
+	b.add_theme_stylebox_override("hover",hover)
+	var pressed:=hover.duplicate() as StyleBoxFlat
+	pressed.bg_color=Color("#343b3a")
+	b.add_theme_stylebox_override("pressed",pressed)
 	b.add_theme_color_override("font_color",Color("#f3dfb8"))
 	content.add_child(b)
 	b.pressed.connect(callback)
+	return b
+
+func _note(value:String) -> Label:
+	var l:=Label.new()
+	l.text=value
+	l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size",16)
+	l.add_theme_color_override("font_color",Color("#b3ada2"))
+	content.add_child(l)
+	return l
+
 func main_menu():
 	clear()
-	if is_instance_valid(testing_branch_button):testing_branch_button.show()
-	# The panel itself stays compact, but its parent spans the full screen.
-	menu_scroll.get_parent().set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_refresh_menu_geometry()
 	heading("FORESTS OF HELL",34)
-	heading("An adventure awaits",18)
-	if profile.has_section("hero"):
-		button("Continue",enter_world)
-	button("New Game",func():get_tree().change_scene_to_file("res://origin_character_select.tscn"))
-	button("Classic Character Creator",creator)
-	button("Mobile Combat Test Arena",enter_combat_test_arena)
-	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
-	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))
-	button("Equipment Fitting Room",func(): get_tree().change_scene_to_file("res://equipment_fitting_room.tscn"))
-	button("Alignment Profiles: Export / Import",func(): get_tree().change_scene_to_file("res://alignment_transfer_screen.tscn"))
-	button("Quadruped Animation Lab",func(): get_tree().change_scene_to_file("res://quadruped_animation_lab.tscn"))
-	button("Settings & Updates",settings)
+	_note("MAIN MENU")
+	button("New Character",_enter_character_select)
+	button("Enter Hub",_enter_hub)
+	button("Mobile Combat Arena",enter_combat_test_arena)
+	button("Settings",settings)
+
+func _enter_character_select()->void:
+	if ForestLoading.visible:return
+	ForestLoading.transition_to_scene("res://origin_character_select.tscn","Loading character selection")
+
+func _enter_hub() -> void:
+	if ForestLoading.visible: return
+	ForestLoading.transition_to_scene("res://world_hub.tscn","Loading the hub")
+
 func settings():
 	clear()
-	heading("Settings",44)
-	if PHONE_QUALITY.is_phone():
-		var graphics_label:=Label.new()
-		graphics_label.name="PhoneQualityLabel"
-		graphics_label.text="Phone graphics quality"
-		graphics_label.add_theme_font_size_override("font_size",26)
-		content.add_child(graphics_label)
-		var selector:=OptionButton.new()
-		selector.name="PhoneQualityPreset"
-		selector.custom_minimum_size.y=74
-		for preset in PHONE_QUALITY.NAMES:
-			selector.add_item(preset)
-		selector.select(PHONE_QUALITY.NAMES.find(PHONE_QUALITY.current()))
-		content.add_child(selector)
-		var help:=Label.new()
-		help.name="PhoneQualityHelp"
-		help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		help.text="Ultra Performance: ~15% lower detail and range than Super. Super Performance: very low detail. Performance: low. Balanced: medium. Quality: full. The forest reloads to apply changes; HUD remains sharp."
-		help.add_theme_font_size_override("font_size",20)
-		content.add_child(help)
-		var status:=Label.new()
-		status.name="PhoneQualityStatus"
-		status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		status.add_theme_font_size_override("font_size",20)
-		content.add_child(status)
-		selector.item_selected.connect(func(index:int):
-			if PHONE_QUALITY.save(str(PHONE_QUALITY.NAMES[index])):
-				status.text="Saved %s. Open the forest to apply." % str(PHONE_QUALITY.NAMES[index])
-			else:
-				status.text="Could not save graphics preference."
-		)
-	if not OS.has_feature("mobile") and not OS.has_feature("web"):
+	heading("SETTINGS",34)
+	button("Dev Menu",dev_menu)
+	button("Performance",performance_settings)
+	mute_button=button("Volume: MUTED" if ForestLoading.is_muted() else "Volume: ON",_toggle_mute)
+	button("Check for Updates",update_settings)
+	_note(_version_label())
+	button("Back",main_menu)
+
+func _version_label() -> String:
+	if FileAccess.file_exists("res://release-version.json"):
+		var release:Variant=JSON.parse_string(FileAccess.get_file_as_string("res://release-version.json"))
+		if release is Dictionary:
+			return "Version " + str(release.get("versionName","unknown"))
+	# Source launchers include version.properties one level above godot/.
+	var project_root:=ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir()
+	var props:=project_root.path_join("version.properties")
+	if FileAccess.file_exists(props):
+		for line in FileAccess.get_file_as_string(props).split("\n"):
+			if line.begins_with("versionName="):
+				return "Version " + line.trim_prefix("versionName=").strip_edges() + " (local)"
+	return "Local development build"
+
+func update_settings():
+	clear()
+	heading("UPDATES",34)
+	_note(_version_label())
+	if OS.has_feature("android"):
+		content.add_child(preload("res://release_updates.gd").new())
+	elif OS.has_feature("windows") and OS.get_executable_path().get_file().to_lower()=="forests-of-hell-pc.exe":
 		content.add_child(preload("res://pc_release_updates.gd").new())
 	else:
-		content.add_child(preload("res://release_updates.gd").new())
-	if PHONE_QUALITY.is_phone():
-		var debug_label:=Label.new()
-		debug_label.text="Crash isolation (temporary)"
-		debug_label.add_theme_font_size_override("font_size",24)
-		content.add_child(debug_label)
-		var debug_choice:=OptionButton.new()
-		debug_choice.name="WorldDiagnosticMode"
-		debug_choice.custom_minimum_size.y=74
-		for mode in DIAG_MODE.OPTIONS:
-			debug_choice.add_item(mode)
-		debug_choice.select(DIAG_MODE.OPTIONS.find(DIAG_MODE.current()))
-		content.add_child(debug_choice)
-		var debug_hint:=Label.new()
-		debug_hint.name="WorldDiagnosticHint"
-		debug_hint.text="Mobile crash test: No Scenery keeps enemies and ground cover; Scenery Only keeps trees, tavern and campfire without enemies or cover. Minimal World removes all three. Normal restores everything. Only affects the next world load."
-		debug_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		debug_hint.add_theme_font_size_override("font_size",18)
-		content.add_child(debug_hint)
-		debug_choice.item_selected.connect(func(index:int):
-			if not DIAG_MODE.set_mode(str(DIAG_MODE.OPTIONS[index])):
-				push_warning("Could not save diagnostic mode")
-		)
-		var status := Label.new()
-		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		status.add_theme_color_override("font_color",Color("#ffd3a0"))
-		status.text = BOOT_DIAGNOSTICS.summary()
-		content.add_child(status)
-	button("Back",main_menu)
+		_note("Local source preview: the automatic updater works in installed releases.")
+		button("View Official Releases",func(): OS.shell_open("https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases"))
+	button("Back to Settings",settings)
+
+func performance_settings():
+	clear()
+	heading("PERFORMANCE",34)
+	_note("Mobile graphics preset")
+	var selector:=OptionButton.new()
+	selector.name="PhoneQualityPreset"
+	selector.custom_minimum_size.y=54
+	for preset in PHONE_QUALITY.NAMES:
+		selector.add_item(preset)
+	selector.select(PHONE_QUALITY.NAMES.find(PHONE_QUALITY.current()))
+	content.add_child(selector)
+	var status:=_note("Applies on the next world load on Android. PC graphics are unchanged.")
+	status.name="PhoneQualityStatus"
+	selector.item_selected.connect(func(index:int):
+		if PHONE_QUALITY.save(str(PHONE_QUALITY.NAMES[index])):
+			status.text="Saved %s. Applies on next Android world load." % str(PHONE_QUALITY.NAMES[index])
+		else:
+			status.text="Could not save performance preference."
+	)
+	button("Back to Settings",settings)
+
+func dev_menu():
+	clear()
+	heading("DEV MENU",34)
+	_note("Development and testing tools")
+	button("Fitting Room",func(): get_tree().change_scene_to_file("res://equipment_fitting_room.tscn"))
+	button("Armor Fitting Room",func(): get_tree().change_scene_to_file("res://armor_fitting_room.tscn"))
+	button("Classic Character Creator",creator)
+	button("Testing Branch Room",enter_testing_branch_room)
+	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
+	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))
+	button("Quadruped Animation Lab",func(): get_tree().change_scene_to_file("res://quadruped_animation_lab.tscn"))
+	button("Alignment Profiles",func(): get_tree().change_scene_to_file("res://alignment_transfer_screen.tscn"))
+	button("Astral Character Preview",func(): get_tree().change_scene_to_file("res://astral_character_preview.tscn"))
+	button("World Diagnostics",dev_diagnostics)
+	button("Back to Settings",settings)
+
+func dev_diagnostics():
+	clear()
+	heading("WORLD DIAGNOSTICS",29)
+	_note("Crash-isolation settings for the next world load")
+	var selector:=OptionButton.new()
+	selector.name="WorldDiagnosticMode"
+	selector.custom_minimum_size.y=54
+	for mode in DIAG_MODE.OPTIONS:
+		selector.add_item(mode)
+	selector.select(DIAG_MODE.OPTIONS.find(DIAG_MODE.current()))
+	content.add_child(selector)
+	selector.item_selected.connect(func(index:int):
+		if not DIAG_MODE.set_mode(str(DIAG_MODE.OPTIONS[index])):
+			push_warning("Could not save diagnostic mode")
+	)
+	_note(BOOT_DIAGNOSTICS.summary())
+	button("Back to Dev Menu",dev_menu)
+
 func enter_testing_branch_room()->void:
 	if ForestLoading.visible:return
 	BOOT_DIAGNOSTICS.begin_world()

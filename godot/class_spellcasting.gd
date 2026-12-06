@@ -22,13 +22,10 @@ static func attack_bonus(class_id:String,scores:Dictionary)->int:
 static func save_dc(class_id:String,scores:Dictionary)->int:
 	return 8+attack_bonus(class_id,scores)
 
-static func preparation_options(class_id:String,spellbook:Array)->Array:
-	if class_id=="Wizard":return listed(spellbook,SPELLS.WIZARD_FIRST)
-	if class_id=="Cleric":
-		var eligible:=SPELLS.CLERIC_FIRST.duplicate()
-		for spell in SPELLS.DOMAIN:eligible.erase(spell)
-		return eligible
-	return []
+## Forests of Hell custom 2014 rules: all level-eligible spells/cantrips
+## are known and available. Legacy saved preparation lists never lock casts.
+static func preparation_options(class_id:String,_spellbook:Array)->Array:
+	return SPELLS.first_level(class_id) if is_caster(class_id) else []
 
 static func listed(selected:Array,options:Array)->Array:
 	var result:Array=[]
@@ -36,17 +33,20 @@ static func listed(selected:Array,options:Array)->Array:
 		if spell in options and spell not in result:result.append(spell)
 	return result
 
-static func prepared(class_id:String,scores:Dictionary,spellbook:Array,selected:Array)->Array:
-	var options:=preparation_options(class_id,spellbook)
-	return listed(selected,options).slice(0,SPELLS.prepare_limit(class_id,int(scores.get(SPELLS.ability(class_id),10))))
+static func prepared(class_id:String,_scores:Dictionary,_spellbook:Array,_selected:Array)->Array:
+	# Read-only compatibility with old saves; no per-day preparation mechanic.
+	return SPELLS.first_level(class_id) if is_caster(class_id) else []
 
 static func available_spells(class_id:String,record:Dictionary)->Array:
 	if not is_caster(class_id):return []
-	var cantrips:=listed(record.get("cantrips",[]),SPELLS.cantrips(class_id)).slice(0,3)
-	var spells:=prepared(class_id,record.get("scores",{}),record.get("spellbook",[]),record.get("prepared_spells",[]))
-	if class_id=="Cleric":spells.append_array(SPELLS.DOMAIN)
-	cantrips.append_array(spells)
-	return cantrips
+	var unlocked:Array=SPELLS.cantrips(class_id)
+	# Preserve racial cantrips without needing Wizard cantrip selection.
+	if str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome":
+		if "Minor Illusion" not in unlocked:unlocked.append("Minor Illusion")
+	if int(record.get("level",1))>=1:
+		for spell in SPELLS.first_level(class_id):
+			if spell not in unlocked:unlocked.append(spell)
+	return unlocked
 
 const VERBAL_ONLY := ["Command", "Healing Word", "Thaumaturgy"]
 const MATERIAL_SPELLS := [
@@ -55,30 +55,16 @@ const MATERIAL_SPELLS := [
 	"Resistance", "Sanctuary", "Shield of Faith", "Sleep", "Witch Bolt",
 ]
 
-static func component_blocker(spell: String, can_speak: bool, gear: Dictionary) -> String:
-	if spell != "True Strike" and not can_speak: return "Cannot speak"
-	var somatic := spell != "Light" and spell not in VERBAL_ONLY
-	var material := spell in MATERIAL_SPELLS
-	var free_hand := bool(gear.get("free_hand", false))
-	var held_focus := bool(gear.get("held_focus", false))
-	var displayed_symbol := bool(gear.get("displayed_symbol", false))
-	var pouch := bool(gear.get("pouch", false))
-	var costly := spell == "Chromatic Orb" or spell == "Protection from Evil and Good"
-	if costly:
-		if spell == "Chromatic Orb" and not bool(gear.get("diamond", false)): return "50 gp diamond required"
-		if spell == "Protection from Evil and Good" and not bool(gear.get("holy_water", false)): return "Holy water required"
-		if not free_hand: return "Free a hand for the material"
-	elif material and not (held_focus or displayed_symbol or (pouch and free_hand)):
-		return "Free a hand for the component pouch" if pouch else "Equip a focus or component pouch"
-	if somatic and not free_hand and not (material and not costly and held_focus):
-		return "Free a hand"
+static func component_blocker(spell:String,can_speak:bool,gear:Dictionary)->String:
+	# Material components, focus and prepared spells are removed by approval.
+	# Retain the existing verbal/somatic rules without requiring those objects.
+	if spell!="True Strike" and not can_speak:return "Cannot speak"
+	var somatic:bool=spell!="Light" and spell not in VERBAL_ONLY
+	if somatic and not bool(gear.get("free_hand",false)):return "Free a hand"
 	return ""
 
-static func ritual_spells(class_id: String, record: Dictionary) -> Array:
-	var candidates := available_spells(class_id, record)
-	if class_id == "Wizard":
-		candidates = listed(record.get("spellbook", []), SPELLS.WIZARD_FIRST)
-	return candidates.filter(func(spell): return bool(SPELLS.detail(spell).get("ritual", false)))
+static func ritual_spells(class_id:String,record:Dictionary)->Array:
+	return available_spells(class_id,record).filter(func(spell):return bool(SPELLS.detail(spell).get("ritual",false)))
 
 static func preparation_seconds(previous: Array, selected: Array) -> float:
 	if previous.size() == selected.size() and selected.all(func(spell): return spell in previous):
