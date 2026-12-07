@@ -32,7 +32,10 @@ const PATHS={
     "Detect Magic":"detect_magic.svg"
 }
 static func path_for(spell_name:String)->String:
-    return ROOT+str(PATHS.get(spell_name,"")) if PATHS.has(spell_name) else ""
+    var file:=str(PATHS.get(spell_name,spell_name.to_lower().replace(" ","_")+".svg"))
+    var path:=ROOT+file
+    return path if ResourceLoader.exists(path) else ""
+
 static func texture_for(spell_name:String)->Texture2D:
-    var path:String=path_for(spell_name)
-    return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
+    var path:=path_for(spell_name)
+    return load(path) as Texture2D if not path.is_empty() else null

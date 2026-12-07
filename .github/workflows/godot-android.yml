@@ -43,15 +43,8 @@ jobs:
             ~/.local/share/forests-toolchain/godot
             ~/.local/share/godot/export_templates/4.5.1.stable
           key: forests-godot-linux-4.5.1-toolchain-v1
-      # Cache the official Blender LTS portable binary; avoid multi-GB apt Blender
-      # dependency downloads that repeatedly exceed the 35-minute runner gate.
-      - name: Restore pinned Blender LTS
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/forests-toolchain/blender-4.5.17-linux-x64
-          key: forests-blender-4.5.17-linux-x64-v1
-      - name: Install pinned Godot and Blender
-        timeout-minutes: 25
+      - name: Install pinned Godot
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           V=4.5.1
@@ -64,53 +57,11 @@ jobs:
             wget --timeout=45 --tries=3 --no-verbose "$BASE/Godot_v$V-stable_export_templates.tpz"
             unzip -q Godot_v$V-stable_export_templates.tpz
             mv templates ~/.local/share/godot/export_templates/$V.stable
-            echo '::notice::GODOT_TOOLCHAIN_DOWNLOADED'
-          else
-            echo '::notice::GODOT_TOOLCHAIN_REUSED_FROM_CACHE'
           fi
           sudo ln -sf "$HOME/.local/share/forests-toolchain/godot" /usr/local/bin/godot
           godot --headless --version
-          # Use Blender Foundation's standalone, version-pinned official Linux
-          # binary instead of Ubuntu's large apt dependency graph. Verify the
-          # upstream SHA-256 manifest before extracting; never alter game assets.
-          BLENDER_VERSION=4.5.17
-          BLENDER_NAME=blender-${BLENDER_VERSION}-linux-x64
-          BLENDER_HOME="$HOME/.local/share/forests-toolchain/$BLENDER_NAME"
-          if [ ! -x "$BLENDER_HOME/blender" ]; then
-            BLENDER_BASE=https://download.blender.org/release/Blender4.5
-            curl -fL --retry 3 --retry-delay 5 --connect-timeout 25 --max-time 900 \
-              "$BLENDER_BASE/$BLENDER_NAME.tar.xz" -o "$BLENDER_NAME.tar.xz"
-            curl -fL --retry 3 --retry-delay 5 --connect-timeout 25 --max-time 120 \
-              "$BLENDER_BASE/blender-$BLENDER_VERSION.sha256" -o blender.sha256
-            awk -v name="$BLENDER_NAME.tar.xz" '$2 == name || $2 == "*" name {print $1 "  " name}' blender.sha256 | sha256sum --check --status
-            tar -xJf "$BLENDER_NAME.tar.xz" -C "$HOME/.local/share/forests-toolchain"
-            test -x "$BLENDER_HOME/blender"
-            echo '::notice::BLENDER_OFFICIAL_BINARY_DOWNLOADED_AND_VERIFIED'
-          else
-            echo '::notice::BLENDER_OFFICIAL_BINARY_REUSED_FROM_CACHE'
-          fi
-          sudo ln -sf "$BLENDER_HOME/blender" /usr/local/bin/blender
-          blender -b --factory-startup --python-exit-code 1 --python-expr 'import bpy; print("BLENDER_CI_READY", bpy.app.version_string)'
-      - name: Export models
-        run: |
-          blender -b -t 2 --python-exit-code 1 --python godot/export_models.py
-          test -s godot/assets/pine.glb
-          test -s godot/assets/broadleaf.glb
-          test -s godot/assets/boulder.glb
-          test -s godot/assets/human_adventurer.glb
-          test -s godot/assets/goblin_warrior.glb
-          test -s godot/assets/fire_beetle.glb
-          test -s godot/assets/wolf_quadruped.glb
-          test -s godot/assets/humanoid_mixamo_animation_library.glb
-          rm -f godot/assets/*.blend*
-          python3 scripts/verify_lean_cast.py
-          python3 scripts/verify_terrain_import.py
-          python3 scripts/verify_ground_cover_import.py
-          python3 scripts/verify_weapons_v217.py
-          python3 -c "import hashlib,pathlib; p=pathlib.Path('godot/ui_skin/approved_equipment_source.png'); assert hashlib.sha256(p.read_bytes()).hexdigest() == 'cae4145663bf6d7e2d1f696091aebb5efde58ded01ca4ff91eb14b318c7957e4'"
-          python3 scripts/validate_humanoid_import.py
-          python3 scripts/validate_quadruped_import.py
-          python3 scripts/verify_race_heads_v245.py
+      - name: Verify approved source asset provenance
+        run: python3 scripts/verify_release_provenance.py
       - name: Configure Android export
         run: |
           mkdir -p ~/.config/godot dist
@@ -162,212 +113,8 @@ jobs:
             rm -f "$output"
             echo "::notice::GODOT_CI_TEST_OK ${script}"
           }
-          python3 scripts/verify_fur_normal_v219.py
-          python3 scripts/verify_shell_masks_v220.py
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/landscape_mobile_hud_v240_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/phone_quality_v238_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/ultra_performance_loading_v253_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_diagnostic_v239_smoke.gd
-          run_godot res://tests/lean_cast_smoke.gd
-          run_godot res://tests/enemy_spawn_smoke.gd
-          run_godot res://tests/corpse_weapon_loot_v237_smoke.gd
-          run_godot res://tests/weapon_v217_rig_smoke.gd
-          run_godot res://tests/player_weapon_v217_smoke.gd
-          FOH_TEST_DISPOSABLE_PROFILE=1 run_godot res://tests/weapon_enhancements_v243_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/unified_menu_v244_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/unified_menu_v244_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/chunk_streaming_v244_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/chunk_streaming_v244_smoke.gd
-          run_godot res://tests/music_v217_smoke.gd
-          run_godot res://tests/hostile_races_v217_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/racial_phase1_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/character_rules_v256_smoke.gd
-          run_godot res://tests/condition_action_v257_smoke.gd
-          run_godot res://tests/world_phase3_rules_v260_smoke.gd
-          run_godot res://tests/stealth_rules_v262_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/stealth_world_v262_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/stealth_world_v262_smoke.gd
-          run_godot res://tests/rest_recovery_v261_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/rest_world_v261_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/rest_world_v261_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/world_phase3_runtime_v260_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_phase3_runtime_v260_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/world_combat_v257_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/world_combat_v257_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/character_runtime_v256_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/character_runtime_v256_smoke.gd
-          # One Android touch policy for creator, inventory, menus and future lists.
-          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_universal_v267_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_creator_v267_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/touch-scroll-v267" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/touch_scroll_menu_inventory_v267_smoke.gd
-          # Import/export must preserve every original fitting field and back up before replacing.
-          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-pc" FOH_TEST_PC=1 run_godot res://tests/alignment_transfer_v268_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/alignment_transfer_v268_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/alignment-v268-layout" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/alignment_transfer_layout_v268_smoke.gd
-          mkdir -p "$RUNNER_TEMP/build1-userdata/Godot/app_userdata"
-          APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_PC=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
-          APPDATA="$RUNNER_TEMP/build1-userdata" LOCALAPPDATA="$RUNNER_TEMP/build1-userdata" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/build1_creator_inventory_v263_smoke.gd
-          # v276: show mandatory racial choices and preserve access to every proficiency category.
-          XDG_DATA_HOME="$RUNNER_TEMP/creator-proficiencies-v276-pc" FOH_TEST_PC=1 run_godot res://tests/creator_proficiency_navigation_v276_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/creator-proficiencies-v276-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/creator_proficiency_navigation_v276_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/build2-pc" FOH_TEST_PC=1 run_godot res://tests/fighter_build2_foundation_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/build2-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/fighter_build2_foundation_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/casting-pc" FOH_TEST_PC=1 run_godot res://tests/class_casting_candidate_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/casting-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/class_casting_candidate_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/head-fit-presets" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/head_fit_presets_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/race_heads_death_v245_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/race_heads_death_v245_smoke.gd
-          run_godot res://tests/creator_platform_v259_smoke.gd
-          # Selected Goblin race/Appearance swatches must recolor both supplied quad body and textured head.
-          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-ui" FOH_TEST_PC=1 run_godot res://tests/goblin_skin_tone_v269_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-raw" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/goblin_quad_skin_v269_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/goblin-skin-v269-runtime" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/goblin_runtime_v269_smoke.gd
-          # v270: all race palettes recolor textured heads/bodies, preserving PBR.
-          XDG_DATA_HOME="$RUNNER_TEMP/all-race-skin-v270" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/all_race_skin_v270_smoke.gd
-          # Audio preferences apply before playback and creator attachment fits persist.
-          XDG_DATA_HOME="$RUNNER_TEMP/audio-v270" FOH_TEST_PC=1 run_godot res://tests/audio_v270_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/creator-attachments-v270" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/creator_attachment_v270_smoke.gd
-          # v271: exact supplied skeletons, rigid leather previews and mobile combat arena.
-          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-armor" FOH_TEST_PC=1 run_godot res://tests/leather_placeholder_v271_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/arena-v271-pc" FOH_TEST_PC=1 run_godot res://tests/mobile_combat_arena_v271_smoke.gd
-          # v273: unchanged user-supplied rigs and PBR, three outfit types,
-          # cleric casting derived from equipment-adjusted Wisdom.
-          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-rigs" FOH_TEST_PC=1 run_godot res://tests/outfit_sets_v273_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-mobile" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/outfit_arena_v273_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/outfits-v273-pc" FOH_TEST_PC=1 run_godot res://tests/outfit_arena_v273_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/quad-creator" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_creator_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/quad-roster" FOH_TEST_PC=1 run_godot res://tests/quad_avatar_roster_smoke.gd
-          XDG_DATA_HOME="$RUNNER_TEMP/quad-forest" FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/quad_forest_entry_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/head_face_colors_v247_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/head_face_colors_v247_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/head_fur_face_mask_v254_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/head_fur_face_mask_v254_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/hair_scalp_v248_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/hair_scalp_v248_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_diagnostic_modes_v248_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/mobile_cpu_budget_v251_smoke.gd
-          run_godot res://tests/inventory_smoke.gd
-          run_godot res://tests/inventory_tabs_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/inventory_desktop_layout_smoke.gd
-          run_godot res://tests/inventory_pause_and_blend_smoke.gd
-          run_godot res://tests/display_camera_persistence_smoke.gd
-          run_godot res://tests/male_leather_armor_smoke.gd
-          run_godot res://tests/terrain_tavern_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/generic_ground_v277_smoke.gd
-          FOH_TEST_MOBILE_STARTUP=1 run_godot res://tests/generic_ground_v277_smoke.gd
-          run_godot res://tests/terrain_tavern_physics.gd
-          FOH_TEST_PC=1 run_godot res://tests/pc_platform_smoke.gd
-          # Character-selector redesign checkpoint: preserve verified PC UI,
-          # isolated cleric practice, casting, corpse loot and pause behavior.
-          FOH_TEST_PC=1 run_godot res://tests/minimal_inventory_12_local_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/minimal_inventory_free_camera_local_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/combat_actions_panel_local_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/damage_ranges_local_smoke.gd
-          for scene in corpse_loot_local_integration pc_pause_reference_local sacred_flame_combat_integration_local testing_branch_actions_integration_local; do
-            output="$(mktemp)"
-            if ! FOH_TEST_PC=1 timeout -k 15s 90s godot --headless --path godot --quit-after 240 "res://tests/${scene}.tscn" >"$output" 2>&1; then
-              cat "$output"; echo "::error::CHECKPOINT_SCENE_FAILED ${scene}"; exit 1
-            fi
-            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed|_FAIL' "$output" || ! grep -Eq 'CORPSE_LOOT_UI_OK|PC_PAUSE_REFERENCE_OK|SACRED_FLAME_FIGHT_OK|TESTING_BRANCH_ACTIONS_OK' "$output"; then
-              cat "$output"; echo "::error::CHECKPOINT_SCENE_BAD_MARKER ${scene}"; exit 1
-            fi
-            rm -f "$output"
-            echo "::notice::CHECKPOINT_SCENE_OK ${scene}"
-          done
-          FOH_TEST_PC=1 run_godot res://tests/pc_update_smoke.gd
-          run_godot res://tests/fur_v218_smoke.gd
-          run_godot res://tests/fur_creator_v218_smoke.gd
-          run_godot res://tests/fur_normal_v219_smoke.gd
-          FOH_TEST_PC=1 run_godot res://tests/inventory_v219_smoke.gd
-          run_godot res://tests/content_bootstrap_v218_smoke.gd
-          # Extra gates require success markers: Godot script assertions can
-          # return exit 0 even if a headless GDScript assertion failed.
-          for suite in fur_shell_v220_smoke fur_shell_creator_v220_smoke fitting_room_v220_smoke inventory_glow_v220_smoke weapon_grip_v222_smoke wrist_pan_skin_v223_smoke fitting_presets_ui_v224_smoke male_fullmap_v225_smoke grip_ear_uv_v225_smoke creator_gender_v225_smoke modular_heads_v226_smoke head_body_palette_v228_smoke content_scan_v229_smoke content_download_resume_v229_smoke; do
-            output="$(mktemp)"
-            echo "::notice::GODOT_CI_STRICT_BEGIN ${suite}"
-            if ! FOH_TEST_PC=1 timeout -k 15s 90s godot --headless --path godot --script "res://tests/$suite.gd" >"$output" 2>&1; then
-              cat "$output"; echo "::error::GODOT_CI_STRICT_FAILED_OR_TIMEOUT ${suite}"; exit 1
-            fi
-            if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q "$(echo "$suite" | sed -e 's/fur_shell_v220_smoke/FUR_SHELL_V220_OK/' -e 's/fur_shell_creator_v220_smoke/SHELL_FUR_CREATOR_V220_OK/' -e 's/fitting_room_v220_smoke/FITTING_ROOM_V220_OK/' -e 's/inventory_glow_v220_smoke/INVENTORY_GLOW_V220_OK/' -e 's/weapon_grip_v222_smoke/WEAPON_GRIP_V222_OK/' -e 's/wrist_pan_skin_v223_smoke/WRIST_PAN_SKIN_V223_OK/' -e 's/fitting_presets_ui_v224_smoke/FITTING_PRESETS_UI_V224_OK/' -e 's/male_fullmap_v225_smoke/MALE_FULLMAP_V225_OK/' -e 's/grip_ear_uv_v225_smoke/V225_GRIP_EAR_UV_OK/' -e 's/creator_gender_v225_smoke/CREATOR_GENDER_V225_OK/' -e 's/modular_heads_v226_smoke/MODULAR_HEADS_V226_OK/' -e 's/head_body_palette_v228_smoke/HEAD_BODY_PALETTE_V228_OK/' -e 's/content_scan_v229_smoke/CONTENT_SCAN_V229_OK/' -e 's/content_download_resume_v229_smoke/CONTENT_DOWNLOAD_V229_OK/')" "$output"; then
-              cat "$output"; exit 1
-            fi
-            cat "$output"
-            rm -f "$output"
-            echo "::notice::GODOT_CI_STRICT_OK ${suite}"
-          done
-          # The above desktop creator/inventory checks run under FOH_TEST_PC=1.
-          # Keep a separate strict mobile geometry gate without that override.
-          output="$(mktemp)"
-          echo '::notice::GODOT_CI_MOBILE_BEGIN inventory_square_mobile_v221_smoke'
-          if ! timeout -k 15s 90s godot --headless --path godot --script res://tests/inventory_square_mobile_v221_smoke.gd >"$output" 2>&1; then cat "$output"; echo '::error::GODOT_CI_MOBILE_FAILED_OR_TIMEOUT'; exit 1; fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'INVENTORY_MOBILE_SQUARE_V221_OK' "$output"; then cat "$output"; exit 1; fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_MOBILE_OK'
-          echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_BEGIN'
-          output="$(mktemp)"
-          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_world_boot_v229_smoke.gd --quit-after 320 >"$output" 2>&1; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_WORLD_BOOT_FAILED_OR_TIMEOUT'; exit 1
-          fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_WORLD_BOOT_V229_OK' "$output"; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_WORLD_BOOT_BAD_MARKER'; exit 1
-          fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_ANDROID_WORLD_BOOT_OK'
-          # Full streaming gate: all 420 deterministic post-tavern positions retained,
-          # only nearby chunks resident, full vegetation fidelity, and safe startup.
-          output="$(mktemp)"
-          echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_BEGIN'
-          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_world_full_startup_v232_smoke.gd >"$output" 2>&1; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_FULL_WORLD_FAILED_OR_TIMEOUT'; exit 1
-          fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_WORLD_FULL_V232_OK' "$output"; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_FULL_WORLD_BAD_MARKER'; exit 1
-          fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_ANDROID_FULL_WORLD_OK'
-          # Also exercise gameplay after ready: idle, movement, combat, sneak
-          # and the nine staggered enemy spawns, not only loading completion.
-          output="$(mktemp)"
-          echo '::notice::GODOT_CI_ANDROID_POST_READY_BEGIN'
-          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_post_ready_v234_smoke.gd >"$output" 2>&1; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_POST_READY_FAILED_OR_TIMEOUT'; exit 1
-          fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_POST_READY_V234_OK' "$output"; then
-            cat "$output"; echo '::error::GODOT_CI_ANDROID_POST_READY_BAD_MARKER'; exit 1
-          fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_ANDROID_POST_READY_OK'
-          # Checkpoint provenance must use the installed release version and
-          # distinguish a new app session from a previous completed world load.
-          output="$(mktemp)"
-          echo '::notice::GODOT_CI_WORLD_CHECKPOINT_BEGIN'
-          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/world_checkpoint_v235_smoke.gd >"$output" 2>&1; then
-            cat "$output"; echo '::error::GODOT_CI_WORLD_CHECKPOINT_FAILED_OR_TIMEOUT'; exit 1
-          fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'WORLD_CHECKPOINT_V235_OK' "$output"; then
-            cat "$output"; echo '::error::GODOT_CI_WORLD_CHECKPOINT_BAD_MARKER'; exit 1
-          fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_WORLD_CHECKPOINT_OK'
-          output="$(mktemp)"
-          echo '::notice::GODOT_CI_MOBILE_PERFORMANCE_BEGIN'
-          if ! FOH_TEST_MOBILE_STARTUP=1 timeout -k 15s 90s godot --headless --path godot --script res://tests/android_mobile_performance_v236_smoke.gd >"$output" 2>&1; then
-            cat "$output"; echo '::error::GODOT_CI_MOBILE_PERFORMANCE_FAILED_OR_TIMEOUT'; exit 1
-          fi
-          if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'ANDROID_MOBILE_PERFORMANCE_V236_OK' "$output"; then
-            cat "$output"; echo '::error::GODOT_CI_MOBILE_PERFORMANCE_BAD_MARKER'; exit 1
-          fi
-          cat "$output"
-          rm -f "$output"
-          echo '::notice::GODOT_CI_MOBILE_PERFORMANCE_OK'
-          timeout -k 10s 50s godot --headless --path godot --quit-after 10
-          echo "::notice::GODOT_CI_REGRESSION_SUITE_OK seconds=$((SECONDS-start_tests))"
+          python3 scripts/verify_current_baseline.py
+          echo '::notice::GODOT_CI_CURRENT_BASELINE_OK'
       - name: Export downloadable content packs and compact installers
         env:
           GH_TOKEN: ${{ github.token }}
@@ -375,7 +122,7 @@ jobs:
           python3 scripts/prepare_content_packs_v218.py
           python3 scripts/test_project_fingerprint_stability_v242.py
           # Prevent installer-only edits from invalidating existing 2 GB asset packs.
-          python3 scripts/test_content_fingerprint_v272.py
+          python3 scripts/test_active_release_scope.py
           # Compare original source fingerprints and verify old hosted digests.
           python3 scripts/plan_content_reuse_v221.py
           python3 scripts/test_stable_content_v221.py
@@ -392,7 +139,7 @@ jobs:
           # The compact installers must contain the original playable MP3s.
           # This catches resource-import versus raw FileAccess packaging errors.
           output="$(mktemp)"
-          if ! timeout -k 15s 90s godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/music_v217_smoke.gd >"$output" 2>&1; then
+          if ! timeout -k 15s 90s godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script "$PWD/godot/tests/music_v217_smoke.gd" >"$output" 2>&1; then
             cat "$output"; rm -f "$output"; echo "::error::COMPACT_INSTALLER_MUSIC_TEST_FAILED"; exit 1
           fi
           cat "$output"
@@ -415,13 +162,7 @@ jobs:
           fi
           cat "$output"
           rm -f "$output"
-          # Retain the original full exported-pack mount regression whenever
-          # all six packs are genuinely changed (and exist locally).
-          if python3 -c "import json,sys; x=json.load(open('dist/content-reuse-plan.json')); sys.exit(0 if not x['windows'] else 1)"; then
-            FOH_PACK_DIST="$PWD/dist" godot --headless --main-pack dist/Forests-of-Hell-PC.pck --script res://tests/asset_content_mount_v218_smoke.gd
-          else
-            echo 'UNCHANGED_PACKS_SHA_VERIFIED: full mount of historical packs deferred to normal runtime cache; no historical 2GB download in CI'
-          fi
+          FOH_PACK_DIST="$PWD/dist" python3 scripts/verify_compact_release.py
       - name: Package Windows x64
         run: |
           python3 - <<'PYTHON'
@@ -474,7 +215,7 @@ jobs:
             dist/content-windows.json
             dist/content-source-fingerprints.json
       - name: Publish stable release
-        if: github.event_name == 'push' || inputs.publish
+        if: (github.event_name == 'push' || inputs.publish) && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -78,7 +78,7 @@ func _button(parent:Node,value:String,rect:Rect2,callback:Callable,active:bool=f
 	b.position=rect.position
 	b.size=rect.size
 	b.add_theme_font_override("font",FONT)
-	b.add_theme_font_size_override("font_size",27)
+	b.add_theme_font_size_override("font_size",20)
 	b.add_theme_color_override("font_color",TEXT)
 	var normal:=StyleBoxFlat.new()
 	normal.bg_color=Color("#765139") if active else Color("#090808")
@@ -108,9 +108,9 @@ func _build()->void:
 	_grid=_frame(viewport,Rect2(0,0,950,238),"AbilityGrid")
 	_grid.custom_minimum_size=Vector2(950,238)
 	var description:Control=_frame(self,Rect2(19,346,968,225),"AbilityDetails")
-	detail_icon=_frame(description,Rect2(21,13,120,113),"SelectedAbilityIcon")
-	detail_title=_caption(description,"Select an ability",Rect2(155,8,786,32),28)
-	detail_body=_caption(description,"Choose an ability above to inspect or assign a shortcut (hover and press 0-9).",Rect2(155,43,788,92),20)
+	detail_icon=_frame(description,Rect2(23,16,73,73),"SelectedAbilityIcon")
+	detail_title=_caption(description,"Select an ability",Rect2(112,8,830,32),23)
+	detail_body=_caption(description,"Choose an ability above to inspect or assign a shortcut (hover and press 0-9).",Rect2(112,41,830,92),17)
 	var labels:=["Mana Cost","Casting Type","Range/Area","Cost","School","Counter","Damage"]
 	var x_positions:=[18.0,144.0,278.0,410.0,535.0,656.0,780.0]
 	var widths:=[120.0,130.0,126.0,118.0,116.0,118.0,171.0]
@@ -167,21 +167,20 @@ func _refresh()->void:
 		child.queue_free()
 	tiles.clear()
 	var group:Array[Dictionary]=_available()
-	# 14 visible cells at a time, scroll through subsequent rows instead of
-	# silently hiding the rest of the automatically available spell catalog.
-	_grid.custom_minimum_size.y=float(maxi(2,ceili(float(group.size())/7.0))*113+16)
-	for index in maxi(14,group.size()):
-		var row:int=index/7
-		var col:int=index%7
-		var tile:Control=_frame(_grid,Rect2(22+col*135,16+row*113,119,101),"AbilityTile%d"%index,false)
+	# Ten compact abilities per row, with further rows available by scrolling.
+	_grid.custom_minimum_size.y=float(maxi(3,ceili(float(group.size())/10.0))*68+16)
+	for index in group.size():
+		var row:int=index/10
+		var col:int=index%10
+		var tile:Control=_frame(_grid,Rect2(15+col*91,12+row*68,76,59),"AbilityTile%d"%index,false)
 		if index>=group.size():continue
 		var ability:Dictionary=group[index]
 		var id:String=str(ability.get("id",""))
 		var highlight:bool=id==chosen
 		var btn:=Button.new()
 		btn.name="Action"+id.replace(" ","")
-		btn.position=Vector2(4,4)
-		btn.size=Vector2(111,93)
+		btn.position=Vector2(2,2)
+		btn.size=Vector2(72,55)
 		btn.tooltip_text=id+"\nClick to select; hover and press 0-9 to bind"
 		btn.flat=true
 		btn.focus_mode=Control.FOCUS_NONE
@@ -191,9 +190,9 @@ func _refresh()->void:
 		btn.pressed.connect(_choose.bind(id))
 		btn.mouse_entered.connect(func():_hovered=id)
 		btn.mouse_exited.connect(_leave_hover.bind(id))
-		_add_ability_art(btn,id,str(ability.get("kind","general")),Rect2(7,5,97,77))
+		_add_ability_art(btn,id,str(ability.get("kind","general")),Rect2(15,4,42,42),str(ability.get("weapon_id","")))
 		var number:String=preferences.key_for(id)
-		if number!="":_caption(btn,number,Rect2(80,64,27,24),21,true)
+		if number!="":_caption(btn,number,Rect2(52,35,17,17),13,true)
 		if highlight:
 			var frame:Control=tile
 			frame.active=true
@@ -201,8 +200,9 @@ func _refresh()->void:
 		tiles[id]=btn
 	_update_details()
 
-func _add_ability_art(parent:Control,id:String,kind:String,rect:Rect2)->void:
-	var art:Texture2D=SPELL_ART.texture_for(id) if kind=="spell" else ACTION_ART.texture_for(id)
+func _add_ability_art(parent:Control,id:String,kind:String,rect:Rect2,weapon_id:String="")->void:
+	var icon_id:="Mindcrystal Staff" if id=="Weapon Attack" and weapon_id=="mindcrystal_staff" else id
+	var art:Texture2D=SPELL_ART.texture_for(id) if kind=="spell" else ACTION_ART.texture_for(icon_id)
 	if art!=null:
 		var icon:=TextureRect.new()
 		icon.name="AbilityArtwork"
@@ -267,7 +267,7 @@ func _update_details()->void:
 		casting_box.disabled=true
 		return
 	detail_title.text=chosen
-	_add_ability_art(detail_icon,chosen,str(found.get("kind","general")),Rect2(9,6,102,99))
+	_add_ability_art(detail_icon,chosen,str(found.get("kind","general")),Rect2(10,8,53,53),str(found.get("weapon_id","")))
 	detail_body.text=str(found.get("description",""))
 	if not bool(found.get("implemented",true)):
 		detail_body.text+="  (Effect not yet implemented in combat.)"
@@ -295,10 +295,7 @@ func _update_details()->void:
 func _unhandled_input(event:InputEvent)->void:
 	if not visible or not (event is InputEventKey):return
 	if not event.pressed or event.echo or _hovered.is_empty():return
-	var key:int=event.keycode
-	var digit:int=-1
-	if key>=KEY_0 and key<=KEY_9:digit=key-KEY_0
-	if key>=KEY_KP_0 and key<=KEY_KP_9:digit=key-KEY_KP_0
+	var digit:int=PREFS.digit_for(event)
 	if digit<0:return
 	preferences.assign(digit,_hovered)
 	shortcut_assigned.emit(_hovered,digit)

@@ -24,7 +24,7 @@ func _check() -> void:
     creator._select_page("Class")
     var class_buttons := _choice_buttons(creator._page_menu.get_child(0))
     var class_names := class_buttons.map(func(button): return button.text)
-    require(class_names == ["Fighter", "Wizard", "Monk", "Cleric - War Domain"], "Available classes changed")
+    require(class_names == ["Artificer", "Fighter", "Wizard", "Monk", "Cleric - War Domain", "Paladin", "Rogue"], "Available classes changed")
     for button in class_buttons:
         if button.text == "Wizard":
             button.pressed.emit()

@@ -27,6 +27,18 @@
       "rig_bones": 28
     },
     {
+      "name": "Arcane Portal - inactive",
+      "path": "res://assets/hub_v1/portal_altar_off.glb",
+      "position": [8.5, 0, 1.5],
+      "initial_state": "off",
+      "alternate_state": "res://assets/hub_v1/portal_altar_on.glb"
+    },
+    {
+      "name": "Cartographer's Shrine - bounty board",
+      "path": "res://assets/hub_v1/bounty_board.glb",
+      "position": [1.1, 0, 3.45]
+    },
+    {
       "name": "Mindcrystal staff",
       "path": "res://assets/hub_v1/staff.glb"
     },

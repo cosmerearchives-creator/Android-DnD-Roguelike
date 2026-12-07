@@ -10,10 +10,14 @@ const METAL=Color("#42464d")
 const MAUL=preload("res://assets/hub_v1/two_handed_maul.glb")
 const MINOTAUR=preload("res://assets/hub_v1/minotaur.glb")
 const WORKSHOP=preload("res://assets/hub_v1/workshop.glb")
+const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const HOUSE=preload("res://assets/hub_v1/house.glb")
 const MERCHANT_HOUSE=preload("res://assets/hub_v1/merchant_house_source_pbr.glb")
 const PASTURE_COW=preload("res://assets/hub_v1/farm_cow_source.glb")
 const HAY_WAGON=preload("res://assets/hub_v1/hay_wagon_source.glb")
+const PORTAL_OFF=preload("res://assets/hub_v1/portal_altar_off.glb")
+const PORTAL_ON=preload("res://assets/hub_v1/portal_altar_on.glb")
+const BOUNTY_BOARD=preload("res://assets/hub_v1/bounty_board.glb")
 const ELF=preload("res://assets/astral_preview_local/violet_astral_enchantress_source.glb")
 const STAFF=preload("res://assets/hub_v1/staff.glb")
 const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
@@ -44,9 +48,11 @@ var touches:Dictionary={}
 var blacksmith:Node3D
 var blacksmith_rig:Skeleton3D
 var hammer:Node3D
-var anvil:Node3D
 var workshop:Node3D
 var elf_actor:Node3D
+var portal_off_model:Node3D
+var portal_on_model:Node3D
+var portal_active:bool=false
 var loading_ready:=false
 ## Environment-only mode is used by the EXISTING world.gd gameplay runtime.
 ## Never instantiate a second player, camera, HUD, or input handler in this mode.
@@ -58,8 +64,10 @@ func _ready()->void:
         _boundary_fence()
         _buildings()
         _merchant_and_farm()
+        _training_dummies()
         _blacksmith()
         _elf_staff()
+        _portal_and_bounty()
         loading_ready=true
         set_process(false)
         set_physics_process(false)
@@ -71,8 +79,10 @@ func _ready()->void:
     _boundary_fence()
     _buildings()
     _merchant_and_farm()
+    _training_dummies()
     _blacksmith()
     _elf_staff()
+    _portal_and_bounty()
     _gnome_player()
     var saved_origin:=ConfigFile.new()
     if saved_origin.load("user://hero.cfg")==OK and str(saved_origin.get_value("hero","origin_id",""))=="unknown_shifter":
@@ -354,13 +364,15 @@ func _source_mesh_bounds(actor:Node3D)->AABB:
 func _find_skinned_rig(actor:Node)->Skeleton3D:
     return actor.find_child("Skeleton3D",true,false) as Skeleton3D
 
+func workshop_anvil_face()->Vector3:
+    return workshop.to_global(WORKSHOP_ANVIL_FACE)
+
 func _blacksmith()->void:
     blacksmith=MINOTAUR.instantiate() as Node3D
     blacksmith.name="IronhideMinotaurBlacksmith"
-    # Visible at the working side of the open-air shelter.
-    # Back and sideways relative to the workbench; anvil stays anchored
-    # while the full hammer trajectory is tested.
-    blacksmith.position=Vector3(29.95,0,-10.05)
+    # Fit the authored downswing to the anvil built into the workshop mesh.
+    var face:=workshop_anvil_face()
+    blacksmith.position=Vector3(face.x-0.9887,workshop.position.y,face.z+0.8267)
     blacksmith.rotation_degrees.y=180
     add_child(blacksmith)
     blacksmith_rig=_find_skinned_rig(blacksmith)
@@ -371,46 +383,23 @@ func _blacksmith()->void:
     if blacksmith_rig.get_bone_count()!=28:
         push_error("HUB_ASSET_GATE: Minotaur original 28-bone rig mismatch")
         return
-    var hand:int=blacksmith_rig.find_bone("mixamorig_RightHand")
-    if hand<0:
-        push_error("HUB_ASSET_GATE: Original right hand bone missing")
-        return
-    var attachment:=BoneAttachment3D.new()
-    attachment.name="OriginalRightHandGrip"
-    attachment.bone_name=blacksmith_rig.get_bone_name(hand)
-    blacksmith_rig.add_child(attachment)
-    hammer=MAUL.instantiate() as Node3D
-    hammer.name="TwoHandedMaul"
-    attachment.add_child(hammer)
-    hammer.scale=Vector3.ONE*0.83
-    hammer.rotation_degrees=Vector3(0,0,-90)
-    hammer.position=Vector3(0.30,-0.06,0.03)
-    # The user verified the complete supplied clip in Animation Lab. Its
-    # authored length is 1.833333s (56 original tracks). LINEAR looping
-    # interpolated the last pose straight into the first pose and appeared
-    # to cut off. A nonlooping DUPLICATE plays all authored frames, holds
-    # the last hammer pose for a brief beat, then replays on finish.
-    var idle_copy:=original_anims.get_animation("Heavy_Hammer_Swing").duplicate(true) as Animation
-    idle_copy.loop_mode=Animation.LOOP_NONE
-    idle_copy.length+=0.25
+    if not preload("res://minotaur_maul_equipment.gd").attach(blacksmith):return
+    hammer=blacksmith.find_child("TwoHandedMaul",true,false)
+    # Keep every authored frame. Add a moving recovery into the opening pose
+    # so the loop neither pads the impact with a hold nor snaps back.
+    var swing:=original_anims.get_animation("Heavy_Hammer_Swing")
+    var recovery:=swing.duplicate(true) as Animation
+    recovery.length=swing.length+0.32
+    recovery.loop_mode=Animation.LOOP_LINEAR
+    for track in recovery.get_track_count():
+        recovery.track_set_interpolation_loop_wrap(track,false)
+        if recovery.track_get_key_count(track)>0:
+            recovery.track_insert_key(track,recovery.length,swing.track_get_key_value(track,0))
     var lib:=AnimationLibrary.new()
-    lib.add_animation("HammerAtAnvil",idle_copy)
+    lib.add_animation("HammerAtAnvil",recovery)
     original_anims.add_animation_library("HubIdle",lib)
-    original_anims.animation_finished.connect(func(clip:StringName)->void:
-        if clip==&"HubIdle/HammerAtAnvil" and is_instance_valid(original_anims):
-            original_anims.play("HubIdle/HammerAtAnvil")
-    )
     original_anims.play("HubIdle/HammerAtAnvil")
     original_anims.speed_scale=1.0
-    # First-pass procedural anvil is a blacksmith workshop prop.
-    anvil=Node3D.new()
-    anvil.name="BlacksmithAnvil"
-    anvil.position=Vector3(30.30,0,-9.30)
-    add_child(anvil)
-    _simple_box(anvil,"AnvilTimberStand",Vector3(0.50,0.48,0.55),Vector3(0,0.24,0),Color("#56412d"))
-    _simple_box(anvil,"AnvilSteelBody",Vector3(0.72,0.22,0.38),Vector3(0,0.60,0),METAL)
-    _simple_box(anvil,"AnvilWorkingFace",Vector3(0.90,0.10,0.48),Vector3(0,0.77,0),Color("#777b7e"))
-    _simple_box(anvil,"AnvilHorn",Vector3(0.29,0.12,0.18),Vector3(0.57,0.69,0),METAL)
 
 func _elf_staff()->void:
     elf_actor=ELF.instantiate() as Node3D
@@ -443,6 +432,63 @@ func _elf_staff()->void:
             return
     animator.play("origin_retarget/Idle_03")
     print("HUB_VAELITH_ORIGINAL_IDLE_RETARGET_OK bones=",skeleton.get_bone_count())
+
+func _portal_and_bounty()->void:
+    # The two supplied portal models share identical geometry but have distinct
+    # authored OFF/ON PBR appearances. Keep both intact and switch visibility.
+    var portal:=Node3D.new()
+    portal.name="ArcanePortalNearVaelith"
+    portal.position=Vector3(8.5,0,1.5)
+    # The authored portal is approximately 3 m tall. Scale only its parent
+    # transform to add 2 m without rewriting either supplied GLB.
+    portal.scale=Vector3(1.0,5.0/3.0,1.0)
+    portal.rotation_degrees.y=180.0
+    add_child(portal)
+    portal_off_model=PORTAL_OFF.instantiate() as Node3D
+    portal_off_model.name="PortalOffState"
+    portal.add_child(portal_off_model)
+    portal_on_model=PORTAL_ON.instantiate() as Node3D
+    portal_on_model.name="PortalOnState"
+    portal_on_model.visible=false
+    portal.add_child(portal_on_model)
+    # Bake collision from the exact supplied OFF geometry, including each stair.
+    # Keep the collision independent of OFF/ON visibility and nonuniform scaling.
+    var faces:=PackedVector3Array()
+    for part in portal_off_model.find_children("*","MeshInstance3D",true,false):
+        for vertex in part.mesh.get_faces():
+            faces.append(global_transform.affine_inverse()*part.global_transform*vertex)
+    var portal_body:=StaticBody3D.new()
+    portal_body.name="PortalGeometryCollision"
+    var shape:=ConcavePolygonShape3D.new()
+    shape.set_faces(faces)
+    var collision:=CollisionShape3D.new()
+    collision.shape=shape
+    portal_body.add_child(collision)
+    add_child(portal_body)
+    # Preserve the existing solid gateway on both states, behind the landing.
+    _static_box(portal,"PortalSurfaceCollision",Vector3(0.0,1.65,-0.65),Vector3(2.15,2.0,0.16))
+    _portal_dirt_foundation()
+    set_portal_active(false)
+
+    # The cartographer's shrine serves as the bounty board, immediately beside
+    # Vaelith's standing area and facing the approach from the playable clearing.
+    var board:=BOUNTY_BOARD.instantiate() as Node3D
+    board.name="BountyBoardCartographersShrine"
+    board.position=Vector3(1.1,0,3.45)
+    board.rotation_degrees.y=0.0
+    add_child(board)
+    # The board is a solid world prop; keep the collision separate from the
+    # imported mesh/materials so its source asset remains untouched.
+    _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.0,2.5,1.0))
+    print("HUB_PORTAL_BOUNTY_READY portal_off_default=true portal_pos=",portal.position,
+        " bounty_board_pos=",board.position)
+
+func set_portal_active(active:bool)->void:
+    portal_active=active
+    if is_instance_valid(portal_off_model):
+        portal_off_model.visible=not active
+    if is_instance_valid(portal_on_model):
+        portal_on_model.visible=active
 
 func _gnome_player()->void:
     gnome_actor=CharacterBody3D.new()
@@ -706,3 +752,39 @@ func _exit_hub()->void:
         get_tree().change_scene_to_file("res://front_menu.tscn")
     else:
         get_tree().quit()
+
+func _training_dummies()->void:
+    var group:=Node3D.new()
+    group.name="TrainingDummies"
+    add_child(group)
+    var positions:=[Vector3(36,0,-5),Vector3(38,0,-5),Vector3(37,0,-3),Vector3(40,0,3),Vector3(39,0,10)]
+    for index in positions.size():
+        var dummy:=preload("res://training_dummy.gd").new()
+        dummy.name="TrainingDummy%d" % (index+1)
+        dummy.position=positions[index]
+        dummy.rotation_degrees.y=90
+        group.add_child(dummy)
+
+func _portal_dirt_foundation()->void:
+    var surface:=SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var points:Array[Vector3]=[]
+    for i in 40:
+        var angle:=TAU*float(i)/40.0
+        var irregular:=1.0+0.055*sin(angle*5.0)+0.035*cos(angle*9.0)
+        points.append(Vector3(cos(angle)*3.0*irregular,0.004,sin(angle)*2.45*irregular))
+    for i in points.size():
+        for p in [Vector3(0,0.004,0),points[(i+1)%points.size()],points[i]]:
+            surface.set_normal(Vector3.UP)
+            surface.set_uv(Vector2(p.x,p.z)/1.524)
+            surface.add_vertex(p)
+    var mesh:=MeshInstance3D.new()
+    mesh.name="PortalDirtFoundation"
+    mesh.mesh=surface.commit()
+    var dirt:=StandardMaterial3D.new()
+    dirt.albedo_texture=preload("res://generated_ground/dirt.png")
+    dirt.roughness=1.0
+    dirt.cull_mode=BaseMaterial3D.CULL_DISABLED
+    mesh.material_override=dirt
+    mesh.position=Vector3(8.5,0,1.5)
+    add_child(mesh)

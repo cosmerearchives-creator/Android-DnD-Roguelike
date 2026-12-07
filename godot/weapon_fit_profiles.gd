@@ -100,12 +100,14 @@ static func store_speed(item:String,variant:int,hand:String,clip:String,rate:flo
 	cfg.set_value(section,"speeds",speeds)
 	return cfg.save(LOCAL_FILE)==OK
 
-static func store_clip_transform(item:String,variant:int,hand:String,clip:String,position:Vector3,rotation:Vector3,scale:float)->bool:
+static func store_clip_transform(item:String,variant:int,hand:String,clip:String,position:Vector3,rotation:Vector3,scale:float,extras:Dictionary={})->bool:
 	var cfg:=ConfigFile.new()
 	cfg.load(LOCAL_FILE)
 	var section:=key(item,variant,hand)
 	var offsets:Dictionary=cfg.get_value(section,"clip_positions",_base(item,variant,hand).get("clip_positions",{}))
 	offsets[clip]={"position":[position.x,position.y,position.z],"rotation":[rotation.x,rotation.y,rotation.z],"scale":clampf(scale,0.05,5.0)}
+	for field in ["attachment_hand","finger_grips"]:
+		if extras.has(field):offsets[clip][field]=extras[field]
 	cfg.set_value(section,"clip_positions",offsets)
 	return cfg.save(LOCAL_FILE)==OK
 
@@ -120,6 +122,8 @@ static func effective(item:String,variant:int,hand:String,clip:String="")->Dicti
 	if pos.size()==3:p["position"]=Vector3(pos[0],pos[1],pos[2])
 	if rot.size()==3:p["rotation"]=Vector3(rot[0],rot[1],rot[2])
 	p["scale"]=float(row.get("scale",p.scale))
+	for field in ["attachment_hand","finger_grips"]:
+		if row.has(field):p[field]=row[field]
 	return p
 
 static func export_defaults()->String:

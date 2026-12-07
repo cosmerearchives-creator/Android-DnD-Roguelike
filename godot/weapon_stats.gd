@@ -14,7 +14,6 @@ const RAW := {
     "mace": [1,6,"bludgeoning","simple",5.0,[]],
     "quarterstaff": [1,6,"bludgeoning","simple",0.2,["versatile"],0,0,8],
     # User-provided visual staff, no unapproved magical properties or bonuses.
-    "mindcrystal_staff": [1,6,"bludgeoning","simple",0.2,["versatile"],0,0,8],
     "sickle": [1,4,"slashing","simple",1.0,["light"]],
     "spear": [1,6,"piercing","simple",1.0,["thrown","versatile"],20,60,8],
     "light_crossbow": [1,8,"piercing","simple",25.0,["ammunition","loading","two-handed"],80,320],
@@ -47,6 +46,7 @@ const RAW := {
 }
 ## These are 2014 PHB starting proficiencies, not a new class-creation UI.
 const CLASSES := {
+    "Artificer":["simple"],
     "Barbarian":["simple","martial"],
     "Bard":["simple","hand_crossbow","longsword","rapier","shortsword"],
     "Cleric":["simple","martial"],
@@ -72,7 +72,7 @@ const RACE_WEAPONS := {
 }
 ## Hobgoblin's choice of two martial weapons is NOT auto-assigned.
 static func data(id:String)->Dictionary:
-    var row:Variant=RAW.get(id,[])
+    var row:Variant=RAW.get("quarterstaff" if id=="mindcrystal_staff" else id,[])
     if not row is Array or row.is_empty():return {}
     return {
         "damage_dice":int(row[0]),"damage_sides":int(row[1]),

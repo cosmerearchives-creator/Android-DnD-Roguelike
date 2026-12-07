@@ -34,7 +34,9 @@ func _run()->void:
     if new_button==null or enter_button==null:_fail("Main menu actions absent");return
     print("RESTORED_GAMEPLAY_MENU_OK ",chosen)
     new_button.pressed.emit()
-    await _frame_count(5)
+    for wait_index in 600:
+        await process_frame
+        if not root.get_node("ForestLoading").visible and current_scene!=menu:break
     var selector:=current_scene
     if selector==null or selector.name!="OriginCharacterSelect":
         # The actual node name is not constrained, just must have the ROSTER.
@@ -47,24 +49,19 @@ func _run()->void:
     for expected in ["Race","Subrace","Class"]:
         selector._proceed()
         if selector.current_step!=expected:_fail("creator did not reach "+expected+": "+selector.current_step);return
-    if chosen=="gnome":
+    for expected in ["Cantrips","Spells","Features"]:
         selector._proceed()
-        if selector.current_step!="Cantrips":_fail("Gnome Wizard cantrip step absent");return
-        if selector.action_button.disabled:
-            _fail("Cantrip catalog still requires choices");return
-        selector._proceed()
-        if selector.current_step!="Spells":_fail("Wizard spellbook step absent");return
-        if selector.action_button.disabled:
-            _fail("Spell catalog still requires six choices");return
-        selector._proceed()
-    else:
-        selector._proceed()
+        if selector.current_step!=expected:_fail("Reference page missing: "+expected);return
+        if selector.action_button.disabled:_fail("Reference page blocks progression: "+expected);return
+    selector._proceed()
     if selector.current_step!="Background":_fail("Hermit step absent: "+str(selector.current_step));return
     selector._proceed()
     if selector.current_step!="Abilities":_fail("Ability step absent");return
     if chosen=="gnome" and selector._points_remaining()!=0:_fail("Gnome default point buy incomplete");return
     selector._proceed()
-    await _frame_count(7)
+    for wait_index in 600:
+        await process_frame
+        if not root.get_node("ForestLoading").visible and current_scene!=selector:break
     var saved:=ConfigFile.new()
     if saved.load("user://hero.cfg")!=OK:_fail("hero.cfg not written");return
     if str(saved.get_value("hero","origin_id",""))!=str(info["id"]):
@@ -94,7 +91,7 @@ func _run()->void:
     if str(hub.player_character.get("origin_id",""))!=str(info["id"]):
         _fail("Wrong saved playable pawn: "+str(hub.player_character.get("origin_id")));return
     var rig:Skeleton3D=hub.player.find_child("Skeleton3D",true,false) as Skeleton3D
-    if rig==null or rig.get_bone_count()!=28 or hub.origin_source_anim==null:
+    if rig==null or rig.get_bone_count()!=(58 if chosen=="gnome" else 28) or hub.origin_source_anim==null:
         _fail("Original source rig/animation missing");return
     for source_clip in (["Walking","Running","Punch_Combo"] if chosen=="shifter" else ["Walking","Running","Attack"]):
         if not hub.origin_source_anim.has_animation(source_clip):
@@ -134,7 +131,7 @@ func _run()->void:
         _fail("Inventory 3D portrait was not populated");return
     var original_portrait:Node3D=portrait_container.get_child(0) as Node3D
     var avatar_rig:=original_portrait.find_child("Skeleton3D",true,false) as Skeleton3D
-    if avatar_rig==null or avatar_rig.get_bone_count()!=28:
+    if avatar_rig==null or avatar_rig.get_bone_count()!=(58 if chosen=="gnome" else 28):
         _fail("Inventory portrait not using original 28-bone avatar");return
     if chosen=="gnome":
         var portrait_grip:=avatar_rig.get_node_or_null("GnomeMindcrystalStaffGrip") as BoneAttachment3D
@@ -150,9 +147,31 @@ func _run()->void:
         # PC mode intentionally ignores mobile stick; exercise original PC input
         # in the graphical test instead of fabricating controller movement.
         if not bool(hub.pc_mode):_fail("Original player did not move");return
+    assert(hub.enemies.mobs.size()==5)
+    var dummy=hub.enemies.mobs[0].body
+    hub.player.global_position=dummy.global_position+Vector3(-1,0,0)
+    hub.locked_target=dummy
+    for strike_index in range(8):
+        hub.player_actions=preload("res://combat_action_rules.gd").initial()
+        hub._attack_once()
+    assert(dummy.hit_count>0)
+    assert(hub.enemies.corpses.is_empty())
+    if not FileAccess.file_exists("res://project.godot"):
+        assert(not FileAccess.file_exists("res://mobile_textures/generated_ground/grass.png"))
+    print("DUMMY_NORMAL_ATTACK_OK hits=",dummy.hit_count)
     print("RESTORED_GAMEPLAY_CREATED_HUB_OK origin=",info["id"]," class=",sheet.get("class")," bones=",rig.get_bone_count()," saved=",saved.get_value("hero","generation"))
+    if DisplayServer.get_name()!="headless":
+        hub.set_physics_process(false)
+        hub.player.position=Vector3(8.5,0,-1.8)
+        hub.camera.position=Vector3(14,4.2,-5)
+        hub.camera.look_at(Vector3(8.5,1.6,1.5))
+        await _frame_count(35)
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png("user://full-hub-verification.png")
     hub._leave_world()
-    await _frame_count(5)
+    for wait_index in 600:
+        await process_frame
+        if not root.get_node("ForestLoading").visible and current_scene!=menu:break
     menu=current_scene
     var enter_again:=_button(menu,"Enter Hub")
     if enter_again==null:_fail("Back to main menu missing");return
@@ -165,6 +184,14 @@ func _run()->void:
     # Test the normal in-game route out of the loaded hub, and only then
     # terminate the test SceneTree. Packed immediate scene quitting can race
     # rendering-resource destruction even though regular hub exit is clean.
+    if DisplayServer.get_name()!="headless":
+        hub.set_physics_process(false)
+        hub.player.position=Vector3(8.5,0,-1.8)
+        hub.camera.position=Vector3(14,4.2,-5)
+        hub.camera.look_at(Vector3(8.5,1.6,1.5))
+        await _frame_count(35)
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png("user://full-hub-verification.png")
     hub._leave_world()
     await _frame_count(12)
     if current_scene==null or not is_instance_valid(_button(current_scene,"New Character")):

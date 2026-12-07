@@ -1,8 +1,9 @@
 extends Node3D
+signal enemy_defeated(body:CharacterBody3D)
+var encounter_only:bool=false
 ## Lightweight roaming enemy population for the first forest.
 ## Uses the same imported animation clips as the Bestiary.
 const FOOT := 0.3048
-const GOBLINS = preload("res://goblin_variants.gd") # legacy bestiary/test resources, no world spawns
 const RACES = preload("res://race_catalog.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
@@ -113,10 +114,7 @@ func _initial_spawn() -> void:
 	# deferred frame. Thread-load the three distinct source scenes, then
 	# introduce one mob every few frames without changing total population.
 	TRACE.note_event("enemy source requests begin")
-	if arena_mode:
-		starting_scenes = [HOSTILE_MODEL]
-	else:
-		starting_scenes = [BEETLE,TWIG_BLIGHT,HOSTILE_MODEL]
+	starting_scenes = [BEETLE,TWIG_BLIGHT]
 	for path in starting_scenes:
 		if scenes.has(path) or not ResourceLoader.exists(path): continue
 		if DisplayServer.get_name() == "headless":
@@ -148,16 +146,10 @@ func _startup_assets_ready() -> bool:
 	return ready
 
 func _spawn_random() -> void:
-	if arena_mode:
-		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
-		return
-	var roll := rng.randf()
-	if roll < 0.23:
-		_spawn(BEETLE, "Fire Beetle")
-	elif roll < 0.43:
-		_spawn(TWIG_BLIGHT, "Twig Blight")
+	if rng.randf()<0.5:
+		_spawn(BEETLE,"Fire Beetle")
 	else:
-		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
+		_spawn(TWIG_BLIGHT,"Twig Blight")
 
 func _bounds(node: Node3D, parent_transform: Transform3D) -> Vector2:
 	var t := parent_transform * node.transform
@@ -399,6 +391,9 @@ func _animator(node: Node) -> AnimationPlayer:
 	return null
 
 func _set_anim(mob: Dictionary, state: String) -> void:
+	if bool(mob.get("native_bounty",false)):
+		preload("res://bounty_goblin_actor.gd").animate(mob,state)
+		return
 	var anim: AnimationPlayer = mob.animator
 	if not is_instance_valid(anim): return
 	# The physics loop can request the same animation sixty times a second.
@@ -455,6 +450,7 @@ func _is_visual_attack_playing(mob:Dictionary) -> bool:
 	var anim:AnimationPlayer=mob.animator
 	if not is_instance_valid(anim) or not anim.is_playing():return false
 	var state:String=anim.current_animation
+	if bool(mob.get("native_bounty",false)):return state=="Triple_Combo_Attack"
 	return state.begins_with("Attack_") or state=="Axe_Spin_Attack"
 
 func flat_distance(a: Vector3, b: Vector3) -> float:
@@ -507,14 +503,17 @@ func mob_passive_perception(mob:Dictionary,hearing:bool=false)->int:
 	return STEALTH.passive(int(stats.get("wisdom",10)),proficient,false,light_penalty)
 
 func mob_raw_can_see_player(mob:Dictionary)->bool:
+	if bool(mob.get("training_dummy",false)):return false
 	if not is_instance_valid(world_lighting) or not is_instance_valid(player):return true
-	if CONDITIONS.has_condition(player_conditions,"invisible"):return false
+	if not world_lighting._faerie_fire_marks(player) and CONDITIONS.has_condition(player_conditions,"invisible"):return false
 	var body:CharacterBody3D=mob.get("body",null)
 	if not is_instance_valid(body):return false
 	var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
 	if float(mob.get("stats",{}).get("blindsight_ft",0.0))<distance_ft and world_lighting.fog_obscures(body.global_position+Vector3.UP,player.global_position+Vector3.UP):
 		return false
-	return LIGHTING.senses_visible(world_lighting._light_at(player.global_position),
+	var local_light:int=world_lighting._light_at(player.global_position)
+	if world_lighting._faerie_fire_marks(player):local_light=maxi(local_light,LIGHTING.DIM)
+	return LIGHTING.senses_visible(local_light,
 		distance_ft,mob.get("racial_profile",{}),mob.get("stats",{}),
 		world_lighting._line_blocked(body,player))
 
@@ -550,6 +549,7 @@ func player_hides()->void:
 func register_player_noise(kind:String)->void:
 	if not is_instance_valid(player):return
 	for mob in mobs:
+		if bool(mob.get("training_dummy",false)):continue
 		if int(mob.get("hp",0))<=0:continue
 		var body:CharacterBody3D=mob.get("body",null)
 		if not is_instance_valid(body):continue
@@ -566,6 +566,7 @@ func register_player_noise(kind:String)->void:
 
 func register_spell_noise(point:Vector3)->void:
 	for mob in mobs:
+		if bool(mob.get("training_dummy",false)):continue
 		var body:CharacterBody3D=mob.body
 		if not target_is_alive(body) or not STEALTH.sound_heard("booming_voice",flat_distance(body.global_position,point)/FOOT,false,CONDITIONS.has_condition(mob.get("conditions",[]),"deafened")):continue
 		mob["last_known"]=point
@@ -596,7 +597,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		if mob.body != target: continue
 		outcome.valid = true
 		outcome.kind = str(mob.kind)
-		mob.provoked = true
+		mob.provoked = not bool(mob.get("training_dummy",false))
 		var attacker_status:Array=attack_stats.get("conditions",[])
 		var defender_status:Array=mob.get("conditions",[])
 		var distance_ft:float=flat_distance(player.global_position,target.global_position)/FOOT
@@ -605,6 +606,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			mob_can_see_player(mob),bool(attack_stats.get("melee",true)),
 			float((mob.get("actions",{}) as Dictionary).get("dodge",0.0))>0.0)
 		var roll:Dictionary
+		var sneak_attack:=false
 		var save:String=str(attack_stats.get("saving_throw",""))
 		if bool(attack_stats.get("automatic_hit",false)):
 			roll={"hit":true,"critical":false}
@@ -615,15 +617,19 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		else:
 			var guided:bool=float(mob.get("guiding_bolt_left",0.0))>0.0
 			if guided:mob.erase("guiding_bolt_left")
+			var advantage:bool=bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage) or guided
+			var disadvantage:bool=bool(attack_stats.get("disadvantage",false)) or bool(modifiers.disadvantage)
+			sneak_attack=bool(attack_stats.get("rogue_sneak_attack",false)) and advantage and not disadvantage
 			roll=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
-				bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage) or guided,
-				bool(attack_stats.get("disadvantage",false)) or bool(modifiers.disadvantage),
-				bool(attack_stats.get("halfling_lucky",false)))
+				advantage,disadvantage,bool(attack_stats.get("halfling_lucky",false)))
 			roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 		outcome.hit = bool(roll.hit)
 		outcome.critical = bool(roll.critical)
 		if bool(roll.hit):
 			var raw_damage:int=int(attack_stats.shared_damage) if attack_stats.has("shared_damage") else COMBAT.damage_roll(rng,attack_stats,bool(roll.critical))
+			if sneak_attack:
+				raw_damage+=COMBAT.damage_roll(rng,{"damage_dice":1,"damage_sides":6},bool(roll.critical))
+				outcome["sneak_attack"]=true
 			if bool(outcome.get("saved",false)):raw_damage=int(raw_damage/2)
 			var defending_race:Dictionary=mob.get("racial_profile",{})
 			var resist:Array=CORE.resistances(str(defending_race.get("race","")),str(defending_race.get("subrace","")))
@@ -637,6 +643,15 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			outcome.damage = damage
 			outcome.remaining_hp = int(mob.hp)
 			outcome.defeated = int(mob.hp) == 0
+			if bool(mob.get("training_dummy",false)):
+				target.react_to_hit(player.global_position,damage)
+				if outcome.defeated:
+					mob.hp=int(mob.max_hp)
+					mob["conditions"]=[]
+					outcome.remaining_hp=int(mob.hp)
+					outcome.defeated=false
+					outcome["practice_reset"]=true
+				return outcome
 			if outcome.defeated:
 				_defeat_index(index)
 			else:
@@ -743,6 +758,7 @@ func _defeat_index(index: int) -> void:
 		if on_kill.is_valid(): on_kill.call(cleared_goblins)
 	var body: CharacterBody3D = mob.body
 	mobs.remove_at(index)
+	if is_instance_valid(body):enemy_defeated.emit(body)
 	if not is_instance_valid(body):return
 	if str(mob.kind)!=HOSTILE_KIND or str(mob.get("weapon",""))=="":
 		body.queue_free()
@@ -827,6 +843,7 @@ func _mob_acrobatics(mob:Dictionary)->int:
 func apply_target_condition(target:CharacterBody3D,id:String,source:String="",
 		duration:float=-1.0,save_ability:String="",save_dc:int=0)->bool:
 	var mob:Dictionary=_mob_for(target)
+	if bool(mob.get("training_dummy",false)):return false
 	if mob.is_empty() or not CONDITIONS.valid_condition(id):
 		return false
 	mob["conditions"]=CONDITIONS.add_condition(mob.get("conditions",[]),
@@ -842,6 +859,7 @@ func clear_target_condition(target:CharacterBody3D,id:String,source:String="")->
 func player_grapple(target:CharacterBody3D,attacker_size:String,free_hand:bool,
 		athletics_bonus:int)->bool:
 	var mob:Dictionary=_mob_for(target)
+	if bool(mob.get("training_dummy",false)):return false
 	if mob.is_empty() or not is_instance_valid(player):
 		return false
 	var distance:float=flat_distance(player.global_position,target.global_position)
@@ -862,6 +880,7 @@ func clear_grapple_from_player(target:CharacterBody3D)->void:
 func player_shove(target:CharacterBody3D,attacker_size:String,athletics_bonus:int,
 		knock_prone:bool=false)->bool:
 	var mob:Dictionary=_mob_for(target)
+	if bool(mob.get("training_dummy",false)):return false
 	if mob.is_empty() or not is_instance_valid(player):
 		return false
 	var distance:float=flat_distance(player.global_position,target.global_position)
@@ -946,6 +965,7 @@ func _mob_repeat_save(row:Dictionary,mob:Dictionary)->bool:
 	return int(roll.total)>=int(row.get("save_dc",0))
 
 func _enemy_reaction_attack(mob:Dictionary)->void:
+	if bool(mob.get("training_dummy",false)):return
 	if not ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[]),"reaction"):
 		return
 	if CONDITIONS.has_condition(mob.get("conditions",[]),"blinded") or CONDITIONS.has_condition(player_conditions,"invisible"):
@@ -956,8 +976,11 @@ func _enemy_reaction_attack(mob:Dictionary)->void:
 		mob.get("conditions",[]),player_conditions,
 		flat_distance(mob.body.global_position,player.global_position)/FOOT,
 		true,not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
+	var disadvantage:bool=bool(modifiers.disadvantage) or _protection_disadvantage(mob) or mob.has("chill_undead_left")
+	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
+		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
-		bool(modifiers.advantage),bool(modifiers.disadvantage) or _protection_disadvantage(mob) or mob.has("chill_undead_left"))
+		bool(modifiers.advantage) or (is_instance_valid(world_lighting) and world_lighting._faerie_fire_marks(player) and mob_can_see_player(mob)),disadvantage)
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
 	var critical:bool=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
@@ -999,6 +1022,7 @@ func _sanctuary_blocks(mob:Dictionary,cost:String)->bool:
 	return true
 
 func _enemy_attack(mob: Dictionary) -> void:
+	if bool(mob.get("training_dummy",false)):return
 	if not CONDITIONS.can_act(mob.get("conditions",[])):return
 	if _sanctuary_blocks(mob,"action"):return
 	for charm in CONDITIONS.sources(mob.get("conditions",[]),"charmed"):
@@ -1013,8 +1037,11 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting):
 		var distance_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
 		vision_penalty=LIGHTING.sunlight_disadvantage(racial,world_lighting._sunlight_at(mob.body.global_position),world_lighting._sunlight_at(player.global_position))
+	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left")
+	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
+		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
-		bool(modifiers.advantage),bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left"),str(racial.get("race",""))=="Halfling")
+		bool(modifiers.advantage) or (is_instance_valid(world_lighting) and world_lighting._faerie_fire_marks(player) and mob_can_see_player(mob)),disadvantage,str(racial.get("race",""))=="Halfling")
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
@@ -1050,7 +1077,7 @@ func _advance_initial_spawn(delta: float) -> void:
 	initial_timer -= delta
 	if initial_timer > 0.0 or not _startup_assets_ready(): return
 	if arena_mode:
-		_spawn(HOSTILE_MODEL,HOSTILE_KIND)
+		_spawn(TWIG_BLIGHT,"Twig Blight")
 	elif initial_index == 0:
 		_spawn(BEETLE,"Fire Beetle")
 	elif initial_index == 1:
@@ -1077,7 +1104,7 @@ func _physics_process(delta: float) -> void:
 		spawn_clock += delta*float(gameplay_speed)
 		if spawn_clock >= SPAWN_INTERVAL:
 			spawn_clock = 0.0
-			if not single_enemy_test and mobs.size() < (3 if arena_mode else MAX_ENEMIES):
+			if not encounter_only and not single_enemy_test and mobs.size() < (3 if arena_mode else MAX_ENEMIES):
 				_spawn_random()
 	for index in range(mobs.size()-1,-1,-1):
 		var mob: Dictionary = mobs[index]
@@ -1122,7 +1149,7 @@ func _physics_process(delta: float) -> void:
 					anim_tree.advance(float(mob.get("mobile_anim_elapsed",0.0)))
 					mob.mobile_anim_elapsed=0.0
 					anim_tree.process_callback=AnimationTree.ANIMATION_PROCESS_IDLE
-		if distance > MAX_RANGE:
+		if distance > MAX_RANGE and not bool(mob.get("native_bounty",false)):
 			body.queue_free()
 			mobs.remove_at(index)
 			continue
@@ -1160,6 +1187,8 @@ func _physics_process(delta: float) -> void:
 			mob.direction = Vector3(cos(move_angle),0,sin(move_angle)) if rng.randf()>0.18 else Vector3.ZERO
 		var stats: Dictionary = mob.stats
 		var hostile:bool=(bool(stats.aggressive) or bool(mob.provoked)) and distance<=float(stats.notice_m)
+		# A ranged hit pulls only the struck bounty guard; untouched guards stay put.
+		if bool(mob.get("native_bounty",false)) and bool(mob.provoked):hostile=true
 		var contact:bool=mob_can_see_player(mob) if is_instance_valid(world_lighting) else true
 		if hostile:hostile=contact
 		mob["awareness_timer"]=maxf(0.0,float(mob.get("awareness_timer",0.0))-tick_delta*float(gameplay_speed))
@@ -1171,7 +1200,7 @@ func _physics_process(delta: float) -> void:
 		elif str(mob.get("awareness",""))=="detected":
 			mob["awareness"]="searching"
 		if float(mob.awareness_timer)<=0.0 and not hostile:mob["awareness"]="unaware"
-		var direction: Vector3 = mob.direction
+		var direction: Vector3 = Vector3.ZERO if bool(mob.get("native_bounty",false)) else mob.direction
 		var command:=str(mob.get("command_active","")) if mob.has("command_left") else ""
 		if command!="":
 			var approach:=player.global_position-body.global_position
@@ -1205,7 +1234,7 @@ func _physics_process(delta: float) -> void:
 				if mob_raw_can_see_player(mob) and is_instance_valid(world_lighting) and bool(world_lighting.player_hidden) and STEALTH.notice_hidden(int(world_lighting.player_stealth_total),int(die.total)):
 					mob["player_detected"]=true
 					mob["awareness"]="detected"
-		elif distance > 24.0:
+		elif distance > 24.0 and not bool(mob.get("native_bounty",false)):
 			direction = player.global_position-body.global_position
 			direction.y=0.0
 			direction=direction.normalized()
@@ -1267,3 +1296,14 @@ func defeat_nearest(range_meters: float) -> bool:
 	if nearest == null: return false
 	var result := damage_target(nearest, COMBAT.TEST_PLAYER)
 	return bool(result.get("defeated",false))
+
+func register_training_targets(targets:Node3D,hero:CharacterBody3D)->void:
+	player=hero
+	for body in targets.get_children():
+		if not body is CharacterBody3D or not body.has_method("react_to_hit"):continue
+		if not mob_for_target(body).is_empty():continue
+		var stats:Dictionary={"ac":10,"hp":100,"size":"Medium","creature_type":"object","strength":10,"dexterity":10,"constitution":10,"intelligence":1,"wisdom":1,"charisma":1,"speed_ft":0,"notice_m":0.0,"aggressive":false,"xp":0}
+		mobs.append({"body":body,"kind":"Training Dummy","training_dummy":true,"stats":stats,"hp":100,"max_hp":100,"base_max_hp":100,
+			"conditions":[],"actions":ACTIONS.initial(),"concentration":{},"racial_profile":{},"race":"","subrace":"","weapon":"",
+			"provoked":false,"awareness":"unaware","hidden":false,"player_detected":false,"spotted_by_player":true,
+			"grappling_player":false,"animator":null,"layered":null,"attack_anim":0.0})

@@ -473,3 +473,36 @@ User original assets byte-identical, skeletons, 28-bone rest poses/weights and e
 original 29x 256px SVG action/damage icons under godot/assets/action_icons/; existing colored original spell
 art reused. The shared grass source res://generated_ground/grass.png is unchanged and lossless. No source
 textures downscaled or compressed.
+
+
+## Gnome finger grip local review
+Added a derived unknown_gnome_grip.glb with all 28 original joints plus 30 finger joints, three per digit on both hands. Original GLB hash 8534c36ae99e443371cf3aba00b6d0bcc7289e5997de4084f4a1b0ac059ce03c remains unchanged. All original binary data, source animation tracks, vertex positions, UVs, normals and three embedded texture channels are preserved. Hand skin weights are extended to the added joints. Original hierarchy references and names are retained.
+
+Weapon Fitting now provides Weapon and Hands tabs, per-animation attachment hand, independent hand grip toggles, five curl sliders per hand, and camera focus buttons. Saved fits drive the Gnome staff and finger modifier in gameplay and inventory. Other origin rigs remain at their existing source configuration. Settings are stored in the existing local weapon_fits.cfg with an origin-specific key.
+
+Validation passed original rig/rest preservation, joint count, finger posing, left/right attachment, saved settings, packaged NVIDIA rendering and full menu/creator/hub/reload flow. Existing headless world shutdown resource warnings remain. Hand appearance is a local review candidate, with possible clipping at high curls or poorly aligned staff offsets. Arm IK and click-to-place weapon grip targets remain future work.
+
+
+## Training dummies and mobile texture baseline
+Local Windows build Training Dummy Update contains five source Straw Target Dummy instances east of the workshop/house. Three are grouped at (36,-5), (38,-5), (37,-3), and two are farther away at (40,3), (39,10), in world XZ metres. The byte-identical source GLB SHA256 is 6c6c477f8bd5daf30272a101bb942785f259495f9c5da98afeb855d06802a5d1. All eight source joints, skin bindings and original 2048-square PBR textures are retained. No source animation clips were supplied. An additive damped hit reaction moves the three upper branches while preserving the root and lower branch. Vertices below 0.4m have zero weights on the moved branches.
+
+Practice targets use AC 10 and 100 health, reset on depletion, accept normal weapon and spell damage, and remain passive with no loot/rewards. Movement reactions and forced displacement are disabled for the anchored targets. Packaged graphics, damage, repeated-hit reset, lower-bone preservation, normal weapon entry point, hub creation and reload checks passed. Legacy headless world shutdown resource warnings remain.
+
+The source mobile_textures directory preserves 71 current ground, hub, origin and Astral Elf image files byte-for-byte (311865717 source bytes). mobile_texture_manifest.json records paths, dimensions and SHA256. The Mobile textures editor export plug-in substitutes these resources in Android exports and omits the snapshot copies from desktop packages. Texture-selection and all-file hash checks passed. Physical Android install/render verification remains pending. Current ground tiles are 512 square, most characters/buildings/dummy maps 2048 square, staff/wagon maps 4096 square, cow colour 8192 square with 4096 normal and packed material maps. Terrain helper atlases are 1024x768 and 1560x1040.
+
+
+## 2026-12-07 — Arcane portal and cartographer bounty board (LOCAL)
+
+Imported the three user-supplied Meshy ZIPs. Source ZIPs are preserved byte-for-byte under assets-source/hub_portal_bounty_2026_12_07. SHA256: Portal OFF 1C16BC8D3A4C39C574BA45E7182653A6D6460CE98D46AE45B8ABA68FD4ED6C2C; Portal ON 539E6F4B3B8D42F0B5AE2FF23E3E203BF2163D840F5C602EA0E65867D3ECC0BD; Cartographer shrine AD8BE16A76D1B1DEBF60C87E4690273C36A2E5FB57A063C6147582DA5E8FB0.
+
+Each source FBX is a static, unrigged mesh (no skeleton/animation was supplied or required). Portal OFF and ON geometry match: 4,912 vertices / 4,627 faces, approx 4.365m wide x 3.0m high x 2.736m deep after Y-up conversion. Bounty shrine: 3,671 vertices / 3,676 faces, approx 3.188m wide x 2.5m high x 1.020m deep. Four source PBR maps per asset are 2048x2048 (albedo, normal, metallic, roughness); maps were explicitly bound from the supplied ZIP extraction and embedded into each GLB. No resizing or lossy conversion. Blender 5.3 GLBs: godot/assets/hub_v1/portal_altar_off.glb, portal_altar_on.glb, bounty_board.glb. Godot scene import settings disable mesh compression and generated LODs; extracted PNG import uses lossless compress/mode=0.
+
+Hub placement relative to Vaelith (4.2,0,1.5): portal center (8.5,0,1.5), cartographer bounty board center (1.1,0,3.45). Both appear in normal hub and scenery-only hub. Portal starts OFF; hub_v1.gd exposes set_portal_active(bool) to swap the two matching models without reloading. No player interaction, teleport destination, quest logic or board UI was specified or added; those remain future gameplay work. active_hub_models.json updated.
+
+Godot 4.5.1 editor import/reimport completed exit 0. Windows Local resource pack export completed exit 0; PCK contains all three new GLB paths. A full EXE export was blocked because the Godot 4.5.1 Windows export templates are missing at the configured AppData template location, so the current Windows executable was copied unchanged from the latest Training Dummy Update package and paired with the newly exported PCK. New local package folder: Documents/ChatGPT/Android DnD Roguelike/Forests of Hell - Full Local PC Build/Portal and Bounty Update. The Play Forests of Hell.cmd launcher now targets that folder and continues to use the existing Playtest Profile. Previous build folders and saves preserved. Version remains 0.3.280 / build 301. No commit, push, tag or publication.
+
+Validation limits: source/editor import and PCK resource inclusion passed. The attempted automated hub scene smoke did not produce its expected test marker; packaged headless startup exited with inherited ObjectDB/resource-leak warnings. No successful visual GPU capture, in-game portal-state toggle, collision/interaction test or manual PC playtest is claimed. The portal state setter is present but has no player-facing trigger. Verify placement/orientation and visual appearance in the local Windows launcher; install matching export templates before rebuilding the standalone EXE itself.
+
+
+## 2026-12-07 - Local goblin bounty baseline
+Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.

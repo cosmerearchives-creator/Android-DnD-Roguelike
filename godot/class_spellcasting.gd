@@ -7,11 +7,15 @@ const REST=preload("res://rest_rules.gd")
 const MANA:="mana"
 const FIRST_LEVEL_SLOTS:=MANA
 const ARCANE_RECOVERY:="wizard_arcane_recovery"
+const WARDING_FLARE:="warding_flare_uses"
 const WAR_PRIEST:="war_priest_uses"
 const ONE_DAY:=86400.0
 
 static func is_caster(class_id:String)->bool:
-	return class_id in ["Wizard","Cleric"]
+	return class_id in ["Wizard","Cleric","Artificer"]
+
+static func light_domain(record:Dictionary)->bool:
+	return str(record.get("subclass",""))=="Light Domain"
 
 static func casting_modifier(class_id:String,scores:Dictionary)->int:
 	return CORE.modifier(int(scores.get(SPELLS.ability(class_id),10)))
@@ -38,13 +42,18 @@ static func prepared(class_id:String,_scores:Dictionary,_spellbook:Array,_select
 	return SPELLS.first_level(class_id) if is_caster(class_id) else []
 
 static func available_spells(class_id:String,record:Dictionary)->Array:
-	if not is_caster(class_id):return []
 	var unlocked:Array=SPELLS.cantrips(class_id)
+	if str(record.get("race",""))=="Aasimar" and "Light" not in unlocked:unlocked.append("Light")
+	if not is_caster(class_id):return unlocked
 	# Preserve racial cantrips without needing Wizard cantrip selection.
 	if str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome":
 		if "Minor Illusion" not in unlocked:unlocked.append("Minor Illusion")
 	if int(record.get("level",1))>=1:
-		for spell in SPELLS.first_level(class_id):
+		var regular:Array=SPELLS.first_level(class_id)
+		if class_id=="Cleric" and light_domain(record):
+			regular.erase("Divine Favor")
+			regular.append_array(["Burning Hands","Faerie Fire"])
+		for spell in regular:
 			if spell not in unlocked:unlocked.append(spell)
 	return unlocked
 
@@ -123,7 +132,7 @@ static func preferred_reaction(priority: Array[String], eligible: Array[String])
 		if name in eligible: return name
 	return ""
 
-static func register_resources(class_id:String,scores:Dictionary,state:Dictionary)->void:
+static func register_resources(class_id:String,scores:Dictionary,state:Dictionary,record:Dictionary={})->void:
 	if not is_caster(class_id):return
 	var resources:Dictionary=state.get("resources",{}).duplicate(true)
 	# Preserve resources from older slot-based saves without duplicating points.
@@ -133,7 +142,8 @@ static func register_resources(class_id:String,scores:Dictionary,state:Dictionar
 	state["resources"]=resources
 	REST.register_resource(state,MANA,2,"long")
 	if class_id=="Cleric":
-		REST.register_resource(state,WAR_PRIEST,maxi(1,casting_modifier(class_id,scores)),"long")
+		var resource:=WARDING_FLARE if light_domain(record) else WAR_PRIEST
+		REST.register_resource(state,resource,maxi(1,casting_modifier(class_id,scores)),"long")
 
 static func remaining(state:Dictionary,id:String)->int:
 	return int(state.get("resources",{}).get(id,{}).get("remaining",0))
@@ -152,7 +162,7 @@ static func recover_arcane_slot(state:Dictionary,elapsed:float)->bool:
 	return true
 
 # An effect enters the menu only when its full base effect has a live resolver.
-const LIVE := ["Fire Bolt","Poison Spray","Sacred Flame","Inflict Wounds","Cure Wounds","Healing Word","Blade Ward","Mage Armor","False Life","Shield of Faith","Divine Favor","Longstrider","Guiding Bolt","Ray of Frost","Ray of Sickness","Burning Hands","Thunderwave","Shield","Magic Missile","Sleep","Grease","Fog Cloud","Detect Magic","Bless","Resistance","Sanctuary","Shocking Grasp","Expeditious Retreat","Guidance","Light","Acid Splash","True Strike","Jump","Bane","Witch Bolt","Chromatic Orb","Protection from Evil and Good","Command","Chill Touch","Create or Destroy Water","Thaumaturgy"]
+const LIVE := ["Fire Bolt","Poison Spray","Sacred Flame","Inflict Wounds","Cure Wounds","Healing Word","Blade Ward","Mage Armor","False Life","Shield of Faith","Divine Favor","Longstrider","Guiding Bolt","Ray of Frost","Ray of Sickness","Burning Hands","Thunderwave","Shield","Magic Missile","Sleep","Grease","Fog Cloud","Faerie Fire","Detect Magic","Bless","Resistance","Sanctuary","Shocking Grasp","Expeditious Retreat","Guidance","Light","Acid Splash","True Strike","Jump","Bane","Witch Bolt","Chromatic Orb","Protection from Evil and Good","Command","Chill Touch","Create or Destroy Water","Thaumaturgy"]
 const COMMANDS := ["Approach","Drop","Flee","Grovel","Halt"]
 const ORB_DAMAGE_TYPES := ["acid","cold","fire","lightning","poison","thunder"]
 const PROTECTED_CREATURE_TYPES := ["aberration","celestial","elemental","fey","fiend","undead"]
@@ -170,7 +180,7 @@ static func in_self_area(spell:String,offset:Vector2,forward:Vector2,feet_to_met
 	return spell=="Thunderwave" and side<=reach*0.5
 
 static func is_ground_spell(spell:String)->bool:
-	return spell in ["Sleep","Grease","Fog Cloud"]
+	return spell in ["Sleep","Grease","Fog Cloud","Faerie Fire"]
 
 static func segment_intersects_sphere(origin:Vector3,destination:Vector3,center:Vector3,radius:float)->bool:
 	var segment:=destination-origin

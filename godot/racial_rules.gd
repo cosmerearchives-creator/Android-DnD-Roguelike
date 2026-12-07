@@ -33,6 +33,8 @@ const SUB := {
     "Eladrin":{"bonus":{"CHA":1},"traits":["fey_step"]},
     "Shadar-kai":{"bonus":{"CON":1},"traits":["necrotic_resistance","blessing_of_the_raven_queen"]},
     "Sea Elf":{"bonus":{"CON":1},"weapons":["spear","trident","light_crossbow","net"],"traits":["child_of_the_sea","friend_of_the_sea","sea_elf_training"],"languages":["Aquan"]},
+    "Fallen Aasimar":{"bonus":{"STR":1},"traits":["necrotic_shroud"],"resistances":["radiant","necrotic"]},
+    "Asmodeus Tiefling":{"bonus":{},"traits":[]},
     "Githyanki":{"bonus":{"STR":2,"INT":1},"armors":["light","medium"],"weapons":["shortsword","longsword","greatsword"],"skill_or_tool_choice_count":1,"language_choice_count":1,"traits":["decadent_mastery","martial_prodigy","githyanki_psionics"]},
     "Githzerai":{"bonus":{"WIS":2,"INT":1},"traits":["mental_discipline","githzerai_psionics"]},
     "Forest Gnome":{"bonus":{"DEX":1},"traits":["natural_illusionist","speak_with_small_beasts"]},

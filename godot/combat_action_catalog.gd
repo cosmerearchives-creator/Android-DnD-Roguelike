@@ -66,6 +66,9 @@ const GENERAL_DESCRIPTIONS={
 	"Sustain Witch Bolt":"Deal continuing damage to the tethered target."
 }
 const SPECIFIC_DESCRIPTIONS={
+    "Faerie Fire":"Outline creatures in colored light after a failed Dexterity save. Attacks against a visible outlined target have advantage.",
+    "Mage Hand":"Create a spectral hand that can manipulate objects at a distance.",
+    "Mending":"Repair a break or tear in an object you touch.",
     "Acid Splash":"Hurl a bead of acid at a nearby creature. It must evade the splash or take acid damage.",
     "Chill Touch":"A ghostly skeletal hand lashes out from range, inflicting necrotic damage and temporarily preventing healing.",
     "Fire Bolt":"Send a bright flame toward a target, dealing fire damage on a successful spell attack.",
@@ -120,7 +123,7 @@ static func spell_description(spell:String,d:Dictionary)->String:
 
 static func spell_row(spell:String)->Dictionary:
 	var d:Dictionary=CAST.SPELLS.detail(spell)
-	var is_cantrip:bool=bool(d.get("cantrip",false))
+	var is_cantrip:bool=bool(d.get("cantrip",false)) or spell in ["Minor Illusion","Mage Hand","Mending"]
 	var cost:String=CAST.action_cost(spell)
 	var range_text:String="%d ft." % int(d.get("range",0))
 	if bool(d.get("area",false)):

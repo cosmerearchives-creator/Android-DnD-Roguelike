@@ -65,8 +65,8 @@ func _run()->void:
     var player=smith.find_child("AnimationPlayer",true,false) as AnimationPlayer
     var copy=player.get_animation("HubIdle/HammerAtAnvil")
     var original=player.get_animation("Heavy_Hammer_Swing")
-    if absf(hub.workshop.scale.x-1.50)>0.001 or copy.loop_mode!=Animation.LOOP_NONE or copy.length<original.length+0.24:
+    if absf(hub.workshop.scale.x-1.50)>0.001 or copy.loop_mode!=Animation.LOOP_LINEAR or copy.length<original.length+0.24:
         _fail("Workshop size or full authored smith swing not installed");return
-    if smith.position!=Vector3(29.95,0,-10.05):_fail("Smith placement not moved");return
+    if smith.position.distance_to(Vector3(27.996,0,-8.646))>0.005:_fail("Smith placement not moved");return
     print("COMBINED_CREATOR_HUB_PASS steps informational all_magic_unlocked grass_shared backing_80_percent smith_full_anim")
     quit(0)

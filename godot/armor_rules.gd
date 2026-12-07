@@ -35,10 +35,10 @@ const CLASS_PROFICIENCIES={
     "Cleric":["light","medium","heavy","shield"],"Druid":["light","medium","shield"],
     "Fighter":["light","medium","heavy","shield"],"Monk":[],
     "Paladin":["light","medium","heavy","shield"],"Ranger":["light","medium","shield"],
-    "Rogue":["light"],"Sorcerer":[],"Warlock":["light"],"Wizard":[]
+    "Rogue":["light"],"Artificer":["light","medium","shield"],"Sorcerer":[],"Warlock":["light"],"Wizard":[]
 }
-static func proficient(body_id:String,shield:bool,character_class:String,racial:Array=[])->bool:
-    var granted:Array=CLASS_PROFICIENCIES.get(character_class,[])
+static func proficient(body_id:String,shield:bool,character_class:String,racial:Array=[],subclass:String="")->bool:
+    var granted:Array=["light","medium","shield"] if character_class=="Cleric" and subclass=="Light Domain" else CLASS_PROFICIENCIES.get(character_class,[])
     var body:Dictionary=data(body_id)
     var body_category:String=str(body.get("class",""))
     if body_category!="" and body_category not in granted and body_category not in racial:return false

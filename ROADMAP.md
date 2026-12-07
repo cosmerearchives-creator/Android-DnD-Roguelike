@@ -519,3 +519,24 @@ camera controller.
 Next validate real keyboard/mouse and mobile action scrolling, 1x/2x/3x animation interruption, visual smith
 maul/anvil trajectory, original Gnome/Shifter idle and equipped staff, then class spell leveling beyond level
 one without inventing new rules.
+
+
+## 2026-12-07 — Arcane portal and cartographer bounty board (LOCAL)
+
+Imported the three user-supplied Meshy ZIPs. Source ZIPs are preserved byte-for-byte under assets-source/hub_portal_bounty_2026_12_07. SHA256: Portal OFF 1C16BC8D3A4C39C574BA45E7182653A6D6460CE98D46AE45B8ABA68FD4ED6C2C; Portal ON 539E6F4B3B8D42F0B5AE2FF23E3E203BF2163D840F5C602EA0E65867D3ECC0BD; Cartographer shrine AD8BE16A76D1B1DEBF60C87E4690273C36A2E5FB57A063C6147582DA5E8FB0.
+
+Each source FBX is a static, unrigged mesh (no skeleton/animation was supplied or required). Portal OFF and ON geometry match: 4,912 vertices / 4,627 faces, approx 4.365m wide x 3.0m high x 2.736m deep after Y-up conversion. Bounty shrine: 3,671 vertices / 3,676 faces, approx 3.188m wide x 2.5m high x 1.020m deep. Four source PBR maps per asset are 2048x2048 (albedo, normal, metallic, roughness); maps were explicitly bound from the supplied ZIP extraction and embedded into each GLB. No resizing or lossy conversion. Blender 5.3 GLBs: godot/assets/hub_v1/portal_altar_off.glb, portal_altar_on.glb, bounty_board.glb. Godot scene import settings disable mesh compression and generated LODs; extracted PNG import uses lossless compress/mode=0.
+
+Hub placement relative to Vaelith (4.2,0,1.5): portal center (8.5,0,1.5), cartographer bounty board center (1.1,0,3.45). Both appear in normal hub and scenery-only hub. Portal starts OFF; hub_v1.gd exposes set_portal_active(bool) to swap the two matching models without reloading. No player interaction, teleport destination, quest logic or board UI was specified or added; those remain future gameplay work. active_hub_models.json updated.
+
+Godot 4.5.1 editor import/reimport completed exit 0. Windows Local resource pack export completed exit 0; PCK contains all three new GLB paths. A full EXE export was blocked because the Godot 4.5.1 Windows export templates are missing at the configured AppData template location, so the current Windows executable was copied unchanged from the latest Training Dummy Update package and paired with the newly exported PCK. New local package folder: Documents/ChatGPT/Android DnD Roguelike/Forests of Hell - Full Local PC Build/Portal and Bounty Update. The Play Forests of Hell.cmd launcher now targets that folder and continues to use the existing Playtest Profile. Previous build folders and saves preserved. Version remains 0.3.280 / build 301. No commit, push, tag or publication.
+
+Validation limits: source/editor import and PCK resource inclusion passed. The attempted automated hub scene smoke did not produce its expected test marker; packaged headless startup exited with inherited ObjectDB/resource-leak warnings. No successful visual GPU capture, in-game portal-state toggle, collision/interaction test or manual PC playtest is claimed. The portal state setter is present but has no player-facing trigger. Verify placement/orientation and visual appearance in the local Windows launcher; install matching export templates before rebuilding the standalone EXE itself.
+
+
+## 2026-12-07 - Autonomous world refactor completed (passes 9-17)
+Extracted origin actions, spellbook, spell targeting/effects, player status/combat/presentation/controls and scene construction one at a time. world.gd 3,631 -> 1,403 lines (original 5,038); 155 bodies equivalent. Each checkpoint verified, then final GPU/headless regression suite and full packaged Shifter/Gnome creator/hub/inventory/dummy-attacks/save/reload passed. Full local launcher now selects World Refactor Pass 17; existing profile retained. No publication/version change. Physical Android unverified; inherited shutdown/casting-clip limits remain. Refactor phase complete; no next automatic extraction pending. See docs/world-refactor-completion.md and docs/world-refactor-handoff.md.
+
+
+## 2026-12-07 - Local goblin bounty baseline
+Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.

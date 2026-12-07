@@ -61,6 +61,9 @@ def fingerprint(group):
     Procedurally generated root scenery exports are not included directly:
     the original checked-in Blender/exporter sources determine those files.
     """
+    if (ROOT/"scripts/release_scope_v281.json").exists():
+        from active_release_scope import fingerprint as active_fingerprint
+        return active_fingerprint(group)
     tracked=subprocess.check_output(["git","-C",str(ROOT),"ls-files","-z","godot/assets"]).decode().split("\0")
     paths=[]
     for name in tracked:

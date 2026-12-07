@@ -63,3 +63,9 @@ func select(id:String)->void:
 	if id==active:return
 	active=id
 	_save()
+
+static func digit_for(event:InputEventKey)->int:
+	var key:int=event.keycode if event.keycode!=0 else event.physical_keycode
+	if key>=KEY_0 and key<=KEY_9:return key-KEY_0
+	if key>=KEY_KP_0 and key<=KEY_KP_9:return key-KEY_KP_0
+	return -1

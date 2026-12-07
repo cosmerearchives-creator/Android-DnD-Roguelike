@@ -38,7 +38,7 @@ func _test()->void:
     var ani=mino.find_child("AnimationPlayer",true,false) as AnimationPlayer
     if ani==null or not ani.has_animation("Heavy_Hammer_Swing") or not ani.has_animation("Running") or not ani.has_animation("Walking"):
         _fail("Original minotaur animation library incomplete");return
-    if not ani.has_animation("HubIdle/HammerAtAnvil") or ani.get_animation("HubIdle/HammerAtAnvil").loop_mode!=Animation.LOOP_NONE:
+    if not ani.has_animation("HubIdle/HammerAtAnvil") or ani.get_animation("HubIdle/HammerAtAnvil").loop_mode!=Animation.LOOP_LINEAR:
         _fail("Animated hammer idle not looped");return
     if hub.hammer==null or hub.hammer.name!="TwoHandedMaul":
         _fail("Supplied maul not equipped");return
@@ -62,7 +62,7 @@ func _test()->void:
     var impact_best:=1000.0
     var impact_time:=0.0
     var impact_pos:=Vector3.ZERO
-    var anvil_face=hub.anvil.global_position+Vector3(0,0.82,0)
+    var anvil_face=hub.workshop_anvil_face()
     for i in 12:
         var t:float=float(i)*ani.get_animation("Heavy_Hammer_Swing").length/12.0
         ani.seek(t,true)

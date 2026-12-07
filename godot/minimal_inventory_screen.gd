@@ -49,6 +49,7 @@ var inventory_backdrop: ColorRect
 var canvas: Control
 var item_grid: GridContainer
 var item_scroll: ScrollContainer
+var gear_details: Label
 var left_view: SubViewportContainer
 var preview_body: Node3D
 var preview_camera: Camera3D
@@ -84,6 +85,7 @@ func _fit_canvas() -> void:
 	if not is_instance_valid(canvas): return
 	var area:Vector2 = size if size.x>100.0 and size.y>100.0 else get_viewport_rect().size
 	var scale_factor: float = minf(area.x/1600.0,area.y/900.0)
+	if not OS.has_feature("mobile"):scale_factor*=0.86
 	canvas.scale = Vector2.ONE*scale_factor
 	canvas.position = (area-canvas.size*scale_factor)*0.5
 
@@ -197,11 +199,11 @@ func _build()->void:
 		tab_controls[tab]=_button(canvas,"Tab"+tab,captions[i],tab_positions[i],Vector2(widths[i],55.0),
 			_select_tab.bind(tab),26,tab=="Equipment")
 
-	var inventory_frame:Control=_make_frame(right,"ItemGridFrame",Rect2(17,83,970,487),false,16)
+	var inventory_frame:Control=_make_frame(right,"ItemGridFrame",Rect2(17,83,970,412),false,16)
 	item_scroll=ScrollContainer.new()
 	item_scroll.name="ItemScroll"
 	item_scroll.position=Vector2(13,12)
-	item_scroll.size=Vector2(944,463)
+	item_scroll.size=Vector2(944,388)
 	item_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	inventory_frame.add_child(item_scroll)
 	item_grid=GridContainer.new()
@@ -211,6 +213,9 @@ func _build()->void:
 	item_grid.add_theme_constant_override("v_separation",7)
 	item_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	item_scroll.add_child(item_grid)
+	gear_details=_label(right,"",Vector2(32,502),Vector2(944,70),17)
+	gear_details.name="EquipmentStats"
+	gear_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	actions_panel=ACTIONS_PANEL.new()
 	actions_panel.name="CombatActionsPanel"
 	actions_panel.position=Vector2(580,155)
@@ -436,7 +441,8 @@ func _select_slot(slot:String)->void:
 	if slot not in DATA.SLOT_NAMES:return
 	current_slot=slot
 	var id:String=data.equipped_id(slot)
-	if not id.is_empty():selection=id
+	selection=id
+	data.select(id,data.equipped_variant(slot),data.equipped_enhancement(slot))
 	_refresh()
 
 func _slot_input(event:InputEvent,slot:String)->void:
@@ -466,8 +472,6 @@ func _item_input(event:InputEvent,id:String,variant:int,enhancement:int)->void:
 				"Weapon":dest="Main Hand"
 				"Armor":dest="Body"
 				"Shield":dest="Off Hand"
-				_:
-					if DATA.CASTING_EQUIPMENT.has(id):dest=str(DATA.CASTING_EQUIPMENT[id][0])
 		if dest!="":_equip(dest,id,variant,enhancement)
 		get_viewport().set_input_as_handled()
 
@@ -509,6 +513,10 @@ func _refresh_items()->void:
 	for child in item_grid.get_children():
 		item_grid.remove_child(child)
 		child.queue_free()
+	if is_instance_valid(gear_details):
+		gear_details.visible=active_tab=="Equipment"
+		var stats:=str(data.equipment_stats(selection,data.selected_enhancement))
+		gear_details.text="Select a piece of equipment to see its stats." if stats.is_empty() else str(data.detail(selection).get("name",selection))+"  •  "+stats.replace("\n","  •  ")
 	var entries:Array[Dictionary]=[]
 	if not testing_branch_room:
 		for stack in data.items:
@@ -527,6 +535,8 @@ func _refresh_items()->void:
 			var cell:Button=_button(item_grid,"InventoryItem%d"%i,"",Vector2.ZERO,Vector2(86,85),_item_clicked.bind(id,variant,enhancement),15)
 			cell.custom_minimum_size=Vector2(86,85)
 			cell.tooltip_text="%s (x%d) — click to select; right-click to equip" % [name,int(item.get("count",1))]
+			var stats:=str(data.equipment_stats(id,enhancement))
+			if not stats.is_empty():cell.tooltip_text=name+"\n"+stats
 			cell.gui_input.connect(_item_input.bind(id,variant,enhancement))
 			MODEL_ITEMS.add_item_visual(cell,id,Vector2(9,7),Vector2(68,65))
 			if int(item.get("count",1))>1:

@@ -19,7 +19,7 @@ def check(dist: Path, current_tag: str) -> dict:
         manifest = json.loads((dist / f"content-{platform}.json").read_text(encoding="utf-8"))
         expected = {x["id"]: x for x in layout[f"{platform}_packs"]}
         rows = {x["id"]: x for x in manifest["packs"]}
-        if len(expected) != 6 or len(rows) != 6 or set(expected) != set(rows):
+        if not expected or len(expected) != len(layout[f"{platform}_packs"]) or len(rows) != len(manifest["packs"]) or set(expected) != set(rows):
             raise ValueError("Incomplete platform content manifest: " + platform)
         if not set(reuse[platform]).issubset(expected):
             raise ValueError("Unknown reused content group")

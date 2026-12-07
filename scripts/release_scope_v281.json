@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "baseline": "approved-local-v0.3.281",
+  "groups": [
+    "characters",
+    "environment"
+  ],
+  "exclude": [
+    "tests/*",
+    "humanoid_animation_lab.*",
+    "quadruped_animation_lab.*",
+    "creator_workshop.*",
+    "creator_ui/cc_platform*",
+    "bestiary.*",
+    "equipment_fitting_room.*",
+    "armor_fitting_room.*",
+    "alignment_transfer_screen.*",
+    "tavern_site.*",
+    "campfire_site.*",
+    "goblin_variants.*",
+    "assets/appearance/*",
+    "assets/armor_preview_local/*",
+    "assets/weapons/*",
+    "assets/weapon_animations/*",
+    "assets/campfire/*",
+    "assets/*tavern*",
+    "assets/*goblin*",
+    "assets/*Goblin*",
+    "assets/*no_race*",
+    "assets/*topology_quad*",
+    "assets/*female_leather*",
+    "assets/*male_leather*"
+  ],
+  "note": "Matches approved local scope; original retired assets/history retained, not downloaded by current game."
+}

@@ -1,27 +1,36 @@
 extends Control
-## Visual QA screen for the shared Mixamo humanoid animation library.
-const SHARED = preload("res://humanoid_shared_animations.gd")
+## Review original animation clips on the playable origin rigs.
+const ORIGINS = preload("res://origin_character_select.gd")
+const STAFF = preload("res://gnome_staff_equipment.gd")
+const IDLE_RETARGET = preload("res://origin_idle_retarget.gd")
 const GOLD := Color("#cfb576")
 const PALE := Color("#f3dfb8")
 const SERIF = preload("res://hud_serif.ttf")
-const TARGETS := [
-    {"name": "Human Adventurer (Mixamo)", "asset": "res://assets/human_adventurer.glb"},
-    {"name": "Goblin Warrior (Mixamo)", "asset": "res://assets/goblin_warrior.glb"},
-    {"name": "Male Human", "asset": "res://assets/male_human.glb"},
-    {"name": "Male Human (Leather Armor)", "asset": "res://assets/male_human_leather_armored.glb"},
-    {"name": "Twig Blight", "asset": "res://assets/twig_blight.glb"},
-    {"name": "Female Human • Leather fitting", "asset": "res://assets/female_leather_trial.glb", "wearable": true}
-]
+const REVIEW_PATH := "user://animation_lab.cfg"
+const MOVEMENT := {"Walking":"Walk", "Running":"Run"}
+const ORIGIN_CLIPS := {
+    "unknown_gnome": {
+        "origin_retarget/Idle_03":"Idle 03", "origin_retarget/Idle_10":"Idle 10",
+        "origin_retarget/Idle_4":"Idle 4", "Attack":"Staff attack",
+        "Left_Hand_Staff_Casting":"Staff casting"
+    },
+    "unknown_shifter": {
+        "Idle_03":"Idle 03", "Idle_10":"Idle 10", "Idle_4":"Idle 4",
+        "_360_Power_Spin_Jump":"Spin jump", "Female_Crouch_Pick_Throw_Forward":"Crouch and throw",
+        "Punch_Combo":"Punch combo", "Punch_Combo_1":"Punch combo 1",
+        "Punch_Combo_2":"Punch combo 2", "Punch_Combo_5":"Punch combo 5"
+    }
+}
 var viewport: SubViewport
 var model_root: Node3D
 var model: Node3D
 var camera: Camera3D
-var shared_player: AnimationPlayer
-var imported_player: AnimationPlayer
+var animator: AnimationPlayer
 var model_picker: OptionButton
-var clip_picker: OptionButton
-var equip_button: CheckButton
-var native_trial := false
+var checklist: VBoxContainer
+var weapon_label: Label
+var current_clip := ""
+var review := ConfigFile.new()
 var status: Label
 var pan_mode: CheckButton
 var dragging := false
@@ -49,9 +58,9 @@ func _text(value: String, size := 22) -> Label:
 func _button(value: String, callback: Callable) -> Button:
     var button := Button.new()
     button.text = value
-    button.custom_minimum_size.y = 62
+    button.custom_minimum_size.y = 38
     button.add_theme_font_override("font", SERIF)
-    button.add_theme_font_size_override("font_size", 24)
+    button.add_theme_font_size_override("font_size", 18)
     button.add_theme_color_override("font_color", PALE)
     button.add_theme_stylebox_override("normal", _panel())
     button.pressed.connect(callback)
@@ -72,33 +81,44 @@ func _ready() -> void:
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 12)
     margins.add_child(layout)
+    review.load(REVIEW_PATH)
     var back := _button("‹ Back to Main Menu", func(): get_tree().change_scene_to_file("res://front_menu.tscn"))
     layout.add_child(back)
     var heading := _text("HUMANOID ANIMATION LAB", 34)
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layout.add_child(heading)
-    var description := _text("Shared humanoid library • one human • one goblin", 20)
-    description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    layout.add_child(description)
     model_picker = OptionButton.new()
-    model_picker.custom_minimum_size.y = 60
+    model_picker.custom_minimum_size.y = 38
     model_picker.add_theme_font_override("font", SERIF)
-    model_picker.add_theme_font_size_override("font_size", 24)
-    for target in TARGETS:
+    model_picker.add_theme_font_size_override("font_size", 18)
+    for target in ORIGINS.ROSTER:
         model_picker.add_item(target.name)
     model_picker.item_selected.connect(_load_target)
     layout.add_child(model_picker)
-    clip_picker = OptionButton.new()
-    clip_picker.custom_minimum_size.y = 60
-    clip_picker.add_theme_font_override("font", SERIF)
-    clip_picker.add_theme_font_size_override("font_size", 22)
-    clip_picker.item_selected.connect(_play_clip)
-    layout.add_child(clip_picker)
+    var work_area := HBoxContainer.new()
+    work_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    layout.add_child(work_area)
+
+    var review_panel := PanelContainer.new()
+    review_panel.custom_minimum_size.x = 240
+    review_panel.add_theme_stylebox_override("panel", _panel())
+    work_area.add_child(review_panel)
+    var review_column := VBoxContainer.new()
+    review_panel.add_child(review_column)
+    weapon_label = _text("", 18)
+    review_column.add_child(weapon_label)
+    var scroll := ScrollContainer.new()
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    review_column.add_child(scroll)
+    checklist = VBoxContainer.new()
+    checklist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(checklist)
+
     var panel := PanelContainer.new()
-    panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    panel.custom_minimum_size.y = 370
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     panel.add_theme_stylebox_override("panel", _panel())
-    layout.add_child(panel)
+    work_area.add_child(panel)
     var holder := SubViewportContainer.new()
     holder.stretch = true
     holder.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -127,15 +147,11 @@ func _ready() -> void:
     holder.gui_input.connect(_preview_input)
     var actions := HBoxContainer.new()
     layout.add_child(actions)
-    equip_button=CheckButton.new()
-    equip_button.text="Leather armor"
-    equip_button.toggled.connect(_set_leather)
-    actions.add_child(equip_button)
-    var replay := _button("Replay", func(): _play_clip(clip_picker.selected))
+    var replay := _button("Replay", func(): _play_clip(current_clip))
     replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     actions.add_child(replay)
     var stop := _button("Stop", func():
-        if shared_player: shared_player.stop()
+        if animator: animator.pause()
     )
     stop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     actions.add_child(stop)
@@ -149,50 +165,27 @@ func _ready() -> void:
     layout.add_child(status)
     layout.add_child(_text("Left-drag rotate • Right/middle/Shift+left pan • Wheel/pinch zoom", 18))
     _load_target(0)
-    if clip_picker.item_count > 0:
-        var initial := _index_of_clip("Movement_WalkFemale_01_Standard")
-        clip_picker.select(initial)
-        _play_clip(initial)
-
-func _all_clips() -> PackedStringArray:
-    var source: Node3D = (load("res://assets/humanoid_mixamo_animation_library.glb") as PackedScene).instantiate()
-    var animator: AnimationPlayer = SHARED.find_animator(source)
-    var originals := animator.get_animation_list() if animator else PackedStringArray()
-    var names := PackedStringArray()
-    for original in originals:
-        for alias_name in SHARED.canonical_clip_names(original):
-            names.append(alias_name)
-    names.sort()
-    source.free()
-    return names
-
-func _index_of_clip(name: String) -> int:
-    for index in clip_picker.item_count:
-        if clip_picker.get_item_metadata(index) == name:
-            return index
-    return 0
-
 func _load_target(index: int) -> void:
-    var target: Dictionary = TARGETS[index]
+    var target: Dictionary = ORIGINS.ROSTER[index]
+    var origin: String = target.id
     if is_instance_valid(model):
         model_root.remove_child(model)
         model.queue_free()
-    model = load(target.asset).instantiate()
+    for row in checklist.get_children():
+        checklist.remove_child(row)
+        row.queue_free()
+    current_clip = ""
+    model_root.rotation = Vector3.ZERO
+    model = (load(target.model) as PackedScene).instantiate()
     model_root.add_child(model)
-    imported_player = SHARED.find_animator(model)
-    native_trial = target.get("wearable",false)
-    shared_player = imported_player if native_trial else SHARED.attach(model)
-    equip_button.visible = native_trial
-    clip_picker.clear()
-    var clips := imported_player.get_animation_list() if native_trial else _all_clips()
-    for clip in clips:
-        if clip == "RESET": continue
-        clip_picker.add_item(clip.replace("_"," ").capitalize())
-        clip_picker.set_item_metadata(clip_picker.item_count-1,clip)
-    if native_trial:
-        equip_button.set_pressed_no_signal(true)
-        _set_leather(true)
-    if imported_player: imported_player.stop()
+    animator = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+    var is_gnome := origin == STAFF.GNOME_ID
+    weapon_label.text = "Mindcrystal Staff" if is_gnome else "Unarmed"
+    if is_gnome:
+        var reference := (load(STAFF.SHIFTER_MODEL) as PackedScene).instantiate() as Node3D
+        IDLE_RETARGET.install(model, reference)
+        reference.free()
+        STAFF.attach(model, true)
     var bounds := _bounds_for(model, Transform3D.IDENTITY)
     if bounds.size.length() > 0.01:
         model.position = -bounds.get_center()
@@ -201,32 +194,40 @@ func _load_target(index: int) -> void:
         camera.look_at(Vector3.ZERO)
         camera.near = 0.02
         camera.far = 500
-    if native_trial:
-        status.text = "Female Human • original Walking and Running clips"
-        var walk := _index_of_clip("Walking")
-        clip_picker.select(walk)
-        _play_clip(walk)
-    elif shared_player:
-        status.text = "%s • %d mapped bones • %d available clips" % [target.name, shared_player.get_meta("mapped_bones"), shared_player.get_animation_list().size()]
-        if clip_picker and clip_picker.item_count > 0:
-            _play_clip(clip_picker.selected)
-    else:
-        status.text = "Incompatible or missing humanoid skeleton"
+    var clips := MOVEMENT.duplicate()
+    clips.merge(ORIGIN_CLIPS.get(origin, {}))
+    for clip: String in clips:
+        var row := HBoxContainer.new()
+        checklist.add_child(row)
+        var reviewed := CheckBox.new()
+        reviewed.tooltip_text = "Mark %s as reviewed" % clips[clip]
+        reviewed.set_pressed_no_signal(bool(review.get_value(origin, clip, false)))
+        reviewed.toggled.connect(_mark_reviewed.bind(origin, clip))
+        row.add_child(reviewed)
+        var preview := _button(clips[clip], _play_clip.bind(clip))
+        preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(preview)
+        if not animator or not animator.has_animation(clip):
+            preview.disabled = true
+            reviewed.disabled = true
+            preview.tooltip_text = "Source clip missing"
+    if not ORIGIN_CLIPS.has(origin):
+        checklist.add_child(_text("No unarmed action clips assigned.", 15))
+    status.text = "Select an animation to preview."
+    _play_clip("Walking")
 
-func _set_leather(equipped: bool) -> void:
-    if not native_trial: return
-    model.find_child("WearableLeather",true,false).visible = equipped
-    model.find_child("BootCoverage",true,false).visible = not equipped
+func _mark_reviewed(checked: bool, origin: String, clip: String) -> void:
+    review.set_value(origin, clip, checked)
+    if review.save(REVIEW_PATH) != OK:
+        status.text = "Could not save the checklist."
 
-func _play_clip(index: int) -> void:
-    if not shared_player or index < 0 or index >= clip_picker.item_count:
-        return
-    if imported_player: imported_player.stop()
-    var clip: String = clip_picker.get_item_metadata(index)
-    shared_player.stop()
-    if native_trial: shared_player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
-    shared_player.play(clip)
-    shared_player.advance(0)
+func _play_clip(clip: String) -> void:
+    if not animator or not animator.has_animation(clip):return
+    current_clip = clip
+    animator.stop()
+    animator.play(clip)
+    animator.advance(0)
+    status.text = "Previewing %s" % clip.get_slice("/", clip.get_slice_count("/")-1).replace("_", " ")
 
 func _bounds_for(node: Node3D, parent_transform: Transform3D) -> AABB:
     var transform := parent_transform * node.transform

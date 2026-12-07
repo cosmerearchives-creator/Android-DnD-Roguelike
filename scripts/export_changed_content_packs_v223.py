@@ -17,7 +17,7 @@ def export_changed(layout: dict, reuse: dict, output: pathlib.Path, execute=subp
         plans = layout[platform + "_packs"]
         reused = reuse[platform]
         expected = {entry["id"] for entry in plans}
-        if len(plans) != 6 or len(expected) != 6 or not set(reused).issubset(expected):
+        if not plans or len(plans) != len(expected) or not set(reused).issubset(expected):
             raise ValueError("Incorrect pack layout/reuse coverage for " + platform)
         generated[platform] = []
         for item in plans:

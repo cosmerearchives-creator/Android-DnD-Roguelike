@@ -561,3 +561,44 @@ Unverified exact hammer-head/anvil geometry throughout swing, real PC long-form 
 Android device/touch, and unimplemented spell effects beyond the currently LIVE catalog. Existing source
 rigs/maps/textures untouched, new icons original vectors. No commit, GitHub push, public version increment or
 release.
+
+
+## 2026-12-07 — Arcane portal and cartographer bounty board (LOCAL)
+
+Imported the three user-supplied Meshy ZIPs. Source ZIPs are preserved byte-for-byte under assets-source/hub_portal_bounty_2026_12_07. SHA256: Portal OFF 1C16BC8D3A4C39C574BA45E7182653A6D6460CE98D46AE45B8ABA68FD4ED6C2C; Portal ON 539E6F4B3B8D42F0B5AE2FF23E3E203BF2163D840F5C602EA0E65867D3ECC0BD; Cartographer shrine AD8BE16A76D1B1DEBF60C87E4690273C36A2E5FB57A063C6147582DA5E8FB0.
+
+Each source FBX is a static, unrigged mesh (no skeleton/animation was supplied or required). Portal OFF and ON geometry match: 4,912 vertices / 4,627 faces, approx 4.365m wide x 3.0m high x 2.736m deep after Y-up conversion. Bounty shrine: 3,671 vertices / 3,676 faces, approx 3.188m wide x 2.5m high x 1.020m deep. Four source PBR maps per asset are 2048x2048 (albedo, normal, metallic, roughness); maps were explicitly bound from the supplied ZIP extraction and embedded into each GLB. No resizing or lossy conversion. Blender 5.3 GLBs: godot/assets/hub_v1/portal_altar_off.glb, portal_altar_on.glb, bounty_board.glb. Godot scene import settings disable mesh compression and generated LODs; extracted PNG import uses lossless compress/mode=0.
+
+Hub placement relative to Vaelith (4.2,0,1.5): portal center (8.5,0,1.5), cartographer bounty board center (1.1,0,3.45). Both appear in normal hub and scenery-only hub. Portal starts OFF; hub_v1.gd exposes set_portal_active(bool) to swap the two matching models without reloading. No player interaction, teleport destination, quest logic or board UI was specified or added; those remain future gameplay work. active_hub_models.json updated.
+
+Godot 4.5.1 editor import/reimport completed exit 0. Windows Local resource pack export completed exit 0; PCK contains all three new GLB paths. A full EXE export was blocked because the Godot 4.5.1 Windows export templates are missing at the configured AppData template location, so the current Windows executable was copied unchanged from the latest Training Dummy Update package and paired with the newly exported PCK. New local package folder: Documents/ChatGPT/Android DnD Roguelike/Forests of Hell - Full Local PC Build/Portal and Bounty Update. The Play Forests of Hell.cmd launcher now targets that folder and continues to use the existing Playtest Profile. Previous build folders and saves preserved. Version remains 0.3.280 / build 301. No commit, push, tag or publication.
+
+Validation limits: source/editor import and PCK resource inclusion passed. The attempted automated hub scene smoke did not produce its expected test marker; packaged headless startup exited with inherited ObjectDB/resource-leak warnings. No successful visual GPU capture, in-game portal-state toggle, collision/interaction test or manual PC playtest is claimed. The portal state setter is present but has no player-facing trigger. Verify placement/orientation and visual appearance in the local Windows launcher; install matching export templates before rebuilding the standalone EXE itself.
+
+
+## 2026-12-07 — Local portal / fitting / cantrip follow-up
+
+Source changes and focused headless assertions now cover portal height/orientation and portal/bounty collision, Gnome finger slider posing on the 58-bone derived rig, animation preview Play/Resume, Wizard cantrip VFX and hub-only mana recovery. See the matching 2026-12-07 continuation in HANDOFF.md and TEST_CHECKLIST.md.
+
+Still unverified: manual visual fit of portal collision to the mesh and player approach in normal hub; bounty board clearance; high-curl hand deformation and staff fit on all supplied Gnome clips; preview focus and Play/Resume in the interactive editor; selected-action tile icon on the real HUD; cantrip visual quality/performance in a real combat encounter; live hub mana refill through the normal save/HUD flow; physical Android behavior. The mana unit assertions pass, but the headless scene runner emits inherited ObjectDB/resource cleanup warnings at shutdown (exit 1 after the PASS marker). Godot editor scan still warns that the Android build-tools directory cannot be opened. No local package rebuild or public release was performed.
+
+## 2026-12-07 — Portal and Grass Preview local package
+
+Rebuilt the Windows Local PCK from the current Godot 4.5.1 source into a new isolated Portal and Grass Preview Update folder. Reused the compatible existing Windows host EXE unchanged because the Windows export template is not installed. The exported PCK mounts successfully in Godot and a packaged-resource test verifies the portal OFF/ON models, 180-degree rotation, 5m height, four portal collision bodies, bounty board collision, and grass tile resource.
+
+The forest world now uses the existing simple 3D grass tile mesh (3,028 vertices; ~0.965m square source bounds) as the streamed ground chunk mesh on PC and Android Balanced/Quality. Android Performance, Super Performance and Ultra Performance keep the existing lightweight PlaneMesh. All six-biome world-space shader materials remain applied; this is a geometry preview, not a replacement of the biome texture system.
+
+Tests: editor import/class scan completed; grass_tile_quality_smoke.gd PASS; portal_bounty_hub_smoke_cli.gd PASS; package_pck_verify_local.gd PASS after mounting the exported PCK. The headless dummy renderer reports resource cleanup warnings after the PASS marker, exit 0. GPU/manual appearance and mobile FPS testing remain pending. Previous packages and saves were preserved. No version bump, commit, push or release.
+
+
+## 2026-12-07 — Local targeting, visuals, portal and fitting continuation
+
+Implemented Q target cycling/hold unlock and red ground ring; Tab QT mouse aim/confirmation/cancel with camera restoration; spell impact identity/lifetime/cleanup; geometry-matched portal stair collision and dirt foundation; chunked 3D foliage with character clearances and phone density budgets; retained HUD icon textures plus synchronized digit/numpad assignments; and the original Minotaur/maul in Weapon Fitting. No source model, skeleton, clip or texture was changed. Existing dirty work preserved.
+
+Headless import, targeting/action tests, full NVIDIA regression and full packaged menu/creator/hub/inventory/dummy/save/reload flow passed. The actual Testing Branch Room launcher now opens that scene directly and was checked with native Windows input. Full local launcher points to Local Continuation Update, keeping Playtest Profile and earlier builds. Version stays 0.3.280 / 301 and HEAD stays d20db71; no commit/push/publication.
+
+Still open: legacy Sacred Flame test-avatar casting-clip prerequisite fails, inherited Godot exit resource warnings, physical Android/FPS testing and exhaustive manual spell/weapon-fit review. See [detailed implementation, controls, evidence and limitations](docs/local-continuation-2026-12-07.md). This is tested local source/package work, not release verification.
+
+
+## 2026-12-07 — Single-layer grass tile and first world extraction
+Replaced the separate ground/foliage renderer with an integrated single-surface grass/base tile, dense on PC and phone Performance/Balanced/Quality, flat on the two lower phone tiers. Tile shader prioritizes player visibility over foreground blades without modifying rigs or bypassing walls. Removed retired foliage scripts. Extracted targeting and ground rendering from world.gd (5,038 -> 4,825 lines). Current engine/GPU, tile coverage, biome/scenery and packaged menu/creator/hub/save/reload tests passed. Physical Android, extreme-camera acceptance and pre-existing exit warnings/missing test-avatar casting clip remain open. No publication/version change. See [verification](docs/single-grass-tile-world-extraction.md) and [next focused refactor handoff](docs/world-refactor-handoff.md). User requests subsequent passes focus on reducing world.gd.

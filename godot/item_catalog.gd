@@ -812,6 +812,13 @@ const ITEMS = {
     "type": "Tool",
     "icon": 76
   },
+  "thieves_tools": {
+    "id": "thieves_tools",
+    "name": "Thieves' Tools",
+    "weight": 1,
+    "type": "Tool",
+    "icon": 102
+  },
   "smith_tools": {
     "id": "smith_tools",
     "name": "Smith's Tools",

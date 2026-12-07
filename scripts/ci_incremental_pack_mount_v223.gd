@@ -31,6 +31,6 @@ func _run()->void:
 		assert(FileAccess.get_sha256(file)==str(entry.get("sha256","")),"New PCK checksum mismatch")
 		assert(ProjectSettings.load_resource_pack(file,false),"New PCK cannot be mounted")
 		changed+=1
-	assert(changed+reused==6)
+	assert(changed+reused==raw.get("packs",[]).size() and changed+reused>0)
 	print("INCREMENTAL_PACK_MOUNT_OK changed=",changed," reused_verified_remotely=",reused)
 	quit(0)

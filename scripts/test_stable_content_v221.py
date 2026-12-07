@@ -8,11 +8,11 @@ version=dict(line.split("=",1) for line in (root/"version.properties").read_text
 layout=json.loads((dist/"content-layout.json").read_text(encoding="utf-8"))
 reused=json.loads((dist/"content-reuse-plan.json").read_text(encoding="utf-8"))
 sigs=json.loads((dist/"content-source-fingerprints.json").read_text(encoding="utf-8"))
-assert sigs["schema"]==1 and len(sigs["groups"])==6
+assert sigs["schema"]==1 and set(sigs["groups"])==set(layout["groups"]) and sigs["groups"]
 assert all(re.fullmatch(r"[a-f0-9]{64}",row["sha256"]) for row in sigs["groups"].values())
 for platform in ("android","windows"):
     expected={item["id"] for item in layout[platform+"_packs"]}
-    assert len(expected)==6
+    assert expected==set(layout["groups"])
     assert set(reused[platform]).issubset(expected)
     for group,entry in reused[platform].items():
         assert entry["id"]==group

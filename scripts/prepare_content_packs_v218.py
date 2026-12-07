@@ -10,29 +10,19 @@ PRESET=GAME/"export_presets.cfg"
 src=PRESET.read_text(encoding="utf-8")
 assert src.count('[preset.0]')==1 and src.count('[preset.1]')==1
 assert 'export_filter="all_resources"' in src
-all_assets=sorted(f for f in (GAME/"assets").rglob("*") if f.is_file() and f.suffix.lower() in {".glb",".png",".jpg",".jpeg",".webp",".svg",".tres",".res",".tscn",".gd",".json",".ogg",".mp3",".wav"})
-assert len(all_assets)>150, f"Suspiciously few assets: {len(all_assets)}"
+from active_release_scope import assets, owner, policy
+all_assets=assets()
+assert all_assets, "Approved release asset scope is empty"
 groups:dict[str,list[Path]]=collections.defaultdict(list)
-for file in all_assets:
-    rel=file.relative_to(GAME).as_posix()
-    if rel.startswith("assets/weapons/"):
-        c=file.name[0].lower()
-        group="weapons-a-g" if c<="g" else "weapons-h-p" if c<="p" else "weapons-q-z"
-    elif rel.startswith("assets/weapon_animations/"):
-        group="weapon-animations"
-    elif rel.startswith(("assets/terrain/","assets/ground_cover/","assets/campfire/")):
-        group="environment"
-    else:
-        group="characters"
-    groups[group].append(file)
-assert all(groups.get(k) for k in ["characters","environment","weapon-animations","weapons-a-g","weapons-h-p","weapons-q-z"])
+for file in all_assets:groups[owner(file)].append(file)
+assert set(groups)==set(policy()['groups']), "Incomplete active asset groups"
 # Some image sources are generated in CI for root scenery; include them after
 # blender export and asset-gate verification, prior to this script.
 def variants(paths):
     return 'PackedStringArray('+', '.join(json.dumps("res://"+x.relative_to(GAME).as_posix()) for x in paths)+')'
 base_excludes=variants(all_assets)
 # Original preset sections retain platform options and signing path defaults.
-pattern=r'(?ms)^\[preset\.(0|1)\]\n(.*?)(?=^\[preset\.(?:0|1)\]|\Z)'
+pattern=r'(?ms)^\[preset\.(0|1)\]\n(.*?)(?=^\[preset\.\d+\]|\Z)'
 found={int(m.group(1)):m.group(2) for m in re.finditer(pattern,src)}
 assert len(found)==2
 def render(index:int,platform_index:int,name:str,export_filter:str,asset_files:list[Path]|None):
@@ -46,7 +36,8 @@ def render(index:int,platform_index:int,name:str,export_filter:str,asset_files:l
     # them explicitly. Historical content-pack fingerprints remain unchanged.
     include='*.json, audio/*.mp3' if asset_files is None else '*.json'
     header=re.sub(r'^include_filter=.*$', 'include_filter='+json.dumps(include), header,flags=re.M)
-    header=re.sub(r'^exclude_filter=.*$', 'exclude_filter=""', header,flags=re.M)
+    excludes=', '.join(policy()['exclude']+(['mobile_textures/*'] if asset_files is None else []))
+    header=re.sub(r'^exclude_filter=.*$', 'exclude_filter='+json.dumps(excludes), header,flags=re.M)
     header=re.sub(r'^export_path=.*$', 'export_path="../dist/'+name.replace(" ","_")+'.pck"', header,flags=re.M)
     assert 'export_filter=' in header
     header=re.sub(r'^export_files=.*\n','',header,flags=re.M)

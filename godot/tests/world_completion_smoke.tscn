@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+[ext_resource type="Script" path="res://tests/world_completion_smoke.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world_hub.tscn" id="2"]
+[node name="WorldCompletionSmoke" type="Node3D"]
+script=ExtResource("1")
+process_mode=3
+[node name="Room" parent="." instance=ExtResource("2")]

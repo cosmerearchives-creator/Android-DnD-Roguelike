@@ -977,3 +977,182 @@ GitHub Actions run 47712770845 stopped before export because the phone graphics 
 Godot 4.5.1 local checks passed for phone graphics presets, Ultra Performance startup, world diagnostics, desktop and simulated Android main menu layout, and desktop and simulated Android spellcasting. Some checks logged teardown resource warnings and exited successfully. The production workflow has not rerun and the APK and Windows ZIP remain unverified.
 
 The second run passed the phone settings gates and stopped on the legacy 37-weapon count. The follow-up keeps the catalog and original stats intact, verifies the additional Mindcrystal Staff, updates the class list check, and ensures Sacred Flame's test enemy survives both casts. The first-person camera now skips procedural meshes when applying its imported-body filter. Source regression checks were rerun locally, including all Android startup gates. A local disk read error was isolated to the female body copy, which was restored from the unchanged Git blob and passed the original 28-bone and texture gate. No asset was changed in the commit.
+
+### v0.3.280 published and verified
+
+Actions run 47719536619 passed the full source regression suite, compact music and incremental content checks, Android production certificate and package identity, and Windows packaging. The stable release tag points to d20db71a72ac94a1a4c1128c8f8063238541c8e8. Both downloaded archives passed integrity checks and matched the published asset and updater SHA-256 digests. All 12 packed content entries matched their GitHub asset URLs, sizes and published digests. Physical Android installation and interactive Windows playtesting remain open.
+
+
+## 2026-12-07 — Character roster/class-profile integration (LOCAL PARTIAL; NOT TESTED)
+
+User authorized proceeding locally only; no commit, push, version bump, build or release. Preserved current main HEAD d20db71 and the pre-existing dirty/untracked workspace.
+
+- Selector identities now identify Unknown Tiefling as Asmodeus Tiefling Light Domain Cleric; Unknown Aasimar as Fallen Aasimar Paladin (Oathbreaker planned at level 3); male Sea Elf as Rogue (Assassin planned at level 3); and the remaining Sea Elf as Artificer (Artillerist planned at level 3). Existing Gnome and Shifter entries retained.
+- Selector now sends class, subclass, race/subrace, selected character score defaults, skill choices, background/language choices and starter equipment choice indexes through the existing one-shot creator handoff. Creator consumes those fields rather than silently resetting new origins to Fighter. New origins retain player-editable ability assignment.
+- Added class profile foundations for Rogue (4 class skill choices), Paladin and Artificer: hit dice, saving throws, skill choices, equipment choice groups and Artificer light/medium/shield armor plus simple-weapon proficiency. Added Guild Artisan and Unselected background records. Cleric's starting equipment choices reduced to mace/warhammer and armor; existing Cleric equipment logic supplies shield and holy symbol.
+- Added Fallen Aasimar and Asmodeus Tiefling subrace catalog entries, with Fallen Aasimar +1 STR and radiant/necrotic resistance metadata. Artificer added to shared spellcasting class eligibility and Intelligence-based ability selection; added its initial cantrip and level-one spell lists. Spell selection is no longer a creator completion requirement, consistent with automatic spell unlock decisions.
+
+IMPORTANT LIMITATIONS: This is a profile/creator foundation, not a completed playable implementation of all four classes. Rogue Sneak Attack/Expertise/Thieves' Cant, Paladin Divine Sense/Lay on Hands, Cleric Light Domain Warding Flare and domain spell integration, Artificer Magical Tinkering and full spell/action behavior still require runtime wiring and focused tests. Assassin/Oathbreaker/Artillerist remain level-3 future subclasses, not active at level 1. Rogue and Paladin backgrounds intentionally remain Unselected because no background was approved. Artificer background is Guild Artisan. Starting tool-item grants and pack/catalog compatibility need validation. Do not mark any of these features implemented/tested until runtime tests pass.
+
+Validation status: NOT RUN. Godot 4.5.1 executable was not found on PATH or in the initially checked default install location; no parser, scene, save/handoff, combat, GPU or Android/Windows tests are claimed. Next step: locate the project's Godot 4.5.1 executable, run editor import/parse and focused creator/profile/roster smoke tests, fix any parse/runtime failures, then implement the outstanding class features. No GitHub activity.
+
+## Consolidated origin and hub update (local checkout)
+
+Starting from HEAD d20db71, the six existing selector entries and their source rigs stay in use. The four newer entries now pass through Race, Subrace and Class into the Workshop with their approved identity, editable score defaults, skills, background, languages and starter equipment. The Workshop displays their supplied source models and keeps its existing typography. The compact selector panel uses class-specific descriptions, features and origin-specific skill captions. Racial and subrace tiles use feature-specific art, including Minor Illusion, small beasts, Shifting and Longtooth Bite. The creator uses automatic spell access.
+
+- Sea Elf Rogue starts with shortbow, leather and thieves' tools. The origin shortbow skips arrow tracking. Expertise defaults to Stealth and Thieves' Tools and can be changed. Thieves' Cant is stored and shown. First qualifying finesse/ranged hit with advantage gains 1d6 Sneak Attack, subject to the existing combat cycle. Assassin remains planned for level 3.
+- Fallen Aasimar Paladin retains the supplied preview rig, resistance profile and approved starter equipment. Level-one Divine Sense marks compatible creatures within 60 ft without revealing their identity. Lay on Hands heals self from a five-point pool or spends five to neutralize a poison. Healing Hands and racial Light are wired. Oathbreaker and Necrotic Shroud remain level-3 features.
+- Asmodeus Tiefling Light Cleric starts with a mace, scale mail and an equipped shield worth +2 AC. Light Domain uses its own proficiency and spell access; Burning Hands and Faerie Fire are available. The Warding Flare toggle consumes a reaction and use before an eligible roll.
+- Sea Elf Artificer starts with the approved crossbow, armor, tools and profile. Its crossbow uses the ordinary ammo system. Its current spell catalog unlocks automatically with Intelligence casting. Magical Tinkering uses the equipped item's light at 5 ft bright plus 5 ft dim. Artillerist features remain level 3.
+- Successful Hide now applies the existing crouch stance. C invokes Hide and Shift+C toggles independent crouch. Attacking clears hidden and automatic crouch while preserving manual crouch. The blacksmith's placement aligns the source maul strike with the anvil; a deferred restart repeats the complete source clip after the existing hold.
+
+Godot 4.5.1 editor import passed. Headless checks covered all six selector entries, four original Workshop previews and save handoffs, panel text fitting at 1280x720 and 1024x576, icons, starter equipment, shield AC, Warding Flare eligibility and consumption, Faerie Fire light cleanup, Paladin healing pool, Artificer light, and the Rogue bow, Hide/crouch and reveal paths. Existing desktop controls, Workshop classes, desktop and simulated Android spellcasting and stealth, and full Gnome and Shifter hub/save/reload passed. The smith check resolved 56 authored tracks to the original rig, measured about 0.0115 m to the anvil face and verified two restart cycles.
+
+Open: physical Android and interactive Windows visual checks, exact smith foot/prop clearance throughout the swing, and converting the four Workshop source models to fully compatible gameplay avatars. Those models lack some exact gameplay clips, especially the female Sea Elf's attack. The world uses its existing avatar rig for them. Unsupported Artificer spell effects, party and disease interactions, consecration metadata, Thieves' Cant dialogue/sign recognition, and tabletop Sneak Attack ally/reaction cases remain open. No screenshot file accompanied the instruction. No commit, push, tag, publication, package export, or version/build change.
+
+## Local Windows origin cleanup
+
+The six origins now finish in the current selector and enter the native hub. The four newer origins use their original supplied models in gameplay and inventory previews. The Classic Character Creator and legacy development routes are removed from the main menu. The Windows Local export preset excludes the retired creator scene, base models, goblin and modular appearance assets, weapon libraries, and campfire/tavern resources. Original files remain in source for recovery. The forest keeps beetle and twig blight encounters. The blacksmith maul and Gnome staff remain bundled. The runtime inventory filters retired weapons and ammunition, including when a previous save is loaded.
+
+Package: Forests of Hell - Full Local PC Build/Origin Cleanup. The existing Play Forests of Hell launcher selects this package and reuses the existing Playtest Profile. The asset pack is 588,573,704 bytes, down from 3,215,976,920 bytes. Version 0.3.280, build 301, HEAD d20db71. No publication or commit. Frame-rate impact has not been benchmarked.
+
+## Local smith recovery and origin reference update
+
+The Windows playtest launcher now selects Smith and Reference Update. The smith's 56-track authored swing remains intact. A runtime pose transition takes the final pose back to the opening pose with continuous motion instead of padding the impact pose and restarting. The anvil face is aligned against sampled vertices of the original maul head. At 1.488 seconds, the sampled striking mesh reached 0.80527 m over the 0.805 m face. Two loop wraps were verified.
+
+All six origins have read-only cantrip, spell and feature cards. The cards follow each origin's existing catalog, distinguish effects awaiting gameplay, and do not gate character creation. The Aasimar and Sea Elf feature icons, additional spell art and Mindcrystal Staff use colored artwork. The generic action icons retain their gold styling. Packaged reference, smith and desktop Tiefling gameplay checks passed. A separate screenshot harness produced the requested views, then encountered a Godot shutdown access violation. No GitHub changes or version bump.
+
+## Local compact interface and original workshop anvil
+
+The Windows playtest launcher now selects Compact Interface Update. The selector uses ten compact reference icons per row at the desktop layout width, with responsive wrapping on narrower screens. Clicking an icon shows its details directly below the list without selecting anything. The gameplay Actions grid also uses ten columns. The menu, navigation, inventory on desktop, and desktop HUD occupy less screen space.
+
+The generated gray anvil was removed. The smith is positioned around the original anvil built into the workshop GLB, with its stump and original materials intact. The packaged geometry test measured the maul within about 1.5 mm of the working face during the strike and verified two continuous loop wraps. Packaged reference and original workshop checks passed. A separate interface screenshot capture succeeded before a Godot shutdown access violation. The build and saves remain local at version 0.3.280, build 301.
+
+## Local Windows selector layout
+Race and Subrace share the compact icon grid and inline detail cards with spell references. Reference panels refit as their content changes, and racial descriptions wrap at their natural height. The packaged Windows selector check passed for all six origins. The local launcher points to Selector Layout Update and uses the existing playtest profile.
+
+## Local equipment and animation lab
+The Windows playtest build retires spellcasting focuses, points Mindcrystal Staff rules to Quarterstaff, and shows equipped-item properties and icons in the normal Windows inventory. Origin appearances stay fixed except for the Gnome's staff attachment. Settings > Dev Menu > Animation Lab previews existing clips on all six playable rigs and persists per-clip review status locally. Four origins currently have Walk and Run entries. Packaged headless QA passed focus migration, quarterstaff parity, item stats/icons, and playback and checkmarks for all six origins. Hands-on visual review is pending.
+
+## Local weapon fitting correction
+Regular humanoid and quadruped animation viewers are retired from the local Dev Menu and excluded from the Windows pack. Weapon Fitting edits Gnome/Mindcrystal Staff XYZ position and rotation per original animation, with pause, scrub, loop, reset, save and persisted review checkmarks. Reuses weapon_fit_profiles under an origin-specific key. Gnome staff attachments in gameplay apply the saved fit on animation changes. Packaged headless and NVIDIA graphics checks passed saved transform reload, clip isolation, review persistence and gameplay attachment equivalence. The 1600x900 layout was visually inspected. Remaining characters require assigned weapon assets before fitting entries can be added. User visual fit approval remains pending.
+
+
+## Gnome finger grip local review
+Added a derived unknown_gnome_grip.glb with all 28 original joints plus 30 finger joints, three per digit on both hands. Original GLB hash 8534c36ae99e443371cf3aba00b6d0bcc7289e5997de4084f4a1b0ac059ce03c remains unchanged. All original binary data, source animation tracks, vertex positions, UVs, normals and three embedded texture channels are preserved. Hand skin weights are extended to the added joints. Original hierarchy references and names are retained.
+
+Weapon Fitting now provides Weapon and Hands tabs, per-animation attachment hand, independent hand grip toggles, five curl sliders per hand, and camera focus buttons. Saved fits drive the Gnome staff and finger modifier in gameplay and inventory. Other origin rigs remain at their existing source configuration. Settings are stored in the existing local weapon_fits.cfg with an origin-specific key.
+
+Validation passed original rig/rest preservation, joint count, finger posing, left/right attachment, saved settings, packaged NVIDIA rendering and full menu/creator/hub/reload flow. Existing headless world shutdown resource warnings remain. Hand appearance is a local review candidate, with possible clipping at high curls or poorly aligned staff offsets. Arm IK and click-to-place weapon grip targets remain future work.
+
+
+## Training dummies and mobile texture baseline
+Local Windows build Training Dummy Update contains five source Straw Target Dummy instances east of the workshop/house. Three are grouped at (36,-5), (38,-5), (37,-3), and two are farther away at (40,3), (39,10), in world XZ metres. The byte-identical source GLB SHA256 is 6c6c477f8bd5daf30272a101bb942785f259495f9c5da98afeb855d06802a5d1. All eight source joints, skin bindings and original 2048-square PBR textures are retained. No source animation clips were supplied. An additive damped hit reaction moves the three upper branches while preserving the root and lower branch. Vertices below 0.4m have zero weights on the moved branches.
+
+Practice targets use AC 10 and 100 health, reset on depletion, accept normal weapon and spell damage, and remain passive with no loot/rewards. Movement reactions and forced displacement are disabled for the anchored targets. Packaged graphics, damage, repeated-hit reset, lower-bone preservation, normal weapon entry point, hub creation and reload checks passed. Legacy headless world shutdown resource warnings remain.
+
+The source mobile_textures directory preserves 71 current ground, hub, origin and Astral Elf image files byte-for-byte (311865717 source bytes). mobile_texture_manifest.json records paths, dimensions and SHA256. The Mobile textures editor export plug-in substitutes these resources in Android exports and omits the snapshot copies from desktop packages. Texture-selection and all-file hash checks passed. Physical Android install/render verification remains pending. Current ground tiles are 512 square, most characters/buildings/dummy maps 2048 square, staff/wagon maps 4096 square, cow colour 8192 square with 4096 normal and packed material maps. Terrain helper atlases are 1024x768 and 1560x1040.
+
+
+## 2026-12-07 — Arcane portal and cartographer bounty board (LOCAL)
+
+Imported the three user-supplied Meshy ZIPs. Source ZIPs are preserved byte-for-byte under assets-source/hub_portal_bounty_2026_12_07. SHA256: Portal OFF 1C16BC8D3A4C39C574BA45E7182653A6D6460CE98D46AE45B8ABA68FD4ED6C2C; Portal ON 539E6F4B3B8D42F0B5AE2FF23E3E203BF2163D840F5C602EA0E65867D3ECC0BD; Cartographer shrine AD8BE16A76D1B1DEBF60C87E4690273C36A2E5FB57A063C6147582DA5E8FB0.
+
+Each source FBX is a static, unrigged mesh (no skeleton/animation was supplied or required). Portal OFF and ON geometry match: 4,912 vertices / 4,627 faces, approx 4.365m wide x 3.0m high x 2.736m deep after Y-up conversion. Bounty shrine: 3,671 vertices / 3,676 faces, approx 3.188m wide x 2.5m high x 1.020m deep. Four source PBR maps per asset are 2048x2048 (albedo, normal, metallic, roughness); maps were explicitly bound from the supplied ZIP extraction and embedded into each GLB. No resizing or lossy conversion. Blender 5.3 GLBs: godot/assets/hub_v1/portal_altar_off.glb, portal_altar_on.glb, bounty_board.glb. Godot scene import settings disable mesh compression and generated LODs; extracted PNG import uses lossless compress/mode=0.
+
+Hub placement relative to Vaelith (4.2,0,1.5): portal center (8.5,0,1.5), cartographer bounty board center (1.1,0,3.45). Both appear in normal hub and scenery-only hub. Portal starts OFF; hub_v1.gd exposes set_portal_active(bool) to swap the two matching models without reloading. No player interaction, teleport destination, quest logic or board UI was specified or added; those remain future gameplay work. active_hub_models.json updated.
+
+Godot 4.5.1 editor import/reimport completed exit 0. Windows Local resource pack export completed exit 0; PCK contains all three new GLB paths. A full EXE export was blocked because the Godot 4.5.1 Windows export templates are missing at the configured AppData template location, so the current Windows executable was copied unchanged from the latest Training Dummy Update package and paired with the newly exported PCK. New local package folder: Documents/ChatGPT/Android DnD Roguelike/Forests of Hell - Full Local PC Build/Portal and Bounty Update. The Play Forests of Hell.cmd launcher now targets that folder and continues to use the existing Playtest Profile. Previous build folders and saves preserved. Version remains 0.3.280 / build 301. No commit, push, tag or publication.
+
+Validation limits: source/editor import and PCK resource inclusion passed. The attempted automated hub scene smoke did not produce its expected test marker; packaged headless startup exited with inherited ObjectDB/resource-leak warnings. No successful visual GPU capture, in-game portal-state toggle, collision/interaction test or manual PC playtest is claimed. The portal state setter is present but has no player-facing trigger. Verify placement/orientation and visual appearance in the local Windows launcher; install matching export templates before rebuilding the standalone EXE itself.
+
+
+### Local Windows package identity and remaining QA
+Portal and Bounty Update package EXE: 96,584,192 bytes, SHA256 3BBA9F68131498157E02EC44C296F996DD0A4D64C8FDB582D2794BD59FEB4465 (copied unchanged from Training Dummy Update). Newly exported Windows Local PCK: 647,969,940 bytes, SHA256 4D45CB7085EB1FBE7936B6AD3BAF901547955CB547C67C212CF5786E3ACA92C7. PCK resource table contains all three new GLBs. Godot full EXE export could not run because the Windows export templates are absent; this is a PCK refresh paired with the already-working executable, not a freshly exported EXE. The local launcher points to this package and keeps the original Playtest Profile. Automated scene test marker was not obtained; manual visual Windows check remains required. No commit/push/version change.
+
+
+## 2026-12-07 continuation — portal collision, Gnome fitting, hub recovery and cantrip VFX (LOCAL)
+
+Local source-only continuation of the Portal and Bounty Update. Portal parent transform now scales Y by 5/3 (source ~3.0m -> ~5.0m total) and rotates 180 degrees without editing either supplied GLB. Added separate static collision for both side pillars, lintel and portal surface; the surface collider intentionally stops the player at the gateway instead of allowing passage through the vortex. The bounty shrine receives a separate solid 3.0 x 2.5 x 1.0m collision box. Collision remains separate from source mesh/materials. Both normal hub and scenery-only hub use the same hub_v1.gd construction.
+
+Gnome fitting defect: the derived rig is 58 bones (28 original + 30 supplied finger joints), not the 66/82-bone Mixamo rig handled by weapon_hand_grip.gd. Replaced the Gnome-specific SkeletonModifier3D callback with a dedicated late-process controller on the supplied 30 finger joints. Runtime smoke verified a slider-driven index curl changes the pose. Original 28-bone rig, original animation tracks, source GLB and PBR maps remain untouched. Weapon fitting now applies the saved per-clip finger configuration immediately after loading a clip, includes Play / Resume alongside Replay and Pause, and safely focuses the selected hand in the preview camera.
+
+Added lightweight, presentation-only VFX for Wizard cantrips: Fire Bolt, Chill Touch, Poison Spray, Ray of Frost, Shocking Grasp, Blade Ward, True Strike, Light and Acid Splash. Existing Sacred Flame VFX remains separate. Gameplay resolvers and damage are unchanged. The generic action HUD already reads the selected primary_action and selects its matching action/spell icon; the existing update path is retained. Hub-only mana recovery adds 100 mana per real second and clamps to the character's existing maximum; non-hub worlds are unchanged.
+
+Validation:
+- Godot 4.5.1 editor import/class scan completed exit 0. The editor prints an existing Android build-tools directory warning; no script parse error was reported.
+- portal_bounty_hub_smoke_cli.gd: PASS. Both portal states and PBR maps remain present; portal transform and all four portal colliders plus bounty collision exist; OFF/ON switching still passes.
+- gnome_weapon_fitting_smoke_cli.gd: PASS. 58-bone supplied Gnome rig, 30 mapped finger joints and active late-process slider pose verified.
+- cantrip_vfx_smoke_cli.gd: PASS for all ten configured visual types; an initial pre-tree global-transform warning was corrected and the rerun emitted no errors.
+- Hub mana assertions PASS: 0.01s at 100/s grants one point, next interval clamps at 2/2, and non-hub mode remains unchanged. Test runner exits 1 only because Godot reports inherited ObjectDB/resource cleanup warnings after the PASS marker.
+- No full interactive GPU/manual PC review, physical Android test, standalone package export, version bump, commit, push or publication. Existing unrelated dirty and untracked work was preserved.
+
+Remaining visual QA: manually inspect portal scale/orientation and approach collision, bounty shrine clearance, hand curls at maximum range, Play/Resume behavior, the selected-action tile on the real HUD, and each cantrip effect in gameplay. Confirm the portal's approximate collision bounds against the imported geometry during that review. The wizard VFX smoke verifies instantiation/animation setup, not final visual quality or gameplay performance.
+
+
+Clarification: Light continues to use the existing equipped-object illumination effect from _sync_spell_light; it does not receive a separate ring VFX. The nine-variant visual smoke covers the seven additional Wizard combat/self cantrips, Acid Splash, and the Minor Illusion visual helper. Minor Illusion remains outside the LIVE cast resolver and is not being represented as a playable spell effect.
+
+## 2026-12-07 — Portal and Grass Preview local package
+
+Rebuilt the Windows Local PCK from the current Godot 4.5.1 source into a new isolated Portal and Grass Preview Update folder. Reused the compatible existing Windows host EXE unchanged because the Windows export template is not installed. The exported PCK mounts successfully in Godot and a packaged-resource test verifies the portal OFF/ON models, 180-degree rotation, 5m height, four portal collision bodies, bounty board collision, and grass tile resource.
+
+The forest world now uses the existing simple 3D grass tile mesh (3,028 vertices; ~0.965m square source bounds) as the streamed ground chunk mesh on PC and Android Balanced/Quality. Android Performance, Super Performance and Ultra Performance keep the existing lightweight PlaneMesh. All six-biome world-space shader materials remain applied; this is a geometry preview, not a replacement of the biome texture system.
+
+Tests: editor import/class scan completed; grass_tile_quality_smoke.gd PASS; portal_bounty_hub_smoke_cli.gd PASS; package_pck_verify_local.gd PASS after mounting the exported PCK. The headless dummy renderer reports resource cleanup warnings after the PASS marker, exit 0. GPU/manual appearance and mobile FPS testing remain pending. Previous packages and saves were preserved. No version bump, commit, push or release.
+
+
+## 2026-12-07 — Local targeting, visuals, portal and fitting continuation
+
+Implemented Q target cycling/hold unlock and red ground ring; Tab QT mouse aim/confirmation/cancel with camera restoration; spell impact identity/lifetime/cleanup; geometry-matched portal stair collision and dirt foundation; chunked 3D foliage with character clearances and phone density budgets; retained HUD icon textures plus synchronized digit/numpad assignments; and the original Minotaur/maul in Weapon Fitting. No source model, skeleton, clip or texture was changed. Existing dirty work preserved.
+
+Headless import, targeting/action tests, full NVIDIA regression and full packaged menu/creator/hub/inventory/dummy/save/reload flow passed. The actual Testing Branch Room launcher now opens that scene directly and was checked with native Windows input. Full local launcher points to Local Continuation Update, keeping Playtest Profile and earlier builds. Version stays 0.3.280 / 301 and HEAD stays d20db71; no commit/push/publication.
+
+Still open: legacy Sacred Flame test-avatar casting-clip prerequisite fails, inherited Godot exit resource warnings, physical Android/FPS testing and exhaustive manual spell/weapon-fit review. See [detailed implementation, controls, evidence and limitations](docs/local-continuation-2026-12-07.md). This is tested local source/package work, not release verification.
+
+
+## 2026-12-07 — Single-layer grass tile and first world extraction
+Replaced the separate ground/foliage renderer with an integrated single-surface grass/base tile, dense on PC and phone Performance/Balanced/Quality, flat on the two lower phone tiers. Tile shader prioritizes player visibility over foreground blades without modifying rigs or bypassing walls. Removed retired foliage scripts. Extracted targeting and ground rendering from world.gd (5,038 -> 4,825 lines). Current engine/GPU, tile coverage, biome/scenery and packaged menu/creator/hub/save/reload tests passed. Physical Android, extreme-camera acceptance and pre-existing exit warnings/missing test-avatar casting clip remain open. No publication/version change. See [verification](docs/single-grass-tile-world-extraction.md) and [next focused refactor handoff](docs/world-refactor-handoff.md). User requests subsequent passes focus on reducing world.gd.
+
+
+## 2026-12-07 — World refactor pass 2
+Extracted spell impact/preview rendering and persistent fog/Faerie Fire visual ownership into world_spell_visuals.gd. world.gd: 4,825 -> 4708 lines. Gameplay resolution/costs unchanged; nine extracted bodies verified equivalent after context qualification. Focused headless/GPU visual tests and full graphics integration passed, as did packaged menu/creator/hub/inventory/dummy/save/reload. Existing casting-clip and shutdown-warning limitations remain; physical Android unverified. No publication/version change. See [pass 2 evidence](docs/world-refactor-pass-2.md) and [next focused handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 3
+Extracted movement/locomotion/collision/portal stepping into world_player_motion.gd and camera framing/input/preferences/first-person restoration into world_player_camera.gd. Tick order preserved; eleven helper/block comparisons match previous behavior. world.gd 4,708 -> 4503 lines. Focused and full integration passed headless/GPU; source camera-height checks passed for Gnome58/Shifter28. Existing casting-clip/shutdown-warning limits and physical Android acceptance remain open. Local package World Refactor Pass 3, no GitHub/version change. See [pass 3 evidence](docs/world-refactor-pass-3.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 4
+Extracted scenery plans/cache/chunk residency/queues/loading/visibility into world_scenery_stream.gd; world.gd 4,503 -> 4357 lines. Preserved RNG/placements/transforms/budgets; seven extracted bodies match. Actual forest streaming passed headless/GPU, including unload/reload and mobile limits; desktop startup, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limits remain, physical Android unverified. Local package World Refactor Pass 4, no GitHub/version changes. See [evidence](docs/world-refactor-pass-4.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 5
+Extracted clock/time/wait/persistence and lighting/cover/source lifecycle into world_clock_lighting.gd; world.gd 4,357 -> 4268 lines. Fifteen extracted bodies/blocks match prior source; rule helpers and saves unchanged. Focused headless/GPU time/lighting checks, continuation integration, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limits remain; physical Android unverified. Local package World Refactor Pass 5, no GitHub/version change. See [evidence](docs/world-refactor-pass-5.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 6
+Extracted rest state/UI/lifecycle, supplies, hit dice, Arcane Recovery and resource persistence/spending into world_rest_recovery.gd; world.gd 4,268 -> 4148 lines. Fifteen bodies match prior source, rules/saves unchanged. Focused headless/GPU rest checks, continuation integration, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limitations remain; physical Android unverified. Local package World Refactor Pass 6, no GitHub/version change. See [evidence](docs/world-refactor-pass-6.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 7
+Extracted inventory/equipment/loot integration, cached stats and character-sheet assembly into world_inventory_equipment.gd; world.gd 4,148 -> 3894 lines. Eleven methods match prior source; stats/visuals/saves unchanged. Focused headless/GPU checks, action integration, import and packaged Shifter/Gnome gameplay/inventory/save/reload passed. Existing shutdown/casting-clip limits remain; physical Android unverified. Local package World Refactor Pass 7, no GitHub/version change. See [evidence](docs/world-refactor-pass-7.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 8
+General/racial ability handling extracted into world_abilities_controller.gd; world.gd 3,894 -> 3631 lines. Fifteen bodies equivalent; resources/costs/saves unchanged. Focused headless/GPU, continuation and packaged full-game Shifter checks passed. Physical Android unverified; inherited shutdown/casting clip limits remain. Local package World Refactor Pass 8; no publication/version change. See docs/world-refactor-pass-8.md and docs/world-refactor-handoff.md.
+
+
+## 2026-12-07 - Autonomous world refactor completed (passes 9-17)
+Extracted origin actions, spellbook, spell targeting/effects, player status/combat/presentation/controls and scene construction one at a time. world.gd 3,631 -> 1,403 lines (original 5,038); 155 bodies equivalent. Each checkpoint verified, then final GPU/headless regression suite and full packaged Shifter/Gnome creator/hub/inventory/dummy-attacks/save/reload passed. Full local launcher now selects World Refactor Pass 17; existing profile retained. No publication/version change. Physical Android unverified; inherited shutdown/casting-clip limits remain. Refactor phase complete; no next automatic extraction pending. See docs/world-refactor-completion.md and docs/world-refactor-handoff.md.
+
+
+## 2026-12-07 - Local goblin bounty baseline
+Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.
+
+
+## 2026-12-07 - Cursor Q targeting and C unhide
+Q selects near the cursor/center aim, cycles only overlapping pointed enemies, and preserves a lock over empty space. Invalid PC targets clear without unrelated automatic replacement; hold-Q unlock and touch Lock preserved. C now exits hiding and automatic crouch, restores normal walking speed and saves state without extra action cost; Shift+C stays independent. Focused headless/NVIDIA/standalone checks, continuation and goblin bounty regressions passed. Full local launcher selects Cursor Targeting Baseline. No publication/version/asset change; physical Android unverified. See docs/cursor-targeting-hide-toggle.md.
+
+
+## v0.3.281 — approved baseline publication (in progress)
+User approved pushing the complete local baseline. Version 0.3.281/build302 prepared with native goblin bounty, cursor Q/C unhide, current creator/inventory/grips/hub, single-surface grass and world modules. Portable current checks, exact source/import provenance, active content scope and single Godot publisher prepared. Local checks passed; hosted build, signed artifacts, updater manifests and release verification pending. See docs/release-v0.3.281.md.

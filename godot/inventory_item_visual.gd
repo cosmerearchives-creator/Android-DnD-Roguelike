@@ -21,6 +21,16 @@ static func add_item_visual(parent:Control,id:String,location:Vector2,dimensions
     holder.position=location
     holder.size=dimensions
     parent.add_child(holder)
+    var equipment_icon:=preload("res://inventory_data.gd").equipment_icon(id)
+    if equipment_icon:
+        var icon:=TextureRect.new()
+        icon.texture=equipment_icon
+        icon.size=dimensions
+        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        holder.add_child(icon)
+        return holder
     var path:String=MODEL.model_path(id)
     if path.is_empty() or DisplayServer.get_name()=="headless" or (_viewports.size()>=_max_previews and not _viewports.has(id)):
         holder.add_child(MODEL.make_image_marker(dimensions))

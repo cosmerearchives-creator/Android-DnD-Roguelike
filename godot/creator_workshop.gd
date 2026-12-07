@@ -86,6 +86,14 @@ var _background_languages:Array=[]
 var _starting_equipment:Dictionary={}
 var _equipment_choices:Array=[]
 var _origin_handoff_id:String=""
+const ORIGINAL_WORKSHOP_MODELS:Dictionary={
+	"unknown_tiefling":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb",
+	"unknown_aasimar":"res://assets/origin_preview_local/unknown_aasimar_source.glb",
+	"unknown_sea_elf_archer":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb",
+	"unknown_sea_elf":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"
+}
+var _original_workshop_model:=false
+var _expertise:Array=[]
 var _origin_gold_only:bool=false
 
 func _ready() -> void:
@@ -117,6 +125,7 @@ func _ready() -> void:
 	if _selected_class not in CHAR_PROFILE.CLASS_SKILLS:_selected_class="Fighter"
 	_selected_background=str(_profile.get_value("hero","background","Soldier"))
 	_class_skills=_profile.get_value("hero","class_skills",[])
+	_expertise=_profile.get_value("hero","expertise",[])
 	_background_replacements=_profile.get_value("hero","background_skill_replacements",[])
 	_fighting_style=str(_profile.get_value("hero","fighting_style","Defense"))
 	_cantrips=_profile.get_value("hero","cantrips",[])
@@ -152,22 +161,30 @@ func _consume_origin_handoff()->void:
 	if incoming.load(path)!=OK:
 		return
 	_origin_handoff_id=str(incoming.get_value("origin","id",""))
+	_profile.set_value("hero","subclass",str(incoming.get_value("origin","subclass","")))
 	if _origin_handoff_id=="":
 		return
 	# New origin means a new character; never inherit an existing save’s class, spells,
 	# scores, equipment or proficiencies before applying the chosen origin.
-	_selected_class="Fighter"
-	_selected_background="Soldier"
-	_class_skills=[]
-	_background_replacements=[]
-	_background_languages=[]
+	_selected_class=str(incoming.get_value("origin","class","Fighter"))
+	if _selected_class not in CHAR_PROFILE.CLASS_SKILLS:_selected_class="Fighter"
+	_selected_background=str(incoming.get_value("origin","background","Soldier"))
+	if not CHAR_PROFILE.BACKGROUNDS.has(_selected_background):_selected_background="Soldier"
+	_class_skills=incoming.get_value("origin","class_skills",[])
+	_expertise=incoming.get_value("origin","expertise",[])
+	_background_replacements=incoming.get_value("origin","background_skill_replacements",[])
+	_background_languages=incoming.get_value("origin","background_languages",[])
 	_rolled_scores=[]
 	_assigned_scores=[]
+	var initial_scores:Variant=incoming.get_value("origin","abilities",[])
+	if initial_scores is Array and initial_scores.size()==6 and CORE.valid_assignment(initial_scores,initial_scores):
+		_rolled_scores=initial_scores.duplicate()
+		_assigned_scores=initial_scores.duplicate()
 	_racial_choices={}
 	_cantrips=[]
 	_spellbook=[]
 	_prepared_spells=[]
-	_equipment_choices=[]
+	_equipment_choices=incoming.get_value("origin","equipment_choices",[])
 	_starting_equipment={}
 	var chosen_race:String=str(incoming.get_value("origin","race",""))
 	if RACES.GROUPS.has(chosen_race):
@@ -175,6 +192,7 @@ func _consume_origin_handoff()->void:
 		var chosen_subrace:String=str(incoming.get_value("origin","subrace",""))
 		appearance["subrace"]=chosen_subrace if chosen_subrace in RACES.subraces(chosen_race) else ""
 	_hero_name=str(incoming.get_value("origin","name","Avatar"))
+	if _origin_handoff_id=="unknown_sea_elf_archer":gender_selection="Male"
 	if _origin_handoff_id=="unknown_gnome":
 		_selected_class="Wizard"
 		_selected_background="Hermit"
@@ -1621,11 +1639,13 @@ func _refresh_model() -> void:
 		yaw=model.rotation.y
 		model.queue_free()
 	_preview_auto_frame=true
-	var path:=WEARABLE.asset("male_no_race" if gender_selection=="Male" else WEARABLE.MODELS[0])
+	var original:String=str(ORIGINAL_WORKSHOP_MODELS.get(_origin_handoff_id,""))
+	_original_workshop_model=not original.is_empty()
+	var path:=original if _original_workshop_model else WEARABLE.asset("male_no_race" if gender_selection=="Male" else WEARABLE.MODELS[0])
 	if not ResourceLoader.exists(path):return
 	model=(load(path) as PackedScene).instantiate()
 	model_root.add_child(model)
-	WEARABLE.apply(model,false)
+	if not _original_workshop_model:WEARABLE.apply(model,false)
 	var b:=_bounds(model,Transform3D.IDENTITY)
 	if is_finite(b.x) and b.y>b.x:
 		model_base_scale=(68.0*0.0254)/(b.y-b.x)
@@ -1700,7 +1720,7 @@ func _draw_ruler() -> void:
 
 func _update_appearance() -> void:
 	if not is_instance_valid(model):return
-	APPEARANCE.apply(model,appearance)
+	if not _original_workshop_model:APPEARANCE.apply(model,appearance)
 	_fit_preview()
 
 func _rotate(amount:float) -> void:
@@ -1774,13 +1794,8 @@ func _finish() -> void:
 		_select_page("Abilities" if need_ability else "Proficiencies")
 		_warning_label.text="Choose racial ability bonuses above." if need_ability else "Finish %s using the category selector above." % _proficiency_category
 		return
-	if CLASS_CASTING.is_caster(_selected_class):
-		var options:=CLASS_CASTING.preparation_options(_selected_class,_spellbook)
-		var selected:=CLASS_CASTING.listed(_prepared_spells,options)
-		if _cantrips.size()!=3 or (_selected_class=="Wizard" and _spellbook.size()!=6) or selected.size()!=_prepared_spells.size() or selected.is_empty() or selected.size()>_preparation_limit():
-			_select_page("Class")
-			_warning_label.text="Complete your cantrip, spellbook and spell preparation choices."
-			return
+	# Eligible cantrips and spells are unlocked automatically by class/level;
+	# the creator no longer requires learned/prepared spell selections.
 	var candidate:Dictionary={"class":_selected_class,"background":_selected_background,
 		"class_skills":_class_skills,"fighting_style":_fighting_style,
 		"cantrips":_cantrips,"spellbook":_spellbook,"prepared_spells":_prepared_spells}
@@ -1789,6 +1804,14 @@ func _finish() -> void:
 		if skill not in base_skills:base_skills.append(skill)
 	candidate["racial_skills"]=base_skills
 	candidate["background_skill_replacements"]=_background_replacements
+	candidate["race"]=appearance.get("race","")
+	candidate["subrace"]=appearance.get("subrace","")
+	candidate["choices"]=_racial_choices
+	candidate["expertise"]=_expertise
+	if not CHAR_PROFILE.expertise_valid(candidate):
+		_select_page("Class")
+		_warning_label.text="Choose two proficient skills or Thieves' Tools for Expertise."
+		return
 	if not CHAR_PROFILE.class_choice_valid(candidate):
 		_select_page("Proficiencies")
 		_warning_label.text="Finish %s using the category selector above." % _proficiency_category
@@ -1809,6 +1832,8 @@ func _finish() -> void:
 	_profile.set_value("hero","class",_selected_class)
 	_profile.set_value("hero","background",_selected_background)
 	_profile.set_value("hero","class_skills",_class_skills.duplicate())
+	_profile.set_value("hero","expertise",_expertise.duplicate())
+	_profile.set_value("hero","thieves_cant",_selected_class=="Rogue")
 	_profile.set_value("hero","background_skill_replacements",_background_replacements.duplicate())
 	_profile.set_value("hero","fighting_style",_fighting_style)
 	_profile.set_value("hero","cantrips",_cantrips.duplicate())
@@ -1959,7 +1984,7 @@ func _show_proficiencies_page() -> void:
 	# A racial choice may invalidate a previously chosen class skill. Reopen its slot.
 	for entry in _class_skills.duplicate():
 		if entry not in remaining: _class_skills.erase(entry)
-	_add_proficiency_group(categories, "Class Skills", remaining, _class_skills, 2, _toggle_class_skill)
+	_add_proficiency_group(categories, "Class Skills", remaining, _class_skills, 4 if _selected_class=="Rogue" else 2, _toggle_class_skill)
 	var duplicate_record := {"class": _selected_class, "background": _selected_background,
 		"class_skills": _class_skills, "racial_skills": racial_skills}
 	var duplicate_count := CHAR_PROFILE.duplicate_background_skills(duplicate_record).size()
@@ -2047,7 +2072,7 @@ func _select_proficiency_category(category: String) -> void:
 
 func _show_review_page()->void:
 	_control_label("Character Statistics",28,28)
-	_control_label("%s | %s | %s" % [_selected_class,"War Domain" if _selected_class=="Cleric" else "Level 1",_selected_background],71,18)
+	_control_label("%s | %s | %s" % [_selected_class,str(_profile.get_value("hero","subclass","War Domain")) if _selected_class=="Cleric" else "Level 1",_selected_background],71,18)
 	var racial:Dictionary=RACIAL_RULES.profile(str(appearance.get("race","")),str(appearance.get("subrace","")))
 	if not CORE.valid_assignment(_rolled_scores,_assigned_scores):
 		_control_label("Ability scores not yet rolled.",95,21)
@@ -2094,12 +2119,14 @@ func _toggle_list(list_name:String,name:String,maximum:int)->void:
 	control_scroll.set_deferred("scroll_vertical",previous_y)
 
 func _toggle_class_skill(name:String)->void:
-	_toggle_list("_class_skills",name,2)
+	_toggle_list("_class_skills",name,4 if _selected_class=="Rogue" else 2)
 
 func _show_class_page()->void:
 	var labels: Dictionary = {}
+	var domain:=str(_profile.get_value("hero","subclass","War Domain"))
+	if domain!="Light Domain":domain="War Domain"
 	for choice: String in CHAR_PROFILE.CLASS_SKILLS:
-		labels[choice] = "Cleric - War Domain" if choice == "Cleric" else choice
+		labels[choice] = "Cleric - "+domain if choice=="Cleric" else choice
 	_set_page_menu(labels, _selected_class, _choose_class)
 	_control_label("%s (Level 1)" % labels[_selected_class], 20, 26)
 	var y: float = 84.0
@@ -2113,36 +2140,32 @@ func _show_class_page()->void:
 			var style_button:=_control_button(label,Vector2(48,y),Vector2(528,42),func():_choose_style(chosen),chosen==_fighting_style)
 			style_button.disabled=chosen=="Protection"
 			y+=47.0
-	else:
-		y+=12.0
-		var cantrip_options:=SPELLS.cantrips(_selected_class)
-		cantrip_options.erase("Spare the Dying")
-		_cantrips.erase("Spare the Dying")
-		y=_selected_row("Cantrips",_cantrips,cantrip_options,3,y,func(n:String):_toggle_list("_cantrips",n,3))
-		if _selected_class=="Wizard":
-			y=_selected_row("Spellbook",_spellbook,SPELLS.first_level("Wizard"),6,y,func(n:String):_toggle_list("_spellbook",n,6))
-		var options:=CLASS_CASTING.preparation_options(_selected_class,_spellbook)
-		_prepared_spells=CLASS_CASTING.listed(_prepared_spells,options)
-		var capacity:=_preparation_limit()
-		y=_selected_row("Prepared Spells",_prepared_spells,options,capacity,y,func(n:String):_toggle_list("_prepared_spells",n,capacity))
+	elif _selected_class=="Rogue":
+		var record={"class":_selected_class,"race":appearance.get("race",""),"subrace":appearance.get("subrace",""),
+			"choices":_racial_choices,"class_skills":_class_skills,"background":_selected_background,"background_skill_replacements":_background_replacements}
+		var options:=CHAR_PROFILE.expertise_options(record)
+		_expertise=CLASS_CASTING.listed(_expertise,options)
+		y=_selected_row("Expertise",_expertise,options,2,y,func(n:String):_toggle_list("_expertise",n,2))
+		_control_label("Thieves' Cant",y,18)
+		y+=35.0
+	elif CLASS_CASTING.is_caster(_selected_class):
+		_control_label("Eligible spells and cantrips unlock automatically.",y,18)
+		y+=40.0
 		if _selected_class=="Cleric":
-			_control_label("Always prepared: "+", ".join(SPELLS.DOMAIN),y,18)
+			var domain_spells:Array=["Burning Hands","Faerie Fire"] if domain=="Light Domain" else SPELLS.DOMAIN
+			_control_label("Domain spells: "+", ".join(domain_spells),y,18)
 			y+=40.0
 	controls.custom_minimum_size.y=maxf(620.0,y+55.0)
 	FANTASY.style_tree(controls)
 
-func _preparation_limit()->int:
-	var base:Dictionary={}
-	for i in mini(_assigned_scores.size(),6):base[CORE.ABILITIES[i]]=int(_assigned_scores[i])
-	var scores:=RACIAL_RULES.adjusted_abilities(base,str(appearance.get("race","")),str(appearance.get("subrace","")),_racial_choices.get("abilities",[]))
-	return SPELLS.prepare_limit(_selected_class,int(scores.get(SPELLS.ability(_selected_class),10)))
-
 func _choose_class(value:String)->void:
 	if value==_selected_class:return
 	_selected_class=value
+	_profile.set_value("hero","subclass","")
 	_equipment_choices.clear()
 	_background_replacements.clear()
 	_class_skills.clear()
+	_expertise.clear()
 	_cantrips.clear()
 	_spellbook.clear()
 	_prepared_spells.clear()

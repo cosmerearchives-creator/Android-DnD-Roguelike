@@ -1,0 +1,502 @@
+{
+  "name": "Mobile textures",
+  "textures": {
+    "res://generated_ground/47_blob_connection_masks.png": {
+      "mobile": "res://mobile_textures/generated_ground/47_blob_connection_masks.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "db07e17e6f09668b4a88ead4301554c8c0d3427ec801d13793ab3209c21db08a",
+      "bytes": 22163
+    },
+    "res://generated_ground/dirt.png": {
+      "mobile": "res://mobile_textures/generated_ground/dirt.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "6b1bf70536ef1f8e51654e96f1516f8759046ae8a60b0fb5adbb3aa6cb8cb84a",
+      "bytes": 241489
+    },
+    "res://generated_ground/dirt_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/dirt_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "0a4b00b75c992dd9d1d461294c49e0d27db34537d68ddb94a948cbcaff00a848",
+      "bytes": 260733
+    },
+    "res://generated_ground/grass.png": {
+      "mobile": "res://mobile_textures/generated_ground/grass.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "920453db328701589d31c5bad47fd0cd934fbb7f103b6b4e6be3ba783b32fa8e",
+      "bytes": 228193
+    },
+    "res://generated_ground/grass_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/grass_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "a9f412dd1c385db9d22cb4f0ba9ff15246716a1d993c2257016eb4bb741ebc4d",
+      "bytes": 243613
+    },
+    "res://generated_ground/leaves.png": {
+      "mobile": "res://mobile_textures/generated_ground/leaves.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "c9e262b4ea2918a8c0dcfad811b7ad35c4b1a77cd06c14932ce4c44c1e2400b6",
+      "bytes": 222104
+    },
+    "res://generated_ground/leaves_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/leaves_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "a5ed5120f011d19e328d0db3721a00cbe227777e9a3b0efac96341160075b147",
+      "bytes": 255531
+    },
+    "res://generated_ground/moss.png": {
+      "mobile": "res://mobile_textures/generated_ground/moss.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "c84e2954bd04303b4baadee0ce2080ff65ca2e794e3d7fb6528b8a259286f19e",
+      "bytes": 228462
+    },
+    "res://generated_ground/moss_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/moss_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "a6318d4205a5dabdda2ffe957ededb9855f4b564064a472c87cce890db7ba490",
+      "bytes": 256220
+    },
+    "res://generated_ground/mud.png": {
+      "mobile": "res://mobile_textures/generated_ground/mud.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "917f7b6fe8c32f68b81205858d5c7a4dea3dcccec871525b2ba4640ba62f609f",
+      "bytes": 227278
+    },
+    "res://generated_ground/mud_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/mud_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "5d4afc3d7c3e38600969e83006f059164e24a37f1178401ec4b95be79dfc5e26",
+      "bytes": 246508
+    },
+    "res://generated_ground/rocky.png": {
+      "mobile": "res://mobile_textures/generated_ground/rocky.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "f13ce6df3e05cf57e669fa6a4420b19de71a7a6221144f3d2aabd2bf4b254401",
+      "bytes": 221319
+    },
+    "res://generated_ground/rocky_47_autotile.png": {
+      "mobile": "res://mobile_textures/generated_ground/rocky_47_autotile.png",
+      "width": 1024,
+      "height": 768,
+      "sha256": "079b7ec54de1df8b85b82ed15283626004b4cb474a3c10fdaa85af7febbc79fa",
+      "bytes": 242930
+    },
+    "res://generated_ground/six_terrain_atlas.png": {
+      "mobile": "res://mobile_textures/generated_ground/six_terrain_atlas.png",
+      "width": 1560,
+      "height": 1040,
+      "sha256": "8c4b646ec1f439135900bedea3b34d7d3b4dc2be2edad7ca56cbbbd4811a3b77",
+      "bytes": 1402624
+    },
+    "res://assets/hub_v1/farm_cow_source_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_normal.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "6c9bfb9f0577a052dbd8e4bb293071cba435474bc6112a99c21bb2c9f1b3d184",
+      "bytes": 13804338
+    },
+    "res://assets/hub_v1/farm_cow_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_texture_0.png",
+      "width": 8192,
+      "height": 8192,
+      "sha256": "fdd88b9bcc59c8e324ed3571f94e8692805d43e88018de483ec44f04ea0a1af7",
+      "bytes": 53635829
+    },
+    "res://assets/hub_v1/farm_cow_source_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_texture_0_metallic_roughness.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "c6977d37164958d74a6871e16f85abf008258875b7e1b928c7af2923e755d11a",
+      "bytes": 5403289
+    },
+    "res://assets/hub_v1/hay_wagon_source_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_normal.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "098e25fe36dd375ffc4b3db146a4eb615cac734461f7df12bbd80c1be5758281",
+      "bytes": 17872167
+    },
+    "res://assets/hub_v1/hay_wagon_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_texture_0.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "216f6a013ddc4353146a4f94cfe68c28a4d8ea0ed5a4a9be9e8d97ddbc6e11ef",
+      "bytes": 19974947
+    },
+    "res://assets/hub_v1/hay_wagon_source_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_texture_0_metallic_roughness.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "ec4f40ad6f4df9d01c6a898c73b5dbc7e590e31d040e7281997546f97f4a7431",
+      "bytes": 5736590
+    },
+    "res://assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "173080df5a6849fae09b8559818cce5bd0f9418abab38c5ad728e4d2d43b5ce4",
+      "bytes": 3321941
+    },
+    "res://assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture_metallic-Meshy_AI_The_Hearthforge_Inn_20261206_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture_metallic-Meshy_AI_The_Hearthforge_Inn_20261206_texture_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "626dd54630110e65203069b1603a404dfa73382a61a1402ea86fbf1a3a02eee3",
+      "bytes": 1820015
+    },
+    "res://assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "2329933bf3fdd2571bb2eaf034dca0c2dcf05e6a821c63c16c6273d6cee78e52",
+      "bytes": 3854244
+    },
+    "res://assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "de6924a7f6a4807a91e601388b17ebe933272f4179089073b66d8826ec406723",
+      "bytes": 2557776
+    },
+    "res://assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture_metallic-Meshy_AI_Merchant_s_Hearth_20261206_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture_metallic-Meshy_AI_Merchant_s_Hearth_20261206_texture_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "8018d94cb951053281d5ef71baff992741954f18e44c66128c6a4d5bdf530389",
+      "bytes": 1590144
+    },
+    "res://assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/merchant_house_source_pbr_Meshy_AI_Merchant_s_Hearth_20261206_texture_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "94301fd6b4ea27255ddd49fae762d17c5fbb07944a059d6c63c348c22d917d56",
+      "bytes": 3390954
+    },
+    "res://assets/hub_v1/minotaur_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/minotaur_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "36014a5b21b7ac100bb60026ffd705e840e5aca8771ea3ceef0fe3f0e13fad5b",
+      "bytes": 5068647
+    },
+    "res://assets/hub_v1/minotaur_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/minotaur_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "3096b513586a30daffbad447caf07c3a12454850bc388e6b0822168196aeb84b",
+      "bytes": 2039767
+    },
+    "res://assets/hub_v1/minotaur_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/minotaur_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "40c09f4300136ae22c8f55d5fb1274a621cb514a8d775176efa361707308db7d",
+      "bytes": 4951103
+    },
+    "res://assets/hub_v1/staff_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/staff_normal.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "8b98adc4e6fb37069e60f969d0bad04c2143ddd0ede35289b8f572436c061a67",
+      "bytes": 3012382
+    },
+    "res://assets/hub_v1/staff_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/staff_texture_0.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "a53bbe88658aa3b5ba734c483678073f7a4cdc44b5f8d4bbda762ed6801ce574",
+      "bytes": 4009754
+    },
+    "res://assets/hub_v1/staff_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/staff_texture_0_metallic_roughness.png",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "4fd2f45f44c31e2805a37914a39af0267b5fbd290804025c6456d18669111b36",
+      "bytes": 1998370
+    },
+    "res://assets/hub_v1/straw_training_dummy_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/hub_v1/straw_training_dummy_Image_0.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "2afb16a2be6c3e7e68ac85ed77203611e8e5dd11a1f7a70a14c58c271a2cda37",
+      "bytes": 2979565
+    },
+    "res://assets/hub_v1/straw_training_dummy_Image_1.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/straw_training_dummy_Image_1.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "6443926655e89ec8ccfb63a6dded62fc6b025417c1d95cb48ffbb59f106cbed4",
+      "bytes": 1636763
+    },
+    "res://assets/hub_v1/straw_training_dummy_Image_2.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/straw_training_dummy_Image_2.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "05f19a9e45549eaba5ac9a4d996a61e1eb94c52effddcf445762f3218d5da137",
+      "bytes": 3251737
+    },
+    "res://assets/hub_v1/two_handed_maul_base_color.jpg": {
+      "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_base_color.jpg",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "3c4ad9580ca9a63fd5496525f55e0bc3e618749c6fecfcb28954e9aae6d8cf72",
+      "bytes": 10772025
+    },
+    "res://assets/hub_v1/two_handed_maul_emissive.jpg": {
+      "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_emissive.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "4bb56685452bbc4ba6cbd0ee0c67c3d5831975eb12c875f259ea0482c03a7dbb",
+      "bytes": 66322
+    },
+    "res://assets/hub_v1/two_handed_maul_metallic_roughness.jpg": {
+      "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_metallic_roughness.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "2a0fc25ce46d960902769c547d12bf4d9572c007494cb7aef684487f2524d92e",
+      "bytes": 1109907
+    },
+    "res://assets/hub_v1/two_handed_maul_normal.jpg": {
+      "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_normal.jpg",
+      "width": 4096,
+      "height": 4096,
+      "sha256": "41b1885fe72c447f3c38dcc67cd2f3db49e3d3d02bea285b1bb98bcc66587283",
+      "bytes": 13606508
+    },
+    "res://assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "c2d4cda7e05291ff346fbb1c6d4d698e0a3308c2a9a4596eb0b484d8b45f2690",
+      "bytes": 3099895
+    },
+    "res://assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_metallic-Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_metallic-Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "4208b02e9abbec4bc2c8721ad7487be32feadf5f1b9bba3ff163fdeaf04fac83",
+      "bytes": 1709428
+    },
+    "res://assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "b8738af8313297dd432c847f6e285d20d4ac6bc29a9144820025fce8bb9876e7",
+      "bytes": 3643808
+    },
+    "res://assets/origin_preview_local/ancient_stone_bench_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/ancient_stone_bench_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "ad3653061390447dfc4a13ef6eb6bbe9cda19dad79cf51d4ba8d1fdc0e6fcfca",
+      "bytes": 4711064
+    },
+    "res://assets/origin_preview_local/ancient_stone_bench_source_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/ancient_stone_bench_source_texture_0_metallic_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "ed42b76e924e08cc32ec29a77fb3a608e729fc93ac0745cb8870a6a1d355c814",
+      "bytes": 2824818
+    },
+    "res://assets/origin_preview_local/unknown_aasimar_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_aasimar_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "cf19f4dd436ef41218627b72d0fb8e35baf98d48daa616b6437539514a1512bc",
+      "bytes": 4403382
+    },
+    "res://assets/origin_preview_local/unknown_aasimar_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_aasimar_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "25e7b7874d1a26a502b01584da25ccc3aab3d157d4234cfa621379b2f556665b",
+      "bytes": 2726166
+    },
+    "res://assets/origin_preview_local/unknown_aasimar_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_aasimar_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "304fe6ad33cb5d606a60eb5bd48ff885767bd96a141907bc6d9f30d44dbe8847",
+      "bytes": 4764405
+    },
+    "res://assets/origin_preview_local/unknown_gnome_grip_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_grip_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a2744e9d5173267041c0435c84ed83190486ec31350773594ab886c2544c1fe4",
+      "bytes": 4530938
+    },
+    "res://assets/origin_preview_local/unknown_gnome_grip_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_grip_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "e43da9e90bed6a9a446d33f39fe642fe3aa6eadc447d98b7381507decec89137",
+      "bytes": 2049213
+    },
+    "res://assets/origin_preview_local/unknown_gnome_grip_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_grip_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "d172b9fc2cd30166d448a2941185db5eebb51a7a519037bc3a87d37d4c3deb3c",
+      "bytes": 4775163
+    },
+    "res://assets/origin_preview_local/unknown_gnome_sitting_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_sitting_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a2744e9d5173267041c0435c84ed83190486ec31350773594ab886c2544c1fe4",
+      "bytes": 4530938
+    },
+    "res://assets/origin_preview_local/unknown_gnome_sitting_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_sitting_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "e43da9e90bed6a9a446d33f39fe642fe3aa6eadc447d98b7381507decec89137",
+      "bytes": 2049213
+    },
+    "res://assets/origin_preview_local/unknown_gnome_sitting_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_sitting_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "d172b9fc2cd30166d448a2941185db5eebb51a7a519037bc3a87d37d4c3deb3c",
+      "bytes": 4775163
+    },
+    "res://assets/origin_preview_local/unknown_gnome_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a2744e9d5173267041c0435c84ed83190486ec31350773594ab886c2544c1fe4",
+      "bytes": 4530938
+    },
+    "res://assets/origin_preview_local/unknown_gnome_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "e43da9e90bed6a9a446d33f39fe642fe3aa6eadc447d98b7381507decec89137",
+      "bytes": 2049213
+    },
+    "res://assets/origin_preview_local/unknown_gnome_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_gnome_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "d172b9fc2cd30166d448a2941185db5eebb51a7a519037bc3a87d37d4c3deb3c",
+      "bytes": 4775163
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "0de6474fef4ebafab7c60e615032b57c0c2d4afd89bc34e14f37541381aad760",
+      "bytes": 4276296
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "ed648ae0a95a444e56c38a6ae27a4cd96121de037368f877738cd32a720ab81c",
+      "bytes": 2614853
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_male_archer_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "45c1364b09cea827a9548b2b886c64f86db64e9bbbfb20060ef4a88c2191d8e6",
+      "bytes": 4803442
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "3acf9954e864a43840b388f1ec2155d602a56cf0ac38e382eb0aae3f950d93df",
+      "bytes": 4896578
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "97ae8b3b5c2b01126ef404f9fb40f0f93700a8a6ec129f0cb58b73fa5d3eb398",
+      "bytes": 1915694
+    },
+    "res://assets/origin_preview_local/unknown_sea_elf_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_sea_elf_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "baab796bc13c204cd24d8413cf4c1b1e818f506d31e9970d0641f9b7da0142d9",
+      "bytes": 4937341
+    },
+    "res://assets/origin_preview_local/unknown_shifter_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_shifter_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "de327dc08ed4674f570042c603ff1e5ec6ca048e470245e2b327d128cf617152",
+      "bytes": 4339345
+    },
+    "res://assets/origin_preview_local/unknown_shifter_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_shifter_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "7b09ff3faf71b0fe01de566dd106f8b7fafa0d60a492d023e2046caf162e4218",
+      "bytes": 2152997
+    },
+    "res://assets/origin_preview_local/unknown_shifter_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_shifter_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "68aac2add3c1765a80bb812ccd28f15846a3403640339555ffd6ca06c89368b7",
+      "bytes": 5138309
+    },
+    "res://assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "5a119a54eea51055b186938e79242ec1194082899106af51e611c284e2541746",
+      "bytes": 4460679
+    },
+    "res://assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "d264308edba751f9255f39d8211c8fabb9d6d861fe47f56c9c5670b740f02e80",
+      "bytes": 2892734
+    },
+    "res://assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/origin_preview_local/unknown_tiefling_paladin_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "8bad1cb8097bddc6d1dcd0efd7a282c862c5d46c04be3ec5194260a70d4c0e9c",
+      "bytes": 5012725
+    },
+    "res://assets/astral_preview_local/violet_astral_enchantress_source_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/astral_preview_local/violet_astral_enchantress_source_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "769d137a93a078c287087cc2286de93c635314efba32b500e520c36f90ed5a5a",
+      "bytes": 4132208
+    },
+    "res://assets/astral_preview_local/violet_astral_enchantress_source_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/astral_preview_local/violet_astral_enchantress_source_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "ca9d73bac399a6d2a19af0718678a8a0e27b29cc431139b9dcfcd83ee6da8fe1",
+      "bytes": 1969697
+    },
+    "res://assets/astral_preview_local/violet_astral_enchantress_source_texture_0_normal.png": {
+      "mobile": "res://mobile_textures/assets/astral_preview_local/violet_astral_enchantress_source_texture_0_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "4c2a8c69a416f6b7f847870f175bf83f776720f717d98004104d47596b3e9ab9",
+      "bytes": 4609660
+    }
+  }
+}

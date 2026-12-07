@@ -9,6 +9,14 @@ const UNIVERSAL={
 const SPECIAL={"War Priest":"divine","Second Wind":"healing",
     "Martial Arts Bonus Strike":"martial","Shifting":"shifting",
     "End Shifting":"shifting","Longtooth Bite":"fang",
+    "Healing Hands":"healing_hands","Light Bearer":"light_bearer","Fey Ancestry":"fey_ancestry",
+    "Trance":"trance","Keen Senses":"keen_senses","Mindcrystal Staff":"mindcrystal_staff",
+    "Warding Flare":"warding_flare","Divine Sense":"divine_sense","Lay on Hands":"healing_hands",
+    "Magical Tinkering":"mindcrystal_staff","Sneak Attack":"fang","Expertise":"keen_senses",
+    "Thieves' Cant":"thieves_cant","Arcane Recovery":"mindcrystal_staff","Unarmored Defense":"unarmored_defense",
+    "Martial Arts":"martial_arts","Spellcasting":"spellcasting","Celestial Resistance":"celestial_resistance",
+    "Hellish Resistance":"fire","Infernal Legacy":"fire","Child of the Sea":"cold",
+    "Friend of the Sea":"cold","Sea Elf Training":"martial","Gnome Cunning":"mindcrystal_staff",
     "Retreat Dash":"retreat","Sustain Witch Bolt":"lightning"}
 static func texture_for(id:String)->Texture2D:
     var file:String=str(UNIVERSAL.get(id,SPECIAL.get(id,"")))

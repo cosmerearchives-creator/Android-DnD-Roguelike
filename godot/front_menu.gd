@@ -59,14 +59,14 @@ func _ready():
 	# places the compact scroll panel in the actual viewport center.
 	var scroll := ScrollContainer.new()
 	menu_scroll=scroll
-	scroll.custom_minimum_size = Vector2(430, 590)
+	scroll.custom_minimum_size = Vector2(340, 460)
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	center.add_child(scroll)
 	content = VBoxContainer.new()
-	content.custom_minimum_size.x = 418
+	content.custom_minimum_size.x = 328
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation",11)
+	content.add_theme_constant_override("separation",8)
 	# Responsive geometry, not platform-specific sizes.
 	resized.connect(_refresh_menu_geometry)
 	call_deferred("_refresh_menu_geometry")
@@ -95,8 +95,8 @@ func _content_ready() -> void:
 func _refresh_menu_geometry() -> void:
 	if not is_instance_valid(menu_scroll): return
 	var area:Vector2=size if size.x>0.0 and size.y>0.0 else get_viewport_rect().size
-	var width:float=minf(430.0,maxf(270.0,area.x*0.54))
-	var height:float=minf(590.0,maxf(220.0,area.y*0.85))
+	var width:float=minf(340.0,maxf(246.0,area.x*0.38))
+	var height:float=minf(460.0,maxf(205.0,area.y*0.74))
 	menu_scroll.custom_minimum_size=Vector2(width,height)
 	content.custom_minimum_size.x=width-12.0
 
@@ -120,9 +120,9 @@ func button(value: String, callback: Callable) -> Button:
 	var b := Button.new()
 	b.name = "Menu_" + value.replace(" ","_").replace(":","").replace("/","")
 	b.text = value
-	b.custom_minimum_size.y = 54
+	b.custom_minimum_size.y = 42
 	b.add_theme_font_override("font",font)
-	b.add_theme_font_size_override("font_size",21)
+	b.add_theme_font_size_override("font_size",18)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#12191de8")
 	style.border_color = Color("#b7a072")
@@ -159,7 +159,6 @@ func main_menu():
 	_note("MAIN MENU")
 	button("New Character",_enter_character_select)
 	button("Enter Hub",_enter_hub)
-	button("Mobile Combat Arena",enter_combat_test_arena)
 	button("Settings",settings)
 
 func _enter_character_select()->void:
@@ -232,14 +231,7 @@ func dev_menu():
 	clear()
 	heading("DEV MENU",34)
 	_note("Development and testing tools")
-	button("Fitting Room",func(): get_tree().change_scene_to_file("res://equipment_fitting_room.tscn"))
-	button("Armor Fitting Room",func(): get_tree().change_scene_to_file("res://armor_fitting_room.tscn"))
-	button("Classic Character Creator",creator)
-	button("Testing Branch Room",enter_testing_branch_room)
-	button("Bestiary",func(): get_tree().change_scene_to_file("res://bestiary.tscn"))
-	button("Animation Lab",func(): get_tree().change_scene_to_file("res://humanoid_animation_lab.tscn"))
-	button("Quadruped Animation Lab",func(): get_tree().change_scene_to_file("res://quadruped_animation_lab.tscn"))
-	button("Alignment Profiles",func(): get_tree().change_scene_to_file("res://alignment_transfer_screen.tscn"))
+	button("Weapon Fitting",func(): get_tree().change_scene_to_file("res://origin_weapon_fitting.tscn"))
 	button("Astral Character Preview",func(): get_tree().change_scene_to_file("res://astral_character_preview.tscn"))
 	button("World Diagnostics",dev_diagnostics)
 	button("Back to Settings",settings)
@@ -283,7 +275,7 @@ func creator():
 	clear()
 	# The approved workshop is a dedicated scene; keep the original
 	# menu and its world prefetch behavior intact.
-	get_tree().change_scene_to_file("res://creator_workshop.tscn")
+	_enter_character_select()
 
 func _remove_preview() -> void:
 	if is_instance_valid(preview_view):

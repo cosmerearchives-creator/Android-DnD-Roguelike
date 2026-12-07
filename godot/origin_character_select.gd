@@ -9,6 +9,8 @@ const SHIFTER=preload("res://predefined_shifter.gd")
 const LEVEL_ONE_SPELLS=preload("res://level_one_spells.gd")
 const SPELL_ICONS=preload("res://spell_icon_registry.gd")
 const SHARED_GRASS=preload("res://shared_hub_grass_material.gd")
+const CLASS_CASTING=preload("res://class_spellcasting.gd")
+const ACTION_ART=preload("res://action_icon_registry.gd")
 const COMBAT_CATALOG=preload("res://combat_action_catalog.gd")
 const GNOME_CLASS_SKILLS=["Arcana","Investigation"]
 const ABILITIES=["STR","DEX","CON","INT","WIS","CHA"]
@@ -23,12 +25,12 @@ const GRASS_SHADER=preload("res://assets/origin_preview_local/origin_grass_atlas
 const GNOME_SITTING_SOURCE=preload("res://assets/origin_preview_local/unknown_gnome_sitting_source.glb")
 const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
 const ROSTER := [
-    {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","type":"Paladin placeholder","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
-    {"id":"unknown_aasimar","name":"Unknown Assimar","race":"Aasimar","type":"Placeholder","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb"},
-    {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","type":"Archer placeholder","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
+    {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
+    {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb"},
+    {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
     {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/origin_preview_local/unknown_gnome_source.glb"},
     {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},
-    {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","type":"Origin character","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
+    {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","subrace":"Sea Elf","class":"Artificer","subclass":"Artillerist (Level 3)","type":"Sea Elf Artificer","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
 ]
 const GOLD := Color("#d7b68d")
 const WHITE := Color("#f8f0e4")
@@ -41,10 +43,13 @@ var race_field_values: Dictionary = {}
 var origin_panel: PanelContainer
 var character_details_panel: PanelContainer
 var race_center_name: Label
-var race_feature_list: BoxContainer
+var race_feature_list: GridContainer
+var race_feature_cards: Dictionary={}
 var race_step_log: String = ""
 var wizard_class_view: PanelContainer
 var wizard_class_label: Label
+var class_description: RichTextLabel
+var class_skill_note: Label
 var wizard_class_features: RichTextLabel
 var wizard_skill_summary: Label
 var cantrip_view:PanelContainer
@@ -284,10 +289,11 @@ func _layout() -> void:
     rcol.add_child(status)
     action_button=_button("Proceed")
     action_button.name="Proceed"
+    action_button.add_theme_font_size_override("font_size",17)
     action_button.anchor_left=0.39
-    action_button.anchor_right=0.61
+    action_button.anchor_right=0.56
     action_button.anchor_top=0.89
-    action_button.anchor_bottom=0.955
+    action_button.anchor_bottom=0.938
     action_button.pressed.connect(_proceed)
     add_child(action_button)
     _create_race_view()
@@ -298,10 +304,11 @@ func _layout() -> void:
     _create_abilities_view()
     back_button=_button("Back")
     back_button.name="Back"
-    back_button.anchor_left=0.25
+    back_button.add_theme_font_size_override("font_size",17)
+    back_button.anchor_left=0.29
     back_button.anchor_right=0.38
     back_button.anchor_top=0.89
-    back_button.anchor_bottom=0.955
+    back_button.anchor_bottom=0.938
     back_button.pressed.connect(_go_back)
     back_button.visible=false
     add_child(back_button)
@@ -323,11 +330,12 @@ func _select(index:int) -> void:
         _show_step("Origin")
     if selected_origin and selection!=index:
         _reseat_origin(selection)
-    if not selected_origin or selection!=index:
+    var changed:=not selected_origin or selection!=index
+    selection=index
+    if changed:
         chosen_wizard_cantrips.clear()
         chosen_wizard_spells.clear()
-        ability_scores.assign(SHIFTER_ABILITY_DEFAULT if str(ROSTER[index]["id"])=="unknown_shifter" else ABILITY_DEFAULT)
-    selection=index
+        ability_scores.assign(_starting_scores())
     selected_origin=true
     initial_camera_view=false
     model=stage_figures[index]
@@ -343,17 +351,16 @@ func _select(index:int) -> void:
     info_origin.text=str(entry["race"])+" • "+str(entry["type"])
     var description:=""
     match str(entry["id"]):
-        "unknown_tiefling": description="Unknown Tiefling - Paladin. Ability scores, background and further details remain undecided."
-        "unknown_aasimar": description="An unknown Aasimar. Character details have not been determined yet.\n\nAnimation preview: one-handed sword slash."
-        "unknown_sea_elf_archer": description="Unknown Sea Elf (Male) - Archer. Ability scores, background and further details remain undecided."
+        "unknown_tiefling": description="Asmodeus Tiefling • Light Domain Cleric\n\nAcolyte • Shield and scale mail\n\nLevel 1: Spellcasting, Infernal Legacy and Warding Flare."
+        "unknown_aasimar": description="Fallen Aasimar • Paladin\n\nFuture subclass: Oathbreaker at level 3.\n\nLevel 1: Divine Sense and Lay on Hands."
+        "unknown_sea_elf_archer": description="Sea Elf • Rogue\n\nFuture subclass: Assassin at level 3.\n\nLeather armor and thieves' tools."
         "unknown_gnome": description="A mysterious Forest Gnome Wizard whose life of quiet study led to a significant discovery.\n\nHermit • Elvish • 5 GP."
         "unknown_shifter": description="Longtooth Shifter  •  Monk  •  Hermit\n\nTamed The Beast Within  •  5 GP"
-        "unknown_sea_elf": description="An unknown Sea Elf whose history, class and statistics remain undecided."
+        "unknown_sea_elf": description="Sea Elf • Artificer\n\nFuture subclass: Artillerist at level 3.\n\nGuild Artisan • Scale mail and artisan tools."
     info_detail.text=description
-    var placeholder:=str(entry["id"]) in ["unknown_aasimar","unknown_tiefling","unknown_sea_elf_archer"]
-    status.text="Placeholder only. Press Preview to view the supplied sword slash." if str(entry["id"])=="unknown_aasimar" else "Placeholder character. Stats and complete gameplay are not yet assigned." if placeholder else "Continue to the character creator to save and enter the world."
-    action_button.text="Preview Sword Slash" if str(entry["id"])=="unknown_aasimar" else "Details Pending" if placeholder else "Proceed"
-    action_button.disabled=placeholder and str(entry["id"])!="unknown_aasimar"
+    status.text="Review this character's level-one profile and adjust their ability scores here."
+    action_button.text="Proceed"
+    action_button.disabled=false
     _stand_origin(index)
     _focus_origin(index,true)
     print("ORIGIN_SELECTED ",entry["id"]," bones=",(model.find_child("Skeleton3D",true,false) as Skeleton3D).get_bone_count())
@@ -406,39 +413,26 @@ func _preview_aasimar_slash()->bool:
     return true
 
 func _proceed() -> void:
-    if current_step=="Origin" and str(ROSTER[selection]["id"])=="unknown_aasimar":
-        _preview_aasimar_slash()
-        return
-    if current_step=="Origin" and str(ROSTER[selection]["id"]) in ["unknown_tiefling","unknown_sea_elf_archer"]:
-        status.text="This character's stats and gameplay are still pending."
-        return
     if current_step=="Origin":
         _show_step("Race")
         return
     if current_step=="Race":
-        if str(ROSTER[selection]["id"])=="unknown_shifter":
-            _show_step("Subrace")
-        elif str(ROSTER[selection]["id"])!="unknown_gnome":
-            _continue_in_creator()
-        else:
-            _show_step("Subrace")
+        _show_step("Subrace")
         return
     if current_step=="Subrace":
-        if str(ROSTER[selection]["id"])=="unknown_shifter":
-            _show_step("Class")
-        elif str(ROSTER[selection]["id"])=="unknown_gnome":
-            _show_step("Class")
-        else:
-            race_step_log="Subrace/class not assigned for this origin."
+        _show_step("Class")
         return
     if current_step=="Class":
-        _show_step("Background" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Cantrips")
+        _show_step("Cantrips")
         return
     if current_step=="Cantrips":
         _show_step("Spells")
         return
     if current_step=="Spells":
-        _show_step("Background")
+        _show_step("Features")
+        return
+    if current_step=="Features":
+        _show_step("Abilities" if ROSTER[selection].has("class") else "Background")
         return
     if current_step=="Background":
         _show_step("Abilities")
@@ -446,6 +440,8 @@ func _proceed() -> void:
     if current_step=="Abilities":
         if str(ROSTER[selection]["id"])=="unknown_shifter":
             _save_predefined_shifter()
+        elif ROSTER[selection].has("class"):
+            _save_roster_origin()
         elif str(ROSTER[selection]["id"])=="unknown_gnome" and _points_remaining()==0:
             _save_predefined_gnome()
         return
@@ -544,33 +540,78 @@ func _save_origin_and_enter_hub(save:ConfigFile,expected_origin:String)->void:
         return
     ForestLoading.transition_to_scene("res://world_hub.tscn","Loading the hub")
 
-func _continue_in_creator()->void:
+func _roster_defaults()->ConfigFile:
     if selection<0 or selection>=ROSTER.size():
-        return
+        return ConfigFile.new()
     var entry:Dictionary=ROSTER[selection]
     var transfer:=ConfigFile.new()
     transfer.set_value("origin","id",str(entry["id"]))
     transfer.set_value("origin","name",str(entry["name"]))
-    var catalog_race:String="Elf" if str(entry["id"])=="unknown_sea_elf" else str(entry["race"])
+    var catalog_race:String="Elf" if str(entry["id"]) in ["unknown_sea_elf","unknown_sea_elf_archer"] else str(entry["race"])
     transfer.set_value("origin","race",catalog_race)
-    if str(entry["id"])=="unknown_sea_elf":
-        transfer.set_value("origin","subrace","Sea Elf")
-    if str(entry["id"])=="unknown_gnome":
-        transfer.set_value("origin","subrace","Forest Gnome")
-        transfer.set_value("origin","class","Wizard")
-        transfer.set_value("origin","background","Hermit")
-        transfer.set_value("origin","class_skills",GNOME_CLASS_SKILLS.duplicate())
-        transfer.set_value("origin","cantrips",LEVEL_ONE_SPELLS.cantrips("Wizard"))
-        transfer.set_value("origin","spellbook",LEVEL_ONE_SPELLS.first_level("Wizard"))
-        transfer.set_value("origin","abilities",ability_scores.duplicate())
-        transfer.set_value("origin","background_languages",["Elvish"])
-        transfer.set_value("origin","gold_only",true)
-    var error:int=transfer.save("user://origin_creation_handoff.cfg")
-    if error!=OK:
-        status.text="Could not transfer origin choices to the character creator."
-        push_error("ORIGIN_HANDOFF_SAVE_FAILED "+str(error))
+    if entry.has("subrace"):
+        transfer.set_value("origin","subrace",str(entry["subrace"]))
+    if entry.has("class"):
+        transfer.set_value("origin","class",str(entry["class"]))
+    if entry.has("subclass"):
+        transfer.set_value("origin","subclass",str(entry["subclass"]))
+    match str(entry["id"]):
+        "unknown_tiefling":
+            transfer.set_value("origin","equipment_choices",[0,0])
+            transfer.set_value("origin","background","Acolyte")
+            transfer.set_value("origin","class_skills",["Medicine","Religion"])
+            transfer.set_value("origin","background_skill_replacements",["Persuasion"])
+            transfer.set_value("origin","background_languages",["Celestial","Abyssal"])
+            transfer.set_value("origin","abilities",[10,14,13,8,15,12])
+        "unknown_aasimar":
+            transfer.set_value("origin","equipment_choices",[0,0])
+            transfer.set_value("origin","background","Unselected")
+            transfer.set_value("origin","class_skills",["Athletics","Intimidation"])
+            transfer.set_value("origin","abilities",[15,10,13,8,12,14])
+        "unknown_sea_elf_archer":
+            transfer.set_value("origin","equipment_choices",[0,0,0])
+            transfer.set_value("origin","background","Unselected")
+            transfer.set_value("origin","class_skills",["Stealth","Acrobatics","Investigation","Insight"])
+            transfer.set_value("origin","expertise",["Stealth","Thieves' Tools"])
+            transfer.set_value("origin","abilities",[8,15,13,12,14,10])
+        "unknown_sea_elf":
+            transfer.set_value("origin","equipment_choices",[0,0,0])
+            transfer.set_value("origin","background","Guild Artisan")
+            transfer.set_value("origin","class_skills",["Arcana","Investigation"])
+            transfer.set_value("origin","background_languages",["Dwarvish"])
+            transfer.set_value("origin","abilities",[8,14,13,15,12,10])
+    return transfer
+
+func _save_roster_origin()->void:
+    var defaults:=_roster_defaults()
+    var save:=ConfigFile.new()
+    var id:=str(defaults.get_value("origin","id",""))
+    var class_id:=str(defaults.get_value("origin","class",""))
+    for key in defaults.get_section_keys("origin"):
+        save.set_value("hero",key,defaults.get_value("origin",key))
+    save.set_value("hero","origin_id",id)
+    save.set_value("hero","generation","%s-%d-%d" % [id,Time.get_unix_time_from_system(),rng.randi()])
+    save.set_value("hero","level",1)
+    save.set_value("hero","model",0)
+    save.set_value("hero","thieves_cant",class_id=="Rogue")
+    save.set_value("hero","rolled_scores",ability_scores.duplicate())
+    save.set_value("hero","assigned_scores",ability_scores.duplicate())
+    save.set_value("hero","racial_choices",{"skills":[],"tools":[],"weapons":[],"abilities":[],"languages":[]})
+    save.set_value("hero","starting_equipment",_roster_equipment(defaults))
+    var record:=CHARACTER_PROFILE.read(save)
+    if not record.complete or not CHARACTER_PROFILE.class_choice_valid(record) or not CHARACTER_PROFILE.expertise_valid(record):
+        status.text="Unable to validate this origin."
         return
-    get_tree().change_scene_to_file("res://creator_workshop.tscn")
+    _save_origin_and_enter_hub(save,id)
+
+func _roster_equipment(defaults:ConfigFile)->Dictionary:
+    var gear:=CHARACTER_PROFILE.equipment_from_choices(str(defaults.get_value("origin","class","")),
+        defaults.get_value("origin","equipment_choices",[]),str(defaults.get_value("origin","background","Unselected")))
+    for id in gear.keys():
+        if not preload("res://weapon_stats.gd").data(id).is_empty() or id in ["arrow","crossbow_bolt","sling_bullet"]:
+            gear.erase(id)
+    return gear
+
 func _build_navigation() -> void:
     # The gold step labels previously blended with grass/character silhouettes.
     # Keep the exact original navigation layout, adding one transparent panel
@@ -579,10 +620,10 @@ func _build_navigation() -> void:
     background.name="ProgressStepsTransparentBacking"
     background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     background.position=Vector2(6,71)
-    background.size=Vector2(214,658)
+    background.size=Vector2(168,486)
     background.mouse_filter=Control.MOUSE_FILTER_IGNORE
     var gold_frame:=StyleBoxFlat.new()
-    gold_frame.bg_color=Color(0.008,0.010,0.014,0.80)
+    gold_frame.bg_color=Color(0.008,0.010,0.014,0.70)
     gold_frame.border_color=Color(GOLD.r,GOLD.g,GOLD.b,0.55)
     gold_frame.set_border_width_all(1)
     gold_frame.set_corner_radius_all(9)
@@ -592,31 +633,31 @@ func _build_navigation() -> void:
     left_rail.name="OriginSteps"
     left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     left_rail.position=Vector2(12,82)
-    left_rail.custom_minimum_size=Vector2(195,610)
-    left_rail.add_theme_constant_override("separation",12)
+    left_rail.custom_minimum_size=Vector2(152,464)
+    left_rail.add_theme_constant_override("separation",7)
     add_child(left_rail)
     left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     left_rail.position=Vector2(12,82)
-    left_rail.size=Vector2(195,610)
-    var steps:=["Origin","Race","Subrace","Class","Cantrips","Spells","Background","Abilities"]
+    left_rail.size=Vector2(152,464)
+    var steps:=["Origin","Race","Subrace","Class","Cantrips","Spells","Features","Background","Abilities"]
     for step in steps:
         var line:=HBoxContainer.new()
         line.add_theme_constant_override("separation",5)
         left_rail.add_child(line)
-        var circle:=_label("◯",20,GOLD)
-        circle.custom_minimum_size.x=23
+        var circle:=_label("◯",16,GOLD)
+        circle.custom_minimum_size.x=17
         circle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         line.add_child(circle)
         var content:=VBoxContainer.new()
-        content.custom_minimum_size.x=155
+        content.custom_minimum_size.x=125
         content.add_theme_constant_override("separation",0)
         line.add_child(content)
-        var heading:=_label(step,18,WHITE)
-        heading.custom_minimum_size.x=155
+        var heading:=_label(step,15,WHITE)
+        heading.custom_minimum_size.x=125
         heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
         content.add_child(heading)
-        var detail:=_label("Select origin" if step=="Origin" else "Not configured",13,DIM)
-        detail.custom_minimum_size.x=155
+        var detail:=_label("Select origin" if step=="Origin" else "Not configured",11,DIM)
+        detail.custom_minimum_size.x=125
         detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
         content.add_child(detail)
         race_navigation_nodes[step]={"line":line,"circle":circle,"detail":detail}
@@ -815,7 +856,9 @@ func _race_description(race:String)->String:
         "Gnome": return "Curious, inventive, and resilient, gnomes are clever folk known for their boundless curiosity, quick minds, and ingenious creativity."
         "Human": return "Adaptable and resourceful, humans live among many cultures and pursue a wide variety of callings."
         "Shifter": return "Humanoids whose bestial heritage grants heightened senses and the ability to shift."
-        "Elf": return "Long-lived folk with keen senses and a connection to magic."
+        "Elf","Sea Elf": return "Long-lived folk with keen senses and a connection to magic."
+        "Aasimar":return "Celestial heritage grants darkvision, resistance to radiant and necrotic damage, and healing magic."
+        "Tiefling":return "Infernal heritage grants darkvision, fire resistance, and innate magic."
         _: return "The origin's racial description and traits are pending catalog verification."
 func _titleize_trait(id:String)->String:
     return id.replace("_"," ").capitalize()
@@ -835,42 +878,50 @@ func _create_race_view() -> void:
     panel.name="RaceDescriptionPanel"
     panel.add_theme_stylebox_override("panel",_frame())
     panel.anchor_left=0.14
-    panel.anchor_right=0.43
-    panel.anchor_top=0.08
-    panel.anchor_bottom=0.82
+    panel.anchor_right=0.50
+    panel.anchor_top=0.09
+    panel.anchor_bottom=0.09
+    panel.offset_bottom=0.0
+    panel.grow_vertical=Control.GROW_DIRECTION_END
     race_view.add_child(panel)
     race_view.move_child(panel,0)
     var col:=VBoxContainer.new()
-    col.add_theme_constant_override("separation",16)
+    col.add_theme_constant_override("separation",5)
     panel.add_child(col)
-    var heading:=_label("Race",36)
+    var heading:=_label("Race",24)
     heading.name="RaceStageHeading"
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     race_field_values["stage_heading"]=heading
     col.add_child(heading)
-    race_center_name=_label("",30,GOLD)
+    race_center_name=_label("",17,GOLD)
     race_center_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     col.add_child(race_center_name)
     var desc:=RichTextLabel.new()
     desc.name="RaceDescription"
-    desc.custom_minimum_size.y=205
     desc.scroll_active=false
-    desc.fit_content=false
+    desc.fit_content=true
     desc.add_theme_font_override("normal_font",FONT)
-    desc.add_theme_font_size_override("normal_font_size",22)
+    desc.add_theme_font_size_override("normal_font_size",15)
     desc.add_theme_color_override("default_color",WHITE)
     col.add_child(desc)
     race_field_values["description"]=desc
-    var features:=_label("Race Features",24,GOLD)
+    var features:=_label("Race Features",14,GOLD)
     features.name="FeaturesStageHeading"
     race_field_values["feature_heading"]=features
     features.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     col.add_child(features)
     col.add_child(HSeparator.new())
-    race_feature_list=HBoxContainer.new()
+    var scroll:=ScrollContainer.new()
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+    col.add_child(scroll)
+    race_feature_list=GridContainer.new()
     race_feature_list.name="RaceFeatureIcons"
-    race_feature_list.add_theme_constant_override("separation",9)
-    col.add_child(race_feature_list)
+    race_feature_list.columns=10
+    race_feature_list.add_theme_constant_override("h_separation",5)
+    race_feature_list.add_theme_constant_override("v_separation",9)
+    scroll.add_child(race_feature_list)
+    _attach_reference_caption(col,scroll,race_feature_list)
     var right:=PanelContainer.new()
     right.name="RaceStatisticsPanel"
     right.add_theme_stylebox_override("panel",_frame())
@@ -896,17 +947,17 @@ func _create_race_view() -> void:
     _create_character_summary(rc)
 func _show_step(next:String)->void:
     current_step=next
-    var viewing_race:=next in ["Race","Subrace","Class","Cantrips","Spells","Background","Abilities"]
+    var viewing_race:=next in ["Race","Subrace","Class","Cantrips","Spells","Features","Background","Abilities"]
     origin_panel.visible=not viewing_race
     character_details_panel.visible=not viewing_race
     race_view.visible=viewing_race
     (race_field_values["stage_heading"] as Label).get_parent().get_parent().visible=next in ["Race","Subrace"]
     var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
-    wizard_class_view.visible=next=="Class" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
-    cantrip_view.visible=next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome"
-    spell_view.visible=next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome"
+    wizard_class_view.visible=next=="Class"
+    cantrip_view.visible=next=="Cantrips"
+    spell_view.visible=next in ["Spells","Features"]
     background_view.visible=next=="Background" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
-    abilities_view.visible=next=="Abilities" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
+    abilities_view.visible=next=="Abilities"
     back_button.visible=next!="Origin"
     # No selected-spell summary: the separate informational panels remain.
     var show_magic:bool=false
@@ -917,26 +968,26 @@ func _show_step(next:String)->void:
         _refresh_race_data()
         if next=="Subrace":
             _show_subrace_preview()
-            action_button.text="Proceed" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else "Subrace Pending"
-            action_button.disabled=str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]
+            action_button.text="Proceed"
+            action_button.disabled=false
         elif next=="Class":
             _show_wizard_class()
-            action_button.text="Proceed to Background" if shifter else "Proceed to Cantrips"
-            action_button.disabled=str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]
-        elif next=="Cantrips" and str(ROSTER[selection]["id"])=="unknown_gnome":
+            action_button.text="Proceed to Cantrips"
+            action_button.disabled=false
+        elif next=="Cantrips":
             _refresh_cantrip_selection()
-        elif next=="Spells" and str(ROSTER[selection]["id"])=="unknown_gnome":
+        elif next in ["Spells","Features"]:
             _refresh_spell_selection()
         elif next=="Background" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
             _show_background()
-        elif next=="Abilities" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
+        elif next=="Abilities":
             _show_abilities()
-        elif next in ["Cantrips","Spells","Background","Abilities"]:
+        elif next in ["Cantrips","Spells","Features","Background","Abilities"]:
             _show_pending_spell_step(next)
             action_button.text="Selection Pending"
             action_button.disabled=true
         else:
-            action_button.text="Continue in Character Creator" if next=="Race" and str(ROSTER[selection]["id"])!="unknown_gnome" else "Proceed"
+            action_button.text="Proceed"
             action_button.disabled=false
     else:
         action_button.disabled=false
@@ -954,13 +1005,15 @@ func _show_step(next:String)->void:
         elif step=="Race":
             detail.text=str(ROSTER[selection]["race"])
         elif step=="Subrace":
-            detail.text="Longtooth" if shifter else "Forest Gnome" if next in ["Subrace","Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Longtooth" if shifter else str(ROSTER[selection].get("subrace","Forest Gnome"))
         elif step=="Class":
-            detail.text="Monk" if shifter else "Wizard" if next in ["Class","Cantrips","Spells","Background","Abilities"] and str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Monk" if shifter else str(ROSTER[selection].get("class","Wizard"))
         elif step=="Cantrips":
             detail.text="All available"
         elif step=="Spells":
-            detail.text="All available"
+            detail.text="View spells"
+        elif step=="Features":
+            detail.text="Class and race"
         elif step=="Background":
             detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else "Not configured"
         elif step=="Abilities":
@@ -970,54 +1023,18 @@ func _show_step(next:String)->void:
 func _refresh_race_data()->void:
     var entry:Dictionary=ROSTER[selection]
     var race:String=str(entry["race"])
-    var data:Dictionary=_base_race_profile(race)
+    var data:Dictionary=_base_race_profile("Elf" if race=="Sea Elf" else race)
     race_center_name.text=race
     (race_field_values["stage_heading"] as Label).text="Race"
     (race_field_values["feature_heading"] as Label).text="Race Features"
     (race_field_values["title"] as Label).text=race
     (race_field_values["summary_subtitle"] as Label).text="Race"
     (race_field_values["description"] as RichTextLabel).text=_race_description(race)
-    for child in race_feature_list.get_children():
-        race_feature_list.remove_child(child)
-        child.queue_free()
-    var feature_ids:Array=["movement_speed"]
-    feature_ids.append_array(data.get("traits",[]))
-    for feature_id in feature_ids:
-        var icon_tile:=VBoxContainer.new()
-        icon_tile.custom_minimum_size.x=94
-        var frame:=PanelContainer.new()
-        frame.custom_minimum_size=Vector2(86,69)
-        frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-        var frame_style:=_frame()
-        frame_style.bg_color=Color("#11161b")
-        frame_style.set_corner_radius_all(7)
-        frame_style.content_margin_left=10
-        frame_style.content_margin_right=10
-        frame_style.content_margin_top=6
-        frame_style.content_margin_bottom=6
-        frame.add_theme_stylebox_override("panel",frame_style)
-        icon_tile.add_child(frame)
-        var icon_image:=TextureRect.new()
-        icon_image.name="Icon_"+str(feature_id)
-        icon_image.custom_minimum_size=Vector2(55,55)
-        icon_image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-        icon_image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        icon_image.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        var icon_path:="res://assets/origin_preview_local/racial_icons/"+str(feature_id)+".svg"
-        if ResourceLoader.exists(icon_path):
-            icon_image.texture=load(icon_path)
-        frame.add_child(icon_image)
-        var feature_label:="Movement Speed" if str(feature_id)=="movement_speed" else _titleize_trait(str(feature_id))
-        var text_label:=_label(feature_label,13,WHITE)
-        text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-        text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        icon_tile.add_child(text_label)
-        if str(feature_id)=="movement_speed":
-            icon_tile.tooltip_text="Base racial walking speed: %d ft." % int(data.get("speed_ft",30))
-        else:
-            icon_tile.tooltip_text=_trait_description(str(feature_id))
-        race_feature_list.add_child(icon_tile)
-    _refresh_ability_summary()
+    if current_step=="Race":
+        var feature_names:Array=["Movement Speed"]
+        for id in data.get("traits",[]):
+            feature_names.append(_titleize_trait(str(id)))
+        _fill_reference_grid(race_feature_list,race_feature_cards,feature_names,true,panel_for_race())
     # Summary has no cantrip-selection counter (see information tabs).
     if race=="Gnome":
         _refresh_gnome_proficiencies()
@@ -1025,6 +1042,7 @@ func _refresh_race_data()->void:
         (race_field_values["proficiencies"] as RichTextLabel).text="Not configured"
     if str(entry["id"])=="unknown_shifter":
         _refresh_shifter_proficiencies()
+    _refresh_ability_summary()
 
 func _create_character_summary(rc:VBoxContainer)->void:
     var subtitle:=_label("Race",19,GOLD)
@@ -1063,14 +1081,14 @@ func _create_character_summary(rc:VBoxContainer)->void:
         style.set_corner_radius_all(10)
         style.border_color=GOLD
         badge.add_theme_stylebox_override("panel",style)
-        badge.custom_minimum_size=Vector2(66,56)
+        badge.custom_minimum_size=Vector2(46,40)
         badge_row.add_child(badge)
         var content:=VBoxContainer.new()
         badge.add_child(content)
-        var symbol:=_label("⚔" if badge_type=="attack" else "♥",19,GOLD)
+        var symbol:=_label("⚔" if badge_type=="attack" else "♥",15,GOLD)
         symbol.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         content.add_child(symbol)
-        var val:=_label("??",18,WHITE)
+        var val:=_label("??",15,WHITE)
         val.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         content.add_child(val)
         race_field_values[badge_type]=val
@@ -1132,6 +1150,8 @@ func _create_character_summary(rc:VBoxContainer)->void:
     var equipment:=_label("5 GP" if str(ROSTER[selection]["id"])=="unknown_gnome" else "??",18,GOLD)
     equipment.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     equipment.name="StartingEquipmentGold"
+    equipment.add_theme_font_size_override("font_size",14)
+    equipment.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     race_field_values["starting_equipment"]=equipment
     rc.add_child(equipment)
     # Base racial information stays available to inspect without fabricating character stats.
@@ -1179,47 +1199,35 @@ func _show_subrace_preview()->void:
     var entry:Dictionary=ROSTER[selection]
     var is_gnome:bool=str(entry["id"])=="unknown_gnome"
     var is_shifter:bool=str(entry["id"])=="unknown_shifter"
-    var subrace:String="Forest Gnome" if is_gnome else "Longtooth" if is_shifter else "??"
+    var subrace:String="Forest Gnome" if is_gnome else "Longtooth" if is_shifter else str(entry["subrace"])
     race_center_name.text=subrace
     (race_field_values["stage_heading"] as Label).text="Subrace"
     (race_field_values["feature_heading"] as Label).text="Subrace Features"
     (race_field_values["title"] as Label).text=subrace
     (race_field_values["summary_subtitle"] as Label).text="Subrace"
-    (race_field_values["description"] as RichTextLabel).text=(
-        "Forest gnomes are elusive woodland folk whose natural magic helps them conceal themselves and communicate with small animals."
-        if is_gnome else "Longtooth Shifters rely on primal instincts and have a bite attack while shifted." if is_shifter else "This origin character's subrace has not been established."
-    )
-    for child in race_feature_list.get_children():
-        race_feature_list.remove_child(child)
-        child.queue_free()
-    var features:Array=["Dexterity +1","Natural Illusionist","Speak with Small Beasts"] if is_gnome else ["Strength +2","Intimidation","Longtooth Bite"] if is_shifter else ["??"]
-    for i in features.size():
-        var tile:=VBoxContainer.new()
-        tile.custom_minimum_size.x=102
-        race_feature_list.add_child(tile)
-        var frame:=PanelContainer.new()
-        var style:=_frame()
-        style.bg_color=Color("#11161b")
-        style.content_margin_left=8
-        style.content_margin_right=8
-        style.content_margin_top=8
-        style.content_margin_bottom=8
-        frame.add_theme_stylebox_override("panel",style)
-        frame.custom_minimum_size=Vector2(95,72)
-        tile.add_child(frame)
-        var glyph:=_label(["+1","✦","♧"][i] if is_gnome else "??",29,GOLD)
-        glyph.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        frame.add_child(glyph)
-        var label:=_label(str(features[i]),12,WHITE)
-        label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-        tile.add_child(label)
+    var descriptions:Dictionary={
+        "Forest Gnome":"Forest gnomes use natural magic to conceal themselves and communicate with small animals.",
+        "Longtooth":"Longtooth Shifters rely on primal instincts and can bite while shifted.",
+        "Fallen Aasimar":"Fallen Aasimar carry celestial gifts touched by darkness.",
+        "Asmodeus Tiefling":"Asmodeus Tieflings inherit infernal magic and resist fire.",
+        "Sea Elf":"Sea Elves are adapted to the ocean and can communicate with swimming beasts."
+    }
+    (race_field_values["description"] as RichTextLabel).text=str(descriptions.get(subrace,""))
+    var subrace_features:Dictionary={
+        "Forest Gnome":["Dexterity +1","Natural Illusionist","Speak with Small Beasts"],
+        "Longtooth":["Strength +2","Intimidation","Longtooth Bite"],
+        "Fallen Aasimar":["Strength +1","Celestial Resistance","Necrotic Shroud"],
+        "Asmodeus Tiefling":["Infernal Legacy","Hellish Resistance"],
+        "Sea Elf":["Constitution +1","Child of the Sea","Friend of the Sea"]
+    }
+    var features:Array=subrace_features.get(subrace,[])
+    _fill_reference_grid(race_feature_list,race_feature_cards,features,true,panel_for_race())
     var nav:Dictionary=race_navigation_nodes.get("Subrace",{})
     if nav.has("detail"):
         (nav["detail"] as Label).text=subrace
     # Origin-specific ability scores remain unknown. A racial +1 DEX is not a full score.
     var cantrip:Label=race_field_values["cantrips"] as Label
-    cantrip.text="Minor Illusion" if is_gnome else "None" if is_shifter else "??"
+    cantrip.text=str({"Forest Gnome":"Minor Illusion","Fallen Aasimar":"Light","Asmodeus Tiefling":"Thaumaturgy"}.get(subrace,"None"))
 
 func _create_wizard_class_view()->void:
     wizard_class_view=PanelContainer.new()
@@ -1234,7 +1242,7 @@ func _create_wizard_class_view()->void:
     race_view.add_child(wizard_class_view)
     wizard_class_view.visible=false
     var columns:=VBoxContainer.new()
-    columns.add_theme_constant_override("separation",9)
+    columns.add_theme_constant_override("separation",6)
     wizard_class_view.add_child(columns)
     var heading:=_label("Class",36,WHITE)
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -1242,15 +1250,14 @@ func _create_wizard_class_view()->void:
     wizard_class_label=_label("Wizard",30,GOLD)
     wizard_class_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     columns.add_child(wizard_class_label)
-    var description:=RichTextLabel.new()
+    class_description=RichTextLabel.new()
+    var description:=class_description
     description.name="WizardDescription"
-    description.custom_minimum_size.y=125
     description.scroll_active=false
-    description.fit_content=false
+    description.fit_content=true
     description.add_theme_font_override("normal_font",FONT)
-    description.add_theme_font_size_override("normal_font_size",20)
+    description.add_theme_font_size_override("normal_font_size",15)
     description.add_theme_color_override("default_color",WHITE)
-    description.text="Wizards study arcane magic through careful research and practice, unlocking an expanding repertoire of spells."
     columns.add_child(description)
     var feature_heading:=_label("Class Features",23,GOLD)
     feature_heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -1258,28 +1265,32 @@ func _create_wizard_class_view()->void:
     columns.add_child(HSeparator.new())
     wizard_class_features=RichTextLabel.new()
     wizard_class_features.name="WizardClassFeatures"
-    wizard_class_features.custom_minimum_size.y=103
+    wizard_class_features.fit_content=true
     wizard_class_features.scroll_active=false
     wizard_class_features.add_theme_font_override("normal_font",FONT)
-    wizard_class_features.add_theme_font_size_override("normal_font_size",17)
+    wizard_class_features.add_theme_font_size_override("normal_font_size",15)
     wizard_class_features.add_theme_color_override("default_color",WHITE)
     columns.add_child(wizard_class_features)
     var skill_title:=_label("Class Skills",23,GOLD)
     skill_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     columns.add_child(skill_title)
     columns.add_child(HSeparator.new())
-    wizard_skill_summary=_label("Arcana  •  Investigation",20,WHITE)
+    wizard_skill_summary=_label("",15,WHITE)
     wizard_skill_summary.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     wizard_skill_summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     columns.add_child(wizard_skill_summary)
-    var fixed_note:=_label("Preselected for Unknown Gnome",14,DIM)
-    fixed_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-    columns.add_child(fixed_note)
+    class_skill_note=_label("",13,DIM)
+    class_skill_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    class_skill_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    columns.add_child(class_skill_note)
 func _show_wizard_class()->void:
-    var is_gnome:bool=str(ROSTER[selection]["id"])=="unknown_gnome"
+    var origin:Dictionary=ROSTER[selection]
+    var is_gnome:bool=str(origin["id"])=="unknown_gnome"
+    class_skill_note.text="Preselected for "+str(origin["name"])
     if str(ROSTER[selection]["id"])=="unknown_shifter":
         wizard_class_view.visible=true
         wizard_class_label.text="Monk"
+        class_description.text="Monks hone body and mind through disciplined training, fighting with unarmed strikes or monk weapons."
         wizard_class_features.text="Hit Die: d8\nSaves: Strength, Dexterity\nUnarmored Defense: 10 + DEX + WIS\nMartial Arts: 1d4 bludgeoning, bonus strike\nTamed The Beast Within"
         wizard_skill_summary.text="Insight  •  Religion"
         (race_field_values["title"] as Label).text="Monk"
@@ -1287,7 +1298,21 @@ func _show_wizard_class()->void:
         _refresh_shifter_proficiencies()
         return
     if not is_gnome:
-        wizard_class_view.visible=false
+        var class_id:=str(origin.get("class",""))
+        var descriptions:Dictionary={
+            "Rogue":["Rogues rely on skill, stealth and precision to exploit openings.","Hit Die: d8\nSaves: Dexterity, Intelligence\nExpertise, Sneak Attack, Thieves' Cant","Stealth, Acrobatics, Investigation, Insight"],
+            "Paladin":["Paladins combine martial training with a sacred calling.","Hit Die: d10\nSaves: Wisdom, Charisma\nDivine Sense, Lay on Hands","Athletics, Intimidation"],
+            "Cleric":["Light Domain clerics wield divine magic that protects allies and drives back darkness.","Hit Die: d8\nSaves: Wisdom, Charisma\nSpellcasting, Light, Warding Flare","Medicine, Religion"],
+            "Artificer":["Artificers channel invention and arcane knowledge through their tools.","Hit Die: d8\nSaves: Constitution, Intelligence\nMagical Tinkering, Intelligence Spellcasting","Arcana, Investigation"],
+        }
+        var details:Array=descriptions[class_id]
+        wizard_class_view.visible=true
+        wizard_class_label.text=class_id
+        class_description.text=str(details[0])
+        wizard_class_features.text=str(details[1])
+        wizard_skill_summary.text=str(details[2])
+        (race_field_values["title"] as Label).text=class_id
+        (race_field_values["summary_subtitle"] as Label).text="Class"
         return
     var allowed:Array=CHARACTER_PROFILE.CLASS_SKILLS.get("Wizard",[])
     var valid:bool=GNOME_CLASS_SKILLS.size()==2 and GNOME_CLASS_SKILLS[0]!=GNOME_CLASS_SKILLS[1]
@@ -1299,6 +1324,7 @@ func _show_wizard_class()->void:
         return
     wizard_class_view.visible=true
     wizard_class_label.text="Wizard"
+    class_description.text="Wizards study arcane magic through research and practice, unlocking an expanding repertoire of spells."
     wizard_class_features.text="Hit Die: d6\nSaves: Intelligence, Wisdom\nSpellcasting: Intelligence\nArcane Recovery: restores magic after a short rest"
     wizard_skill_summary.text="Arcana  •  Investigation"
     (race_field_values["title"] as Label).text="Wizard"
@@ -1320,84 +1346,39 @@ func _create_cantrip_selection_view()->void:
     cantrip_view=PanelContainer.new()
     cantrip_view.name="CantripSelectionPanel"
     var style:=_frame()
-    style.bg_color=Color.BLACK
+    style.bg_color=Color(0.025,0.032,0.039,0.94)
     cantrip_view.add_theme_stylebox_override("panel",style)
     cantrip_view.anchor_left=0.14
-    cantrip_view.anchor_right=0.43
+    cantrip_view.anchor_right=0.50
     cantrip_view.clip_contents=true
-    cantrip_view.anchor_top=0.08
-    cantrip_view.anchor_bottom=0.82
+    cantrip_view.anchor_top=0.09
+    cantrip_view.anchor_bottom=0.09
+    cantrip_view.offset_bottom=0.0
+    cantrip_view.grow_vertical=Control.GROW_DIRECTION_END
     race_view.add_child(cantrip_view)
     cantrip_view.visible=false
     var column:=VBoxContainer.new()
-    column.add_theme_constant_override("separation",9)
+    column.add_theme_constant_override("separation",5)
     cantrip_view.add_child(column)
-    var heading:=_label("Cantrips",32,WHITE)
+    var heading:=_label("Cantrips",24,WHITE)
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    cantrip_selection_count=_label("All Wizard cantrips available",20,GOLD)
+    cantrip_selection_count=_label("Automatically available",14,GOLD)
     cantrip_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(cantrip_selection_count)
-    var explanation:=_label("Minor Illusion is granted by your Forest Gnome subrace.",15,DIM)
-    explanation.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-    explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    column.add_child(explanation)
     column.add_child(HSeparator.new())
     var scroll:=ScrollContainer.new()
     scroll.name="CantripScroll"
-    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
     scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     column.add_child(scroll)
     cantrip_grid=GridContainer.new()
     cantrip_grid.name="CantripGrid"
-    cantrip_grid.columns=3
+    cantrip_grid.columns=10
     cantrip_grid.add_theme_constant_override("h_separation",5)
     cantrip_grid.add_theme_constant_override("v_separation",9)
     scroll.add_child(cantrip_grid)
-    for spell in LEVEL_ONE_SPELLS.cantrips("Wizard"):
-        var name:String=str(spell)
-        var tile:=VBoxContainer.new()
-        tile.custom_minimum_size.x=119
-        tile.add_theme_constant_override("separation",3)
-        cantrip_grid.add_child(tile)
-        var button:=Button.new()
-        button.name="Cantrip_"+name.replace(" ","_")
-        button.custom_minimum_size=Vector2(108,91)
-        button.toggle_mode=false
-        button.tooltip_text=name
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
-        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
-        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
-        tile.add_child(button)
-        var icon:=TextureRect.new()
-        icon.name="SpellIcon"
-        icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        icon.offset_left=17
-        icon.offset_top=7
-        icon.offset_right=-17
-        icon.offset_bottom=-7
-        icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-        icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        icon.texture=SPELL_ICONS.texture_for(name)
-        button.add_child(icon)
-        var text_label:=_label(name,14,WHITE)
-        text_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        text_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-        text_label.custom_minimum_size.y=35
-        tile.add_child(text_label)
-        button.pressed.connect(_toggle_wizard_cantrip.bind(name))
-        cantrip_card_buttons[name]=button
-    var racial:=HBoxContainer.new()
-    racial.add_theme_constant_override("separation",10)
-    column.add_child(racial)
-    var racial_icon:=TextureRect.new()
-    racial_icon.custom_minimum_size=Vector2(36,36)
-    racial_icon.texture=SPELL_ICONS.texture_for("Minor Illusion")
-    racial_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-    racial_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    racial.add_child(racial_icon)
-    racial.add_child(_label("Racial Cantrip: Minor Illusion",16,GOLD))
+    _attach_reference_caption(column,scroll,cantrip_grid)
 func _cantrip_tile_style(selected:bool)->StyleBoxFlat:
     var panel:=_frame()
     panel.bg_color=Color("#273B43") if selected else Color("#101519")
@@ -1412,131 +1393,314 @@ func _cantrip_tile_style(selected:bool)->StyleBoxFlat:
 func _show_spell_information(name:String)->void:
     var info:Dictionary=COMBAT_CATALOG.spell_row(name)
     if info.is_empty():return
-    var popup:=AcceptDialog.new()
-    popup.name="SpellInformation"
-    popup.title=name
-    popup.dialog_text=(
-        str(info.get("description",""))+"\n\n"+
-        "Range: "+str(info.get("Range/Area","—"))+
-        " | Mana: "+str(info.get("Mana Cost","0"))+
-        " | School: "+str(info.get("School","—"))+
-        "\n"+str(info.get("Damage","—"))+" | "+str(info.get("Counter","—"))
-    )
-    add_child(popup)
-    popup.confirmed.connect(popup.queue_free)
-    popup.canceled.connect(popup.queue_free)
-    popup.popup_centered(Vector2i(550,280))
+    var fields:Dictionary={}
+    for key in ["Mana Cost","Range/Area","Cost","School","Counter","Damage"]:
+        var value:=str(info.get(key,"—"))
+        if value!="—":fields[key]=value
+    var description:=str(info.get("description",""))
+    if not bool(info.get("implemented",false)):description+="\nGameplay effect pending."
+    _show_inline_reference(cantrip_view if current_step=="Cantrips" else spell_view,
+        name,description,SPELL_ICONS.texture_for(name),fields)
+
+func _show_inline_reference(page:PanelContainer,title:String,description:String,art:Texture2D,fields:Dictionary={}) -> void:
+    var details:=page.find_child("ReferenceDetails",true,false) as PanelContainer
+    if details==null:return
+    for child in details.get_children():
+        details.remove_child(child)
+        child.queue_free()
+    var content:=VBoxContainer.new()
+    content.add_theme_constant_override("separation",6)
+    details.add_child(content)
+    var header:=HBoxContainer.new()
+    header.add_theme_constant_override("separation",8)
+    content.add_child(header)
+    if art!=null:
+        var icon:=TextureRect.new()
+        icon.custom_minimum_size=Vector2(38,38)
+        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+        icon.texture=art
+        header.add_child(icon)
+    var text_column:=VBoxContainer.new()
+    text_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    header.add_child(text_column)
+    text_column.add_child(_label(title,18,WHITE))
+    var body:=_label(description,14,DIM)
+    body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    text_column.add_child(body)
+    if not fields.is_empty():
+        var stats:=HFlowContainer.new()
+        stats.add_theme_constant_override("h_separation",4)
+        stats.add_theme_constant_override("v_separation",4)
+        content.add_child(stats)
+        for field in fields:
+            var cell:=PanelContainer.new()
+            var style:=_cantrip_tile_style(false)
+            style.set_border_width_all(1)
+            style.border_color=Color("#6d5946")
+            style.content_margin_left=6
+            style.content_margin_right=6
+            style.content_margin_top=3
+            style.content_margin_bottom=3
+            cell.add_theme_stylebox_override("panel",style)
+            cell.custom_minimum_size.x=62
+            stats.add_child(cell)
+            var pair:=VBoxContainer.new()
+            pair.add_theme_constant_override("separation",1)
+            cell.add_child(pair)
+            for label in [_label(str(field),11,DIM),_label(str(fields[field]),13,WHITE)]:
+                label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+                pair.add_child(label)
+    details.show()
+    _fit_reference_panel.call_deferred(page)
 
 func _toggle_wizard_cantrip(name:String)->void:
     if current_step=="Cantrips":_show_spell_information(name)
 
+func _selected_origin_profile()->Dictionary:
+    var entry:Dictionary=ROSTER[selection]
+    if entry.has("class"):
+        var configuration:=_roster_defaults()
+        return {"class":entry["class"],"race":configuration.get_value("origin","race",""),
+            "subrace":entry["subrace"],"subclass":entry["subclass"],"origin_id":entry["id"],"level":1}
+    var gnome:=str(entry["id"])=="unknown_gnome"
+    return {"class":"Wizard" if gnome else "Monk","race":entry["race"],
+        "subrace":"Forest Gnome" if gnome else "Longtooth","origin_id":entry["id"],"level":1}
+
+func _is_origin_cantrip(name:String)->bool:
+    return bool(LEVEL_ONE_SPELLS.detail(name).get("cantrip",false)) or name in ["Minor Illusion","Mage Hand","Mending"]
+
+const REFERENCE_TILE:=Vector2(36,36)
+
+func _attach_reference_caption(column:VBoxContainer,scroll:ScrollContainer,grid:GridContainer)->void:
+    var caption:=_label("Hover or focus an icon for its name.",13,DIM)
+    caption.name="ReferenceCaption"
+    caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    caption.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+    caption.custom_minimum_size.y=20
+    column.add_child(caption)
+    var details:=PanelContainer.new()
+    details.name="ReferenceDetails"
+    var style:=_frame()
+    style.bg_color=Color(0.012,0.016,0.022,0.88)
+    style.border_color=Color("#76624e")
+    style.set_border_width_all(1)
+    style.content_margin_left=8
+    style.content_margin_right=8
+    style.content_margin_top=7
+    style.content_margin_bottom=7
+    details.add_theme_stylebox_override("panel",style)
+    column.add_child(details)
+    var page:=column.get_parent() as PanelContainer
+    column.minimum_size_changed.connect(_fit_reference_panel.bind(page),CONNECT_DEFERRED)
+    details.hide()
+    scroll.resized.connect(func():
+        var columns:=clampi(floori((scroll.size.x-12.0)/41.0),1,10)
+        if columns==grid.columns:return
+        grid.columns=columns
+        if grid.get_child_count()>0:
+            scroll.custom_minimum_size.y=45.0*mini(3,ceili(float(grid.get_child_count())/float(columns))))
+
+func _fit_reference_panel(page:PanelContainer)->void:
+    if is_instance_valid(page):
+        page.size.y=page.get_combined_minimum_size().y
+
+func panel_for_race()->PanelContainer:
+    return (race_feature_list.get_parent().get_parent() as VBoxContainer).get_parent() as PanelContainer
+
+func _fill_reference_grid(grid:GridContainer,cards:Dictionary,names:Array,features:bool=false,feature_page:PanelContainer=null)->void:
+    for child in grid.get_children():
+        grid.remove_child(child)
+        child.queue_free()
+    cards.clear()
+    var column:=grid.get_parent().get_parent() as VBoxContainer
+    var caption:=column.get_node("ReferenceCaption") as Label
+    var details:=column.get_node("ReferenceDetails") as PanelContainer
+    var viewport:=grid.get_parent() as ScrollContainer
+    viewport.custom_minimum_size.y=0.0 if names.is_empty() else 45.0*mini(3,ceili(float(names.size())/float(grid.columns)))
+    viewport.visible=not names.is_empty()
+    details.hide()
+    var page:=column.get_parent() as PanelContainer
+    caption.text="Hover or focus an icon for its name." if not names.is_empty() else ""
+    for value in names:
+        var name:=str(value)
+        var button:=Button.new()
+        button.name=("Feature_" if features else "Spell_")+name.replace(" ","_")
+        button.custom_minimum_size=REFERENCE_TILE
+        button.tooltip_text=name+" • click for details"
+        var normal:=_cantrip_tile_style(false)
+        normal.set_border_width_all(1)
+        normal.border_color=Color("#6d5946")
+        var hover:=_cantrip_tile_style(true)
+        hover.set_border_width_all(1)
+        button.add_theme_stylebox_override("normal",normal)
+        button.add_theme_stylebox_override("hover",hover)
+        grid.add_child(button)
+        var icon:=TextureRect.new()
+        icon.name="SpellIcon"
+        icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        icon.offset_left=3
+        icon.offset_top=3
+        icon.offset_right=-3
+        icon.offset_bottom=-3
+        icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
+        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+        icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        icon.texture=_feature_icon(name) if features else SPELL_ICONS.texture_for(name)
+        if icon.texture==null and features:
+            icon.texture=load("res://assets/action_icons/divine.svg")
+        button.add_child(icon)
+        button.mouse_entered.connect(func():caption.text=name)
+        button.focus_entered.connect(func():caption.text=name)
+        if features:button.pressed.connect(_show_origin_feature.bind(name,feature_page))
+        else:button.pressed.connect(_show_spell_information.bind(name))
+        cards[name]=button
+    _fit_reference_panel.call_deferred(page)
+
+const ORIGIN_FEATURES={
+    "Wizard":["Spellcasting","Arcane Recovery","Mindcrystal Staff"],
+    "Monk":["Martial Arts","Unarmored Defense","Shifting","Longtooth Bite"],
+    "Cleric":["Spellcasting","Warding Flare","Infernal Legacy"],
+    "Paladin":["Divine Sense","Lay on Hands","Healing Hands","Light Bearer"],
+    "Rogue":["Expertise","Sneak Attack","Thieves' Cant"],
+    "Artificer":["Spellcasting","Magical Tinkering"]
+}
+const FEATURE_INFO={
+    "Arcane Recovery":"Recover magical power after an eligible short rest.",
+    "Martial Arts":"Use Dexterity for eligible monk weapons and unarmed strikes, and follow up with a bonus strike.",
+    "Unarmored Defense":"Add Dexterity and Wisdom to Armor Class while unarmored and without a shield.",
+    "Shifting":"Take on a bestial form and gain temporary hit points.",
+    "Longtooth Bite":"Use a bonus action to bite while shifted.",
+    "Warding Flare":"Use your reaction to impose disadvantage before an eligible attack.",
+    "Divine Sense":"Sense nearby celestial, fiendish and undead creatures through the end of the next combat cycle.",
+    "Lay on Hands":"Spend points from a healing pool to restore hit points or neutralize poison.",
+    "Healing Hands":"Restore hit points equal to your level once per long rest.",
+    "Light Bearer":"You know the Light cantrip.",
+    "Expertise":"Apply double proficiency to the eligible checks covered by your expertise.",
+    "Sneak Attack":"Deal extra damage on an eligible finesse or ranged weapon hit.",
+    "Thieves' Cant":"Recognize a secret vocabulary and signs used by rogues.",
+    "Magical Tinkering":"Give an equipped item a persistent light with bright and dim ranges.",
+    "Mindcrystal Staff":"The Forest Gnome's original quarterstaff.",
+    "Spellcasting":"Eligible spells and cantrips unlock automatically for your origin.",
+    "Fey Ancestry":"Advantage on saving throws against being charmed. Magic cannot put you to sleep.",
+    "Trance":"You rest by entering a deep meditation.",
+    "Keen Senses":"You have proficiency in Perception.",
+    "Child of the Sea":"You can breathe air and water and have a swimming speed of 30 feet.",
+    "Friend of the Sea":"You can communicate simple ideas to beasts that have a swimming speed.",
+    "Natural Illusionist":"You know the Minor Illusion cantrip.",
+    "Speak with Small Beasts":"You can communicate simple ideas to Small or smaller beasts.",
+    "Strength +1":"Your Strength score increases by 1.",
+    "Strength +2":"Your Strength score increases by 2.",
+    "Dexterity +1":"Your Dexterity score increases by 1.",
+    "Constitution +1":"Your Constitution score increases by 1.",
+    "Celestial Resistance":"You have resistance to necrotic and radiant damage.",
+    "Necrotic Shroud":"Your Fallen Aasimar transformation unlocks at level 3.",
+    "Hellish Resistance":"You have resistance to fire damage.",
+    "Infernal Legacy":"Your Tiefling origin grants the Thaumaturgy cantrip at level 1.",
+    "Intimidation":"You have proficiency in Intimidation."
+}
+
+func _feature_icon(name:String)->Texture2D:
+    match name:
+        "Natural Illusionist":return SPELL_ICONS.texture_for("Minor Illusion")
+        "Infernal Legacy":return SPELL_ICONS.texture_for("Thaumaturgy")
+        "Child of the Sea":return SPELL_ICONS.texture_for("Create or Destroy Water")
+        "Speak with Small Beasts":return load("res://assets/origin_preview_local/racial_icons/small_beasts.svg")
+        "Friend of the Sea":return load("res://assets/origin_preview_local/racial_icons/friend_of_the_sea.svg")
+        "Necrotic Shroud":return load("res://assets/action_icons/necrotic.svg")
+        "Intimidation":return load("res://assets/action_icons/psychic.svg")
+        "Strength +1","Strength +2","Dexterity +1","Constitution +1":return load("res://assets/action_icons/martial.svg")
+    var colored:=ACTION_ART.texture_for(name)
+    if colored!=null:return colored
+    var path:="res://assets/origin_preview_local/racial_icons/"+name.to_lower().replace(" ","_")+".svg"
+    return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+func _show_origin_feature(name:String,page:PanelContainer=null)->void:
+    var description:=str(FEATURE_INFO.get(name,_trait_description(name.to_lower().replace(" ","_"))))
+    if name=="Movement Speed":
+        var origin:=_selected_origin_profile()
+        var racial:=RACIAL_RULES.profile(origin["race"],origin["subrace"])
+        description="Base walking speed: %d feet." % int(racial.get("speed_ft",30))
+    _show_inline_reference(page if page!=null else spell_view,name,description,_feature_icon(name))
+
 func _refresh_cantrip_selection()->void:
-    cantrip_selection_count.text="All eligible cantrips are available automatically"
-    for name in cantrip_card_buttons:
-        var button:=cantrip_card_buttons[name] as Button
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
-        button.tooltip_text=str(name)+" - click for details; automatically unlocked"
-        button.disabled=false
-    (race_field_values["title"] as Label).text="Wizard"
+    var profile:=_selected_origin_profile()
+    var names:=CLASS_CASTING.available_spells(profile["class"],profile).filter(_is_origin_cantrip)
+    _fill_reference_grid(cantrip_grid,cantrip_card_buttons,names)
+    cantrip_selection_count.text="No cantrips at level 1" if names.is_empty() else "Automatically available"
+    (race_field_values["title"] as Label).text=str(profile["class"])
     (race_field_values["summary_subtitle"] as Label).text="Cantrips"
-    _refresh_gnome_proficiencies()
     action_button.text="Proceed to Spells"
     action_button.disabled=false
-    if race_navigation_nodes.has("Cantrips"):
-        ((race_navigation_nodes["Cantrips"] as Dictionary)["detail"] as Label).text="All available"
 
 func _create_spell_selection_view()->void:
     spell_view=PanelContainer.new()
     spell_view.name="WizardSpellsSelectionPanel"
     var frame:=_frame()
-    frame.bg_color=Color.BLACK
+    frame.bg_color=Color(0.025,0.032,0.039,0.94)
     spell_view.add_theme_stylebox_override("panel",frame)
     spell_view.anchor_left=0.14
-    spell_view.anchor_right=0.43
-    spell_view.anchor_top=0.08
-    spell_view.anchor_bottom=0.82
+    spell_view.anchor_right=0.50
+    spell_view.anchor_top=0.09
+    spell_view.anchor_bottom=0.09
+    spell_view.offset_bottom=0.0
+    spell_view.grow_vertical=Control.GROW_DIRECTION_END
     spell_view.clip_contents=true
     race_view.add_child(spell_view)
     spell_view.visible=false
     var column:=VBoxContainer.new()
-    column.add_theme_constant_override("separation",9)
+    column.add_theme_constant_override("separation",5)
     spell_view.add_child(column)
-    var heading:=_label("Spells",32,WHITE)
+    var heading:=_label("Spells",24,WHITE)
+    heading.name="ReferencePageTitle"
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    spell_selection_count=_label("All level-one spells available",20,GOLD)
+    spell_selection_count=_label("Automatically available",14,GOLD)
     spell_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(spell_selection_count)
-    var note:=_label("Inspect spells below. All are automatically unlocked at this level.",15,DIM)
+    var note:=_label("Click a spell to read about it.",15,DIM)
+    note.name="ReferencePageNote"
     note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    note.hide()
     column.add_child(note)
     column.add_child(HSeparator.new())
     var scroll:=ScrollContainer.new()
     scroll.name="SpellScroll"
-    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
     scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     column.add_child(scroll)
     spell_grid=GridContainer.new()
     spell_grid.name="SpellGrid"
-    spell_grid.columns=3
+    spell_grid.columns=10
     spell_grid.add_theme_constant_override("h_separation",5)
     spell_grid.add_theme_constant_override("v_separation",9)
     scroll.add_child(spell_grid)
-    for spell in LEVEL_ONE_SPELLS.first_level("Wizard"):
-        var name:String=str(spell)
-        var tile:=VBoxContainer.new()
-        tile.custom_minimum_size.x=119
-        tile.add_theme_constant_override("separation",3)
-        spell_grid.add_child(tile)
-        var button:=Button.new()
-        button.name="Spell_"+name.replace(" ","_")
-        button.custom_minimum_size=Vector2(108,91)
-        button.tooltip_text=name
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
-        button.add_theme_stylebox_override("hover",_cantrip_tile_style(true))
-        button.add_theme_stylebox_override("pressed",_cantrip_tile_style(true))
-        tile.add_child(button)
-        var artwork:=TextureRect.new()
-        artwork.name="SpellIcon"
-        artwork.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        artwork.offset_left=17
-        artwork.offset_right=-17
-        artwork.offset_top=7
-        artwork.offset_bottom=-7
-        artwork.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-        artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        artwork.texture=SPELL_ICONS.texture_for(name)
-        button.add_child(artwork)
-        var caption:=_label(name,14,WHITE)
-        caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-        caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-        caption.custom_minimum_size.y=42
-        tile.add_child(caption)
-        button.pressed.connect(_toggle_wizard_spell.bind(name))
-        spell_card_buttons[name]=button
-    var footnote:=_label("No spell selection or preparation is required.",15,DIM)
-    footnote.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    footnote.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-    column.add_child(footnote)
+    _attach_reference_caption(column,scroll,spell_grid)
 func _toggle_wizard_spell(name:String)->void:
     if current_step=="Spells":_show_spell_information(name)
 
 func _refresh_spell_selection()->void:
-    spell_selection_count.text="All eligible level-one spells are available"
-    for name in spell_card_buttons:
-        var button:=spell_card_buttons[name] as Button
-        button.add_theme_stylebox_override("normal",_cantrip_tile_style(false))
-        button.tooltip_text=str(name)+" - click for details; automatically unlocked"
-        button.disabled=false
-    (race_field_values["title"] as Label).text="Wizard"
-    (race_field_values["summary_subtitle"] as Label).text="Spells"
-    _refresh_gnome_proficiencies()
-    action_button.text="Proceed to Background"
+    var profile:=_selected_origin_profile()
+    var features:=current_step=="Features"
+    var names:Array=[]
+    if features:
+        names=ORIGIN_FEATURES.get(profile["class"],[]).duplicate()
+        var racial:=RACIAL_RULES.profile(profile["race"],profile["subrace"])
+        for trait_id in racial.get("traits",[]):
+            var label:=_titleize_trait(str(trait_id))
+            if label not in names:names.append(label)
+    else:
+        names=CLASS_CASTING.available_spells(profile["class"],profile).filter(func(name):return not _is_origin_cantrip(str(name)))
+    _fill_reference_grid(spell_grid,spell_card_buttons,names,features)
+    (spell_view.find_child("ReferencePageTitle",true,false) as Label).text=current_step
+    (spell_view.find_child("ReferencePageNote",true,false) as Label).text="Click a feature to read about it." if features else "Click a spell to read about it."
+    spell_selection_count.text="Class and racial abilities" if features else "No leveled spells at level 1" if names.is_empty() else "Automatically available"
+    (race_field_values["title"] as Label).text=str(profile["class"])
+    (race_field_values["summary_subtitle"] as Label).text=current_step
+    action_button.text=("Adjust Ability Scores" if ROSTER[selection].has("class") else "Proceed to Background") if features else "Proceed to Features"
     action_button.disabled=false
-    if race_navigation_nodes.has("Spells"):
-        ((race_navigation_nodes["Spells"] as Dictionary)["detail"] as Label).text="All available"
 
 func _refresh_chosen_summary()->void:
     # There is no prepared/selected magic. The catalog provides everything
@@ -1546,7 +1710,7 @@ func _refresh_chosen_summary()->void:
 func _go_back()->void:
     var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
     var history:Dictionary={"Race":"Origin","Subrace":"Race","Class":"Subrace",
-        "Cantrips":"Class","Spells":"Cantrips","Background":"Class" if shifter else "Spells","Abilities":"Background"}
+        "Cantrips":"Class","Spells":"Cantrips","Features":"Spells","Background":"Features","Abilities":"Features" if ROSTER[selection].has("class") else "Background"}
     if history.has(current_step):
         _show_step(str(history[current_step]))
 
@@ -1568,6 +1732,10 @@ func _points_spent()->int:
 func _points_remaining()->int:
     return 27-_points_spent()
 func _racial_bonus(stat:int)->int:
+    if ROSTER[selection].has("class"):
+        var profile:=_roster_defaults()
+        var rules:=RACIAL_RULES.profile(str(profile.get_value("origin","race","")),str(profile.get_value("origin","subrace","")))
+        return int(rules.get("bonus",{}).get(ABILITIES[stat],0))
     if str(ROSTER[selection]["id"])=="unknown_shifter":return 1 if stat==0 else 2 if stat==1 else 0
     return 2 if stat==3 else (1 if stat==1 else 0)
 func _final_ability(stat:int)->int:
@@ -1575,7 +1743,18 @@ func _final_ability(stat:int)->int:
 func _ability_modifier(score:int)->int:
     return floori((score-10)/2.0)
 func _refresh_ability_summary()->void:
-    if str(ROSTER[selection]["id"]) not in ["unknown_gnome","unknown_shifter"]:
+    if ROSTER[selection].has("class"):
+        var defaults:=_roster_defaults()
+        var class_id:=str(ROSTER[selection]["class"])
+        var background:=str(defaults.get_value("origin","background",""))
+        (race_field_values["identity"] as Label).text=" • ".join([str(ROSTER[selection]["subrace"]),class_id,background])
+        for i in ABILITIES.size():
+            (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
+        (race_field_values["attack"] as Label).text="%+d" % (2+_ability_modifier(_final_ability(0)))
+        (race_field_values["health"] as Label).text=str(preload("res://rest_rules.gd").hit_die(class_id)+_ability_modifier(_final_ability(2)))
+        var skills:Array=defaults.get_value("origin","class_skills",[])
+        (race_field_values["proficiencies"] as RichTextLabel).text=", ".join(skills)
+        (race_field_values["starting_equipment"] as Label).text=", ".join(_roster_equipment(defaults).keys().map(func(id):return str(id).replace("_"," ").capitalize()))
         return
     var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
     for i in ABILITIES.size():
@@ -1675,7 +1854,7 @@ func _create_abilities_view()->void:
 func _adjust_ability(stat:int,delta:int)->void:
     if current_step!="Abilities":
         return
-    if str(ROSTER[selection]["id"])=="unknown_shifter":
+    if str(ROSTER[selection]["id"])=="unknown_shifter" or ROSTER[selection].has("class"):
         ability_scores[stat]=clampi(ability_scores[stat]+delta,3,18)
         _refresh_abilities()
         return
@@ -1688,26 +1867,31 @@ func _adjust_ability(stat:int,delta:int)->void:
         return
     ability_scores[stat]=fresh
     _refresh_abilities()
+func _starting_scores()->Array:
+    if ROSTER[selection].has("class"):return _roster_defaults().get_value("origin","abilities",[])
+    return SHIFTER_ABILITY_DEFAULT if str(ROSTER[selection]["id"])=="unknown_shifter" else ABILITY_DEFAULT
+
 func _reset_ability_scores()->void:
-    ability_scores.assign(SHIFTER_ABILITY_DEFAULT if str(ROSTER[selection]["id"])=="unknown_shifter" else ABILITY_DEFAULT)
+    ability_scores.assign(_starting_scores())
     _refresh_abilities()
 func _refresh_abilities()->void:
     var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
+    var adjustable:bool=shifter or ROSTER[selection].has("class")
     var method_note=abilities_view.find_child("AbilitiesMethodNote",true,false) as Label
-    if method_note!=null:method_note.text="Adjustable defaults • +1 STR, +2 DEX origin bonuses" if shifter else "27-point buy • +2 INT, +1 DEX racial bonuses"
-    ability_points_label.text="Adjustable starting scores" if shifter else "Points remaining   %d / 27" % _points_remaining()
+    if method_note!=null:method_note.text="Adjustable defaults • +1 STR, +2 DEX origin bonuses" if shifter else "Adjustable starting scores" if adjustable else "27-point buy • +2 INT, +1 DEX racial bonuses"
+    ability_points_label.text="Adjustable starting scores" if adjustable else "Points remaining   %d / 27" % _points_remaining()
     for i in ABILITIES.size():
         var row:Dictionary=ability_buttons[i]
         (row["value"] as Label).text="%d  →  %d" % [ability_scores[i],_final_ability(i)]
-        (row["less"] as Button).disabled=ability_scores[i]<=(3 if shifter else 8)
-        (row["more"] as Button).disabled=ability_scores[i]>=(18 if shifter else 15) or not shifter and _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
+        (row["less"] as Button).disabled=ability_scores[i]<=(3 if adjustable else 8)
+        (row["more"] as Button).disabled=ability_scores[i]>=(18 if adjustable else 15) or not adjustable and _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
     _refresh_ability_summary()
-    action_button.disabled=not shifter and _points_remaining()!=0
-    action_button.text="Save & Play Shifter" if shifter else "Save & Play Gnome" if _points_remaining()==0 else "Allocate Remaining Points"
+    action_button.disabled=not adjustable and _points_remaining()!=0
+    action_button.text="Save & Play" if ROSTER[selection].has("class") else "Save & Play Shifter" if shifter else "Save & Play Gnome" if _points_remaining()==0 else "Allocate Remaining Points"
 func _show_abilities()->void:
     if str(ROSTER[selection]["id"])=="unknown_shifter":_refresh_shifter_proficiencies()
-    else:_refresh_gnome_proficiencies()
-    (race_field_values["title"] as Label).text="Monk" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Wizard"
+    elif not ROSTER[selection].has("class"):_refresh_gnome_proficiencies()
+    (race_field_values["title"] as Label).text=str(ROSTER[selection].get("class","Monk" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Wizard"))
     (race_field_values["summary_subtitle"] as Label).text="Ability Scores"
     _refresh_abilities()
 

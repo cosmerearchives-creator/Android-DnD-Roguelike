@@ -1,8 +1,9 @@
 name: Android APK
-# A normal main-branch commit triggers validation and publication after the Blender bake.
+# Legacy Kotlin validation only. Godot workflow owns game releases and signing.
 on:
   push:
     branches: [main]
+    paths: ['app/**', 'build.gradle*', 'settings.gradle*']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -209,7 +210,7 @@ jobs:
           if-no-files-found: ignore
       - name: Publish only when version tag is not yet released
         id: release_gate
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: ${{ false }} # Retired publisher; Godot owns stable game releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

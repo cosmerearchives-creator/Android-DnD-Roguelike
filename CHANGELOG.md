@@ -620,3 +620,86 @@ Unverified exact hammer-head/anvil geometry throughout swing, real PC long-form 
 Android device/touch, and unimplemented spell effects beyond the currently LIVE catalog. Existing source
 rigs/maps/textures untouched, new icons original vectors. No commit, GitHub push, public version increment or
 release.
+
+
+## 2026-12-07 — Arcane portal and cartographer bounty board (LOCAL)
+
+Imported the three user-supplied Meshy ZIPs. Source ZIPs are preserved byte-for-byte under assets-source/hub_portal_bounty_2026_12_07. SHA256: Portal OFF 1C16BC8D3A4C39C574BA45E7182653A6D6460CE98D46AE45B8ABA68FD4ED6C2C; Portal ON 539E6F4B3B8D42F0B5AE2FF23E3E203BF2163D840F5C602EA0E65867D3ECC0BD; Cartographer shrine AD8BE16A76D1B1DEBF60C87E4690273C36A2E5FB57A063C6147582DA5E8FB0.
+
+Each source FBX is a static, unrigged mesh (no skeleton/animation was supplied or required). Portal OFF and ON geometry match: 4,912 vertices / 4,627 faces, approx 4.365m wide x 3.0m high x 2.736m deep after Y-up conversion. Bounty shrine: 3,671 vertices / 3,676 faces, approx 3.188m wide x 2.5m high x 1.020m deep. Four source PBR maps per asset are 2048x2048 (albedo, normal, metallic, roughness); maps were explicitly bound from the supplied ZIP extraction and embedded into each GLB. No resizing or lossy conversion. Blender 5.3 GLBs: godot/assets/hub_v1/portal_altar_off.glb, portal_altar_on.glb, bounty_board.glb. Godot scene import settings disable mesh compression and generated LODs; extracted PNG import uses lossless compress/mode=0.
+
+Hub placement relative to Vaelith (4.2,0,1.5): portal center (8.5,0,1.5), cartographer bounty board center (1.1,0,3.45). Both appear in normal hub and scenery-only hub. Portal starts OFF; hub_v1.gd exposes set_portal_active(bool) to swap the two matching models without reloading. No player interaction, teleport destination, quest logic or board UI was specified or added; those remain future gameplay work. active_hub_models.json updated.
+
+Godot 4.5.1 editor import/reimport completed exit 0. Windows Local resource pack export completed exit 0; PCK contains all three new GLB paths. A full EXE export was blocked because the Godot 4.5.1 Windows export templates are missing at the configured AppData template location, so the current Windows executable was copied unchanged from the latest Training Dummy Update package and paired with the newly exported PCK. New local package folder: Documents/ChatGPT/Android DnD Roguelike/Forests of Hell - Full Local PC Build/Portal and Bounty Update. The Play Forests of Hell.cmd launcher now targets that folder and continues to use the existing Playtest Profile. Previous build folders and saves preserved. Version remains 0.3.280 / build 301. No commit, push, tag or publication.
+
+Validation limits: source/editor import and PCK resource inclusion passed. The attempted automated hub scene smoke did not produce its expected test marker; packaged headless startup exited with inherited ObjectDB/resource-leak warnings. No successful visual GPU capture, in-game portal-state toggle, collision/interaction test or manual PC playtest is claimed. The portal state setter is present but has no player-facing trigger. Verify placement/orientation and visual appearance in the local Windows launcher; install matching export templates before rebuilding the standalone EXE itself.
+
+
+## 2026-12-07 — Local-only hub and character fitting follow-up
+
+Added portal and bounty collision, increased portal height by 2m and rotated it 180 degrees using a parent transform, fixed Gnome 58-bone finger posing, added animation preview Play/Resume, hub-only 100 mana/s recovery, and visual-only Wizard cantrip effects. Godot 4.5.1 editor scan and focused portal, finger and VFX assertions pass. Mana assertions pass with inherited headless shutdown cleanup warnings. No public version or package change; no commit/push.
+
+## 2026-12-07 — Portal and Grass Preview local package
+
+Rebuilt the Windows Local PCK from the current Godot 4.5.1 source into a new isolated Portal and Grass Preview Update folder. Reused the compatible existing Windows host EXE unchanged because the Windows export template is not installed. The exported PCK mounts successfully in Godot and a packaged-resource test verifies the portal OFF/ON models, 180-degree rotation, 5m height, four portal collision bodies, bounty board collision, and grass tile resource.
+
+The forest world now uses the existing simple 3D grass tile mesh (3,028 vertices; ~0.965m square source bounds) as the streamed ground chunk mesh on PC and Android Balanced/Quality. Android Performance, Super Performance and Ultra Performance keep the existing lightweight PlaneMesh. All six-biome world-space shader materials remain applied; this is a geometry preview, not a replacement of the biome texture system.
+
+Tests: editor import/class scan completed; grass_tile_quality_smoke.gd PASS; portal_bounty_hub_smoke_cli.gd PASS; package_pck_verify_local.gd PASS after mounting the exported PCK. The headless dummy renderer reports resource cleanup warnings after the PASS marker, exit 0. GPU/manual appearance and mobile FPS testing remain pending. Previous packages and saves were preserved. No version bump, commit, push or release.
+
+
+## 2026-12-07 — Local targeting, visuals, portal and fitting continuation
+
+Implemented Q target cycling/hold unlock and red ground ring; Tab QT mouse aim/confirmation/cancel with camera restoration; spell impact identity/lifetime/cleanup; geometry-matched portal stair collision and dirt foundation; chunked 3D foliage with character clearances and phone density budgets; retained HUD icon textures plus synchronized digit/numpad assignments; and the original Minotaur/maul in Weapon Fitting. No source model, skeleton, clip or texture was changed. Existing dirty work preserved.
+
+Headless import, targeting/action tests, full NVIDIA regression and full packaged menu/creator/hub/inventory/dummy/save/reload flow passed. The actual Testing Branch Room launcher now opens that scene directly and was checked with native Windows input. Full local launcher points to Local Continuation Update, keeping Playtest Profile and earlier builds. Version stays 0.3.280 / 301 and HEAD stays d20db71; no commit/push/publication.
+
+Still open: legacy Sacred Flame test-avatar casting-clip prerequisite fails, inherited Godot exit resource warnings, physical Android/FPS testing and exhaustive manual spell/weapon-fit review. See [detailed implementation, controls, evidence and limitations](docs/local-continuation-2026-12-07.md). This is tested local source/package work, not release verification.
+
+
+## 2026-12-07 — Single-layer grass tile and first world extraction
+Replaced the separate ground/foliage renderer with an integrated single-surface grass/base tile, dense on PC and phone Performance/Balanced/Quality, flat on the two lower phone tiers. Tile shader prioritizes player visibility over foreground blades without modifying rigs or bypassing walls. Removed retired foliage scripts. Extracted targeting and ground rendering from world.gd (5,038 -> 4,825 lines). Current engine/GPU, tile coverage, biome/scenery and packaged menu/creator/hub/save/reload tests passed. Physical Android, extreme-camera acceptance and pre-existing exit warnings/missing test-avatar casting clip remain open. No publication/version change. See [verification](docs/single-grass-tile-world-extraction.md) and [next focused refactor handoff](docs/world-refactor-handoff.md). User requests subsequent passes focus on reducing world.gd.
+
+
+## 2026-12-07 — World refactor pass 2
+Extracted spell impact/preview rendering and persistent fog/Faerie Fire visual ownership into world_spell_visuals.gd. world.gd: 4,825 -> 4708 lines. Gameplay resolution/costs unchanged; nine extracted bodies verified equivalent after context qualification. Focused headless/GPU visual tests and full graphics integration passed, as did packaged menu/creator/hub/inventory/dummy/save/reload. Existing casting-clip and shutdown-warning limitations remain; physical Android unverified. No publication/version change. See [pass 2 evidence](docs/world-refactor-pass-2.md) and [next focused handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 3
+Extracted movement/locomotion/collision/portal stepping into world_player_motion.gd and camera framing/input/preferences/first-person restoration into world_player_camera.gd. Tick order preserved; eleven helper/block comparisons match previous behavior. world.gd 4,708 -> 4503 lines. Focused and full integration passed headless/GPU; source camera-height checks passed for Gnome58/Shifter28. Existing casting-clip/shutdown-warning limits and physical Android acceptance remain open. Local package World Refactor Pass 3, no GitHub/version change. See [pass 3 evidence](docs/world-refactor-pass-3.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 4
+Extracted scenery plans/cache/chunk residency/queues/loading/visibility into world_scenery_stream.gd; world.gd 4,503 -> 4357 lines. Preserved RNG/placements/transforms/budgets; seven extracted bodies match. Actual forest streaming passed headless/GPU, including unload/reload and mobile limits; desktop startup, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limits remain, physical Android unverified. Local package World Refactor Pass 4, no GitHub/version changes. See [evidence](docs/world-refactor-pass-4.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 5
+Extracted clock/time/wait/persistence and lighting/cover/source lifecycle into world_clock_lighting.gd; world.gd 4,357 -> 4268 lines. Fifteen extracted bodies/blocks match prior source; rule helpers and saves unchanged. Focused headless/GPU time/lighting checks, continuation integration, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limits remain; physical Android unverified. Local package World Refactor Pass 5, no GitHub/version change. See [evidence](docs/world-refactor-pass-5.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 6
+Extracted rest state/UI/lifecycle, supplies, hit dice, Arcane Recovery and resource persistence/spending into world_rest_recovery.gd; world.gd 4,268 -> 4148 lines. Fifteen bodies match prior source, rules/saves unchanged. Focused headless/GPU rest checks, continuation integration, import and packaged gameplay/save/reload passed. Existing shutdown/casting-clip limitations remain; physical Android unverified. Local package World Refactor Pass 6, no GitHub/version change. See [evidence](docs/world-refactor-pass-6.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 7
+Extracted inventory/equipment/loot integration, cached stats and character-sheet assembly into world_inventory_equipment.gd; world.gd 4,148 -> 3894 lines. Eleven methods match prior source; stats/visuals/saves unchanged. Focused headless/GPU checks, action integration, import and packaged Shifter/Gnome gameplay/inventory/save/reload passed. Existing shutdown/casting-clip limits remain; physical Android unverified. Local package World Refactor Pass 7, no GitHub/version change. See [evidence](docs/world-refactor-pass-7.md) and [handoff](docs/world-refactor-handoff.md).
+
+
+## 2026-12-07 — World refactor pass 8
+General/racial ability handling extracted into world_abilities_controller.gd; world.gd 3,894 -> 3631 lines. Fifteen bodies equivalent; resources/costs/saves unchanged. Focused headless/GPU, continuation and packaged full-game Shifter checks passed. Physical Android unverified; inherited shutdown/casting clip limits remain. Local package World Refactor Pass 8; no publication/version change. See docs/world-refactor-pass-8.md and docs/world-refactor-handoff.md.
+
+
+## 2026-12-07 - Autonomous world refactor completed (passes 9-17)
+Extracted origin actions, spellbook, spell targeting/effects, player status/combat/presentation/controls and scene construction one at a time. world.gd 3,631 -> 1,403 lines (original 5,038); 155 bodies equivalent. Each checkpoint verified, then final GPU/headless regression suite and full packaged Shifter/Gnome creator/hub/inventory/dummy-attacks/save/reload passed. Full local launcher now selects World Refactor Pass 17; existing profile retained. No publication/version change. Physical Android unverified; inherited shutdown/casting-clip limits remain. Refactor phase complete; no next automatic extraction pending. See docs/world-refactor-completion.md and docs/world-refactor-handoff.md.
+
+
+## 2026-12-07 - Local goblin bounty baseline
+Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.
+
+
+## 2026-12-07 - Cursor Q targeting and C unhide
+Q selects near the cursor/center aim, cycles only overlapping pointed enemies, and preserves a lock over empty space. Invalid PC targets clear without unrelated automatic replacement; hold-Q unlock and touch Lock preserved. C now exits hiding and automatic crouch, restores normal walking speed and saves state without extra action cost; Shift+C stays independent. Focused headless/NVIDIA/standalone checks, continuation and goblin bounty regressions passed. Full local launcher selects Cursor Targeting Baseline. No publication/version/asset change; physical Android unverified. See docs/cursor-targeting-hide-toggle.md.
+
+
+## v0.3.281 — approved baseline publication (in progress)
+User approved pushing the complete local baseline. Version 0.3.281/build302 prepared with native goblin bounty, cursor Q/C unhide, current creator/inventory/grips/hub, single-surface grass and world modules. Portable current checks, exact source/import provenance, active content scope and single Godot publisher prepared. Local checks passed; hosted build, signed artifacts, updater manifests and release verification pending. See docs/release-v0.3.281.md.

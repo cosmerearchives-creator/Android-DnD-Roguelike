@@ -25,7 +25,7 @@ func begin(world:Node3D,action:String,mode:String,range_feet:float=60.0,area:boo
 	target_mode=mode
 	max_range_ft=range_feet
 	is_area=area
-	radius_ft=20.0 if action in ["Sleep","Fog Cloud","Fireball"] else 5.0 if action in ["Grease","Create or Destroy Water"] else 0.0
+	radius_ft=20.0 if action in ["Sleep","Fog Cloud","Fireball"] else 10.0 if action=="Faerie Fire" else 5.0 if action=="Grease" else 15.0 if action=="Create or Destroy Water" else 0.0
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -62,7 +62,7 @@ func _ready()->void:
 
 func _set_hint()->void:
 	if is_instance_valid(hint):
-		hint.text=selected_action+"  |  "+("Release to cast  •  Esc cancels" if target_mode=="Hold" else "Click target/ground  •  Confirm  •  Esc cancels")
+		hint.text=selected_action+"  |  "+("Release to cast  •  Esc cancels" if target_mode in ["Hold","QT"] else "Click target/ground  •  Confirm  •  Esc cancels")
 	if is_instance_valid(confirm_button):
 		confirm_button.visible=target_mode=="Tactical"
 		confirm_button.disabled=not can_confirm
@@ -77,9 +77,7 @@ func _target_valid(enemy:CharacterBody3D)->bool:
 
 func _ground_from_mouse(position:Vector2)->Variant:
 	if not is_instance_valid(game) or not is_instance_valid(game.camera):return null
-	var origin:Vector3=game.camera.project_ray_origin(position)
-	var vector:Vector3=game.camera.project_ray_normal(position)
-	return Plane(Vector3.UP,0.0).intersects_ray(origin,vector)
+	return game._spell_ground_point(position)
 
 func _pick_target(position:Vector2)->CharacterBody3D:
 	if not is_instance_valid(game) or not is_instance_valid(game.enemies):return null
@@ -97,6 +95,8 @@ func _pick_target(position:Vector2)->CharacterBody3D:
 	return nearest
 
 func _preview(position:Vector2)->void:
+	can_confirm=false
+	chosen_enemy=null
 	var ground:Variant=_ground_from_mouse(position)
 	var picked:CharacterBody3D=_pick_target(position)
 	if is_instance_valid(picked):
@@ -104,7 +104,7 @@ func _preview(position:Vector2)->void:
 		chosen_ground=picked.global_position
 		can_confirm=true
 	elif ground is Vector3:
-		if is_area and game.player.global_position.distance_to(ground)<=max_range_ft*FOOT:
+		if is_area and game.player.global_position.distance_to(ground)<=max_range_ft*FOOT and game._spell_point_is_valid(selected_action,ground):
 			chosen_enemy=null
 			chosen_ground=ground
 			can_confirm=true
@@ -122,7 +122,7 @@ func _preview(position:Vector2)->void:
 	queue_redraw()
 
 func _gui_input(event:InputEvent)->void:
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and target_mode!="QT":
 		_preview(event.position)
 		accept_event()
 	elif event is InputEventMouseButton:
@@ -134,12 +134,25 @@ func _gui_input(event:InputEvent)->void:
 				if can_confirm:_commit()
 				else:_cancel()
 				accept_event()
+			elif target_mode=="QT":
+				accept_event()
 		elif event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 			_cancel()
 			accept_event()
 
 func _input(event:InputEvent)->void:
-	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+	if _finishing:return
+	if target_mode=="QT" and event is InputEventMouseMotion:
+		game.camera.rotate_y(-event.relative.x*0.003)
+		game.camera.rotation.x=clampf(game.camera.rotation.x-event.relative.y*0.003,-1.48,1.48)
+		_preview(get_viewport_rect().size*0.5)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.keycode==KEY_TAB and not event.pressed and target_mode=="QT":
+		if can_confirm:_commit()
+		else:_cancel()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		_cancel()
 		get_viewport().set_input_as_handled()
 	# During hold mode the original attack press occurred before this overlay
@@ -147,6 +160,11 @@ func _input(event:InputEvent)->void:
 	elif event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and target_mode=="Hold":
 		if can_confirm:_commit()
 		else:_cancel()
+		get_viewport().set_input_as_handled()
+
+	elif event is InputEventKey:
+		get_viewport().set_input_as_handled()
+	elif target_mode=="QT" and event is InputEventMouseButton:
 		get_viewport().set_input_as_handled()
 
 func _cancel()->void:
@@ -169,6 +187,10 @@ func _ring(world_pos:Vector3,radius:float,color:Color)->void:
 	draw_polyline(points,color,2.5,true)
 
 func _draw()->void:
+	if target_mode=="QT":
+		var reticle:=get_viewport_rect().size*0.5
+		draw_circle(reticle,4.0,Color("#f5e8c8"))
+		draw_arc(reticle,9.0,0.0,TAU,32,GOLD,1.5,true)
 	if not can_confirm or not is_instance_valid(game):return
 	var center:Vector3=chosen_ground+Vector3.UP*0.1
 	if is_instance_valid(chosen_enemy):center=chosen_enemy.global_position

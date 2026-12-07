@@ -2,11 +2,13 @@ extends RefCounted
 ## Approved 2014 level-one spell catalog. Entries are data, not proof every effect executes.
 const WIZARD_CANTRIPS=["Acid Splash","Chill Touch","Fire Bolt","Poison Spray","Ray of Frost","Shocking Grasp","Blade Ward","True Strike","Light"]
 const CLERIC_CANTRIPS=["Sacred Flame","Guidance","Resistance","Spare the Dying","Light","Thaumaturgy"]
+const ARTIFICER_CANTRIPS=["Acid Splash","Fire Bolt","Guidance","Light","Mage Hand","Mending","Shocking Grasp"]
 const WIZARD_FIRST=["Burning Hands","Chromatic Orb","Magic Missile","Ray of Sickness","Thunderwave","Witch Bolt",
     "Mage Armor","Shield","False Life","Protection from Evil and Good","Sleep","Grease","Fog Cloud",
     "Expeditious Retreat","Longstrider","Jump","Detect Magic"]
 const CLERIC_FIRST=["Guiding Bolt","Inflict Wounds","Divine Favor","Cure Wounds","Healing Word","Bless",
     "Shield of Faith","Protection from Evil and Good","Sanctuary","Bane","Command","Detect Magic","Create or Destroy Water"]
+const ARTIFICER_FIRST=["Cure Wounds","Detect Magic","Expeditious Retreat","False Life","Grease","Jump","Longstrider","Sanctuary","Faerie Fire"]
 const DOMAIN=["Divine Favor","Shield of Faith"]
 const SPELLS={
     "Acid Splash":{"cantrip":true,"range":60,"save":"DEX","damage":[1,6,"acid"],"target":"enemy"},
@@ -35,6 +37,7 @@ const SPELLS={
     "Protection from Evil and Good":{"range":5,"duration":600.0,"concentration":true,"target":"self"},
     "Sleep":{"range":90,"area":true},
     "Grease":{"range":60,"area":true,"duration":60.0},
+    "Faerie Fire":{"range":60,"area":true,"save":"DEX","concentration":true,"duration":60.0},
     "Fog Cloud":{"range":120,"area":true,"concentration":true,"duration":3600.0},
     "Expeditious Retreat":{"range":0,"target":"self","concentration":true,"duration":600.0,"bonus":true},
     "Longstrider":{"range":5,"target":"self","duration":3600.0},
@@ -53,12 +56,12 @@ const SPELLS={
     "Create or Destroy Water":{"range":30,"target":"self"}
 }
 static func cantrips(character_class:String)->Array:
-    return WIZARD_CANTRIPS.duplicate() if character_class=="Wizard" else CLERIC_CANTRIPS.duplicate() if character_class=="Cleric" else []
+    return WIZARD_CANTRIPS.duplicate() if character_class=="Wizard" else CLERIC_CANTRIPS.duplicate() if character_class=="Cleric" else ARTIFICER_CANTRIPS.duplicate() if character_class=="Artificer" else []
 static func first_level(character_class:String)->Array:
-    return WIZARD_FIRST.duplicate() if character_class=="Wizard" else CLERIC_FIRST.duplicate() if character_class=="Cleric" else []
+    return WIZARD_FIRST.duplicate() if character_class=="Wizard" else CLERIC_FIRST.duplicate() if character_class=="Cleric" else ARTIFICER_FIRST.duplicate() if character_class=="Artificer" else []
 static func detail(spell:String)->Dictionary:
     return SPELLS.get(spell,{}).duplicate(true)
 static func ability(character_class:String)->String:
-    return "INT" if character_class=="Wizard" else "WIS"
+    return "INT" if character_class in ["Wizard","Artificer"] else "WIS"
 static func prepare_limit(character_class:String,ability_score:int)->int:
     return maxi(1,1+int(floor((ability_score-10)/2.0)))

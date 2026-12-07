@@ -35,6 +35,13 @@ static func values(name:String="") -> Dictionary:
 	var chosen:=current() if name.is_empty() else name
 	return VALUES.get(chosen,VALUES[PERFORMANCE]).duplicate()
 
+static func uses_3d_grass_tile(preset:String="") -> bool:
+	# One integrated grass tile on PC and Android Performance or higher.
+	# Super/Ultra Performance retain the same footprint with no blades.
+	if not is_phone():return true
+	var chosen:=current() if preset.is_empty() else preset
+	return chosen in [PERFORMANCE,BALANCED,QUALITY]
+
 static func apply_viewport(viewport:Viewport) -> void:
 	if not is_phone() or not is_instance_valid(viewport):return
 	# Scales only the 3D framebuffer; Control/CanvasLayer UI stays full-res.

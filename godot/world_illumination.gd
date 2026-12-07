@@ -7,6 +7,7 @@ const BRIGHT:=2
 const MAGICAL_DARK:=-1
 const SIGHT_FEET:=300.0
 const SOURCE_RANGES:Dictionary={
+    "Magical Tinkering":{"bright_ft":5.0,"dim_ft":5.0},
     "Candle":{"bright_ft":5.0,"dim_ft":5.0},
     "Torch":{"bright_ft":20.0,"dim_ft":20.0},
     "Hooded Lantern":{"bright_ft":30.0,"dim_ft":30.0},

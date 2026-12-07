@@ -28,13 +28,16 @@ var bonus_count:int=1
 var testing_branch_room:bool=false
 var primary_action:String="Sacred Flame"
 var primary_weapon:String=""
+var _primary_art:Texture2D
 var primary_weapon_holder:Control
 
 func set_primary_action(id:String,weapon_id:String="")->void:
-	if primary_action==id and primary_weapon==weapon_id and is_instance_valid(primary_weapon_holder):
+	if primary_action==id and primary_weapon==weapon_id:
 		return
+	_primary_art=null
 	primary_action=id
 	primary_weapon=weapon_id
+	tooltip_text=id
 	if is_instance_valid(primary_weapon_holder):
 		primary_weapon_holder.queue_free()
 		primary_weapon_holder=null
@@ -232,7 +235,7 @@ func _draw_run_icon(center:Vector2,s:float)->void:
 func _draw_pc_hud() -> void:
 	var w:float=size.x
 	var h:float=size.y
-	var s:float=clampf(minf(w/1648.0,h/900.0),0.72,1.45)
+	var s:float=clampf(minf(w/1648.0,h/900.0)*0.82,0.64,1.05)
 	var clock_rect:=Rect2(Vector2((w-198.0*s)*0.5,11.0*s),Vector2(198.0,46.0)*s)
 	_minimal_plate(clock_rect,11.0*s)
 	_minimal_text(clock_text,clock_rect,27*s)
@@ -265,8 +268,7 @@ func _draw_pc_hud() -> void:
 		_minimal_plate(r,10*s)
 		match index:
 			0:
-				var art:Texture2D=ACTION_ART.texture_for(primary_action)
-				if art==null:art=SPELL_ART.texture_for(primary_action)
+				var art:Texture2D=primary_icon()
 				if art!=null:
 					draw_texture_rect(art,Rect2(r.position+Vector2(12*s,2*s),Vector2(46*s,39*s)),false)
 				elif primary_action in ["Sacred Flame","Fire Bolt","Guiding Bolt","Burning Hands"]:
@@ -323,3 +325,11 @@ func _input(event):
 		movement.emit(stick)
 		queue_redraw()
 		get_viewport().set_input_as_handled()
+
+func primary_icon()->Texture2D:
+	if _primary_art!=null:return _primary_art
+	var icon_id:String="Mindcrystal Staff" if primary_action=="Weapon Attack" and primary_weapon=="mindcrystal_staff" else primary_action
+	var art:Texture2D=ACTION_ART.texture_for(icon_id)
+	if art==null:art=SPELL_ART.texture_for(primary_action)
+	_primary_art=art
+	return _primary_art

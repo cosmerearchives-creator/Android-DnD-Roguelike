@@ -37,7 +37,7 @@ static func read(profile:ConfigFile)->Dictionary:
     var racial_skills:Array=profile.get_value("hero","racial_skills",[])
     return {"race":race,"subrace":subrace,"rolled":rolled,"assigned":assigned,"choices":choices,"origin_id":origin_id,"racial_skills":racial_skills,
         "scores":final_scores,"valid_scores":valid_scores,"valid_choices":valid_choices,"complete":not final_scores.is_empty(),
-        "class":selected_class,"background":background,"class_skills":class_skills,"background_skill_replacements":extra_skills,
+        "class":selected_class,"thieves_cant":bool(profile.get_value("hero","thieves_cant",selected_class=="Rogue")),"subclass":str(profile.get_value("hero","subclass","")),"background":background,"class_skills":class_skills,"expertise":profile.get_value("hero","expertise",[]),"background_skill_replacements":extra_skills,
         "fighting_style":fighting_style,"spellbook":spells,"cantrips":cantrips,"prepared_spells":prepared,"starting_equipment":equipment,"background_languages":background_languages,"generation":generation}
 
 static func choices_valid(racial:Dictionary,choices:Dictionary)->bool:
@@ -71,13 +71,25 @@ static func skills_for(record:Dictionary)->Array:
         if skill not in result:result.append(skill)
     return result
 
+static func expertise_options(record:Dictionary)->Array:
+    var choices:=skills_for(record)
+    if str(record.get("class",""))=="Rogue":choices.append("Thieves' Tools")
+    return choices
+
+static func expertise_valid(record:Dictionary)->bool:
+    if str(record.get("class",""))!="Rogue":return true
+    var chosen:Array=record.get("expertise",[])
+    if chosen.size()!=2 or chosen[0]==chosen[1]:return false
+    var options:=expertise_options(record)
+    return chosen[0] in options and chosen[1] in options
+
 static func score(record:Dictionary,ability:String)->int:
     return int(record.get("scores",{}).get(ability,10))
 
 static func has_scores(record:Dictionary)->bool:
     return bool(record.get("complete",false))
 const CLASS_SAVES={
-    "Barbarian":["STR","CON"],"Bard":["DEX","CHA"],"Cleric":["WIS","CHA"],
+    "Artificer":["CON","INT"],"Barbarian":["STR","CON"],"Bard":["DEX","CHA"],"Cleric":["WIS","CHA"],
     "Druid":["INT","WIS"],"Fighter":["STR","CON"],"Monk":["STR","DEX"],
     "Paladin":["WIS","CHA"],"Ranger":["STR","DEX"],"Rogue":["DEX","INT"],
     "Sorcerer":["CON","CHA"],"Warlock":["WIS","CHA"],"Wizard":["INT","WIS"]
@@ -87,7 +99,7 @@ static func saving_throw_bonus(record:Dictionary,character_class:String,ability:
     var proficiency:Array=CLASS_SAVES.get(character_class,[])
     return CORE.modifier(score(record,ability))+(CORE.proficiency_bonus(level) if ability in proficiency else 0)
 const CLASS_HIT_DICE={
-    "Barbarian":12,"Bard":8,"Cleric":8,"Druid":8,"Fighter":10,"Monk":8,
+    "Artificer":8,"Barbarian":12,"Bard":8,"Cleric":8,"Druid":8,"Fighter":10,"Monk":8,
     "Paladin":10,"Ranger":10,"Rogue":8,"Sorcerer":6,"Warlock":8,"Wizard":6
 }
 static func level_one_max_hp(record:Dictionary,character_class:String)->int:
@@ -98,28 +110,35 @@ static func level_one_max_hp(record:Dictionary,character_class:String)->int:
 
 # Level-one playable class and background data. Other class definitions remain deferred.
 const CLASS_SKILLS={
+    "Artificer":["Arcana","History","Investigation","Medicine","Nature","Perception","Sleight of Hand"],
     "Fighter":["Acrobatics","Animal Handling","Athletics","History","Insight","Intimidation","Perception","Survival"],
     "Wizard":["Arcana","History","Insight","Investigation","Medicine","Religion"],
     "Monk":["Acrobatics","Athletics","History","Insight","Religion","Stealth"],
-    "Cleric":["History","Insight","Medicine","Persuasion","Religion"]
+    "Cleric":["History","Insight","Medicine","Persuasion","Religion"],
+    "Paladin":["Athletics","Insight","Intimidation","Medicine","Persuasion","Religion"],
+    "Rogue":["Acrobatics","Athletics","Deception","Insight","Intimidation","Investigation","Perception","Performance","Persuasion","Sleight of Hand","Stealth"]
 }
 const FIGHTING_STYLES=["Archery","Defense","Dueling","Great Weapon Fighting","Protection","Two-Weapon Fighting"]
 const BACKGROUNDS={
+    "Unselected":{"skills":[],"tools":[],"languages":0,"gold":0,"items":{}},
     "Soldier":{"skills":["Athletics","Intimidation"],"tools":["gaming set","land vehicles"],"languages":0,"gold":10,
         "items":{"rank_insignia":1,"common_clothes":1,"dice_set":1}},
     "Sage":{"skills":["Arcana","History"],"tools":[],"languages":2,"gold":10,
         "items":{"common_clothes":1}},
     "Acolyte":{"skills":["Insight","Religion"],"tools":[],"languages":2,"gold":15,
-        "items":{"holy_symbol":1,"common_clothes":1,"incense":5,"vestments":1}},
+        "items":{"common_clothes":1,"incense":5,"vestments":1}},
     "Hermit":{"skills":["Medicine","Religion"],"tools":["herbalism kit"],"languages":1,"gold":5,
-        "items":{}}
+        "items":{}},
+    "Guild Artisan":{"skills":["Insight","Persuasion"],"tools":["smith_tools"],"languages":1,"gold":15,
+        "items":{"common_clothes":1}}
 }
 static func class_choice_valid(record:Dictionary)->bool:
     var name:String=str(record.get("class",""))
     if name not in CLASS_SKILLS:return false
     if str(record.get("background","")) not in BACKGROUNDS:return false
     var selected:Array=record.get("class_skills",[])
-    if selected.size()!=2 or selected[0]==selected[1]:return false
+    var required_skills:int=4 if name=="Rogue" else 2
+    if selected.size()!=required_skills:return false
     for skill in selected:
         if skill not in CLASS_SKILLS[name]:return false
     var replacement_count:int=duplicate_background_skills(record).size()
@@ -149,14 +168,26 @@ const STARTING_EQUIPMENT_OPTIONS={
     ],
     "Wizard":[
         [{"quarterstaff":1},{"dagger":1}],
-        [{"component_pouch":1},{"arcane_focus":1}],
+        [{},{}],
         [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1}]
     ],
     "Cleric":[
         [{"mace":1},{"warhammer":1}],
+        [{"scale_mail":1},{"leather_armor":1}]
+    ],
+    "Rogue":[
+        [{"shortbow":1},{"rapier":1}],
+        [{"leather_armor":1}],
+        [{"thieves_tools":1},{"burglars_pack":1}]
+    ],
+    "Paladin":[
+        [{"greatsword":1},{"longsword":1,"shield":1}],
+        [{"chain_mail":1},{"scale_mail":1}]
+    ],
+    "Artificer":[
+        [{"light_crossbow":1,"crossbow_bolt":20},{"mace":1}],
         [{"scale_mail":1},{"leather_armor":1}],
-        [{"light_crossbow":1,"crossbow_bolt":20},{"javelin":1}],
-        [{"backpack":1,"bedroll":1,"ration":10,"waterskin":1}]
+        [{"thieves_tools":1,"tinker_tools":1,"smith_tools":1}]
     ]
 }
 static func duplicate_background_skills(record:Dictionary)->Array:
@@ -183,7 +214,6 @@ static func equipment_from_choices(character_class:String,selection:Array,backgr
     if character_class=="Wizard":result["spellbook"]=1
     if character_class=="Cleric":
         result["shield"]=int(result.get("shield",0))+1
-        result["holy_symbol"]=int(result.get("holy_symbol",0))+1
     for item in BACKGROUNDS.get(background,{}).get("items",{}):
         result[item]=int(result.get(item,0))+int(BACKGROUNDS[background]["items"][item])
     return result

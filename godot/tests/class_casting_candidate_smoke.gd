@@ -316,13 +316,9 @@ func _run()->void:
 	world.player_actions=ACTIONS.initial()
 	world.rest_state=REST.new_state("Cleric")
 	CASTING.register_resources("Cleric",{"WIS":16},world.rest_state)
-	assert(INVENTORY.new().add_item("holy_symbol"))
-	assert(INVENTORY.new().set_slot("Accessory","holy_symbol"))
-	var emblem_gear = INVENTORY.new()
-	assert(emblem_gear.add_item("shield"))
-	assert(emblem_gear.toggle_shield_emblem() and INVENTORY.new().shield_has_emblem())
-	assert(emblem_gear.toggle_shield_emblem() and not INVENTORY.new().shield_has_emblem())
-	assert(emblem_gear.set_slot("Accessory","holy_symbol"))
+	assert(not INVENTORY.new().add_item("holy_symbol"))
+	assert(not INVENTORY.new().add_item("arcane_focus"))
+	assert(not INVENTORY.new().add_item("component_pouch"))
 
 	world._begin_bane()
 	world._assign_bane(target)
@@ -408,7 +404,7 @@ func _run()->void:
 	assert(world.enemies.mobs[1].last_known==world.player.global_position)
 	for spell in CASTING.SPELLS.SPELLS:
 		assert(spell=="Spare the Dying" or spell in CASTING.LIVE,"Missing release spell "+str(spell))
-	assert(CASTING.LIVE.size()==41)
+	assert(CASTING.LIVE.size()==CASTING.SPELLS.SPELLS.size()-1)
 	print("CLASS_CASTING_CANDIDATE_OK")
 	world.queue_free()
 	await process_frame

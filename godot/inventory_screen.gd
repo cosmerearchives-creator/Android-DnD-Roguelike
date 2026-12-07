@@ -803,6 +803,7 @@ func _render_details() -> void:
 	title.add_child(_label(_selected_display_name(),23))
 	title.add_child(_label(str(item.get("type","Item")).to_upper(),18))
 	title.add_child(_label("%.1f lb" % float(item.get("weight",0)),20))
+	details.add_child(_label(_item_property_text(selection),17))
 	if current_slot!="":
 		details.add_child(_label("Slot: "+current_slot,18))
 		if data.compatible(selection,current_slot) and data.equipped_id(current_slot)!=selection:
@@ -820,18 +821,7 @@ func _render_details() -> void:
 		else:
 			details.add_child(_label("Select compatible equipment.",16))
 	else:details.add_child(_label("Select an equipment slot to equip.",16))
-	if selection == "shield" and data.can_mark_shield():
-		details.add_child(_button("Remove holy symbol" if data.shield_has_emblem() else "Mount holy symbol", _toggle_shield_emblem, 18))
 
-func _toggle_shield_emblem() -> void:
-	if not data.toggle_shield_emblem(): return
-	equipment_changed.emit("Off Hand", data.equipped_id("Off Hand"))
-	_refresh()
-
-# Landscape layout authored against the user's four ornate 1670x941 references.
-# The legacy portrait layout above remains available for phones.
-# Equipment-only reference artwork. These full-resolution PNGs are extracted
-# without repainting from the supplied 1280x1229 layout sheet.
 func _approved_art(parent: Control, section: String, area: Rect2) -> TextureRect:
 	var artwork := TextureRect.new()
 	artwork.name = "Approved" + section.capitalize().replace("_","")
@@ -1496,9 +1486,6 @@ func _render_desktop_equipment_details() -> void:
 	var inspect_action := func():
 		compare_visible = not compare_visible
 		_render_desktop_equipment_details()
-	if selection == "shield" and data.can_mark_shield():
-		caption = "Remove Symbol" if data.shield_has_emblem() else "Mount Symbol"
-		inspect_action = _toggle_shield_emblem
 	var inspect := _button(caption, inspect_action, 19)
 	inspect.custom_minimum_size = Vector2(199,46)
 	_approved_action_style(inspect,caption)
@@ -1516,12 +1503,6 @@ func _approved_action_style(button: Button, caption: String) -> void:
 func _compatible_selected_slot() -> String:
 	if selection.is_empty(): return ""
 	if current_slot!="" and data.compatible(selection,current_slot): return current_slot
-	if DATA.CASTING_EQUIPMENT.has(selection):
-		for slot: String in DATA.CASTING_EQUIPMENT[selection]:
-			if data.equipped_id(slot) == selection: return slot
-		for slot: String in DATA.CASTING_EQUIPMENT[selection]:
-			if data.equipped_id(slot).is_empty(): return slot
-		return str(DATA.CASTING_EQUIPMENT[selection][0])
 	match str(data.detail(selection).get("type","")):
 		"Armor": return "Body"
 		"Shield": return "Off Hand"
@@ -1621,6 +1602,8 @@ func _selected_display_name()->String:
 	return name
 
 func _item_property_text(id: String) -> String:
+	var stats:String=data.equipment_stats(id,data.selected_enhancement)
+	if not stats.is_empty() and str(data.detail(id).get("type",""))!="Weapon":return stats
 	if str(data.detail(id).get("type",""))=="Weapon":
 		var race:String=""
 		var subrace:String=""
@@ -1633,10 +1616,6 @@ func _item_property_text(id: String) -> String:
 		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")
 	match id:
 		"longsword": return "1-8 Slashing\nVersatile (1-10)"
-		"robe_of_wisdom": return "+2 Wisdom score while worn\nUnarmored; no proficiency requirement"
-		"chain_shirt": return "AC 13 + DEX (max +2)\nMedium Armor"
-		"chain_mail": return "AC 16\nHeavy Armor"
-		"shield": return "+2 AC when wielded"
 		"handaxe": return "1-6 Slashing\nLight, Thrown"
 		"ration": return "Food (1 day)"
 		"torch": return "Light source"

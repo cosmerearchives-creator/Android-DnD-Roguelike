@@ -2,8 +2,8 @@ extends RefCounted
 ## Godot inventory data derived from the original 2014 5e Equipment catalog.
 ## Currently persists the initial Fighter test loadout independently of the legacy Java save.
 const STARTER := [
-	{"id":"leather_armor","count":1},{"id":"chain_mail","count":1},{"id":"longsword","count":1},{"id":"shield","count":1},
-	{"id":"handaxe","count":2},{"id":"backpack","count":1},{"id":"bedroll","count":1},
+	{"id":"leather_armor","count":1},{"id":"chain_mail","count":1},{"id":"shield","count":1},
+	{"id":"backpack","count":1},{"id":"bedroll","count":1},
 	{"id":"mess_kit","count":1},{"id":"tinderbox","count":1},{"id":"torch","count":10},
 	{"id":"ration","count":10},{"id":"waterskin","count":1},{"id":"rope_hemp","count":1}
 ]
@@ -14,11 +14,7 @@ const SLOT_SIGNS := ["♜","♟","⚔","◇","▣","✋","◎","♧","⬟","◇"
 const ITEM_DATA = preload("res://item_catalog.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const QUEST_IDS := ["artifact_fragment","guild_letter","guild_id","employer_insignia","enemy_trophy"]
-const CASTING_EQUIPMENT := {
-	"component_pouch": ["Waist","Accessory"],
-	"holy_symbol": ["Accessory"],
-	"arcane_focus": ["Main Hand", "Off Hand"],
-}
+const RETIRED_FOCUSES := ["holy_symbol","arcane_focus","component_pouch"]
 const STORAGE := "user://inventory_v1.json"
 # Isolated preset equipment: no reads/writes to the player's actual inventory.
 static var test_room_mode:bool=false
@@ -38,10 +34,12 @@ var selected_enhancement := 0
 var equipped: Dictionary = {}
 var strength := 10
 var gold := 10
-var _shield_emblem := false
 var selected_id := "ration"
 func _init() -> void:
 	catalog=ITEM_DATA.ITEMS.duplicate(true)
+	for id in catalog.keys():
+		if (str(catalog[id].get("type",""))=="Weapon" and id!="mindcrystal_staff") or id in ["arrow","crossbow_bolt","sling_bullet"] or id in RETIRED_FOCUSES:
+			catalog.erase(id)
 	var imported: Resource=null
 	if ResourceLoader.exists("res://inventory_icons.png"):
 		imported=ResourceLoader.load("res://inventory_icons.png","Texture2D")
@@ -61,7 +59,7 @@ func _init() -> void:
 	if not _load_saved():
 		for entry in STARTER:
 			items.append(entry.duplicate(true))
-		equipped={"Body":"chain_mail","Main Hand":"longsword","Off Hand":"shield"}
+		equipped={"Body":"chain_mail","Off Hand":"shield"}
 		_save()
 # Apply a just-created character's chosen gear exactly once. Do not touch
 # inventories from existing saves; the old test chest remains separate.
@@ -77,27 +75,30 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 	if hero.load("user://hero.cfg")!=OK or str(hero.get_value("hero","generation",""))!=owner:return false
 	if str(hero.get_value("hero","class",""))!=character_class:return false
 	for item_id in starting:
+		if not catalog.has(str(item_id)) and ITEM_DATA.ITEMS.has(str(item_id)):continue
 		if not catalog.has(str(item_id)):return false
 		if int(starting[item_id])<1:return false
 	items.clear()
 	equipped.clear()
-	_shield_emblem = false
 	equipped_variants.clear()
 	equipped_enhancements.clear()
 	for item_id in starting:
+		if not catalog.has(str(item_id)):continue
 		items.append({"id":str(item_id),"count":int(starting[item_id]),"variant":0,"enhancement":0})
 	var armor_candidates:Array=["chain_mail","scale_mail","leather_armor","ring_mail","hide_armor"]
 	for id in armor_candidates:
 		if count_of(id)>0:
 			equipped["Body"]=id
 			break
-	var hand_candidates:Array=["mindcrystal_staff","longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier"]
+	var hand_candidates:Array=["mindcrystal_staff","longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier","shortbow","light_crossbow"]
+	match str(hero.get_value("hero","origin_id","")):
+		"unknown_sea_elf_archer":hand_candidates.push_front("shortbow")
+		"unknown_sea_elf":hand_candidates.push_front("light_crossbow")
 	for id in hand_candidates:
 		if count_of(id)>0:
 			equipped["Main Hand"]=id
 			break
 	if count_of("shield")>0 and count_of("greatsword")==0:equipped["Off Hand"]="shield"
-	_equip_starting_casting_gear()
 	strength=clampi(strength_score,1,30)
 	gold=int(preload("res://character_profile.gd").BACKGROUNDS.get(background,{}).get("gold",10))
 	_save()
@@ -105,15 +106,6 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 	marker.set_value("origin","class",character_class)
 	marker.save(marker_path)
 	return true
-
-func _equip_starting_casting_gear() -> void:
-	for id: String in CASTING_EQUIPMENT:
-		if count_of(id) == 0 or id in equipped.values(): continue
-		var preferred_slots: Array = ["Off Hand", "Main Hand"] if id == "arcane_focus" else CASTING_EQUIPMENT[id]
-		for slot: String in preferred_slots:
-			if not equipped_id(slot).is_empty(): continue
-			equipped[slot] = id
-			break
 
 func _load_saved() -> bool:
 	if not FileAccess.file_exists(STORAGE): return false
@@ -125,13 +117,14 @@ func _load_saved() -> bool:
 			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1))),"variant":maxi(0,int(stack.get("variant",0))),"enhancement":clampi(int(stack.get("enhancement",0)),0,3)})
 	equipped=parsed.get("equipped",{})
 	if not equipped is Dictionary:equipped={}
+	for slot in equipped.keys():
+		if not catalog.has(str(equipped[slot])):equipped.erase(slot)
 	equipped_variants=parsed.get("equipped_variants",{})
 	if not equipped_variants is Dictionary:equipped_variants={}
 	equipped_enhancements=parsed.get("equipped_enhancements",{})
 	if not equipped_enhancements is Dictionary:equipped_enhancements={}
 	# Removed slot keys are migrated once; never delete inventory items.
 	# Earlier saves may have two weapon loadouts; keep the secondary item owned.
-	# Neck holy symbols remain owned and move to the Accessory position if empty.
 	if equipped.has("Neck") and not equipped.has("Accessory"):
 		equipped["Accessory"]=equipped["Neck"]
 		if equipped_variants.has("Neck"):equipped_variants["Accessory"]=equipped_variants["Neck"]
@@ -151,7 +144,6 @@ func _load_saved() -> bool:
 			equipped_enhancements.erase(key)
 	strength=clampi(int(parsed.get("strength",10)),1,30)
 	gold=maxi(0,int(parsed.get("gold",10)))
-	_shield_emblem = bool(parsed.get("shield_emblem", false))
 	var revision:=int(parsed.get("starter_revision",1))
 	if revision<2 and count_of("leather_armor")==0:
 		items.append({"id":"leather_armor","count":1})
@@ -163,8 +155,7 @@ func _load_saved() -> bool:
 			if ammo!="" and ammo not in ammo_types:ammo_types.append(ammo)
 		for ammo in ammo_types:
 			if count_of(ammo)==0:items.append({"id":ammo,"count":20,"variant":0,"enhancement":0})
-	if revision < 4:
-		_equip_starting_casting_gear()
+	if revision < 5:
 		_save()
 	return true
 func _save() -> void:
@@ -175,7 +166,7 @@ func _save() -> void:
 		for entry in items:test_room_session_items.append(entry.duplicate(true))
 		return
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":4,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold,"shield_emblem":_shield_emblem}))
+	if f!=null: f.store_string(JSON.stringify({"starter_revision":5,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)
@@ -234,20 +225,46 @@ func category(id:String) -> String:
 	var item: Dictionary=detail(id)
 	var kind:=str(item.get("type",""))
 	if kind=="Material":return "Materials"
-	if kind in ["Weapon","Armor","Shield"] or CASTING_EQUIPMENT.has(id):return "Equipment"
+	if kind in ["Weapon","Armor","Shield"]:return "Equipment"
 	return "Items"
 func stacks(tab:String) -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
 	for stack in items:
 		if category(str(stack.id))==tab:result.append(stack)
 	return result
+static func equipment_icon(id:String)->Texture2D:
+	if id=="mindcrystal_staff":return preload("res://action_icon_registry.gd").texture_for("Mindcrystal Staff")
+	if id in ["leather_armor","scale_mail","chain_mail","shield","robe_of_wisdom"]:
+		return load("res://assets/action_icons/"+id+".svg") as Texture2D
+	var item:Dictionary=ITEM_DATA.ITEMS.get(id,{})
+	if str(item.get("type",""))!="Armor":return null
+	return _atlas_icon(preload("res://inventory_icons.png"),int(item.get("icon",-1)))
+
+func equipment_stats(id:String,enhancement:int=0)->String:
+	if id=="shield":return "+%d AC when wielded" % (2+enhancement)
+	if id=="robe_of_wisdom":return "+2 Wisdom while worn"
+	if str(detail(id).get("type",""))=="Weapon":return WEAPON_STATS.details_text(id,enhancement)
+	var armor:=preload("res://armor_rules.gd").data(id)
+	if not armor.is_empty():
+		var category:=str(armor["class"])
+		var formula:="AC %d" % (int(armor["ac"])+enhancement)
+		if category=="light":formula+=" + DEX"
+		if category=="medium":formula+=" + DEX (max +%d)" % int(armor["dex_cap"])
+		var lines:=PackedStringArray([formula+" • "+category.capitalize()+" armor"])
+		if armor.has("strength_min"):lines.append("STR %d for full speed" % int(armor["strength_min"]))
+		if armor.get("stealth_disadvantage",false):lines.append("Disadvantage on Stealth")
+		return "\n".join(lines)
+	return ""
+
 func icon(id:String) -> Texture2D:
-	if atlas==null: return null
-	var item: Dictionary=detail(id)
-	var slot:=int(item.get("icon",-1))
-	if slot<0:return null
+	var gear_icon:=equipment_icon(id)
+	if gear_icon!=null:return gear_icon
+	return _atlas_icon(atlas,int(detail(id).get("icon",-1)))
+
+static func _atlas_icon(atlas_texture:Texture2D,slot:int) -> Texture2D:
+	if atlas_texture==null or slot<0:return null
 	var region:=AtlasTexture.new()
-	region.atlas=atlas
+	region.atlas=atlas_texture
 	region.region=Rect2(float(slot%10)*128,float(floori(float(slot)/10.0))*128.0,128,128)
 	return region
 func compatible(id:String,slot:String) -> bool:
@@ -255,7 +272,6 @@ func compatible(id:String,slot:String) -> bool:
 	var kind:=str(detail(id).get("type",""))
 	if id=="":return true
 	if count_of(id)<1:return false
-	if CASTING_EQUIPMENT.has(id):return slot in CASTING_EQUIPMENT[id]
 	match slot:
 		"Body":return kind=="Armor"
 		"Main Hand":return kind=="Weapon"
@@ -299,22 +315,6 @@ func set_slot(slot:String,id:String,variant:int=-1,enhancement:int=-1) -> bool:
 		equipped_enhancements.erase(slot)
 	_save()
 	return true
-func can_mark_shield() -> bool:
-	return count_of("shield") > 0 and count_of("holy_symbol") > 0
-
-func shield_has_emblem() -> bool:
-	return _shield_emblem and can_mark_shield()
-
-func toggle_shield_emblem() -> bool:
-	if not can_mark_shield(): return false
-	_shield_emblem = not _shield_emblem
-	if _shield_emblem and count_of("holy_symbol") == 1 and equipped_id("Accessory") == "holy_symbol":
-		equipped.erase("Accessory")
-		equipped_variants.erase("Accessory")
-		equipped_enhancements.erase("Accessory")
-	_save()
-	return true
-
 func equipped_id(slot:String) -> String:return str(equipped.get(slot,""))
 func select(id:String,variant:int=0,enhancement:int=0) -> void:
 	selected_id=id

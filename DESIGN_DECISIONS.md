@@ -732,3 +732,24 @@ Bludgeoning and other damage types use a small tooltip-labeled inline icon in Ac
 attack no longer displays 3D equipped item in Actions or PC primary HUD. Added 80-percent opaque black
 translucent gold-bordered background behind left origin steps, with original font/layout/navigation preserved.
 No skeletons, source clips, bone maps, original models or textures altered.
+
+
+## 2026-12-07 — Local targeting, visuals, portal and fitting continuation
+
+Implemented Q target cycling/hold unlock and red ground ring; Tab QT mouse aim/confirmation/cancel with camera restoration; spell impact identity/lifetime/cleanup; geometry-matched portal stair collision and dirt foundation; chunked 3D foliage with character clearances and phone density budgets; retained HUD icon textures plus synchronized digit/numpad assignments; and the original Minotaur/maul in Weapon Fitting. No source model, skeleton, clip or texture was changed. Existing dirty work preserved.
+
+Headless import, targeting/action tests, full NVIDIA regression and full packaged menu/creator/hub/inventory/dummy/save/reload flow passed. The actual Testing Branch Room launcher now opens that scene directly and was checked with native Windows input. Full local launcher points to Local Continuation Update, keeping Playtest Profile and earlier builds. Version stays 0.3.280 / 301 and HEAD stays d20db71; no commit/push/publication.
+
+Still open: legacy Sacred Flame test-avatar casting-clip prerequisite fails, inherited Godot exit resource warnings, physical Android/FPS testing and exhaustive manual spell/weapon-fit review. See [detailed implementation, controls, evidence and limitations](docs/local-continuation-2026-12-07.md). This is tested local source/package work, not release verification.
+
+
+## 2026-12-07 — Approved single grass tile and world extraction
+User requested replacement of the separate ground/foliage layers with one integrated dense grass tile mesh. Performance/Balanced/Quality use upright grass; lower phone presets use flat tiles. Player visibility takes priority over grass without physics simulation. This pass also extracts world responsibilities into focused files. Subsequent passes focus on reducing world.gd. GitHub/updater migration discussed; this implementation retains the current local baseline until unpublished work is reconciled.
+
+
+## 2026-12-07 - Local goblin bounty baseline
+Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.
+
+
+## 2026-12-07 - Cursor Q targeting and C unhide
+Q selects near the cursor/center aim, cycles only overlapping pointed enemies, and preserves a lock over empty space. Invalid PC targets clear without unrelated automatic replacement; hold-Q unlock and touch Lock preserved. C now exits hiding and automatic crouch, restores normal walking speed and saves state without extra action cost; Shift+C stays independent. Focused headless/NVIDIA/standalone checks, continuation and goblin bounty regressions passed. Full local launcher selects Cursor Targeting Baseline. No publication/version/asset change; physical Android unverified. See docs/cursor-targeting-hide-toggle.md.

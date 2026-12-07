@@ -9,10 +9,11 @@ func _fail(reason: String) -> void:
 	printerr("PC_PLATFORM_SMOKE_FAILED: " + reason)
 	quit(1)
 
-func _key(code: Key) -> InputEventKey:
+func _key(code: Key, shifted:bool=false) -> InputEventKey:
 	var key := InputEventKey.new()
 	key.keycode = code
 	key.pressed = true
+	key.shift_pressed=shifted
 	return key
 
 func _run() -> void:
@@ -48,13 +49,13 @@ func _run() -> void:
 	# from third person even when the user previously closed in first person.
 	var originally_first_person: bool = world.first_person
 	if world.first_person: world.set_first_person(false)
-	world._unhandled_key(_key(KEY_C))
+	world._unhandled_key(_key(KEY_C,true))
 	if not world.sneaking:
-		_fail("C did not toggle crouch")
+		_fail("Shift+C did not toggle crouch")
 		return
-	world._unhandled_key(_key(KEY_C))
+	world._unhandled_key(_key(KEY_C,true))
 	if world.sneaking:
-		_fail("C did not turn off crouch")
+		_fail("Shift+C did not turn off crouch")
 		return
 	world._unhandled_key(_key(KEY_V))
 	if not world.first_person or world.first_person_meshes.is_empty():

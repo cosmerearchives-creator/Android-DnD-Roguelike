@@ -38,11 +38,17 @@ func _run()->void:
     terrain.set_blend_inches(6.0)
     var world:Node3D=(load("res://world.tscn") as PackedScene).instantiate()
     root.add_child(world)
-    if world.ground_cover_layer!=null or world.terrain_chunk_mesh==null:
+    if world.ground_cover_layer!=null or world.get_node_or_null("GroundTileStream")==null:
         fail("Legacy ground cover still active or new ground not streamed");return
-    if world.terrain_layer.material!=((world.terrain_chunk_mesh.multimesh.mesh) as PlaneMesh).material:
+    if world.terrain_layer.material!=world.get_node("GroundTileStream").material:
         fail("Streamed mesh is not using generic ground shader");return
-    if world.scenery_jobs.size()!=420:
-        fail("Authored tree and rock placements unexpectedly changed");return
+    # Authored counts are attempts; the existing center clearings skip placements.
+    var partition_count:=0
+    for jobs in world.chunk_jobs.values():partition_count+=jobs.size()
+    if world.scenery_jobs.size()<400 or world.scenery_jobs.size()>420 or partition_count!=world.scenery_jobs.size():
+        fail("Scenery partition lost authored placements");return
+    for job in world.scenery_jobs:
+        if job.position.length()<(8.0 if job.kind=="tree" else 3.0):
+            fail("Existing spawn clearing was not preserved");return
     print("GENERIC_GROUND_V277_OK six=6 blob_patterns=47 atlas=1560x1040 tiles=146x146 cover_removed=true")
     quit(0)

@@ -13,7 +13,7 @@ GROUPS = ("characters", "environment", "weapon-animations",
 TAG = "v0.3.223"
 
 
-def scenario(changed: dict):
+def scenario(changed: dict, groups=GROUPS):
     with tempfile.TemporaryDirectory() as temporary:
         root = pathlib.Path(temporary)
         layout = {}
@@ -21,7 +21,7 @@ def scenario(changed: dict):
         for platform in ("android", "windows"):
             layout[platform + "_packs"] = []
             reuse[platform] = {}
-            for group in GROUPS:
+            for group in groups:
                 name = f"foh-{platform}-{group}.pck"
                 item = {"id": group, "preset": f"{platform} Pack {group}", "file": name}
                 layout[platform + "_packs"].append(item)
@@ -61,7 +61,7 @@ def scenario(changed: dict):
         verified = check(root, TAG)
         for platform in ("android", "windows"):
             assert verified[platform]["new"] == len(changed.get(platform, set()))
-            assert verified[platform]["reused"] + verified[platform]["new"] == 6
+            assert verified[platform]["reused"] + verified[platform]["new"] == len(groups)
         if expected:
             changed_file = root / seen[0]
             original = changed_file.read_bytes()
@@ -77,4 +77,6 @@ def scenario(changed: dict):
 scenario({})
 scenario({"android": {"characters"}, "windows": {"environment"}})
 scenario({"android": set(GROUPS), "windows": set(GROUPS)})
+scenario({"android":{"characters"},"windows":{"environment"}}, ("characters","environment"))
+scenario({"android":{"characters","environment"},"windows":{"characters","environment"}}, ("characters","environment"))
 print("CI_INCREMENTAL_ALL_CASES_OK 0/2/12 pack exports, verified historical refs, corruption rejected")

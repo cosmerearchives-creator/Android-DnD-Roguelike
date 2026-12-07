@@ -351,7 +351,7 @@ const PROFILES := {
     }
 }
 const GROUPS := {
-    "Aasimar": [],
+    "Aasimar": ["Fallen Aasimar"],
     "Bugbear": [],
     "Dwarf": [
         "Hill Dwarf",
@@ -392,7 +392,7 @@ const GROUPS := {
         "Swiftstride",
         "Wildhunt"
     ],
-    "Tiefling": []
+    "Tiefling": ["Asmodeus Tiefling"]
 }
 const RACE_ORDER := [
     "Aasimar",

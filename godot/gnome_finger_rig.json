@@ -1,0 +1,247 @@
+{
+  "source_sha256": "8534c36ae99e443371cf3aba00b6d0bcc7289e5997de4084f4a1b0ac059ce03c",
+  "original_joint_names": [
+    "mixamorig:Hips",
+    "mixamorig:Spine",
+    "mixamorig:Spine1",
+    "mixamorig:Spine2",
+    "mixamorig:Neck",
+    "mixamorig:Head",
+    "mixamorig:HeadTop_End",
+    "headfront",
+    "mixamorig:LeftShoulder",
+    "mixamorig:LeftArm",
+    "mixamorig:LeftForeArm",
+    "mixamorig:LeftHand",
+    "mixamorig:LeftHandMiddle4",
+    "mixamorig:RightShoulder",
+    "mixamorig:RightArm",
+    "mixamorig:RightForeArm",
+    "mixamorig:RightHand",
+    "mixamorig:RightHandMiddle4",
+    "mixamorig:LeftUpLeg",
+    "mixamorig:LeftLeg",
+    "mixamorig:LeftFoot",
+    "mixamorig:LeftToeBase",
+    "mixamorig:LeftToe_End",
+    "mixamorig:RightUpLeg",
+    "mixamorig:RightLeg",
+    "mixamorig:RightFoot",
+    "mixamorig:RightToeBase",
+    "mixamorig:RightToe_End"
+  ],
+  "hands": {
+    "Right": {
+      "Index": {
+        "bones": [
+          "Grip_Right_Index_1",
+          "Grip_Right_Index_2",
+          "Grip_Right_Index_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          0.28911291080582774,
+          0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Middle": {
+        "bones": [
+          "Grip_Right_Middle_1",
+          "Grip_Right_Middle_2",
+          "Grip_Right_Middle_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          0.28911291080582774,
+          0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Ring": {
+        "bones": [
+          "Grip_Right_Ring_1",
+          "Grip_Right_Ring_2",
+          "Grip_Right_Ring_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          0.28911291080582774,
+          0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Pinky": {
+        "bones": [
+          "Grip_Right_Pinky_1",
+          "Grip_Right_Pinky_2",
+          "Grip_Right_Pinky_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          0.28911291080582774,
+          0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Thumb": {
+        "bones": [
+          "Grip_Right_Thumb_1",
+          "Grip_Right_Thumb_2",
+          "Grip_Right_Thumb_3"
+        ],
+        "axis": [
+          -0.19982508280659367,
+          -0.28911291080582774,
+          -0.9362070610109281
+        ],
+        "angles": [
+          45,
+          35,
+          25
+        ],
+        "axes": [
+          [
+            0.532304,
+            0.77015334,
+            -0.35144892
+          ],
+          [
+            0.19982508280659367,
+            0.28911291080582774,
+            0.9362070610109281
+          ],
+          [
+            0.19982508280659367,
+            0.28911291080582774,
+            0.9362070610109281
+          ]
+        ]
+      }
+    },
+    "Left": {
+      "Index": {
+        "bones": [
+          "Grip_Left_Index_1",
+          "Grip_Left_Index_2",
+          "Grip_Left_Index_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          -0.28911291080582774,
+          -0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Middle": {
+        "bones": [
+          "Grip_Left_Middle_1",
+          "Grip_Left_Middle_2",
+          "Grip_Left_Middle_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          -0.28911291080582774,
+          -0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Ring": {
+        "bones": [
+          "Grip_Left_Ring_1",
+          "Grip_Left_Ring_2",
+          "Grip_Left_Ring_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          -0.28911291080582774,
+          -0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Pinky": {
+        "bones": [
+          "Grip_Left_Pinky_1",
+          "Grip_Left_Pinky_2",
+          "Grip_Left_Pinky_3"
+        ],
+        "axis": [
+          0.19982508280659367,
+          -0.28911291080582774,
+          -0.9362070610109281
+        ],
+        "angles": [
+          65,
+          75,
+          45
+        ]
+      },
+      "Thumb": {
+        "bones": [
+          "Grip_Left_Thumb_1",
+          "Grip_Left_Thumb_2",
+          "Grip_Left_Thumb_3"
+        ],
+        "axis": [
+          -0.19982508280659367,
+          0.28911291080582774,
+          0.9362070610109281
+        ],
+        "angles": [
+          45,
+          35,
+          25
+        ],
+        "axes": [
+          [
+            0.532304,
+            -0.77015334,
+            0.35144892
+          ],
+          [
+            0.19982508280659367,
+            -0.28911291080582774,
+            -0.9362070610109281
+          ],
+          [
+            0.19982508280659367,
+            -0.28911291080582774,
+            -0.9362070610109281
+          ]
+        ]
+      }
+    }
+  },
+  "modified_vertices": {
+    "Right": 563,
+    "Left": 563
+  }
+}
