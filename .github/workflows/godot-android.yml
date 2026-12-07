@@ -162,6 +162,7 @@ jobs:
           fi
           cat "$output"
           rm -f "$output"
+          # Source GLB skins define rig joint counts; animation track counts differ.
           FOH_PACK_DIST="$PWD/dist" python3 scripts/verify_compact_release.py
       - name: Package Windows x64
         run: |

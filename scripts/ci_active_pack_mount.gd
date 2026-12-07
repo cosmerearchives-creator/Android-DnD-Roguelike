@@ -34,7 +34,7 @@ func run()->void:
 	receipts.save(cache.path_join("verification-cache.cfg"))
 	for retired in ["res://assets/female_no_race_base.glb","res://assets/weapons/dagger_1.glb","res://assets/goblin_warrior.glb"]:
 		check(not ResourceLoader.exists(retired),"retired resource absent "+retired)
-	var sources={"unknown_tiefling_paladin_source":82,"unknown_aasimar_source":66,"unknown_sea_elf_male_archer_source":28,"unknown_gnome_grip":58,"unknown_shifter_source":28,"unknown_sea_elf_source":28}
+	var sources={"unknown_tiefling_paladin_source":28,"unknown_aasimar_source":28,"unknown_sea_elf_male_archer_source":28,"unknown_gnome_grip":58,"unknown_shifter_source":28,"unknown_sea_elf_source":28}
 	for id in sources:
 		var packed:PackedScene=load("res://assets/origin_preview_local/"+id+".glb")
 		check(packed!=null,"origin resource "+id)
