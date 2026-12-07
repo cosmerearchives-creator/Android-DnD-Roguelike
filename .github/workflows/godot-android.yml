@@ -154,7 +154,7 @@ jobs:
           # Mount every newly exported Windows pack without downloading unchanged
           # 2GB content. The source rig/import tests already ran above.
           output="$(mktemp)"
-          if ! FOH_PACK_DIST="$PWD/dist" godot --headless --path godot --script "$PWD/scripts/ci_incremental_pack_mount_v223.gd" >"$output" 2>&1; then
+          if ! FOH_PACK_DIST="$PWD/dist" timeout -k 15s 180s godot --headless --path godot --script "$PWD/scripts/ci_incremental_pack_mount_v223.gd" >"$output" 2>&1; then
             cat "$output"; exit 1
           fi
           if grep -Eq 'SCRIPT ERROR|Parse Error|Assertion failed' "$output" || ! grep -q 'INCREMENTAL_PACK_MOUNT_OK' "$output"; then

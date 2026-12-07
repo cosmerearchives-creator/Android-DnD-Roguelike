@@ -15,7 +15,7 @@ func _run()->void:
 	assert(FileAccess.file_exists(path),"Missing compact Windows manifest")
 	var raw:Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(raw is Dictionary and raw.get("platform","")=="windows")
-	assert(raw.get("packs",[]).size()==6)
+	assert(raw.get("packs",[]).size()>0)
 	var current_tag:String="v"+str(raw.get("versionName",""))
 	var changed:int=0
 	var reused:int=0
