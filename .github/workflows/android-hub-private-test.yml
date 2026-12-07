@@ -56,6 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/verify_release_provenance.py
+          # Import first: clean Linux checkouts have no .godot/imported meshes yet.
+          timeout -k 30s 900s godot --headless --path godot --editor --import
           python3 scripts/verify_current_baseline.py
       - name: Configure isolated APK candidate
         run: |
