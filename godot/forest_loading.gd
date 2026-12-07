@@ -1,5 +1,6 @@
 extends CanvasLayer
-# Remains visible across scene transitions; holds imported scenery resources.
+# Remains visible across scene transitions. Resource caches are cleared when
+# crossing into the hub so unrelated scenery cannot remain pinned in memory.
 const ASSETS := ["res://assets/pine.glb", "res://assets/broadleaf.glb", "res://assets/boulder.glb"]
 var cache: Dictionary = {}
 var requested: Dictionary = {}
@@ -31,6 +32,12 @@ func transition_to_scene(path:String,description:String)->void:
 	_scene_transition_pending=true
 	_scene_transition_error=OK
 	loading_scene_target=path
+	if path=="res://world_hub.tscn":
+		# The hub uses its own scenery and only the selected player model.
+		# Previous forest prefetch references must not survive this transition.
+		cache.clear()
+		requested.clear()
+		entry_paths.clear()
 	begin()
 	report(0.02,description)
 	_open_scene_after_visible.call_deferred(path,description)
@@ -48,7 +55,10 @@ func _open_scene_after_visible(path:String,description:String)->void:
 		_scene_transition_pending=false
 		if headless_result!=OK:_scene_transition_failed(path,headless_result)
 		return
-	var request:int=ResourceLoader.load_threaded_request(path,"PackedScene",true)
+	# Android has a measured LOW_MEMORY termination at hub entry. Avoid
+	# parallel resource workers while its large scene dependencies are acquired.
+	var use_sub_threads:bool=not OS.has_feature("android")
+	var request:int=ResourceLoader.load_threaded_request(path,"PackedScene",use_sub_threads)
 	if request!=OK:
 		push_warning("FOREST_LOADING_THREADED_FALLBACK "+path+" code="+str(request))
 		report(0.85,"Preparing "+description.to_lower()+"...")

@@ -1,0 +1,75 @@
+extends SceneTree
+# Integrated native world-hub memory regression.
+# Run with FOH_TEST_MOBILE_HUB_STREAMING=1 and isolated APPDATA.
+func _initialize()->void:call_deferred("_run")
+func _fail(reason:String)->void:
+    printerr("WORLD_HUB_STREAM_FAIL ",reason)
+    quit(1)
+func _frames(n:int)->void:
+    for i in n:await process_frame
+func _run()->void:
+    if OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")!="1":
+        _fail("isolated mobile streaming switch not enabled")
+        return
+    if change_scene_to_file("res://world_hub.tscn")!=OK:
+        _fail("native world_hub.tscn failed")
+        return
+    await _frames(9)
+    var world=current_scene
+    if world==null or not world.hub_mode:
+        _fail("world hub never opened")
+        return
+    if world.player==null or world.hud==null or world.camera==null:
+        _fail("native player, HUD or camera missing")
+        return
+    var scenery=world.hub_scenery
+    if scenery==null or not scenery.loading_ready or not scenery.mobile_streaming_enabled:
+        _fail("scenery streaming not enabled and ready")
+        return
+    if scenery.stream_target!=world.player:
+        _fail("stream target is not the real player")
+        return
+    if scenery.get_node_or_null("BountyBoardCartographersShrine")==null or scenery.get_node_or_null("VaelithAstralElf")==null:
+        _fail("core hub NPC or quest board missing")
+        return
+    if scenery.get_node_or_null("BlacksmithWorkshop")!=null or scenery.get_node_or_null("CattleFarmland")!=null or scenery.get_node_or_null("MerchantHouse")!=null:
+        _fail("distant models unexpectedly loaded at native hub spawn")
+        return
+    var initial_mb=roundi(OS.get_static_memory_usage()/1048576.0)
+    print("WORLD_HUB_STREAM_INITIAL_MB=",initial_mb)
+    world.player.global_position=Vector3(29,0,-4)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    if scenery.get_node_or_null("BlacksmithWorkshop")==null or scenery.hammer==null or scenery.blacksmith_rig==null:
+        _fail("native blacksmith zone failed")
+        return
+    print("WORLD_HUB_STREAM_BLACKSMITH_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
+    world.player.global_position=Vector3(-29,0,-7)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    if scenery.get_node_or_null("BlacksmithWorkshop")!=null or scenery.get_node_or_null("MerchantHouse")==null:
+        _fail("native merchant load or blacksmith unload failed")
+        return
+    world.player.global_position=Vector3(-8,0,29)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    if scenery.get_node_or_null("CattleFarmland")==null or scenery.get_node_or_null("MerchantHouse")!=null:
+        _fail("native farmland load or merchant unload failed")
+        return
+    print("WORLD_HUB_STREAM_FARM_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
+    world.player.global_position=Vector3.ZERO
+    scenery._stream_distant_hub()
+    await _frames(2)
+    scenery._stream_distant_hub()
+    await _frames(2)
+    if scenery.get_node_or_null("CattleFarmland")!=null:
+        _fail("native farm failed to unload")
+        return
+    print("WORLD_HUB_STREAM_PASS initial_mb=",initial_mb," final_mb=",roundi(OS.get_static_memory_usage()/1048576.0)," selected_player=",world.player.name)
+    quit(0)

@@ -7,7 +7,7 @@ const ID:String="mindcrystal_staff"
 const GNOME_ID:String="unknown_gnome"
 const GNOME_MODEL:String="res://assets/origin_preview_local/unknown_gnome_grip.glb"
 const SHIFTER_MODEL:String="res://assets/origin_preview_local/unknown_shifter_source.glb"
-const STAFF=preload("res://assets/hub_v1/staff.glb")
+const STAFF_PATH="res://assets/hub_v1/staff.glb"
 const ATTACHMENT_NAME:String="GnomeMindcrystalStaffGrip"
 const MESH_NAME:String="MindcrystalStaffEquipped"
 static func asset_for_origin(origin:String)->String:
@@ -31,7 +31,7 @@ static func attach(model:Node3D,equipped:bool)->bool:
         grip.name=ATTACHMENT_NAME
         grip.bone_name="mixamorig_RightHand"
         rig.add_child(grip)
-        var staff:=STAFF.instantiate() as Node3D
+        var staff:Node3D=(load(STAFF_PATH) as PackedScene).instantiate() as Node3D
         if staff==null:return false
         staff.name=MESH_NAME
         grip.add_child(staff)

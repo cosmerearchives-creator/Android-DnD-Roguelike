@@ -3,7 +3,7 @@ const FITS=preload("res://weapon_fit_profiles.gd")
 const FIT_KEY="minotaur_blacksmith_maul"
 const ID="minotaur_blacksmith"
 const MODEL="res://assets/hub_v1/minotaur.glb"
-const MAUL=preload("res://assets/hub_v1/two_handed_maul.glb")
+const MAUL_PATH="res://assets/hub_v1/two_handed_maul.glb"
 const MESH_NAME="TwoHandedMaul"
 
 static func attach(model:Node3D,_equipped:bool=true)->bool:
@@ -15,7 +15,7 @@ static func attach(model:Node3D,_equipped:bool=true)->bool:
 	grip.name="OriginalRightHandGrip"
 	grip.bone_name="mixamorig_RightHand"
 	rig.add_child(grip)
-	var maul:=MAUL.instantiate() as Node3D
+	var maul:Node3D=(load(MAUL_PATH) as PackedScene).instantiate() as Node3D
 	maul.name=MESH_NAME
 	grip.add_child(maul)
 	maul.scale=Vector3.ONE*0.83

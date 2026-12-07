@@ -7,22 +7,20 @@ const WORLD_METERS:float=TILE_METERS*WORLD_TILES
 const HALF:float=WORLD_METERS*0.5
 const WOOD=Color("#755334")
 const METAL=Color("#42464d")
-const MAUL=preload("res://assets/hub_v1/two_handed_maul.glb")
-const MINOTAUR=preload("res://assets/hub_v1/minotaur.glb")
-const WORKSHOP=preload("res://assets/hub_v1/workshop.glb")
+const MINOTAUR_PATH="res://assets/hub_v1/minotaur.glb"
+const WORKSHOP_PATH="res://assets/hub_v1/workshop.glb"
 const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
-const HOUSE=preload("res://assets/hub_v1/house.glb")
-const MERCHANT_HOUSE=preload("res://assets/hub_v1/merchant_house_source_pbr.glb")
-const PASTURE_COW=preload("res://assets/hub_v1/farm_cow_source.glb")
-const HAY_WAGON=preload("res://assets/hub_v1/hay_wagon_source.glb")
-const PORTAL_OFF=preload("res://assets/hub_v1/portal_altar_off.glb")
-const PORTAL_ON=preload("res://assets/hub_v1/portal_altar_on.glb")
-const BOUNTY_BOARD=preload("res://assets/hub_v1/bounty_board.glb")
-const ELF=preload("res://assets/astral_preview_local/violet_astral_enchantress_source.glb")
-const STAFF=preload("res://assets/hub_v1/staff.glb")
+const HOUSE_PATH="res://assets/hub_v1/house.glb"
+const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
+const PASTURE_COW_PATH="res://assets/hub_v1/farm_cow_source.glb"
+const HAY_WAGON_PATH="res://assets/hub_v1/hay_wagon_source.glb"
+const PORTAL_OFF_PATH="res://assets/hub_v1/portal_altar_off.glb"
+const PORTAL_ON_PATH="res://assets/hub_v1/portal_altar_on.glb"
+const BOUNTY_BOARD_PATH="res://assets/hub_v1/bounty_board.glb"
+const ELF_PATH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
 const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
-const GNOME=preload("res://assets/origin_preview_local/unknown_gnome_source.glb")
-const SHIFTER_SOURCE=preload("res://assets/origin_preview_local/unknown_shifter_source.glb")
+const GNOME_PATH="res://assets/origin_preview_local/unknown_gnome_source.glb"
+const SHIFTER_SOURCE_PATH="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const SHARED_GRASS=preload("res://shared_hub_grass_material.gd")
 const SHIFTER_PROFILE=preload("res://predefined_shifter.gd")
 var active_origin_id:String="unknown_gnome"
@@ -57,19 +55,31 @@ var loading_ready:=false
 ## Environment-only mode is used by the EXISTING world.gd gameplay runtime.
 ## Never instantiate a second player, camera, HUD, or input handler in this mode.
 var scenery_only:bool=false
+# The native Android hub keeps its original high-resolution models but streams
+# distant model groups so the 3.6 GB phone never holds the entire hub at once.
+var mobile_streaming_enabled:bool=false
+var stream_target:Node3D
+var _stream_elapsed:float=0.0
+var _blacksmith_loaded:bool=false
+var _merchant_loaded:bool=false
+var _farm_loaded:bool=false
+const STREAM_IN_RADIUS:float=19.0
+const STREAM_OUT_RADIUS:float=26.0
 
 func _ready()->void:
     if scenery_only:
         _terrain()
         _boundary_fence()
-        _buildings()
-        _merchant_and_farm()
+        if not mobile_streaming_enabled:
+            _buildings()
+            _merchant_and_farm()
         _training_dummies()
-        _blacksmith()
+        if not mobile_streaming_enabled:
+            _blacksmith()
         _elf_staff()
         _portal_and_bounty()
         loading_ready=true
-        set_process(false)
+        set_process(mobile_streaming_enabled)
         set_physics_process(false)
         set_process_unhandled_input(false)
         set_process_input(false)
@@ -234,7 +244,7 @@ func _boundary_fence()->void:
     _static_box(fence_group,"EastBoundary",Vector3( HALF,0.74,0),Vector3(0.23,1.48,WORLD_METERS))
 
 func _buildings()->void:
-    workshop=WORKSHOP.instantiate() as Node3D
+    workshop=(load(WORKSHOP_PATH) as PackedScene).instantiate() as Node3D
     workshop.name="BlacksmithWorkshop"
     workshop.position=Vector3(29,0,-10)
     workshop.rotation_degrees.y=0 # 90 degrees clockwise from the prior +90 yaw
@@ -244,7 +254,7 @@ func _buildings()->void:
     add_child(workshop)
     # Match the rotated workshop back wall; avoid blocking the open workshop entrance.
     _static_box(self,"WorkshopBackWallCollider",Vector3(29,1.5,-12.4),Vector3(5.55,3.0,0.27))
-    var home:=HOUSE.instantiate() as Node3D
+    var home:Node3D=(load(HOUSE_PATH) as PackedScene).instantiate() as Node3D
     home.name="BlacksmithHouse"
     home.position=Vector3(29,0,11.5)
     home.rotation_degrees.y=-90
@@ -254,15 +264,20 @@ func _buildings()->void:
     _static_box(self,"BlacksmithHouseCollider",Vector3(29,2.30,11.5),Vector3(6.386,4.591,5.954))
 
 func _merchant_and_farm()->void:
-    # Standalone asset-only environment. Keep world.gd in charge of the actual
-    # player, camera, UI, control actions, inventory and gameplay state.
-    var merchant:=MERCHANT_HOUSE.instantiate() as Node3D
+    _merchant_house()
+    _farm()
+
+func _merchant_house()->void:
+    # Keep world.gd in charge of the player, camera, UI and gameplay state.
+    var merchant:Node3D=(load(MERCHANT_HOUSE_PATH) as PackedScene).instantiate() as Node3D
     merchant.name="MerchantHouse"
     merchant.position=Vector3(-29,0,-7)
     merchant.rotation_degrees.y=90
     add_child(merchant)
     # Converted FBX was uniformly normalized to 6.6m maximum span.
     _static_box(self,"MerchantHouseCollider",Vector3(-29,2.31,-7),Vector3(6.20,4.62,6.70))
+
+func _farm()->void:
     var pasture:=Node3D.new()
     pasture.name="CattleFarmland"
     add_child(pasture)
@@ -302,7 +317,7 @@ func _merchant_and_farm()->void:
     var cow_places:=[Vector3(-12.2,0,26.1),Vector3(-5.3,0,28.4),Vector3(-10.2,0,32)]
     var clips:=["cattle_idle","cattle_idle01","cattle_idle02"]
     for i in 3:
-        var cow:=PASTURE_COW.instantiate() as Node3D
+        var cow:Node3D=(load(PASTURE_COW_PATH) as PackedScene).instantiate() as Node3D
         cow.name="PastureCow%d" % (i+1)
         pasture.add_child(cow)
         var rig:=_find_skinned_rig(cow)
@@ -333,7 +348,7 @@ func _merchant_and_farm()->void:
             return
         player.play("Pasture/PastureIdle")
         player.seek(float(i)*0.43,true)
-    var wagon:=HAY_WAGON.instantiate() as Node3D
+    var wagon:Node3D=(load(HAY_WAGON_PATH) as PackedScene).instantiate() as Node3D
     wagon.name="HayWagonNearPasture"
     pasture.add_child(wagon)
     var wagon_bounds:=_source_mesh_bounds(wagon)
@@ -368,7 +383,7 @@ func workshop_anvil_face()->Vector3:
     return workshop.to_global(WORKSHOP_ANVIL_FACE)
 
 func _blacksmith()->void:
-    blacksmith=MINOTAUR.instantiate() as Node3D
+    blacksmith=(load(MINOTAUR_PATH) as PackedScene).instantiate() as Node3D
     blacksmith.name="IronhideMinotaurBlacksmith"
     # Fit the authored downswing to the anvil built into the workshop mesh.
     var face:=workshop_anvil_face()
@@ -402,7 +417,7 @@ func _blacksmith()->void:
     original_anims.speed_scale=1.0
 
 func _elf_staff()->void:
-    elf_actor=ELF.instantiate() as Node3D
+    elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D
     elf_actor.name="VaelithAstralElf"
     elf_actor.position=Vector3(4.2,0,1.5)
     elf_actor.rotation_degrees.y=165
@@ -418,7 +433,7 @@ func _elf_staff()->void:
     # Vaelith's supplied GLB has Running/Walking/Skating, no source idle.
     # Use the already-authorized 28-bone rest-aware source Shifter retarget,
     # preserving all supplied 28 bones and Vae's original source animations.
-    var idle_reference:=SHIFTER_SOURCE.instantiate() as Node3D
+    var idle_reference:Node3D=(load(SHIFTER_SOURCE_PATH) as PackedScene).instantiate() as Node3D
     idle_reference.name="TemporaryShifterIdleReference"
     add_child(idle_reference)
     var report:Dictionary=IDLE_RETARGET.install(elf_actor,idle_reference)
@@ -444,10 +459,10 @@ func _portal_and_bounty()->void:
     portal.scale=Vector3(1.0,5.0/3.0,1.0)
     portal.rotation_degrees.y=180.0
     add_child(portal)
-    portal_off_model=PORTAL_OFF.instantiate() as Node3D
+    portal_off_model=(load(PORTAL_OFF_PATH) as PackedScene).instantiate() as Node3D
     portal_off_model.name="PortalOffState"
     portal.add_child(portal_off_model)
-    portal_on_model=PORTAL_ON.instantiate() as Node3D
+    portal_on_model=(load(PORTAL_ON_PATH) as PackedScene).instantiate() as Node3D
     portal_on_model.name="PortalOnState"
     portal_on_model.visible=false
     portal.add_child(portal_on_model)
@@ -472,7 +487,7 @@ func _portal_and_bounty()->void:
 
     # The cartographer's shrine serves as the bounty board, immediately beside
     # Vaelith's standing area and facing the approach from the playable clearing.
-    var board:=BOUNTY_BOARD.instantiate() as Node3D
+    var board:Node3D=(load(BOUNTY_BOARD_PATH) as PackedScene).instantiate() as Node3D
     board.name="BountyBoardCartographersShrine"
     board.position=Vector3(1.1,0,3.45)
     board.rotation_degrees.y=0.0
@@ -508,7 +523,7 @@ func _gnome_player()->void:
     body_collision.position.y=capsule.height*0.5+0.025
     gnome_actor.add_child(body_collision)
     add_child(gnome_actor)
-    gnome_visual=GNOME.instantiate() as Node3D
+    gnome_visual=(load(GNOME_PATH) as PackedScene).instantiate() as Node3D
     gnome_visual.name="OriginalGnomeModel"
     gnome_actor.add_child(gnome_visual)
     gnome_rig=_find_skinned_rig(gnome_visual)
@@ -529,7 +544,7 @@ func _gnome_player()->void:
 func _set_playable_origin(origin_id:String)->void:
     if origin_id not in ["unknown_gnome","unknown_shifter"] or not is_instance_valid(gnome_actor):return
     if origin_id==active_origin_id:return
-    var scene:PackedScene=SHIFTER_SOURCE if origin_id=="unknown_shifter" else GNOME
+    var scene:PackedScene=load(SHIFTER_SOURCE_PATH if origin_id=="unknown_shifter" else GNOME_PATH) as PackedScene
     var candidate:Node3D=scene.instantiate() as Node3D
     var original_rig:=_find_skinned_rig(candidate)
     var animations:=candidate.find_child("AnimationPlayer",true,false) as AnimationPlayer
@@ -639,7 +654,72 @@ func _update_camera(delta:float)->void:
     hub_camera.look_at(camera_focus,Vector3.UP)
     hub_camera.size=lerpf(hub_camera.size,camera_zoom,clampf(delta*12.0,0,1))
 
+func _release_distant_group(names:Array[String])->void:
+    # Remove the nodes from the live tree and drop the retained source scene
+    # references. All original models and their animations remain on disk.
+    for node_name in names:
+        var node:=get_node_or_null(node_name)
+        if node!=null:
+            remove_child(node)
+            node.queue_free()
+
+func _stream_distant_hub()->void:
+    if not is_instance_valid(stream_target):
+        return
+    var pos:Vector3=stream_target.global_position
+    var released_previous_group:bool=false
+    # Unload before acquiring any new zone, preventing two distant groups
+    # from remaining in memory during a walk across the hub.
+    if _blacksmith_loaded and pos.distance_to(Vector3(29,0,0))>STREAM_OUT_RADIUS:
+        _release_distant_group(["BlacksmithWorkshop","WorkshopBackWallCollider",
+            "BlacksmithHouse","BlacksmithHouseCollider","IronhideMinotaurBlacksmith"])
+        workshop=null
+        blacksmith=null
+        blacksmith_rig=null
+        hammer=null
+        _blacksmith_loaded=false
+        released_previous_group=true
+        print("HUB_MOBILE_UNLOAD blacksmith")
+    if _merchant_loaded and pos.distance_to(Vector3(-29,0,-7))>STREAM_OUT_RADIUS:
+        _release_distant_group(["MerchantHouse","MerchantHouseCollider"])
+        _merchant_loaded=false
+        released_previous_group=true
+        print("HUB_MOBILE_UNLOAD merchant")
+    if _farm_loaded and pos.distance_to(Vector3(-8,0,29))>STREAM_OUT_RADIUS:
+        _release_distant_group(["CattleFarmland"])
+        _farm_loaded=false
+        released_previous_group=true
+        print("HUB_MOBILE_UNLOAD farm")
+    # Give Godot an entire frame to dispose of queued scene nodes before
+    # opening another group's high-resolution source textures.
+    if released_previous_group:
+        return
+    # At most one distant group enters the tree per update, reducing peak
+    # decoded texture and mesh allocations without changing source fidelity.
+    if not _blacksmith_loaded and pos.distance_to(Vector3(29,0,0))<=STREAM_IN_RADIUS:
+        _buildings()
+        _blacksmith()
+        _blacksmith_loaded=true
+        print("HUB_MOBILE_LOAD blacksmith static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
+        return
+    if not _merchant_loaded and pos.distance_to(Vector3(-29,0,-7))<=STREAM_IN_RADIUS:
+        _merchant_house()
+        _merchant_loaded=true
+        print("HUB_MOBILE_LOAD merchant static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
+        return
+    if not _farm_loaded and pos.distance_to(Vector3(-8,0,29))<=STREAM_IN_RADIUS:
+        _farm()
+        _farm_loaded=true
+        print("HUB_MOBILE_LOAD farm static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
+
 func _process(delta:float)->void:
+    if scenery_only:
+        if mobile_streaming_enabled:
+            _stream_elapsed+=delta
+            if _stream_elapsed>=0.25:
+                _stream_elapsed=0.0
+                _stream_distant_hub()
+        return
     if follow_gnome:
         _update_camera(delta)
         return

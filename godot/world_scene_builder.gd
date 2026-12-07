@@ -67,7 +67,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 					if not game.origin_source_anim.has_animation(needed):
 						push_error("STOP: Predefined character source animation missing: "+needed)
 			if game._is_predefined_gnome():
-				var reference=game.GNOME_IDLE_REFERENCE.instantiate() as Node3D
+				var reference:Node3D=(load(game.GNOME_IDLE_REFERENCE_PATH) as PackedScene).instantiate() as Node3D
 				var mapping:Dictionary=game.SOURCE_IDLE_RETARGET.install(model,reference)
 				reference.free()
 				if not bool(mapping.get("ok",false)) or not game.origin_source_anim.has_animation("origin_retarget/Idle_03"):
@@ -184,6 +184,9 @@ func _build_scene():
 		# without the prototype hub's own camera/player/controls/HUD.
 		game.hub_scenery=preload("res://hub_v1.tscn").instantiate() as Node3D
 		game.hub_scenery.set("scenery_only",true)
+		# Enable the same path in isolated headless regression tests without
+		# changing desktop gameplay or the Android application identity.
+		game.hub_scenery.set("mobile_streaming_enabled",OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")=="1")
 		game.hub_scenery.name="HubSceneryOnly"
 		game.add_child(game.hub_scenery)
 		game.scenery_finished=true
@@ -261,6 +264,8 @@ func _build_scene():
 	var hero_asset= game._player_asset()
 	if not ResourceLoader.exists(hero_asset): push_error("Human model is missing")
 	game.player = body(Vector3.ZERO,hero_asset,Color.BEIGE)
+	if game.hub_mode and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")=="1") and is_instance_valid(game.hub_scenery):
+		game.hub_scenery.set("stream_target",game.player)
 	game._startup_note("player model initialized")
 	var quest_save=ConfigFile.new()
 	if not game.combat_arena_mode and quest_save.load("user://quest_progress.cfg")==OK:
