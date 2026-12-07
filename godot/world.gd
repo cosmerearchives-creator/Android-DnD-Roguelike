@@ -3548,12 +3548,14 @@ func set_first_person(enabled: bool) -> void:
 	for child in model.find_children("*","MeshInstance3D",true,false):
 		var instance := child as MeshInstance3D
 		if instance == null or instance.mesh == null: continue
-		var truncated := _first_person_body_mesh(instance.mesh)
+		var source_mesh := instance.mesh as ArrayMesh
+		if source_mesh == null: continue
+		var truncated := _first_person_body_mesh(source_mesh)
 		if truncated == null: continue
 		first_person_meshes.append({"instance":instance,"original":instance.mesh,"filtered":truncated})
 		instance.mesh = truncated
 
-func _first_person_body_mesh(original: Mesh) -> ArrayMesh:
+func _first_person_body_mesh(original: ArrayMesh) -> ArrayMesh:
 	# Both human models use one skinned mesh, so hiding a separate Head
 	# MeshInstance would also hide the chest, legs and feet. Keep skinned
 	# surfaces intact except triangles in the head/face above 1.43m.

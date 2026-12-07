@@ -18,8 +18,10 @@ func _test()->void:
             ids[id]=true
             if RULES.data(id).is_empty():
                 _fail("Missing 2014 weapon stats for "+id);return
-    if ids.size()!=37 or RULES.RAW.size()!=37:
-        _fail("Catalog count mismatch");return
+    if ids.size()!=38 or RULES.RAW.size()!=ids.size() or not ids.has("mindcrystal_staff"):
+        _fail("Catalog must include 37 standard weapons and the Mindcrystal Staff");return
+    if RULES.data("mindcrystal_staff")!=RULES.data("quarterstaff"):
+        _fail("Mindcrystal Staff must use standard quarterstaff stats");return
     var longsword:Dictionary=RULES.data("longsword")
     if int(longsword.damage_sides)!=8 or int(longsword.versatile_sides)!=10 or int(longsword.reach_ft)!=5:
         _fail("Longsword PHB rules");return
@@ -95,5 +97,5 @@ func _test()->void:
     enemy.queue_free()
     if RULES.color_for(1)!=Color("#36d360") or RULES.color_for(2)!=Color("#298aff") or RULES.color_for(3)!=Color("#f4d52d"):
         _fail("Enhancement colors");return
-    print("WEAPON_ENHANCEMENTS_V243_OK weapons=37 rolls=",counts," proficiency, critical damage, magic stack, hit edges, palette")
+    print("WEAPON_ENHANCEMENTS_V243_OK weapons=",ids.size()," rolls=",counts," proficiency, critical damage, magic stack, hit edges, palette")
     quit(0)

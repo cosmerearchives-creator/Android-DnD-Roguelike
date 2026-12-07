@@ -22,8 +22,13 @@ func _check() -> void:
     await process_frame
     require(creator.active_page == "Race", "Creator started on the wrong tab")
     creator._select_page("Class")
-    require(creator._page_menu.get_child(0).get_child_count() == 3, "Class list should contain three buttons")
-    creator._page_menu.get_child(0).get_child(1).pressed.emit()
+    var class_buttons := _choice_buttons(creator._page_menu.get_child(0))
+    var class_names := class_buttons.map(func(button): return button.text)
+    require(class_names == ["Fighter", "Wizard", "Monk", "Cleric - War Domain"], "Available classes changed")
+    for button in class_buttons:
+        if button.text == "Wizard":
+            button.pressed.emit()
+            break
     require(creator._selected_class == "Wizard", "Class sidebar did not change the selected class")
     creator.appearance["race"] = "Gith"
     creator.appearance["subrace"] = "Githyanki"

@@ -19,6 +19,12 @@ func _check()->void:
 	if room.enemies.mobs.size()!=1:
 		_bad("Expected exactly one enemy");return
 	var enemy:CharacterBody3D=room.enemies.mobs[0].body
+	var mob:Dictionary=room.enemies.mob_for_target(enemy)
+	if mob.is_empty():
+		_bad("Original enemy missing from the fight");return
+	# Keep the same enemy alive through the instant and hold casts.
+	mob.hp=80
+	mob.max_hp=80
 	var profile:Dictionary=room.enemies.get_target_stats(enemy)
 	if not room._player_can_see(enemy):
 		_bad("Initial enemy not visible");return
@@ -113,8 +119,7 @@ func _check()->void:
 	enemy.global_position=room.player.global_position+Vector3(0,0,-9)
 	# Exercise deterministic save and fail paths without changing the enemy's
 	# real stats permanently. After each cast, restore its original HP.
-	var mob:Dictionary=room.enemies.mob_for_target(enemy)
-	if mob.is_empty():
+	if room.enemies.mob_for_target(enemy).is_empty():
 		_bad("Original enemy disappeared unexpectedly");return
 	for trial in 6:
 		room.player_actions=ACTIONS.initial()
