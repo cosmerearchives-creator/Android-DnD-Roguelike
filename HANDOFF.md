@@ -1156,3 +1156,8 @@ Q selects near the cursor/center aim, cycles only overlapping pointed enemies, a
 
 ## v0.3.281 — approved baseline publication (in progress)
 User approved pushing the complete local baseline. Version 0.3.281/build302 prepared with native goblin bounty, cursor Q/C unhide, current creator/inventory/grips/hub, single-surface grass and world modules. Portable current checks, exact source/import provenance, active content scope and single Godot publisher prepared. Local checks passed; hosted build, signed artifacts, updater manifests and release verification pending. See docs/release-v0.3.281.md.
+
+
+## 2026-12-07 - v0.3.281 published and verified
+
+User-approved baseline published to main and stable v0.3.281 (code 302), release source e617214324fd5766db78c55164f78e4ebacf321e. Clean CI source suite and compact installed-game hub/bounty/combat/timed-return gate passed; production Android identity verified. Actual hosted APK/Windows ZIP hashes match updater manifests and GitHub digests; ZIP integrity passed. Both platform manifests reference two verified active content packs. Release: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/tag/v0.3.281 . Build run: 47892163001. Full evidence and installer hashes: docs/release-v0.3.281.md. Two release-gate fixture repairs required; original assets unchanged. Physical Android/manual visual acceptance remains untested; inherited shutdown warnings remain. Private local saves/backups and unrelated untracked work retained.

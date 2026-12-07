@@ -1,6 +1,6 @@
 # v0.3.281 — approved native-origin baseline
 
-Status: prepared for publication; GitHub build and downloadable artifact verification pending.
+Status: PUBLISHED / RELEASE-VERIFIED on 2026-12-07. v0.3.281 (code 302), source commit e617214324fd5766db78c55164f78e4ebacf321e.
 
 Includes the user-approved local game: compact creator/reference pages and equipment stats/icons, native character/weapon fitting and hand support, hub training dummies, single-surface grass and world modules, two original goblin models and the board/portal/three-kill/timed-return bounty, cursor-local Q locking and C unhide. Save/profile and Android signing identity retained.
 
@@ -8,6 +8,17 @@ Publication wiring now uses current portable checks rather than the retired crea
 
 Two active content groups replace downloads for retired weapons/creator/campfire assets, matching the approved Windows Local scope. Existing old releases/cache blobs are untouched. New fingerprints deliberately invalidate the changed baseline; later source-identical releases reuse verified URL/hash/size identities. Historical six-pack and new two-pack export/corruption tests both pass. Normal updater manifests, production APK certificate/package identity checks and compact base installers remain.
 
-Local portable source checks passed for rules, complete goblin source rigs/maps/tracks/pixels, cursor/hide speed, bounty, targeting integration, inventory/loot, rest, clock, motion/camera, scenery, abilities, phone terrain, updater/download recovery and Shifter/Gnome creator/hub/inventory/normal combat/save/reload. Linux clean-checkout CI and signed exports still must pass before publication is called verified. Physical Android remains untested; inherited shutdown warnings and the old test-cleric casting animation limitation remain.
+Local portable source checks passed for rules, complete goblin source rigs/maps/tracks/pixels, cursor/hide speed, bounty, targeting integration, inventory/loot, rest, clock, motion/camera, scenery, abilities, phone terrain, updater/download recovery and Shifter/Gnome creator/hub/inventory/normal combat/save/reload. Linux clean-checkout CI, signed exports and hosted artifact verification now passed. Physical Android remains untested; inherited shutdown warnings and the old test-cleric casting animation limitation remain.
 
 Private isolated saves, backups, old diagnostic patches/scripts and the unused 233 MB Valkyrie texture experiment are excluded from this commit and retained locally.
+
+## Publication verification
+
+Release: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/tag/v0.3.281
+
+Build: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/actions/runs/47892163001 - success. CURRENT_BASELINE_SUITE_OK and ACTIVE_RELEASE_PACKAGED_GAMEPLAY_OK failures=[]; compact cache bootstrap, hub, normal goblin attacks and timed portal return passed. Production Android certificate/package/version checks passed. Actual hosted APK and Windows ZIP downloaded and SHA-256 matched both updater manifests and GitHub asset digests; ZIP CRC and EXE/PCK entries passed. Both platform content manifests have exactly characters/environment packs, each URL/size/hash matching hosted release assets. Latest stable points to this tag. Physical Android remains untested.
+
+- Android-DnD-Roguelike.apk: 54488954 bytes; SHA-256 51a332813ea09c51d6cc621b44735f43075e7804be680dfcdea42ade7e94d2a7
+- Forests-of-Hell-Windows-x64.zip: 65991347 bytes; SHA-256 933fd3a51bbee5c75a9f55cd0b60f21d2d088d9c421d72ce196ac9568fb01145
+
+Release-only repairs: removed the obsolete fixed six-pack mount assertion, bounded its runtime, and corrected the new compact-gate expectations from animation-track counts to source joint counts. Original Tiefling/Aasimar GLB skins each contain 28 joints; source fixtures and exported rigs now agree. All six original/approved rigs verified (28/28/28/58/28/28). No assets were changed by these gate fixes. Earlier stopped/failed runs are superseded by run 47892163001.
