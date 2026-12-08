@@ -3,6 +3,7 @@ extends SceneTree
 ## selections -> verified save -> hub pawn -> back -> reload saved pawn.
 ## Run twice in isolated APPDATA, with -- --character=gnome or shifter.
 const CHAR_PROFILE=preload("res://character_profile.gd")
+const STORY=preload("res://story_progress.gd")
 const MODELS={
     "gnome":{"id":"unknown_gnome","index":3,"expected_class":"Wizard"},
     "shifter":{"id":"unknown_shifter","index":4,"expected_class":"Monk"}
@@ -34,6 +35,12 @@ func _run()->void:
     if new_button==null or enter_button==null:_fail("Main menu actions absent");return
     print("RESTORED_GAMEPLAY_MENU_OK ",chosen)
     new_button.pressed.emit()
+    if paused and current_scene==menu:
+        var opening:CanvasLayer=root.get_child(root.get_child_count()-1)
+        if opening.has_method("_advance") and opening.dialogue==STORY.script_for("intro"):
+            for line in opening.dialogue:opening._advance()
+        else:
+            _fail("New Character opening cinematic does not match the approved dialogue");return
     for wait_index in 600:
         await process_frame
         if not root.get_node("ForestLoading").visible and current_scene!=menu:break

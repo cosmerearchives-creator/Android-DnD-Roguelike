@@ -5,7 +5,7 @@ import json
 import sys
 from active_release_scope import ROOT, GAME, assets
 
-RECORD = ROOT / 'scripts/release_asset_provenance_v284.json'
+RECORD = ROOT / 'scripts/release_asset_provenance_v285.json'
 
 def snapshot():
     result = {}

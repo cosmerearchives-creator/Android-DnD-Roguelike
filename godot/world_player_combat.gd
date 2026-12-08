@@ -120,8 +120,14 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 				if dead_layer!=null:dead_layer.active=false
 				var dead_anim=dead_visual.get_node_or_null("SharedHumanoidAnimations") as AnimationPlayer
 				if dead_anim!=null:dead_anim.stop()
-				game.DEATH.play(dead_visual)
-			game._show_combat_notice("DEFEATED - return to the main menu")
+				if not game.bounty_area_mode:
+					# The existing death animation requires finger joints absent from the
+					# 28-bone source avatars. Quest death uses Vae's approved cinematic.
+					game.DEATH.play(dead_visual)
+			if game.bounty_area_mode and is_instance_valid(game.quest_controller):
+				game.quest_controller.on_player_death()
+				game._show_combat_notice("DEFEATED - the portal is retrieving your adventurer")
+			else:game._show_combat_notice("DEFEATED - return to the main menu")
 	else:
 		game._show_combat_notice("%s missed you" % kind)
 	game._update_combat_hud()

@@ -18,7 +18,7 @@ func _run()->void:
     var controls:Dictionary=hud.touch_layout()
     for key in REMOVE:
         if controls.has(key) or hud.buttons.has(key):_fail("obsolete touch control "+key);return
-    for key in ["Inventory","Pause","Attack","Tactical Strike","Lock","A","Jump","Crouch","Active Attack"]:
+    for key in ["Inventory","Pause","Attack","Tactical Strike","Lock","A","Jump","Crouch","Active Attack","Zoom In","Zoom Out"]:
         if not hud.buttons.has(key):_fail("missing active touch hitbox "+key);return
     var s:float=clampf(minf(hud.size.x/1648.0,hud.size.y/900.0)*0.82,0.64,1.05)
     var bar:Rect2=Rect2(Vector2((hud.size.x-436.0*s)*0.5,hud.size.y-23.0*s-37.0*s),Vector2(436.0*s,37.0*s))
@@ -30,7 +30,7 @@ func _run()->void:
         _fail("touch control overlap");return
     var emitted:Array[String]=[]
     hud.command.connect(func(value:String)->void:emitted.append(value))
-    for key in ["Inventory","Pause","Attack","Tactical Strike","Lock","A","Jump","Crouch","Active Attack"]:
+    for key in ["Inventory","Pause","Attack","Tactical Strike","Lock","A","Jump","Crouch","Active Attack","Zoom In","Zoom Out"]:
         var e:=InputEventScreenTouch.new()
         e.index=5
         e.pressed=true

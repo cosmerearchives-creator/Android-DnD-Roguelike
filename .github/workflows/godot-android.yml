@@ -120,6 +120,8 @@ jobs:
           run_godot tests/hub_party_equipment_local_smoke_cli.gd
           run_godot tests/mobile_v284_ui_smoke_cli.gd
           run_godot tests/mobile_v284_tactical_smoke_cli.gd
+          run_godot tests/story_v285_preflight_cli.gd
+          run_godot tests/story_v285_portal_smoke_cli.gd
           echo '::notice::GODOT_CI_CURRENT_BASELINE_OK'
       - name: Export downloadable content packs and compact installers
         env:

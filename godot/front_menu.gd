@@ -8,6 +8,8 @@ const MODELS = WEARABLE.MODELS
 const NAMES = WEARABLE.NAMES
 var profile := ConfigFile.new()
 const WORLD_SCENE := "res://world.tscn"
+const STORY=preload("res://story_progress.gd")
+const STORY_SCENE=preload("res://story_cinematic.gd")
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
@@ -163,6 +165,16 @@ func main_menu():
 
 func _enter_character_select()->void:
 	if ForestLoading.visible:return
+	if not STORY.flag("intro_seen"):
+		var scene:CanvasLayer=STORY_SCENE.new()
+		scene.configure(STORY.script_for("intro"),_finish_opening_story,true)
+		get_tree().root.add_child(scene)
+		return
+	ForestLoading.transition_to_scene("res://origin_character_select.tscn","Loading character selection")
+
+func _finish_opening_story()->void:
+	if not STORY.mark("intro_seen"):
+		push_error("STORY: could not persist first opening cinematic completion")
 	ForestLoading.transition_to_scene("res://origin_character_select.tscn","Loading character selection")
 
 func _enter_hub() -> void:

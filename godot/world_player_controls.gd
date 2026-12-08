@@ -229,6 +229,11 @@ func hud_action(name: String):
 						break
 			if id!="" and not record.is_empty():
 				game._begin_combat_targeting(id,"Mobile",record)
+	elif name == "Zoom In" or name == "Zoom Out":
+		if not game.pc_mode and is_instance_valid(game.camera):
+			game.camera_ortho_size=clampf(game.camera_ortho_size+(-1.5 if name=="Zoom In" else 1.5),6.0,24.0)
+			game.camera.size=game.camera_ortho_size
+			game._save_camera_preferences()
 	elif name == "Jump": action("Jump")
 	elif name == "Crouch":
 		game.manual_crouch=not game.manual_crouch

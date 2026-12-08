@@ -139,7 +139,9 @@ func touch_layout() -> Dictionary:
 		"Inventory":Rect2(bar_x-utility_w-side_gap,utility_y,utility_w,utility_h),
 		"Pause":Rect2(bar_x+bar_w+side_gap,utility_y,utility_w,utility_h),
 		"Lock":Rect2(w-margin-350.0,margin,74.0,56.0),
-		"A":Rect2(w-margin-268.0,margin,74.0,56.0)}
+		"A":Rect2(w-margin-268.0,margin,74.0,56.0),
+		"Zoom In":Rect2(margin,margin+45.0,78.0,54.0),
+		"Zoom Out":Rect2(margin+86.0,margin+45.0,78.0,54.0)}
 	if loot_available:
 		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2.0+gap,clampf(button_h*0.64,52.0,70.0))
 	return controls
@@ -158,7 +160,7 @@ func _draw() -> void:
 	for i in range(4):
 		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
 	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
-	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO"}
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Zoom In":"+","Zoom Out":"−"}
 	for key in buttons:
 		var r:Rect2=buttons[key]
 		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")

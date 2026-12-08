@@ -5,6 +5,8 @@ const ACTOR=preload("res://bounty_goblin_actor.gd")
 const SAVE="user://bounty_quest.cfg"
 const HUB="res://world_hub.tscn"
 const AREA="res://goblin_bounty_area.tscn"
+const STORY=preload("res://story_progress.gd")
+const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
 const LANDING=Vector3(8.5,0,5.1)
 var game:Node3D
@@ -36,8 +38,15 @@ func setup()->void:
 				print("HUB_ESSENCE_PORTAL_CREDIT ",float(int(payment.credited_cp))/100.0)
 			game.player.global_position=LANDING
 			game.player.velocity=Vector3.ZERO
+			if str(state.get("return_reason","success"))=="death":
+				var pre_run_hp:int=STORY.snapshot_health(game._combat_owner_key())
+				if pre_run_hp>0:
+					game.player_hp=mini(pre_run_hp,game.player_max_hp)
+					game._saved_player_hp=game.player_hp
 			state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}
 			save_state()
+			STORY.checkpoint(game,self,"hub-return")
+			STORY.clear_entry_snapshot()
 		game.hub_scenery.set_portal_active(str(state.status) in ["accepted","active"])
 	else:
 		if str(state.status) not in ["accepted","active","returning"]:
@@ -47,7 +56,7 @@ func setup()->void:
 			return
 		game.player.global_position=Vector3(0,0,-17)
 		if str(state.status)=="returning":
-			begin_return()
+			begin_return(str(state.get("return_reason","success")))
 			return
 		state.status="active"
 		save_state()
@@ -56,6 +65,7 @@ func setup()->void:
 			if slot not in state.defeated:
 				ACTOR.spawn(game.enemies,int(state.variants[slot]),POSITIONS[slot],slot)
 		objective.text="Goblin Bounty  ·  %d / 3 defeated" % state.defeated.size()
+		STORY.checkpoint(game,self,"portal-entry")
 
 func load_state()->void:
 	state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}
@@ -80,19 +90,38 @@ func menu_open()->bool:
 func nearby()->String:
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
 	var board:Node3D=game.hub_scenery.get_node("BountyBoardCartographersShrine")
-	if game.enemies.flat_distance(game.player.global_position,board.global_position)<=3.0:return "board"
+	var board_distance:float=game.enemies.flat_distance(game.player.global_position,board.global_position)
+	var vae:Node3D=game.hub_scenery.get_node_or_null("VaelithAstralElf")
+	if is_instance_valid(vae) and STORY.next_vae_dialogue()!="":
+		var vae_distance:float=game.enemies.flat_distance(game.player.global_position,vae.global_position)
+		if vae_distance<=2.6 and vae_distance<board_distance:return "vae"
+	if board_distance<=3.0:return "board"
 	var portal:Node3D=game.hub_scenery.get_node("ArcanePortalNearVaelith")
 	if game.enemies.flat_distance(game.player.global_position,portal.global_position)<=3.6:return "portal"
 	return ""
 
 func interact()->bool:
 	match nearby():
+		"vae":talk_to_vae();return true
 		"board":open_board();return true
 		"portal":
 			if str(state.status) in ["accepted","active"]:enter_quest()
 			else:game._show_combat_notice("Accept a bounty at the quest board to activate this portal.")
 			return true
 	return false
+
+func talk_to_vae()->void:
+	var kind:String=STORY.next_vae_dialogue()
+	if kind.is_empty():return
+	var event:String="spoke_before_portal" if kind=="guidance" else "first_activation_dialogue_seen"
+	if not STORY.mark(event):
+		game._show_combat_notice("Could not save Vae's conversation.")
+		return
+	var scene:CanvasLayer=STORY_SCENE.new()
+	scene.configure(STORY.script_for(kind),Callable(),false)
+	game.get_tree().root.add_child(scene)
+	game.stick=Vector2.ZERO
+	print("STORY_VAE_DIALOGUE ",kind)
 
 func open_board()->void:
 	if menu_open():return
@@ -114,6 +143,7 @@ func accept_quest()->void:
 	var variants:Array=[]
 	for i in 3:variants.append(rng.randi_range(0,1))
 	state={"status":"accepted","defeated":[],"variants":variants,"land_at_portal":false}
+	if not STORY.flag("first_portal_activated"):STORY.mark("first_portal_activated")
 	save_state()
 	game.hub_scenery.set_portal_active(true)
 	close_board()
@@ -122,9 +152,12 @@ func accept_quest()->void:
 func enter_quest()->void:
 	if transitioning or str(state.status) not in ["accepted","active"]:return
 	transitioning=true
-	game._save_combat_status()
-	game._persist_rest_state()
-	game._persist_world_clock()
+	STORY.checkpoint(game,self,"before-portal-entry")
+	if not STORY.snapshot_entry(game._combat_owner_key()):
+		transitioning=false
+		game._show_combat_notice("Portal entry blocked: could not preserve pre-quest character state.")
+		return
+	STORY.mark("first_quest_entered")
 	game.get_tree().paused=false
 	game.get_tree().call_deferred("change_scene_to_file",AREA)
 
@@ -137,33 +170,67 @@ func on_defeated(body:CharacterBody3D)->void:
 	objective.text="Goblin Bounty  ·  %d / 3 defeated" % state.defeated.size()
 	if state.defeated.size()==3:begin_return()
 
-func begin_return()->void:
+func begin_return(reason:String="success")->void:
 	state.status="returning"
+	state["return_reason"]=reason
 	save_state()
 	return_left=3.0
-	objective.text="Bounty complete · Returning in 3 seconds"
+	objective.text="Defeated - portal retrieving the adventurer" if reason=="death" else "Bounty complete - returning in 3 seconds"
 	game.auto_attack_enabled=false
+
+func on_player_death()->void:
+	if not game.bounty_area_mode or transitioning or str(state.get("status",""))!="active":return
+	begin_return("death")
+	print("STORY_PORTAL_DEATH_RETURN_QUEUED")
+
+func _prepare_hub_return()->void:
+	if transitioning:return
+	transitioning=true
+	var reason:String=str(state.get("return_reason","success"))
+	var flag_name:String="first_death_seen" if reason=="death" else "first_success_seen"
+	if not STORY.flag(flag_name):
+		var scene:CanvasLayer=STORY_SCENE.new()
+		scene.configure(STORY.script_for("death" if reason=="death" else "success"),_complete_hub_return.bind(reason),true)
+		game.get_tree().root.add_child(scene)
+		return
+	_complete_hub_return(reason)
+
+func _complete_hub_return(reason:String)->void:
+	if reason=="death":
+		if not STORY.restore_entry(game._combat_owner_key()):
+			game._show_combat_notice("Could not restore the portal-entry save.")
+			transitioning=false
+			return
+	else:
+		game._save_combat_status()
+		game._persist_rest_state()
+	game._persist_world_clock()
+	state["land_at_portal"]=true
+	save_state()
+	if reason=="death":STORY.mark("first_death_seen")
+	else:STORY.mark("first_success_seen")
+	game.get_tree().paused=false
+	game.get_tree().call_deferred("change_scene_to_file",HUB)
 
 func _process(delta:float)->void:
 	if not is_instance_valid(hint):return
-	if transitioning or menu_open() or game.get_tree().paused or game._simulation_blocked():
+	if game.bounty_area_mode and str(state.get("status",""))=="active" and game.player_hp<=0:
+		on_player_death()
+	if transitioning or menu_open() or game.get_tree().paused:
 		hint.hide()
 		return
 	if return_left>=0.0:
 		return_left=maxf(0.0,return_left-delta)
-		objective.text="Bounty complete · Returning in %d" % ceili(return_left)
-		if return_left==0.0:
-			transitioning=true
-			state.land_at_portal=true
-			save_state()
-			game._save_combat_status()
-			game._persist_rest_state()
-			game._persist_world_clock()
-			game.get_tree().call_deferred("change_scene_to_file",HUB)
+		objective.text=("Portal retrieving fallen adventurer - %d" if str(state.get("return_reason","success"))=="death" else "Bounty complete - Returning in %d") % ceili(return_left)
+		if return_left==0.0:_prepare_hub_return()
+		return
+	if game._simulation_blocked():
+		hint.hide()
 		return
 	var target=nearby()
 	hint.visible=target!=""
-	hint.text=("E · Bounty Board" if target=="board" else "E · Enter Goblin Bounty" if str(state.status) in ["accepted","active"] else "E · Inactive Portal") if game.pc_mode else ("Bounty Board" if target=="board" else "Enter Portal")
+	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
+	else:hint.text=("E · Bounty Board" if target=="board" else "E · Enter Goblin Bounty" if str(state.status) in ["accepted","active"] else "E · Inactive Portal") if game.pc_mode else ("Bounty Board" if target=="board" else "Enter Portal")
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if menu_open() and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:

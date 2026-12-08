@@ -1,6 +1,7 @@
 extends SceneTree
 const SHIFTER=preload("res://predefined_shifter.gd")
 const FANTASY=preload("res://creator_ui/creator_fantasy_theme.gd")
+const STORY=preload("res://story_progress.gd")
 var failures:Array[String]=[]
 func _initialize()->void:call_deferred("run")
 func check(ok:bool,why:String)->void:
@@ -130,6 +131,11 @@ func run()->void:
 	await create_timer(2.7).timeout
 	check(current_scene==area,"return waits at least 2.7 seconds")
 	await create_timer(0.6).timeout
+	if current_scene==area and paused:
+		var cinematic:CanvasLayer=root.get_child(root.get_child_count()-1)
+		check(cinematic.has_method("_advance") and cinematic.dialogue==STORY.script_for("success"),"first success triggers the approved Vae cinematic")
+		if cinematic.has_method("_advance"):
+			for line in cinematic.dialogue:cinematic._advance()
 	hub=await wait_world("res://world_hub.tscn")
 	if hub==null:quit(1);return
 	check(not hub.hub_scenery.portal_active and hub.quest_controller.state.status=="available","returned hub portal off")
