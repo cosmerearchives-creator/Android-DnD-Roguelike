@@ -708,3 +708,9 @@ User approved pushing the complete local baseline. Version 0.3.281/build302 prep
 ## 2026-12-07 - v0.3.281 published and verified
 
 User-approved baseline published to main and stable v0.3.281 (code 302), release source e617214324fd5766db78c55164f78e4ebacf321e. Clean CI source suite and compact installed-game hub/bounty/combat/timed-return gate passed; production Android identity verified. Actual hosted APK/Windows ZIP hashes match updater manifests and GitHub digests; ZIP integrity passed. Both platform manifests reference two verified active content packs. Release: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/tag/v0.3.281 . Build run: 47892163001. Full evidence and installer hashes: docs/release-v0.3.281.md. Two release-gate fixture repairs required; original assets unchanged. Physical Android/manual visual acceptance remains untested; inherited shutdown warnings remain. Private local saves/backups and unrelated untracked work retained.
+
+## v0.3.287 — 2026-12-08 — Prevent redundant Android character-pack downloads
+
+- Add a fail-closed, cross-host source-equivalence check before reusing the original v0.3.282 Android character pack. An unchanged committed asset/import tree and Godot engine version are required; source or import changes still force rebuilds.
+- Add automated negative regression tests for changed source models and changed Godot engine pins. Wire them into Stormfather's signed local release pipeline.
+- Keep v0.3.286 character/equipment UI changes while restoring the previously cached character pack reference. See `docs/asset-pack-cross-host-reuse-v287.md`; device-side update behavior remains to be confirmed.

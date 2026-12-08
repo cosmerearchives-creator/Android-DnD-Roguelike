@@ -164,6 +164,44 @@ def _unchanged_from_first_release(group,source_commit):
         print('MIGRATION_TRACKED_DIFF',group,repr(changed[:2000]),flush=True)
     return check.returncode==0
 
+# The first Stormfather-published Android pack (v0.3.286) was needlessly
+# regenerated: its source hash disagreed with the prior GitHub-run hash even
+# though the committed input trees were identical. Verify source equivalence
+# against the ORIGINAL published v0.3.282 pack before rescuing its URL.
+PORTABLE_ANDROID_ANCHOR="v0.3.285"
+PORTABLE_ANDROID_CONTENT_TAG="v0.3.282"
+PACK_INPUT_PATHS=(
+    "godot/assets", "godot/mobile_textures", "godot/generated_ground",
+    "godot/mobile_texture_manifest.json",
+    "godot/addons/mobile_textures/export.gd", "godot/project.godot",
+    "scripts/release_scope_v281.json", "scripts/active_release_scope.py",
+    "scripts/prepare_content_packs_v218.py",
+)
+WORKFLOW_PATH=".github/workflows/godot-android.yml"
+
+def same_committed_pack_inputs(source_commit,root=ROOT):
+    """Fail closed unless tracked source assets and import/export rules match."""
+    if not re.fullmatch(r"[a-f0-9]{40}",source_commit):return False
+    git=["git","-C",str(root)]
+    if subprocess.run(git+["cat-file","-e",source_commit+"^{commit}"],
+                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0:
+        return False
+    # Reject worktree edits too: only a published, checked-in source tree is safe.
+    dirty=subprocess.check_output(git+["status","--porcelain","--untracked-files=no","--",*PACK_INPUT_PATHS],text=True)
+    if dirty.strip():return False
+    changed=subprocess.run(git+["diff","--quiet",source_commit,"HEAD","--",*PACK_INPUT_PATHS],
+                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if changed.returncode!=0:return False
+    try:
+        old_workflow=subprocess.check_output(git+["show",source_commit+":"+WORKFLOW_PATH],text=True)
+        new_workflow=(root/WORKFLOW_PATH).read_text(encoding="utf-8-sig")
+    except (OSError,subprocess.CalledProcessError):
+        return False
+    pinned=r"\bV=(\d+\.\d+\.\d+)"
+    old_version=re.search(pinned,old_workflow)
+    new_version=re.search(pinned,new_workflow)
+    return bool(old_version and new_version and old_version.group(1)==new_version.group(1))
+
 def prior_release(version):
     return read_json(API+version)
 
@@ -205,6 +243,26 @@ def build(previous_tag):
         rescue_commit=str(rescue_release.get("target_commitish",""))
         assert set(rescue_sigs)==set(layout["groups"]), "Incomplete verified recovery fingerprints"
         print("RECOVER_ORIGINAL_PUBLISHED_CONTENT",rescue_anchor,flush=True)
+    # Cross-host fingerprint migration: the v0.3.285 Android manifest points
+    # to the published v0.3.282 character pack. Prefer it over v0.3.286's
+    # redundant replacement only if all committed asset/import inputs, the
+    # Godot engine pin, and the approved pack member count still match.
+    portable_android={}
+    if "characters" in sigs:
+        anchor=prior_release(PORTABLE_ANDROID_ANCHOR)
+        original_pack=prior_release(PORTABLE_ANDROID_CONTENT_TAG)
+        original_commit=str(original_pack.get("target_commitish",""))
+        anchor_signature=read_json(f"{REPO}/releases/download/{PORTABLE_ANDROID_ANCHOR}/content-source-fingerprints.json").get("groups",{}).get("characters",{})
+        android_rows={str(row["id"]):row for row in prior_manifest(anchor,"android")["packs"]}
+        candidate=android_rows.get("characters",{})
+        if (candidate.get("release")==PORTABLE_ANDROID_CONTENT_TAG
+                and int(anchor_signature.get("count",-1))==int(sigs["characters"]["count"])
+                and same_committed_pack_inputs(original_commit)):
+            portable_android["characters"]=candidate
+            print("PACK_SOURCE_EQUIVALENT", "android", "characters",
+                  PORTABLE_ANDROID_CONTENT_TAG, "tracked_input_tree_and_engine_match",flush=True)
+        else:
+            print("PACK_SOURCE_EQUIVALENCE_UNPROVEN", "android", "characters",flush=True)
     reuse={}
     source_commit=str(release.get("target_commitish",""))
     prior_verification={}
@@ -225,14 +283,15 @@ def build(previous_tag):
         reuse[platform]={}
         for row in layout[platform+"_packs"]:
             group=row["id"]
-            matching=None
-            for by_id,candidate_sigs,candidate_commit in candidates:
-                a=candidate_sigs.get(group,{})
-                if group not in by_id:
-                    continue
-                if (a.get("sha256")==sigs[group]["sha256"]) or (not candidate_sigs and _unchanged_from_first_release(group,candidate_commit)):
-                    matching=by_id[group]
-                    break
+            matching=portable_android.get(group) if platform=="android" else None
+            if matching is None:
+                for by_id,candidate_sigs,candidate_commit in candidates:
+                    a=candidate_sigs.get(group,{})
+                    if group not in by_id:
+                        continue
+                    if (a.get("sha256")==sigs[group]["sha256"]) or (not candidate_sigs and _unchanged_from_first_release(group,candidate_commit)):
+                        matching=by_id[group]
+                        break
             if matching is not None:
                 assert matching["url"]==f"{REPO}/releases/download/{matching['release']}/{matching['file']}"
                 assert re.fullmatch("[a-f0-9]{64}",matching["sha256"])

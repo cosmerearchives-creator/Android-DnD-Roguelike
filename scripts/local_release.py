@@ -201,6 +201,7 @@ def run_build(env,name,code,logdir,previous_tag=""):
         preset.write_text(source,encoding="utf-8")
         cmd([sys.executable,"scripts/verify_release_provenance.py"],"approved-asset-provenance",env,logdir,90)
         cmd([sys.executable,"scripts/verify_current_baseline.py"],"current-baseline-all",env,logdir,900)
+        cmd([sys.executable,"scripts/test_portable_pack_migration.py"],"portable-pack-reuse-negative-tests",env,logdir,90)
         for test in TESTS:isolate_case(test,env,logdir)
         # Imports persist on Stormfather, unlike a fresh GitHub runner.
         cmd([GODOT,"--headless","--path",GAME,"--editor","--import"],"cached-asset-import",env,logdir,1000)
