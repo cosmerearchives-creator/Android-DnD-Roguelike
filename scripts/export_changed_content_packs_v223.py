@@ -5,6 +5,7 @@ Must run after plan_content_reuse_v221 and test_stable_content_v221.
 Never changes original assets, their import settings, or historical releases.
 """
 import json
+import os
 import pathlib
 import subprocess
 
@@ -33,7 +34,7 @@ def export_changed(layout: dict, reuse: dict, output: pathlib.Path, execute=subp
                     raise ValueError("Reused pack has unexpected local output: " + str(pack))
                 print("SKIP_VERIFIED_REUSED_PACK", platform, group, historical["release"], flush=True)
                 continue
-            cmd = ["godot", "--headless", "--path", "godot", "--export-pack",
+            cmd = [os.environ.get("GODOT", "godot"), "--headless", "--path", "godot", "--export-pack",
                    item["preset"], "../dist/" + item["file"]]
             print("EXPORT_CHANGED_CONTENT_PACK", platform, group, flush=True)
             execute(cmd, check=True)
