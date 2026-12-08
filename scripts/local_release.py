@@ -188,6 +188,17 @@ def run_build(env,name,code,logdir,previous_tag=""):
     original={p:p.read_bytes() if p.exists() else None for p in orig_files}
     outputs_archive()
     try:
+        # The locally tracked editor preset can lag version.properties. Pin
+        # export metadata for this candidate, restoring the preset afterward.
+        preset=GAME/"export_presets.cfg"
+        source=preset.read_text(encoding="utf-8")
+        current_code=re.search(r"(?m)^version/code=\d+$",source)
+        current_name=re.search(r'(?m)^version/name="[^"]+"$',source)
+        if not current_code or not current_name:
+            raise RuntimeError("Android export preset lacks version metadata")
+        source=source[:current_code.start()]+f"version/code={code}"+source[current_code.end():]
+        source=re.sub(r'(?m)^version/name="[^"]+"$',f'version/name="{name}"',source,count=1)
+        preset.write_text(source,encoding="utf-8")
         cmd([sys.executable,"scripts/verify_release_provenance.py"],"approved-asset-provenance",env,logdir,90)
         cmd([sys.executable,"scripts/verify_current_baseline.py"],"current-baseline-all",env,logdir,900)
         for test in TESTS:isolate_case(test,env,logdir)

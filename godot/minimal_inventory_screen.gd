@@ -69,7 +69,9 @@ func _ready() -> void:
 	var profile := ConfigFile.new()
 	if not testing_branch_room:
 		profile.load("user://hero.cfg")
-		var origin:String=str(profile.get_value("hero","origin_id",""))
+		# The hub can switch heroes without a scene reload. Use the active
+		# inventory owner, not a cached model index from an older hero.
+		var origin:String=str(DATA.active_character)
 		hero_model=origin if GNOME_STAFF.asset_for_origin(origin)!="" else WEARABLE.MODELS[clampi(int(profile.get_value("hero","model",0)),0,WEARABLE.MODELS.size()-1)]
 	else:
 		# The testing cleric is a disposable preset, not the saved character.
@@ -227,6 +229,7 @@ func _build()->void:
 	canvas.add_child(actions_panel)
 
 	# Same clock, action counters, HP and mana as gameplay, above inventory.
+	# Keep the active HUD hit-testing disabled; it is a visual snapshot only.
 	hud_preview=HUD.new()
 	hud_preview.name="InventoryHUD"
 	hud_preview.pc_mode=true
@@ -234,6 +237,10 @@ func _build()->void:
 	hud_preview.size=Vector2(1600,900)
 	canvas.add_child(hud_preview)
 	hud_preview.set_process_input(false)
+	hud_preview.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	# HUD can render on top, but must never cover inventory buttons.
+	for child in hud_preview.get_children():
+		if child is Control:(child as Control).mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func set_action_data(available:Array,owner_key:String,active:String="")->void:
 	action_data=available.duplicate(true)
@@ -270,8 +277,11 @@ func _make_portrait(parent:Control)->void:
 	left_view=SubViewportContainer.new()
 	left_view.name="CharacterPortrait"
 	left_view.stretch=true
+	# Keep the 3D portrait behind the equipment slot columns. SubViewport
+	# output must never paint over the clickable left/right slot areas.
 	left_view.position=Vector2(172,98)
 	left_view.size=Vector2(226,548)
+	left_view.clip_contents=true
 	left_view.mouse_filter=Control.MOUSE_FILTER_PASS
 	parent.add_child(left_view)
 	var viewport:=SubViewport.new()

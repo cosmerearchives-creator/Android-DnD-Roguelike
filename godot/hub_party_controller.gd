@@ -172,6 +172,9 @@ func switch_to(id:String)->bool:
     target_actor.queue_free()
     active_id=id
     game.player_character=ROSTER.read_profile(id)
+    # Character-specific spell/weapon states must not leak between heroes.
+    game.shifter_shift={}
+    game.monk_bonus_ready=false
     game.player_racial_profile=game.RACIAL_RULES.profile(str(game.player_character.get("race","")),
         str(game.player_character.get("subrace","")))
     game._hero_class=str(game.player_character.get("class","Fighter"))
@@ -181,6 +184,10 @@ func switch_to(id:String)->bool:
     game.player_weapon_item=game.INVENTORY.new().equipped_id("Main Hand")
     game.rest_state=game.REST.load_state(game._combat_owner_key(),game._hero_class,
         int(game.player_character.get("level",1)),game.REST.SAVE_PATH,game.world_clock.elapsed)
+    if game._is_shifter_monk():
+        game.REST.register_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
+        game.shifter_shift=game.SHIFTER_MONK.new_shift_state()
+        game.shifter_shift["uses"]=int(game.rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
     game.player_conditions=[]
     game.player_concentration={}
     game.player_actions=game.ACTIONS.initial()
