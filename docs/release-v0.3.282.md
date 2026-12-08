@@ -22,3 +22,6 @@ Status: source candidate; published release pending CI confirmation.
 - Reuse unchanged environment pack from v0.3.281; update only characters content pack.
 - Publish only once Actions produces signed Android APK, Windows x64 ZIP, and verified update manifests.
 - Retain older v0.3.281 release and all unrelated local saves, backup and experiment files.
+
+## Publication verified — December 8, 2026
+GitHub Actions run 48043389653 completed with conclusion success; all local gate repairs included. Published release https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/tag/v0.3.282 is not a draft or prerelease and contains signed Android APK (54,534,899 bytes, SHA256 587dfa36e98bb1ccbe75e681241c14ff0897a1423b72c9ff7e09bc78efea18d8), Windows ZIP (66,040,229 bytes, SHA256 15b43c153612e6bce4c8454950dd553c8d676714d4fee2b4e5781c9dffbfbbd1), both new characters packs, and update/source manifests. Hosted APK and ZIP hashes matched GitHub digests, Windows ZIP CRC passed. Android and Windows environment manifests reuse unchanged v0.3.281 packs. Packaged game and CI tests passed; local Windows play launcher now points to complete v0.3.282 build and preserves Playtest Profile. Physical Android memory validation and interactive GPU cosmetic acceptance remain outside CI scope.
