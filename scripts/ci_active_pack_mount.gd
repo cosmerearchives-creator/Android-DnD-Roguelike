@@ -14,6 +14,64 @@ func wait_world(path:String)->Node3D:
 		if current_scene!=null and current_scene.scene_file_path==path and current_scene.quest_controller!=null and current_scene._gameplay_started_once:return current_scene
 	check(false,"world did not become ready "+path)
 	return null
+func _fetch_verified_prior_pack(entry:Dictionary,destination:String)->Dictionary:
+	var url:String=str(entry.get("url",""))
+	var expected:String=str(entry.get("sha256",""))
+	var size:int=int(entry.get("size",0))
+	if not url.begins_with("https://github.com/cosmerearchives-creator/Android-DnD-Roguelike/releases/download/v") or expected.length()!=64 or size<=0:
+		return {"ok":false,"reason":"invalid published pack manifest"}
+	var uri:=url
+	var allowed_hops:int=0
+	while allowed_hops<8:
+		var host:String=uri.get_slice("/",2)
+		if not (host=="github.com" or host=="release-assets.githubusercontent.com" or host.ends_with(".githubusercontent.com")):
+			return {"ok":false,"reason":"disallowed content host"}
+		var client:=HTTPClient.new()
+		var err:Error=client.connect_to_host(host,443,TLSOptions.client())
+		if err!=OK:return {"ok":false,"reason":"connect"}
+		var deadline:int=Time.get_ticks_msec()+60000
+		while client.get_status() in [HTTPClient.STATUS_RESOLVING,HTTPClient.STATUS_CONNECTING]:
+			if Time.get_ticks_msec()>deadline:return {"ok":false,"reason":"connection timeout"}
+			client.poll()
+			await process_frame
+		if client.get_status()!=HTTPClient.STATUS_CONNECTED:return {"ok":false,"reason":"connection failure"}
+		var path:String=uri.substr(uri.find("/",8))
+		err=client.request(HTTPClient.METHOD_GET,path,["User-Agent: ForestsOfHell-VerifiedPack"],"")
+		if err!=OK:return {"ok":false,"reason":"request"}
+		deadline=Time.get_ticks_msec()+120000
+		while client.get_status()==HTTPClient.STATUS_REQUESTING:
+			if Time.get_ticks_msec()>deadline:return {"ok":false,"reason":"request timeout"}
+			client.poll()
+			await process_frame
+		var status:int=client.get_response_code()
+		if status in [301,302,303,307,308]:
+			var redirect:String=""
+			for header in client.get_response_headers():
+				if header.to_lower().begins_with("location:"):redirect=header.substr(9).strip_edges()
+			if redirect.is_empty():return {"ok":false,"reason":"missing redirect"}
+			uri=redirect
+			allowed_hops+=1
+			continue
+		if status!=200:return {"ok":false,"reason":"HTTP "+str(status)}
+		var output:=FileAccess.open(destination,FileAccess.WRITE)
+		if output==null:return {"ok":false,"reason":"file creation"}
+		var digest:=HashingContext.new()
+		if digest.start(HashingContext.HASH_SHA256)!=OK:return {"ok":false,"reason":"hash init"}
+		var total:int=0
+		deadline=Time.get_ticks_msec()+600000
+		while client.get_status()==HTTPClient.STATUS_BODY:
+			if Time.get_ticks_msec()>deadline:return {"ok":false,"reason":"download timeout"}
+			client.poll()
+			var data:PackedByteArray=client.read_response_body_chunk()
+			if not data.is_empty():
+				output.store_buffer(data)
+				digest.update(data)
+				total+=data.size()
+				if total>size:return {"ok":false,"reason":"size overrun"}
+			else:await process_frame
+		output.close()
+		return {"ok":total==size and digest.finish().hex_encode()==expected,"reason":"download digest mismatch" if total!=size else ""}
+	return {"ok":false,"reason":"redirect loop"}
 func run()->void:
 	var manifest:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://content-manifest.json"))
 	check(manifest.get("packs",[]).size()==2,"two active packs only")
@@ -24,6 +82,12 @@ func run()->void:
 	var receipts=ConfigFile.new()
 	for entry in manifest.get("packs",[]):
 		var file:String=base.path_join(entry.file)
+		if not FileAccess.file_exists(file) and str(entry.get("release",""))!="v"+str(manifest.get("versionName","")):
+			# Source-identical environment packs are deliberately reused from a
+			# verified prior GitHub release. Download the full original pack for
+			# actual compact gameplay verification, never rebuild/recompress it.
+			var response:Dictionary=await _fetch_verified_prior_pack(entry,file)
+			check(bool(response.get("ok",false)),"download verified reused pack "+entry.file+": "+str(response.get("reason","")))
 		check(FileAccess.file_exists(file),"pack file "+entry.file)
 		if not FileAccess.file_exists(file):quit(1);return
 		check(FileAccess.get_sha256(file)==entry.sha256,"pack digest "+entry.file)
