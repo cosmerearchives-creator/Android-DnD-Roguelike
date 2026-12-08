@@ -379,7 +379,7 @@ func _build_scene():
 	ui.add_child(game._condition_icons)
 	game._world_time_label=Label.new()
 	game._world_time_label.name="WorldTime"
-	game._world_time_label.visible=not game.pc_mode
+	game._world_time_label.visible=false
 	game._world_time_label.position=Vector2(30,80)
 	game._world_time_label.add_theme_font_size_override("font_size",17)
 	ui.add_child(game._world_time_label)

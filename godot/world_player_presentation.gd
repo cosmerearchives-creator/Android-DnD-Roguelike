@@ -117,7 +117,7 @@ func _update_combat_hud() -> void:
 	if game.auto_attack_enabled: value += "   AUTO"
 	if game.lock_enabled: value += "   LOCK"
 	if game.player_hidden: value += "   HIDDEN"
-	if game.pc_mode:
+	if is_instance_valid(game.hud):
 		var hp_value:int=game._effective_player_max_hp()
 		# The level-one pool has the same 2-point numeric budget pending the
 		# global multi-level mana conversion in the subsequent combat overhaul.

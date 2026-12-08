@@ -2,7 +2,7 @@ extends VBoxContainer
 
 const REPO := "https://github.com/cosmerearchives-creator/Android-DnD-Roguelike"
 const LATEST_MANIFEST := REPO + "/releases/latest/download/update.json"
-const HEADERS := ["Accept: application/json", "Cache-Control: no-cache", "User-Agent: ForestsOfHell-Android-Updater"]
+const HEADERS := ["Accept: application/json", "Cache-Control: no-store, no-cache, max-age=0", "Pragma: no-cache", "User-Agent: ForestsOfHell-Android-Updater"]
 var status := Label.new()
 var check := Button.new()
 var download := Button.new()
@@ -58,7 +58,7 @@ func _check() -> void:
 	check.disabled = true
 	if not verified: download.hide()
 	status.text = "Checking for updates…"
-	if request.request(LATEST_MANIFEST, HEADERS) != OK:
+	if request.request(LATEST_MANIFEST + "?check=" + str(Time.get_unix_time_from_system()) + "-" + str(Time.get_ticks_usec()), HEADERS) != OK:
 		_finish("Couldn't start the update check.")
 
 func _finish(message: String) -> void:
@@ -88,7 +88,7 @@ func _received(result: int, response: int, _headers: PackedStringArray, body: Pa
 	download_url = next_url
 	expected_hash = checksum
 	if code <= installed_code:
-		_finish("You're up to date.")
+		_finish("Up to date: installed build %d, latest v%s (build %d)." % [installed_code, version_name, code])
 		return
 	if FileAccess.file_exists(apk_path) and FileAccess.get_sha256(apk_path) == expected_hash:
 		_ready_to_install()

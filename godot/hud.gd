@@ -138,8 +138,8 @@ func touch_layout() -> Dictionary:
 		"Crouch":Rect2(right_x+button_w+gap,combat_top_y,button_w,button_h),
 		"Attack":Rect2(right_x,combat_bottom_y,button_w,button_h),
 		"Attack Mode":Rect2(right_x+button_w+gap,combat_bottom_y,button_w,button_h),
-		"Inventory":Rect2(center_x,bottom_y,utility_width,bottom_height),
-		"Pause":Rect2(center_x+utility_width+gap,bottom_y,utility_width,bottom_height),
+		"Inventory":Rect2(center_x,bottom_y-100.0,utility_width,bottom_height),
+		"Pause":Rect2(center_x+utility_width+gap,bottom_y-100.0,utility_width,bottom_height),
 		"Abilities":Rect2(abilities_left,top,150,56),
 		"Racial":Rect2(abilities_left+157,top,145,56),
 		"Speed":Rect2(abilities_left+309,top,102,56),
@@ -183,14 +183,7 @@ func _draw() -> void:
 				Rect2(r.position+Vector2(0,r.size.y*0.52),Vector2(r.size.x,r.size.y*0.43)),clampi(roundi(r.size.y*0.21),16,22))
 		else:
 			label_at(glyphs.get(key,key),r,clampi(roundi(r.size.y*0.37),17,24))
-	var title_width:=minf(405.0,w*0.40)
-	plate(Rect2(16,16,title_width,139),12)
-	draw_string(font,Vector2(30,47),hud_text,HORIZONTAL_ALIGNMENT_LEFT,-1,23,INK)
-	draw_line(Vector2(30,55),Vector2(16+title_width-12,55),GOLD,1,true)
-	draw_string(font,Vector2(30,142),combat_status,HORIZONTAL_ALIGNMENT_LEFT,-1,20,INK)
-	if not combat_notice.is_empty():
-		var notice_w:=font.get_string_size(combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x
-		draw_string(font,Vector2((w-notice_w)*0.5,bottom_strip_y-14),combat_notice,HORIZONTAL_ALIGNMENT_LEFT,-1,21,GOLD)
+	_draw_shared_hud()
 
 func _minimal_plate(r:Rect2,cut:float,stroke:Color=Color("#cfad93"))->void:
 	var p:Vector2=r.position
@@ -233,6 +226,10 @@ func _draw_run_icon(center:Vector2,s:float)->void:
 			center+Vector2(-s*(0.82+i*0.09),s*(0.05+i*0.12)),ink,1.3,true)
 
 func _draw_pc_hud() -> void:
+	buttons={}
+	_draw_shared_hud()
+
+func _draw_shared_hud() -> void:
 	var w:float=size.x
 	var h:float=size.y
 	var s:float=clampf(minf(w/1648.0,h/900.0)*0.82,0.64,1.05)
