@@ -1,0 +1,187 @@
+[
+  {
+    "archive": "Paladin Greatsword.zip",
+    "model": "voidreaver_greatsword",
+    "glb": "voidreaver_greatsword.glb",
+    "sha256": "2c78f61ff3fb38551d360cdd32c8e7d74a1ba89d85fb7440a0747d270334f9ee",
+    "bytes": 9493760,
+    "mesh_count": 1,
+    "armatures": 0,
+    "materials": [
+      "Dots Stroke",
+      "Material",
+      "Material.001",
+      "voidreaver_greatsword_source_pbr"
+    ],
+    "maps": {
+      "color": {
+        "filename": "Meshy_AI_Voidreaver_20261208_texture.png",
+        "sha256": "5b3983058775fb7e09f7b15718083d03003ec1cf4b90b10d4a3c22946509d2d1"
+      },
+      "normal": {
+        "filename": "Meshy_AI_Voidreaver_20261208_texture_normal.png",
+        "sha256": "498d7296663210933197380994fe7e7e5df887738d4aded36f08da1ad6638e68"
+      },
+      "metallic": {
+        "filename": "Meshy_AI_Voidreaver_20261208_texture_metallic.png",
+        "sha256": "aafd70201ccef3e251a06983a66d6578d86eed0db541fa0bf1a4d5ce2af10187"
+      },
+      "roughness": {
+        "filename": "Meshy_AI_Voidreaver_20261208_texture_roughness.png",
+        "sha256": "cc3c5535220194bbf3c03307aaa2a870ecd6b03460033979de3cbfb1af2dd5fe"
+      }
+    }
+  },
+  {
+    "archive": "Rogue Bow.zip",
+    "model": "azuremoon_bow",
+    "glb": "azuremoon_bow.glb",
+    "sha256": "81efe2dca60e0ea1615690e993f00ef5ce8b589c7c995c8b05affdd1e980726b",
+    "bytes": 11433108,
+    "mesh_count": 1,
+    "armatures": 0,
+    "materials": [
+      "azuremoon_bow_source_pbr",
+      "Dots Stroke",
+      "Material",
+      "Material.001",
+      "Material.002",
+      "voidreaver_greatsword_source_pbr"
+    ],
+    "maps": {
+      "color": {
+        "filename": "Meshy_AI_Azuremoon_Bow_20261208_texture.png",
+        "sha256": "d6f86328cac3870e7e26ccaabfd644eea2728c588fc7f135bfdcc16e77e324c3"
+      },
+      "normal": {
+        "filename": "Meshy_AI_Azuremoon_Bow_20261208_texture_normal.png",
+        "sha256": "aaca800b60aa659086b56cefed2c8a12c2d76d9ff06130e8f9a4dd56a8f0a416"
+      },
+      "metallic": {
+        "filename": "Meshy_AI_Azuremoon_Bow_20261208_texture_metallic.png",
+        "sha256": "6a0214377704656eb691e0d14319b78e10cdd1c23bf37b65c9149df035566a6d"
+      },
+      "roughness": {
+        "filename": "Meshy_AI_Azuremoon_Bow_20261208_texture_roughness.png",
+        "sha256": "11ffffedc9cb6aff274f9afa417582a6a1c2cb3986ec8ffe7c4714e482c3195b"
+      }
+    }
+  },
+  {
+    "archive": "Cleric Mace.zip",
+    "model": "sunforged_scepter",
+    "glb": "sunforged_scepter.glb",
+    "sha256": "1a3bdb4dba8fcce5099e3049bc320c3876fd8f183be0fd68672326c3c74a589c",
+    "bytes": 13806136,
+    "mesh_count": 1,
+    "armatures": 0,
+    "materials": [
+      "azuremoon_bow_source_pbr",
+      "Dots Stroke",
+      "Material",
+      "Material.001",
+      "Material.002",
+      "Material.003",
+      "sunforged_scepter_source_pbr",
+      "voidreaver_greatsword_source_pbr"
+    ],
+    "maps": {
+      "color": {
+        "filename": "Meshy_AI_Sunforged_Scepter_20261208_texture.png",
+        "sha256": "112102a63eb51a03216c07a0f11efe48854544c9697afa340b2a4cd98dcdcc81"
+      },
+      "normal": {
+        "filename": "Meshy_AI_Sunforged_Scepter_20261208_texture_normal.png",
+        "sha256": "52dda11bda297a1f2f27e6a94c83add0d3d60281550f080aa98e50575fdc4406"
+      },
+      "metallic": {
+        "filename": "Meshy_AI_Sunforged_Scepter_20261208_texture_metallic.png",
+        "sha256": "6ad2f69661fc64b4b27488bd1881542546346d7cd8383b80d822ae7a6bde209a"
+      },
+      "roughness": {
+        "filename": "Meshy_AI_Sunforged_Scepter_20261208_texture_roughness.png",
+        "sha256": "af6856d85c555ab804c1bf53882266b3687ba383bd147db5ad8e4565a29395bf"
+      }
+    }
+  },
+  {
+    "archive": "Cleric Shield.zip",
+    "model": "sunforged_aegis",
+    "glb": "sunforged_aegis.glb",
+    "sha256": "21146b2fcad2cdb27a39f249aae555ff821992bc391b51f735243552d64e86a7",
+    "bytes": 11772408,
+    "mesh_count": 1,
+    "armatures": 0,
+    "materials": [
+      "azuremoon_bow_source_pbr",
+      "Dots Stroke",
+      "Material",
+      "Material.001",
+      "Material.002",
+      "Material.003",
+      "Material.004",
+      "sunforged_aegis_source_pbr",
+      "sunforged_scepter_source_pbr",
+      "voidreaver_greatsword_source_pbr"
+    ],
+    "maps": {
+      "color": {
+        "filename": "Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture.png",
+        "sha256": "0bfd99ad9f7ba6637ebd28e763e05d5aede16c0e76e8bef1e57ecde45eadf8e6"
+      },
+      "normal": {
+        "filename": "Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_normal.png",
+        "sha256": "afcb0be04b194b2b77cadcbd8e269a64dbfe791994290850a486cb56fe0daf29"
+      },
+      "metallic": {
+        "filename": "Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_metallic.png",
+        "sha256": "4ffc05ab0c4793f4e0a83a7b7b75c96f182d0be4fa26d832966f3911d6ad126a"
+      },
+      "roughness": {
+        "filename": "Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_roughness.png",
+        "sha256": "4b58ff0a649fb7fdf45860354109d9735a2261c939e8853f845150773862e43a"
+      }
+    }
+  },
+  {
+    "archive": "Hand Canon Female Sea Elf.zip",
+    "model": "azure_starforged_cannon",
+    "glb": "azure_starforged_cannon.glb",
+    "sha256": "63a198d1dd8001fa0728db234bf2db3d5c1131ee27e743a367bfa4d42de6e838",
+    "bytes": 12300372,
+    "mesh_count": 1,
+    "armatures": 0,
+    "materials": [
+      "azure_starforged_cannon_source_pbr",
+      "azuremoon_bow_source_pbr",
+      "Dots Stroke",
+      "Material",
+      "Material.001",
+      "Material.002",
+      "Material.003",
+      "Material.004",
+      "Material.005",
+      "sunforged_aegis_source_pbr",
+      "sunforged_scepter_source_pbr",
+      "voidreaver_greatsword_source_pbr"
+    ],
+    "maps": {
+      "color": {
+        "filename": "Meshy_AI_Azure_Starforged_Cannon_20261208_texture.png",
+        "sha256": "95c7955a08779387a2ae17f1c49c6873ff18635d5e1f8e4fb2789776be6fbe58"
+      },
+      "normal": {
+        "filename": "Meshy_AI_Azure_Starforged_Cannon_20261208_texture_normal.png",
+        "sha256": "ecb65f536310125c8064cc6cc27809c82ec5bb7062d069106d9736d034339a90"
+      },
+      "metallic": {
+        "filename": "Meshy_AI_Azure_Starforged_Cannon_20261208_texture_metallic.png",
+        "sha256": "66b57cfb39e7ee28ed9e3566a50fb309a1825fe5641b836f247bfd6da7409dae"
+      },
+      "roughness": {
+        "filename": "Meshy_AI_Azure_Starforged_Cannon_20261208_texture_roughness.png",
+        "sha256": "6b5811226082e57ff243271253c999fc04bc25e40af32f237ac620426f94abf5"
+      }
+    }
+  }
+]

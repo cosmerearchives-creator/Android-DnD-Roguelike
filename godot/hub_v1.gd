@@ -7,7 +7,7 @@ const WORLD_METERS:float=TILE_METERS*WORLD_TILES
 const HALF:float=WORLD_METERS*0.5
 const WOOD=Color("#755334")
 const METAL=Color("#42464d")
-const MINOTAUR_PATH="res://assets/hub_v1/minotaur.glb"
+const MINOTAUR_PATH="res://assets/hub_v1/minotaur_replacement_20261207.glb"
 const WORKSHOP_PATH="res://assets/hub_v1/workshop.glb"
 const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const HOUSE_PATH="res://assets/hub_v1/house.glb"
@@ -392,29 +392,29 @@ func _blacksmith()->void:
     add_child(blacksmith)
     blacksmith_rig=_find_skinned_rig(blacksmith)
     var original_anims=blacksmith.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if blacksmith_rig==null or original_anims==null or not original_anims.has_animation("Heavy_Hammer_Swing"):
-        push_error("HUB_ASSET_GATE: Minotaur original skeleton or hammer animation missing")
+    if blacksmith_rig==null or original_anims==null or not original_anims.has_animation("Attack"):
+        push_error("HUB_ASSET_GATE: replacement Minotaur original Attack animation missing")
         return
     if blacksmith_rig.get_bone_count()!=28:
-        push_error("HUB_ASSET_GATE: Minotaur original 28-bone rig mismatch")
+        push_error("HUB_ASSET_GATE: replacement Minotaur original 28-bone rig mismatch")
         return
-    if not preload("res://minotaur_maul_equipment.gd").attach(blacksmith):return
-    hammer=blacksmith.find_child("TwoHandedMaul",true,false)
-    # Keep every authored frame. Add a moving recovery into the opening pose
-    # so the loop neither pads the impact with a hold nor snaps back.
-    var swing:=original_anims.get_animation("Heavy_Hammer_Swing")
-    var recovery:=swing.duplicate(true) as Animation
-    recovery.length=swing.length+0.32
-    recovery.loop_mode=Animation.LOOP_LINEAR
-    for track in recovery.get_track_count():
-        recovery.track_set_interpolation_loop_wrap(track,false)
-        if recovery.track_get_key_count(track)>0:
-            recovery.track_insert_key(track,recovery.length,swing.track_get_key_value(track,0))
-    var lib:=AnimationLibrary.new()
-    lib.add_animation("HammerAtAnvil",recovery)
-    original_anims.add_animation_library("HubIdle",lib)
-    original_anims.play("HubIdle/HammerAtAnvil")
+    for needed in ["Running","Walking"]:
+        if not original_anims.has_animation(needed):
+            push_error("HUB_ASSET_GATE: replacement Minotaur original source clip missing: "+needed)
+            return
+    hammer=null
+    # The supplied Attack is an original full-body animation. Duplicate it
+    # only for runtime looping; retain its source 56-channel track unchanged.
+    var original_attack:Animation=original_anims.get_animation("Attack")
+    var looped:Animation=original_attack.duplicate(true)
+    looped.loop_mode=Animation.LOOP_LINEAR
+    var library:=AnimationLibrary.new()
+    library.add_animation("AttackLoop",looped)
+    original_anims.add_animation_library("HubIdle",library)
+    original_anims.play("HubIdle/AttackLoop")
     original_anims.speed_scale=1.0
+    print("HUB_REPLACEMENT_MINOTAUR_READY bones=",blacksmith_rig.get_bone_count(),
+        " source_animations=Attack,Running,Walking maul=removed")
 
 func _elf_staff()->void:
     elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D

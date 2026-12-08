@@ -60,7 +60,9 @@ func _unhandled_key(event: InputEvent) -> void:
 			_select_combat_action(chosen)
 			game.get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_E:
-		if not is_instance_valid(game.quest_controller) or not game.quest_controller.interact():
+		if game.hub_mode and is_instance_valid(game.hub_party_controller) and game.hub_party_controller.interact():
+			pass
+		elif not is_instance_valid(game.quest_controller) or not game.quest_controller.interact():
 			game._search_nearest_corpse()
 		game.get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_SPACE:

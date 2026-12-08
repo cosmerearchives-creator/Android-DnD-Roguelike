@@ -402,6 +402,11 @@ func _load_model()->void:
 	if hero_model==GNOME_STAFF.GNOME_ID:
 		if not GNOME_STAFF.attach(model,data.equipped_id("Main Hand")==GNOME_STAFF.ID):
 			push_error("Inventory Gnome staff bone map incompatible")
+	else:
+		var equipped:Dictionary={}
+		for slot in ["Main Hand","Off Hand"]:equipped[slot]=data.equipped_id(slot)
+		if not preload("res://origin_signature_equipment.gd").sync(model,hero_model,equipped):
+			push_error("Inventory signature item rig incompatible")
 
 func set_model(model:String)->void:
 	if not WEARABLE.MODELS.has(model) and GNOME_STAFF.asset_for_origin(model)=="":return
@@ -537,6 +542,18 @@ func _refresh_items()->void:
 			cell.tooltip_text="%s (x%d) — click to select; right-click to equip" % [name,int(item.get("count",1))]
 			var stats:=str(data.equipment_stats(id,enhancement))
 			if not stats.is_empty():cell.tooltip_text=name+"\n"+stats
+			if active_tab=="Equipment":
+				var wearers:Array[String]=data.wearers(id,variant,enhancement)
+				if not wearers.is_empty():
+					var owner_labels:PackedStringArray=[]
+					for owner in wearers:
+						owner_labels.append(str(preload("res://hub_party_roster.gd").entry(owner).get("name",owner)))
+					cell.tooltip_text+="\nWorn by: "+", ".join(owner_labels)
+					var owner_tag:=_label(cell,"Worn",Vector2(2,68),Vector2(82,16),12,true)
+					owner_tag.name="EquipmentWearerLabel"
+				if not data.eligible(id):
+					cell.modulate=Color(0.42,0.42,0.42,0.8)
+					cell.tooltip_text+="\nCannot equip: character is not proficient"
 			cell.gui_input.connect(_item_input.bind(id,variant,enhancement))
 			MODEL_ITEMS.add_item_visual(cell,id,Vector2(9,7),Vector2(68,65))
 			if int(item.get("count",1))>1:

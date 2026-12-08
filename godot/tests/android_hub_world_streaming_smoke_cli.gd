@@ -42,7 +42,7 @@ func _run()->void:
     await _frames(2)
     scenery._stream_distant_hub()
     await _frames(2)
-    if scenery.get_node_or_null("BlacksmithWorkshop")==null or scenery.hammer==null or scenery.blacksmith_rig==null:
+    if scenery.get_node_or_null("BlacksmithWorkshop")==null or scenery.hammer!=null or scenery.blacksmith_rig==null:
         _fail("native blacksmith zone failed")
         return
     print("WORLD_HUB_STREAM_BLACKSMITH_MB=",roundi(OS.get_static_memory_usage()/1048576.0))

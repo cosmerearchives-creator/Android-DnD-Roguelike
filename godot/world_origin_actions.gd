@@ -46,6 +46,10 @@ func _original_predefined_attack()->String:
 	match _origin_visual_id():
 		"unknown_gnome":return "Attack"
 		"unknown_shifter":return "Punch_Combo"
+		"unknown_aasimar":return "Right_Hand_Sword_Slash"
+		"unknown_sea_elf_archer":return "Archery_Shot"
+		"unknown_tiefling":return "Axe_Spin_Attack"
+		"unknown_sea_elf":return "signature_attack/CannonShot" # Retargeted supplied crossbow clip
 	return ""
 
 func _shifter_martial_eligible()->bool:

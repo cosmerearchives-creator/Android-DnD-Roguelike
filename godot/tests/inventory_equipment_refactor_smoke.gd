@@ -15,6 +15,8 @@ func run()->void:
 	world.set_physics_process(false)
 	world.enemies.set_physics_process(false)
 	world._hero_class="Cleric"
+	# The shared six-character inventory requires an explicit owner/class context.
+	BAG.set_active_character("inventory_refactor_cleric","Cleric","Human","")
 	world.player_character.merge({"origin_id":"unknown_shifter","class":"Cleric","race":"Human","subrace":"","complete":true,"level":1,"scores":{"STR":10,"DEX":14,"CON":12,"INT":10,"WIS":14,"CHA":10},"choices":{},"background":"Acolyte"},true)
 	world._original_player_scores=world.player_character.scores.duplicate(true)
 	world.rest_state=REST.new_state("Cleric")

@@ -72,6 +72,9 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 				reference.free()
 				if not bool(mapping.get("ok",false)) or not game.origin_source_anim.has_animation("origin_retarget/Idle_03"):
 					push_error("STOP: Original Gnome idle source retarget incompatible: "+str(mapping))
+			elif game._origin_visual_id()=="unknown_sea_elf":
+				if not preload("res://origin_signature_equipment.gd").install_artificer_attack(model):
+					push_error("STOP: original Artificer cannon attack retarget incompatible")
 			elif game._origin_visual_id()==game.SHIFTER_MONK.ID and game.origin_source_anim.has_animation("Idle_03"):
 				# Keep original idle track untouched, force a separate runtime loop.
 				var source_idle:Animation=game.origin_source_anim.get_animation("Idle_03").duplicate(true)
@@ -81,6 +84,12 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 				game.origin_source_anim.add_animation_library("runtime_idle",library)
 			if game._is_predefined_gnome() and not game.GNOME_STAFF.attach(model,game.player_weapon_item==game.GNOME_STAFF.ID):
 				push_error("STOP: User-provided Gnome staff rig attachment incompatible")
+			elif not game._is_predefined_gnome():
+				var equipped:Dictionary={}
+				var gear=game.INVENTORY.new()
+				for slot in ["Main Hand","Off Hand"]:equipped[slot]=gear.equipped_id(slot)
+				if not preload("res://origin_signature_equipment.gd").sync(model,game._origin_visual_id(),equipped):
+					push_error("STOP: original signature weapon could not attach")
 		elif not is_goblin:
 			game.APPEARANCE.apply(model,game._testing_branch_appearance()) if game.testing_branch_room else game.APPEARANCE.apply(model)
 			game.WEARABLE.apply_item(model,game.INVENTORY.new().equipped_id("Body"))
@@ -195,8 +204,13 @@ func _build_scene():
 		game.add_child(game.terrain_layer)
 		# Tile rendering is owned by GroundTileStream, created after the player.
 		game.scenery_stream.prepare_forest()
+	if game.hub_mode and not game.testing_branch_room:preload("res://hub_party_roster.gd").initialize()
 	var profile= ConfigFile.new()
 	if not game.testing_branch_room:profile.load("user://hero.cfg")
+	if not game.testing_branch_room:
+		game.INVENTORY.set_active_character(str(profile.get_value("hero","origin_id","unknown_gnome")),
+			str(profile.get_value("hero","class","Wizard")),str(profile.get_value("hero","race","Gnome")),
+			str(profile.get_value("hero","subrace","")))
 	game.player_racial_profile=game.RACIAL_RULES.profile("Human","") if game.testing_branch_room else game.RACIAL_RULES.profile(str(profile.get_value("hero","race","")),str(profile.get_value("hero","subrace","")))
 	game.player_character={
 		"race":"Human","subrace":"","scores":{"STR":10,"DEX":12,"CON":14,"INT":10,"WIS":16,"CHA":10},

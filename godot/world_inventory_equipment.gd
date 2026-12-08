@@ -69,6 +69,9 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 		if game._is_predefined_gnome() and slot=="Main Hand":
 			if not game.GNOME_STAFF.attach(visual,item_id==game.GNOME_STAFF.ID):
 				push_error("Original Gnome staff attachment failed")
+		elif not game._is_predefined_gnome() and slot in ["Main Hand","Off Hand"]:
+			if not preload("res://origin_signature_equipment.gd").attach(visual,game._origin_visual_id(),slot,item_id):
+				push_error("Original signature item attachment failed")
 		game._update_active_attack_display()
 		return
 	if slot=="Body":
@@ -118,12 +121,12 @@ func toggle_inventory(tab: String = "") -> void:
 	game.stick = Vector2.ZERO
 	game.hud.set_process_input(false)
 	game.hud.visible = false
-	var overlay:Control=preload("res://minimal_inventory_screen.tscn").instantiate() if game.pc_mode else preload("res://inventory_screen.tscn").instantiate()
+	var overlay:Control=preload("res://minimal_inventory_screen.tscn").instantiate()
 	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
-	if game.pc_mode:overlay.testing_branch_room=game.testing_branch_room
+	overlay.testing_branch_room=game.testing_branch_room
 	inventory_panel = overlay
 	game.hud.get_parent().add_child(overlay)
-	if game.pc_mode:overlay.set_hud_state(game.hud)
+	overlay.set_hud_state(game.hud)
 	overlay.equipment_changed.connect(_on_equipment_changed)
 	overlay.set_model(game._origin_visual_id())
 	overlay.set_goblin_kills(game.quest_goblin_kills)
@@ -173,11 +176,14 @@ func _open_pc_corpse_loot(corpse:Node3D,item:Dictionary)->void:
 			panel.set_error("This corpse is no longer available")
 			return
 		var gear=game.INVENTORY.new()
-		if not gear.add_item(weapon_id,int(item.get("variant",0)),int(item.get("enhancement",0))):
+		if not game.bounty_area_mode and not gear.add_item(weapon_id,int(item.get("variant",0)),int(item.get("enhancement",0))):
 			panel.set_error("Inventory could not store the weapon")
 			return
 		if game.enemies.claim_corpse_weapon(corpse):
-			if component_id!="":gear.add_item(component_id)
+			if game.bounty_area_mode:
+				preload("res://hub_essence_bank.gd").record_portal_loot(weapon_id)
+				if component_id!="":preload("res://hub_essence_bank.gd").record_portal_loot(component_id)
+			elif component_id!="":gear.add_item(component_id)
 			game._show_combat_notice("Looted "+str(gear.detail(weapon_id).get("name",weapon_id)))
 			panel.hide()
 		else:
@@ -225,9 +231,12 @@ func _search_nearest_corpse() -> void:
 	dialog.confirmed.connect(func():
 		# Save first; consume the corpse's loot only on successful transfer.
 		var gear=game.INVENTORY.new()
-		if gear.add_item(id,int(item.variant),int(item.get("enhancement",0))):
+		if game.bounty_area_mode or gear.add_item(id,int(item.variant),int(item.get("enhancement",0))):
 			if game.enemies.claim_corpse_weapon(corpse):
-				if component!="":gear.add_item(component)
+				if game.bounty_area_mode:
+					preload("res://hub_essence_bank.gd").record_portal_loot(id)
+					if component!="":preload("res://hub_essence_bank.gd").record_portal_loot(component)
+				elif component!="":gear.add_item(component)
 				game._show_combat_notice("Looted " + item_name)
 		else:
 			game._show_combat_notice("Inventory could not store the weapon")
@@ -258,11 +267,11 @@ func _refresh_player_ac()->void:
 	var equipment=game.INVENTORY.new()
 	var body_id:String=equipment.equipped_id("Body")
 	var defense:int=1 if game._fighter_style()=="Defense" and not game.ARMOR.data(body_id).is_empty() else 0
-	player_cached_ac=game.ARMOR.ac(body_id,equipment.equipped_id("Off Hand")=="shield",
+	player_cached_ac=game.ARMOR.ac(body_id,equipment.equipped_id("Off Hand") in ["shield","sunforged_aegis"],
 		game.CHAR_PROFILE.score(game.player_character,"DEX"),
 		equipment.equipped_enhancement("Body"),equipment.equipped_enhancement("Off Hand"),defense)
 	if game._is_shifter_monk():
-		var unarmored=game.SHIFTER_MONK.unarmored_ac(game.player_character.get("scores",{}),body_id,equipment.equipped_id("Off Hand")=="shield")
+		var unarmored=game.SHIFTER_MONK.unarmored_ac(game.player_character.get("scores",{}),body_id,equipment.equipped_id("Off Hand") in ["shield","sunforged_aegis"])
 		if unarmored>=0:player_cached_ac=unarmored
 	if game.class_effect_active("Mage Armor") and game.ARMOR.data(body_id).is_empty():player_cached_ac+=3
 	if game.class_effect_active("Shield of Faith"):player_cached_ac+=2

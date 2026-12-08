@@ -7,6 +7,7 @@ extends Node3D
 @export var bounty_area_mode:bool=false
 var quest_controller:Node
 var hub_scenery:Node3D
+var hub_party_controller:Node
 var arena_leather_preview:bool:
 	get:return origin_actions.arena_leather_preview
 	set(value):origin_actions.arena_leather_preview=value
@@ -598,6 +599,11 @@ func _ready():
 	quest_controller.name="BountyQuestController"
 	add_child(quest_controller)
 	quest_controller.setup()
+	if hub_mode:
+		hub_party_controller=preload("res://hub_party_controller.gd").new()
+		hub_party_controller.name="HubPartyController"
+		add_child(hub_party_controller)
+		hub_party_controller.setup()
 
 func _build_scene():
 	return scene_builder._build_scene()
@@ -1115,6 +1121,7 @@ func _advance_combat_status(dt:float)->void:
 	player_status._advance_combat_status(dt)
 
 func _exit_tree() -> void:
+	if hub_mode and is_instance_valid(hub_party_controller):hub_party_controller.save_current()
 	INVENTORY.test_room_mode=false
 	_persist_world_clock()
 	_save_combat_status()

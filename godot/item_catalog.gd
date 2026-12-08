@@ -1,6 +1,12 @@
 extends RefCounted
 ## Exported from the legacy Equipment.java catalog.
 const ITEMS = {
+  "voidreaver_greatsword": {"id":"voidreaver_greatsword","name":"Voidreaver Greatsword","weight":6.0,"type":"Weapon","icon":37},
+  "azuremoon_bow": {"id":"azuremoon_bow","name":"Azuremoon Bow","weight":2.0,"type":"Weapon","icon":27},
+  "sunforged_scepter": {"id":"sunforged_scepter","name":"Sunforged Scepter","weight":4.0,"type":"Weapon","icon":61},
+  "sunforged_aegis": {"id":"sunforged_aegis","name":"Aegis of the Sunforged Crown","weight":6.0,"type":"Shield","icon":89},
+  "azure_starforged_cannon": {"id":"azure_starforged_cannon","name":"Azure Starforged Cannon","weight":5.0,"type":"Weapon","icon":45},
+
   "spell_diamond": {"id":"spell_diamond","name":"Diamond (50 gp)","weight":0.01,"type":"Gear","icon":-1},
   "holy_water": {"id":"holy_water","name":"Holy Water","weight":1.0,"type":"Gear","icon":-1},
   "arrow": {"id":"arrow","name":"Arrow","weight":0.05,"type":"Gear","icon":-1},

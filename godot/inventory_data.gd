@@ -1,12 +1,9 @@
 extends RefCounted
 ## Godot inventory data derived from the original 2014 5e Equipment catalog.
 ## Currently persists the initial Fighter test loadout independently of the legacy Java save.
-const STARTER := [
-	{"id":"leather_armor","count":1},{"id":"chain_mail","count":1},{"id":"shield","count":1},
-	{"id":"backpack","count":1},{"id":"bedroll","count":1},
-	{"id":"mess_kit","count":1},{"id":"tinderbox","count":1},{"id":"torch","count":10},
-	{"id":"ration","count":10},{"id":"waterskin","count":1},{"id":"rope_hemp","count":1}
-]
+const SIGNATURE=preload("res://origin_signature_equipment.gd")
+const STARTER := [{"id":"mindcrystal_staff","count":1}]
+# The staff is the only starting weapon. All other catalog records are retained.
 # Exactly twelve equippable positions in the approved inventory reference.
 const SLOT_NAMES := ["Head","Body","Main Hand","Left Ring","Waist","Hands","Eyes","Cloak","Off Hand","Right Ring","Accessory","Feet"]
 const SLOT_SIGNS := ["♜","♟","⚔","◇","▣","✋","◎","♧","⬟","◇","♧","♙"]
@@ -18,6 +15,15 @@ const RETIRED_FOCUSES := ["holy_symbol","arcane_focus","component_pouch"]
 const STORAGE := "user://inventory_v1.json"
 # Isolated preset equipment: no reads/writes to the player's actual inventory.
 static var test_room_mode:bool=false
+static var active_character:String="unknown_gnome"
+static var active_class:String="Wizard"
+static var active_race:String="Gnome"
+static var active_subrace:String="Forest Gnome"
+static func set_active_character(id:String,character_class:String,race:String,subrace:String="")->void:
+	active_character=id if not id.is_empty() else "unknown_gnome"
+	active_class=character_class
+	active_race=race
+	active_subrace=subrace
 # Shared only within the disposable combat room; never written to user://.
 static var test_room_session_items:Array[Dictionary]=[]
 
@@ -32,13 +38,27 @@ var equipped_enhancements: Dictionary = {}
 var selected_variant := 0
 var selected_enhancement := 0
 var equipped: Dictionary = {}
+var party_equipped:Dictionary={}
+var party_variants:Dictionary={}
+var party_enhancements:Dictionary={}
 var strength := 10
-var gold := 10
+var gold := 0
 var selected_id := "ration"
+static func _starter_party_equipment()->Dictionary:
+	var result:Dictionary={"unknown_gnome":{"Main Hand":"mindcrystal_staff"}}
+	for person in SIGNATURE.ASSIGNMENTS:result[person]=(SIGNATURE.ASSIGNMENTS[person] as Dictionary).duplicate(true)
+	return result
+func _grant_signature_starters()->void:
+	for person in SIGNATURE.ASSIGNMENTS:
+		for slot in SIGNATURE.ASSIGNMENTS[person]:
+			var item:String=str(SIGNATURE.ASSIGNMENTS[person][slot])
+			if count_of(item)==0:items.append({"id":item,"count":1,"variant":0,"enhancement":0})
+	if count_of("crossbow_bolt")==0:items.append({"id":"crossbow_bolt","count":20,"variant":0,"enhancement":0})
+	if count_of("arrow")==0:items.append({"id":"arrow","count":20,"variant":0,"enhancement":0})
 func _init() -> void:
 	catalog=ITEM_DATA.ITEMS.duplicate(true)
 	for id in catalog.keys():
-		if (str(catalog[id].get("type",""))=="Weapon" and id!="mindcrystal_staff") or id in ["arrow","crossbow_bolt","sling_bullet"] or id in RETIRED_FOCUSES:
+		if (str(catalog[id].get("type",""))=="Weapon" and id!="mindcrystal_staff" and not SIGNATURE.PATHS.has(id)) or id in ["sling_bullet"] or id in RETIRED_FOCUSES:
 			catalog.erase(id)
 	var imported: Resource=null
 	if ResourceLoader.exists("res://inventory_icons.png"):
@@ -57,9 +77,12 @@ func _init() -> void:
 		strength=10
 		return
 	if not _load_saved():
-		for entry in STARTER:
-			items.append(entry.duplicate(true))
-		equipped={"Body":"chain_mail","Off Hand":"shield"}
+		for entry in STARTER:items.append(entry.duplicate(true))
+		_grant_signature_starters()
+		party_equipped=_starter_party_equipment()
+		party_variants={}
+		party_enhancements={}
+		equipped=party_equipped.get(active_character,{}).duplicate(true)
 		_save()
 # Apply a just-created character's chosen gear exactly once. Do not touch
 # inventories from existing saves; the old test chest remains separate.
@@ -78,29 +101,19 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 		if not catalog.has(str(item_id)) and ITEM_DATA.ITEMS.has(str(item_id)):continue
 		if not catalog.has(str(item_id)):return false
 		if int(starting[item_id])<1:return false
+	# Starting equipment is converted into the shared Essence Bank, not added
+	# to the equipment inventory. The unique Mindcrystal Staff is retained.
 	items.clear()
-	equipped.clear()
+	items.append({"id":"mindcrystal_staff","count":1,"variant":0,"enhancement":0})
+	_grant_signature_starters()
+	party_equipped=_starter_party_equipment()
+	party_variants={}
+	party_enhancements={}
+	equipped=party_equipped.get(active_character,{}).duplicate(true)
 	equipped_variants.clear()
 	equipped_enhancements.clear()
-	for item_id in starting:
-		if not catalog.has(str(item_id)):continue
-		items.append({"id":str(item_id),"count":int(starting[item_id]),"variant":0,"enhancement":0})
-	var armor_candidates:Array=["chain_mail","scale_mail","leather_armor","ring_mail","hide_armor"]
-	for id in armor_candidates:
-		if count_of(id)>0:
-			equipped["Body"]=id
-			break
-	var hand_candidates:Array=["mindcrystal_staff","longsword","greatsword","warhammer","mace","quarterstaff","dagger","rapier","shortbow","light_crossbow"]
-	match str(hero.get_value("hero","origin_id","")):
-		"unknown_sea_elf_archer":hand_candidates.push_front("shortbow")
-		"unknown_sea_elf":hand_candidates.push_front("light_crossbow")
-	for id in hand_candidates:
-		if count_of(id)>0:
-			equipped["Main Hand"]=id
-			break
-	if count_of("shield")>0 and count_of("greatsword")==0:equipped["Off Hand"]="shield"
 	strength=clampi(strength_score,1,30)
-	gold=int(preload("res://character_profile.gd").BACKGROUNDS.get(background,{}).get("gold",10))
+	gold=0 # Essence is managed centrally; no per-character currency.
 	_save()
 	marker.set_value("origin","owner",owner)
 	marker.set_value("origin","class",character_class)
@@ -115,14 +128,26 @@ func _load_saved() -> bool:
 	for stack in parsed.items:
 		if stack is Dictionary and catalog.has(str(stack.get("id",""))):
 			items.append({"id":str(stack.id),"count":maxi(1,int(stack.get("count",1))),"variant":maxi(0,int(stack.get("variant",0))),"enhancement":clampi(int(stack.get("enhancement",0)),0,3)})
-	equipped=parsed.get("equipped",{})
-	if not equipped is Dictionary:equipped={}
-	for slot in equipped.keys():
-		if not catalog.has(str(equipped[slot])):equipped.erase(slot)
-	equipped_variants=parsed.get("equipped_variants",{})
-	if not equipped_variants is Dictionary:equipped_variants={}
-	equipped_enhancements=parsed.get("equipped_enhancements",{})
-	if not equipped_enhancements is Dictionary:equipped_enhancements={}
+	# Version 2 moves all six heroes to one persistent shared inventory.
+	# One item copy cannot be equipped by two heroes simultaneously.
+	if int(parsed.get("party_schema",0))<2:
+		items=[{"id":"mindcrystal_staff","count":1,"variant":0,"enhancement":0}]
+		_grant_signature_starters()
+		party_equipped=_starter_party_equipment()
+		party_variants={}
+		party_enhancements={}
+	else:
+		party_equipped=parsed.get("party_equipped",{})
+		party_variants=parsed.get("party_variants",{})
+		party_enhancements=parsed.get("party_enhancements",{})
+		if not party_equipped is Dictionary:party_equipped={}
+		if not party_variants is Dictionary:party_variants={}
+		if not party_enhancements is Dictionary:party_enhancements={}
+	equipped=(party_equipped.get(active_character,{}) as Dictionary).duplicate(true)
+	equipped_variants=(party_variants.get(active_character,{}) as Dictionary).duplicate(true)
+	equipped_enhancements=(party_enhancements.get(active_character,{}) as Dictionary).duplicate(true)
+	for key in equipped.keys():
+		if not catalog.has(str(equipped[key])):equipped.erase(key)
 	# Removed slot keys are migrated once; never delete inventory items.
 	# Earlier saves may have two weapon loadouts; keep the secondary item owned.
 	if equipped.has("Neck") and not equipped.has("Accessory"):
@@ -143,11 +168,11 @@ func _load_saved() -> bool:
 			equipped_variants.erase(key)
 			equipped_enhancements.erase(key)
 	strength=clampi(int(parsed.get("strength",10)),1,30)
-	gold=maxi(0,int(parsed.get("gold",10)))
+	gold=0
 	var revision:=int(parsed.get("starter_revision",1))
-	if revision<2 and count_of("leather_armor")==0:
+	if revision<2 and int(parsed.get("party_schema",0))>=2 and count_of("leather_armor")==0:
 		items.append({"id":"leather_armor","count":1})
-	if revision<3:
+	if revision<3 and int(parsed.get("party_schema",0))>=2:
 		# Existing characters could own these weapons before ammunition existed.
 		var ammo_types:Array[String]=[]
 		for item in items:
@@ -155,7 +180,13 @@ func _load_saved() -> bool:
 			if ammo!="" and ammo not in ammo_types:ammo_types.append(ammo)
 		for ammo in ammo_types:
 			if count_of(ammo)==0:items.append({"id":ammo,"count":20,"variant":0,"enhancement":0})
-	if revision < 5:
+	if int(parsed.get("signature_equipment_revision",0))<1:
+		_grant_signature_starters()
+		for character in SIGNATURE.ASSIGNMENTS:
+			if not party_equipped.has(character):party_equipped[character]=(SIGNATURE.ASSIGNMENTS[character] as Dictionary).duplicate(true)
+	if int(parsed.get("signature_equipment_revision",0))<1:
+		equipped=(party_equipped.get(active_character,{}) as Dictionary).duplicate(true)
+	if revision < 5 or int(parsed.get("party_schema",0))<2 or int(parsed.get("signature_equipment_revision",0))<1:
 		_save()
 	return true
 func _save() -> void:
@@ -165,8 +196,17 @@ func _save() -> void:
 		test_room_session_items.clear()
 		for entry in items:test_room_session_items.append(entry.duplicate(true))
 		return
+	party_equipped[active_character]=equipped.duplicate(true)
+	party_variants[active_character]=equipped_variants.duplicate(true)
+	party_enhancements[active_character]=equipped_enhancements.duplicate(true)
 	var f := FileAccess.open(STORAGE,FileAccess.WRITE)
-	if f!=null: f.store_string(JSON.stringify({"starter_revision":5,"items":items,"equipped":equipped,"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,"strength":strength,"gold":gold}))
+	if f!=null:
+		f.store_string(JSON.stringify({"party_schema":2,"starter_revision":5,"signature_equipment_revision":1,"items":items,
+			"party_equipped":party_equipped,"party_variants":party_variants,
+			"party_enhancements":party_enhancements,"equipped":equipped,
+			"equipped_variants":equipped_variants,"equipped_enhancements":equipped_enhancements,
+			"strength":strength,"gold":0}))
+		f.close()
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)
@@ -243,6 +283,7 @@ static func equipment_icon(id:String)->Texture2D:
 func equipment_stats(id:String,enhancement:int=0)->String:
 	if id=="shield":return "+%d AC when wielded" % (2+enhancement)
 	if id=="robe_of_wisdom":return "+2 Wisdom while worn"
+	if id=="sunforged_aegis":return "+%d AC when wielded" % (2+enhancement)
 	if str(detail(id).get("type",""))=="Weapon":return WEAPON_STATS.details_text(id,enhancement)
 	var armor:=preload("res://armor_rules.gd").data(id)
 	if not armor.is_empty():
@@ -273,9 +314,10 @@ func compatible(id:String,slot:String) -> bool:
 	if id=="":return true
 	if count_of(id)<1:return false
 	match slot:
-		"Body":return kind=="Armor"
-		"Main Hand":return kind=="Weapon"
-		"Off Hand":return kind=="Shield" or kind=="Weapon"
+		"Body":return kind=="Armor" and (id=="robe_of_wisdom" or preload("res://armor_rules.gd").proficient(id,false,active_class,[], "Light Domain" if active_character=="unknown_tiefling" else ""))
+		"Main Hand":return kind=="Weapon" and WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace)
+		"Off Hand":
+			return preload("res://armor_rules.gd").proficient("",true,active_class) if kind=="Shield" else WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace) if kind=="Weapon" else false
 		"Head","Eyes","Cloak","Hands","Waist","Feet","Left Ring","Right Ring":return false
 		"Accessory":return id=="pouch"
 	return false
@@ -298,6 +340,28 @@ func set_slot(slot:String,id:String,variant:int=-1,enhancement:int=-1) -> bool:
 					found=true
 					break
 		if not found:return false
+		# Reserve exactly one copy for each wearer. If every copy of the
+		# same item/variant/enhancement is already assigned, transfer one
+		# from its previous wearer rather than duplicating equipment.
+		var total:int=0
+		for stack in items:
+			if str(stack.get("id",""))==id and int(stack.get("variant",0))==wanted and int(stack.get("enhancement",0))==magic:
+				total+=int(stack.get("count",0))
+		var owners:Array=[]
+		for person in party_equipped:
+			var assigned:Dictionary=party_equipped.get(person,{})
+			var variants:Dictionary=party_variants.get(person,{})
+			var enhancements:Dictionary=party_enhancements.get(person,{})
+			for position in assigned:
+				if str(assigned[position])==id and int(variants.get(position,0))==wanted and int(enhancements.get(position,0))==magic:
+					if str(person)!=active_character or str(position)!=slot:owners.append([person,position])
+		if total<=owners.size() and not owners.is_empty():
+			var taken:Array=owners[0]
+			var old_owner:String=str(taken[0])
+			var old_slot:String=str(taken[1])
+			(party_equipped[old_owner] as Dictionary).erase(old_slot)
+			if party_variants.has(old_owner):(party_variants[old_owner] as Dictionary).erase(old_slot)
+			if party_enhancements.has(old_owner):(party_enhancements[old_owner] as Dictionary).erase(old_slot)
 		# Existing inventory behavior: one item family occupies one hand slot.
 		# Keep distinct stack variants/enhancements within that family in inventory.
 		if slot!="Body":
@@ -320,3 +384,21 @@ func select(id:String,variant:int=0,enhancement:int=0) -> void:
 	selected_id=id
 	selected_variant=variant
 	selected_enhancement=clampi(enhancement,0,3)
+
+func wearers(id:String,variant:int=0,enhancement:int=0)->Array[String]:
+	var people:Array[String]=[]
+	for person in party_equipped:
+		var equipment:Dictionary=party_equipped.get(person,{})
+		var variants:Dictionary=party_variants.get(person,{})
+		var enchantments:Dictionary=party_enhancements.get(person,{})
+		for slot in equipment:
+			if str(equipment[slot])==id and int(variants.get(slot,0))==variant and int(enchantments.get(slot,0))==enhancement:
+				if str(person) not in people:people.append(str(person))
+	return people
+
+func eligible(id:String)->bool:
+	var kind:String=str(detail(id).get("type",""))
+	if kind=="Weapon":return compatible(id,"Main Hand")
+	if kind=="Armor":return compatible(id,"Body")
+	if kind=="Shield":return compatible(id,"Off Hand")
+	return true

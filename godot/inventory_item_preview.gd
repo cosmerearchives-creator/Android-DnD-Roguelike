@@ -14,10 +14,11 @@ static func model_path(id:String)->String:
     if id=="mindcrystal_staff":
         var supplied:="res://assets/hub_v1/staff.glb"
         return supplied if ResourceLoader.exists(supplied) else ""
+    if id=="sunforged_aegis":return "res://assets/final_character_weapons/sunforged_aegis.glb"
     var entries:Array=WEAPONS.variants(id)
     if entries.is_empty():return ""
     var path:String=str((entries[0] as Dictionary).get("path",""))
-    if not path.begins_with("res://assets/weapons/") or not path.ends_with(".glb"):return ""
+    if not (path.begins_with("res://assets/weapons/") or path.begins_with("res://assets/final_character_weapons/")) or not path.ends_with(".glb"):return ""
     return path if ResourceLoader.exists(path) else ""
 
 static func make_image_marker(size:Vector2=Vector2(64,64))->Control:

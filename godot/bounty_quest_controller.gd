@@ -31,6 +31,9 @@ func setup()->void:
 	build_ui()
 	if game.hub_mode:
 		if bool(state.get("land_at_portal",false)) or str(state.status)=="returning":
+			var payment:Dictionary=preload("res://hub_essence_bank.gd").settle_portal_loot()
+			if bool(payment.get("ok",false)) and int(payment.get("credited_cp",0))>0:
+				print("HUB_ESSENCE_PORTAL_CREDIT ",float(int(payment.credited_cp))/100.0)
 			game.player.global_position=LANDING
 			game.player.velocity=Vector3.ZERO
 			state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}

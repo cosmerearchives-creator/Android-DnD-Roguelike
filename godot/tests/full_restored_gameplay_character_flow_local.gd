@@ -99,18 +99,18 @@ func _run()->void:
     if hub.hud.get_script().resource_path!="res://hud.gd":
         _fail("Original gameplay HUD bypassed");return
     var inventory=preload("res://inventory_data.gd").new()
-    if int(inventory.gold)!=5:
-        _fail("Character did not start with 5 GP");return
+    if inventory.gold!=0 or preload("res://hub_essence_bank.gd").amount()<=0:
+        _fail("Shared Essence Bank not initialized or retired per-character gold remained");return
     if chosen=="gnome":
         if preload("res://inventory_item_preview.gd").model_path("mindcrystal_staff")!="res://assets/hub_v1/staff.glb":
             _fail("Original staff inventory icon has no supplied mesh");return
-        if inventory.count_of("mindcrystal_staff")!=1 or inventory.equipped_id("Main Hand")!="mindcrystal_staff" or inventory.items.size()!=1:
+        if inventory.count_of("mindcrystal_staff")!=1 or inventory.equipped_id("Main Hand")!="mindcrystal_staff":
             _fail("Gnome original Mindcrystal Staff not starting and equipped");return
         var grip=rig.get_node_or_null("GnomeMindcrystalStaffGrip") as BoneAttachment3D
         if grip==null or not grip.visible or grip.bone_name!="mixamorig_RightHand" or grip.get_node_or_null("MindcrystalStaffEquipped")==null:
             _fail("Gnome source staff not attached to original right hand");return
-    elif not inventory.items.is_empty() or not inventory.equipped.is_empty():
-        _fail("Monk not bare at level one");return
+    elif inventory.equipped_id("Main Hand")!="" or inventory.count_of("mindcrystal_staff")<1:
+        _fail("Monk starts with a weapon or shared staff ownership is missing");return
     var shop:Node3D=terrain.get_node_or_null("BlacksmithWorkshop") as Node3D
     var home:Node3D=terrain.get_node_or_null("BlacksmithHouse") as Node3D
     if shop==null or home==null or absf(shop.scale.x-1.5)>0.001 or absf(home.scale.x-(6.6/4.6))>0.001:

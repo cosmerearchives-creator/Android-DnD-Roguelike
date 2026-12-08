@@ -179,6 +179,27 @@ func _cycle_locked_target()->void:
 		position=game.get_viewport().get_visible_rect().size*0.5
 	lock_near_cursor(position)
 
+var _outline:MeshInstance3D
+func _update_yellow_eligibility()->void:
+	var enemy:CharacterBody3D=game.locked_target if game.lock_enabled else null
+	var within:bool=false
+	if is_instance_valid(enemy) and is_instance_valid(game.player):
+		var record:Dictionary=game.player_controls._action_record(game.active_combat_action)
+		var action_range:float=game._player_attack_range()
+		if str(record.get("kind",""))=="spell":
+			action_range=float(game.CLASS_CASTING.SPELLS.detail(game.active_combat_action).get("range",0))*game.FOOT
+		within=action_range>0.0 and game.enemies.flat_distance(game.player.global_position,enemy.global_position)<=action_range
+		within=within and game.enemies.target_is_alive(enemy) and game._player_can_see(enemy)
+	if not within:
+		if is_instance_valid(_outline):_outline.visible=false
+		return
+	if not is_instance_valid(_outline):
+		_outline=preload("res://hub_target_outline.gd").new()
+	if _outline.get_parent()!=enemy:
+		if _outline.get_parent()!=null:_outline.get_parent().remove_child(_outline)
+		enemy.add_child(_outline)
+	_outline.visible=true
+
 func _refresh_target() -> void:
 	if not is_instance_valid(game.enemies): return
 	if not game.lock_enabled:
@@ -197,6 +218,7 @@ func _refresh_target() -> void:
 			ray.exclude=[game.player.get_rid()]
 			var hit=game.get_world_3d().direct_space_state.intersect_ray(ray)
 			game.target_lock_circle.global_position=(hit.get("position",foot) as Vector3)+Vector3.UP*0.035
+	_update_yellow_eligibility()
 	if is_instance_valid(game.target_marker):
 		game.target_marker.visible = is_instance_valid(game.locked_target)
 		if is_instance_valid(game.locked_target):

@@ -886,6 +886,58 @@
         ],
         "family": "flexible"
       }
+    ],
+    "voidreaver_greatsword": [
+      {
+        "name": "Voidreaver Greatsword",
+        "source_filename": "Paladin Greatsword.zip",
+        "sha256": "2c78f61ff3fb38551d360cdd32c8e7d74a1ba89d85fb7440a0747d270334f9ee",
+        "size_bytes": 9493760,
+        "path": "res://assets/final_character_weapons/voidreaver_greatsword.glb",
+        "families": [
+          "two_handed_slash"
+        ],
+        "family": "two_handed_slash"
+      }
+    ],
+    "azuremoon_bow": [
+      {
+        "name": "Azuremoon Bow",
+        "source_filename": "Rogue Bow.zip",
+        "sha256": "81efe2dca60e0ea1615690e993f00ef5ce8b589c7c995c8b05affdd1e980726b",
+        "size_bytes": 11433108,
+        "path": "res://assets/final_character_weapons/azuremoon_bow.glb",
+        "families": [
+          "bow"
+        ],
+        "family": "bow"
+      }
+    ],
+    "sunforged_scepter": [
+      {
+        "name": "Sunforged Scepter",
+        "source_filename": "Cleric Mace.zip",
+        "sha256": "1a3bdb4dba8fcce5099e3049bc320c3876fd8f183be0fd68672326c3c74a589c",
+        "size_bytes": 13806136,
+        "path": "res://assets/final_character_weapons/sunforged_scepter.glb",
+        "families": [
+          "one_handed_blunt"
+        ],
+        "family": "one_handed_blunt"
+      }
+    ],
+    "azure_starforged_cannon": [
+      {
+        "name": "Azure Starforged Cannon",
+        "source_filename": "Hand Canon Female Sea Elf.zip",
+        "sha256": "63a198d1dd8001fa0728db234bf2db3d5c1131ee27e743a367bfa4d42de6e838",
+        "size_bytes": 12300372,
+        "path": "res://assets/final_character_weapons/azure_starforged_cannon.glb",
+        "families": [
+          "crossbow_two"
+        ],
+        "family": "crossbow_two"
+      }
     ]
   }
 }

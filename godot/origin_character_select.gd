@@ -608,7 +608,7 @@ func _roster_equipment(defaults:ConfigFile)->Dictionary:
     var gear:=CHARACTER_PROFILE.equipment_from_choices(str(defaults.get_value("origin","class","")),
         defaults.get_value("origin","equipment_choices",[]),str(defaults.get_value("origin","background","Unselected")))
     for id in gear.keys():
-        if not preload("res://weapon_stats.gd").data(id).is_empty() or id in ["arrow","crossbow_bolt","sling_bullet"]:
+        if id=="common_clothes" or not preload("res://weapon_stats.gd").data(id).is_empty() or id in ["arrow","crossbow_bolt","sling_bullet"]:
             gear.erase(id)
     return gear
 

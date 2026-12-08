@@ -114,6 +114,10 @@ jobs:
             echo "::notice::GODOT_CI_TEST_OK ${script}"
           }
           python3 scripts/verify_current_baseline.py
+          run_godot tests/final_character_weapon_smoke_cli.gd
+          run_godot tests/artificer_cannon_attack_smoke_cli.gd
+          run_godot tests/hub_party_local_smoke_cli.gd
+          run_godot tests/hub_party_equipment_local_smoke_cli.gd
           echo '::notice::GODOT_CI_CURRENT_BASELINE_OK'
       - name: Export downloadable content packs and compact installers
         env:

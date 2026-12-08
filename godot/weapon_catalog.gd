@@ -14,6 +14,7 @@ const ATTACK_CLIPS={
     "one_handed_slash":"Weapon/Right_Hand_Sword_Slash",
     "one_handed_thrust":"Weapon/Dagger_Stab",
     "one_handed_blunt":"Weapon/Left_Slash",
+    "signature_cannon":"Weapon/Crossbow",
     "two_handed_slash":"Weapon/Heavy_Hammer_Swing",
     "two_handed_blunt":"Weapon/Heavy_Hammer_Swing",
     "polearm_thrust":"Weapon/spear_stab",

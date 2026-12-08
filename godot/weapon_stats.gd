@@ -25,6 +25,11 @@ const RAW := {
     "glaive": [1,10,"slashing","martial",20.0,["heavy","reach","two-handed"]],
     "greataxe": [1,12,"slashing","martial",30.0,["heavy","two-handed"]],
     "greatsword": [2,6,"slashing","martial",50.0,["heavy","two-handed"]],
+    "voidreaver_greatsword": [2,6,"slashing","martial",50.0,["heavy","two-handed"]],
+    "azuremoon_bow": [1,6,"piercing","simple",25.0,["ammunition","two-handed"],80,320],
+    "sunforged_scepter": [1,6,"bludgeoning","simple",5.0,[]],
+    # Temporarily use light-crossbow mechanics; no invented firearm abilities.
+    "azure_starforged_cannon": [1,8,"piercing","simple",25.0,["ammunition","loading","two-handed"],80,320],
     "halberd": [1,10,"slashing","martial",20.0,["heavy","reach","two-handed"]],
     "lance": [1,12,"piercing","martial",10.0,["reach","special"]],
     "longsword": [1,8,"slashing","martial",15.0,["versatile"],0,0,10],
@@ -86,7 +91,7 @@ static func data(id:String)->Dictionary:
 
 static func ammunition_for(id:String)->String:
     if not (data(id).get("properties",[]) as Array).has("ammunition"):return ""
-    if id.ends_with("crossbow"):return "crossbow_bolt"
+    if id.ends_with("crossbow") or id=="azure_starforged_cannon":return "crossbow_bolt"
     if id=="sling":return "sling_bullet"
     if id=="blowgun":return "blowgun_needle"
     return "arrow"
