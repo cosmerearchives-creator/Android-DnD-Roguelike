@@ -1,10 +1,8 @@
 name: Godot Android and Windows
 on:
-  push:
-    branches: [main]
-    # Build-workflow fixes can recover failed game releases without changing
-    # application version or assets. Other infrastructure uses pipeline checks.
-    paths: ['godot/**', 'blender/create_character.py', 'version.properties', '.github/workflows/godot-android.yml']
+  # Routine builds, tests, Android signing and release uploads now run on
+  # Stormfather via scripts/local_release.ps1. This remains a manual, clean-
+  # runner fallback for diagnostics or recovery; pushing main does NOT build.
   workflow_dispatch:
     inputs:
       publish:
@@ -224,7 +222,7 @@ jobs:
             dist/content-windows.json
             dist/content-source-fingerprints.json
       - name: Publish stable release
-        if: (github.event_name == 'push' || inputs.publish) && github.ref == 'refs/heads/main'
+        if: inputs.publish && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
