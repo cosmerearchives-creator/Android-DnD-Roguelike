@@ -124,7 +124,7 @@ func _run()->void:
         _fail("Hub structures missing +1m/+2m uniform enlargement");return
     var vae:Node3D=terrain.get_node_or_null("VaelithAstralElf") as Node3D
     var vae_anim:=vae.find_child("AnimationPlayer",true,false) as AnimationPlayer if vae!=null else null
-    if vae_anim==null or vae_anim.assigned_animation!="origin_retarget/Idle_03" or vae.find_child("MindcrystalStaff",true,false)!=null:
+    if vae_anim==null or vae_anim.assigned_animation!="origin_retarget/Idle_10" or vae.find_child("MindcrystalStaff",true,false)!=null:
         _fail("Vaelith retargeted original idle missing or still carrying Gnome staff");return
     hub.toggle_inventory()
     await _frame_count(3)

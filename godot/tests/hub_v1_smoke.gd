@@ -50,7 +50,7 @@ func _test()->void:
     if elf==null or staff!=null or elf.find_child("Skeleton3D",true,false).get_bone_count()!=28:
         _fail("Vaelith original rig missing or Gnome staff incorrectly still on her");return
     var vae_anim=elf.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if vae_anim==null or not vae_anim.has_animation("origin_retarget/Idle_03") or vae_anim.assigned_animation!="origin_retarget/Idle_03":
+    if vae_anim==null or not vae_anim.has_animation("origin_retarget/Idle_10") or vae_anim.assigned_animation!="origin_retarget/Idle_10":
         _fail("Vaelith's existing bone-mapped Shifter idle not active");return
     var workshop=hub.get_node_or_null("BlacksmithWorkshop") as Node3D
     var house=hub.get_node_or_null("BlacksmithHouse") as Node3D
