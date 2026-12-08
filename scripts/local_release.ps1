@@ -1,35 +1,42 @@
 param(
-    [switch]$Publish,
-    [switch]$VerifyOnly,
-    [string]$PreviousTag,
-    [switch]$SkipPackagedGate,
-    [switch]$SkipSigning
+    [ValidateSet('Build','Publish')]
+    [string]$Mode = 'Build',
+    [string]$PreviousTag = ''
 )
 $ErrorActionPreference = 'Stop'
-if($Publish -and $VerifyOnly){throw 'Choose Publish OR VerifyOnly'}
-$root=Split-Path -Parent $PSScriptRoot
-$godot='G:\ChatGPT Projects\Forests of Hell\Local Toolchain\Godot451\Godot_v4.5.1-stable_win64.exe'
-$java=Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Directory -ErrorAction Stop |
-  Where-Object {Test-Path (Join-Path $_.FullName 'bin\java.exe')}|Select-Object -First 1 -ExpandProperty FullName
-$sdk=Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-$python=Join-Path $env:LOCALAPPDATA 'Programs\Python\Python311\python.exe'
-foreach($file in @($godot,(Join-Path $java 'bin\java.exe'),(Join-Path $sdk 'build-tools\35.0.0\apksigner.bat'),$python)){
-    if(-not (Test-Path $file)){throw "Required local build tool missing: $file"}
+$repo = Split-Path $PSScriptRoot -Parent
+$private = Join-Path $env:LOCALAPPDATA 'ForestsOfHell\Release'
+$secureFile = Join-Path $private 'signing-password.dpapi'
+$configFile = Join-Path $private 'release-config.json'
+if (!(Test-Path -LiteralPath $secureFile) -or !(Test-Path -LiteralPath $configFile)) {
+    throw 'Private signing setup unavailable. Do not create replacement signing keys.'
 }
-$env:GODOT=$godot
-$env:JAVA_HOME=$java
-$env:ANDROID_HOME=$sdk
-$env:ANDROID_SDK_ROOT=$sdk
-$env:PATH=(Join-Path $java 'bin')+';'+$env:PATH
-$env:PATH=(Join-Path $sdk 'platform-tools')+';'+$env:PATH
-Set-Location $root
-$argsList=@('scripts/local_release.py')
-if($Publish){$argsList+='--publish'}else{$argsList+='--verify-only'}
-if($PreviousTag){$argsList+=@('--previous-tag',$PreviousTag)}
-if($SkipPackagedGate){$argsList+='--skip-packaged-gate'}
-if($SkipSigning){$argsList+='--skip-signing'}
-Write-Output "LOCAL_RELEASE_START $(Get-Date -Format o) $(if($Publish){'PUBLISH'}else{'VERIFY'})"
-& $python @argsList
-$code=$LASTEXITCODE
-Write-Output "LOCAL_RELEASE_EXIT=$code $(Get-Date -Format o)"
-exit $code
+$config = Get-Content -LiteralPath $configFile -Raw | ConvertFrom-Json
+if (!(Test-Path -LiteralPath $config.keystore)) {
+    throw 'Original production Android signing key is missing.'
+}
+$secure = Get-Content -LiteralPath $secureFile -Raw | ConvertTo-SecureString
+$bstr = [IntPtr]::Zero
+try {
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    $env:FOH_ANDROID_STOREPASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+    $env:FOH_RELEASE_KEYSTORE = [string]$config.keystore
+    $env:GODOT = 'G:\ChatGPT Projects\Forests of Hell\Local Toolchain\Godot451\Godot_v4.5.1-stable_win64.exe'
+    $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
+    $env:FOH_ANDROID_SDK = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
+    $env:PATH = "$($env:JAVA_HOME)\bin;$($env:PATH)"
+    Push-Location $repo
+    try {
+        $parameters = @('--mode',$Mode.ToLowerInvariant())
+        if ($PreviousTag) { $parameters += @('--previous-tag',$PreviousTag) }
+        & python (Join-Path $repo 'scripts\local_release.py') @parameters
+        $exit = $LASTEXITCODE
+        if ($exit -ne 0) { throw "Local-first release pipeline failed (exit $exit). No release should be marked complete." }
+    } finally {
+        Pop-Location
+    }
+} finally {
+    if ($bstr -ne [IntPtr]::Zero) {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)}
+    Remove-Item Env:\FOH_ANDROID_STOREPASS -ErrorAction SilentlyContinue
+    Remove-Item Env:\FOH_RELEASE_KEYSTORE -ErrorAction SilentlyContinue
+}

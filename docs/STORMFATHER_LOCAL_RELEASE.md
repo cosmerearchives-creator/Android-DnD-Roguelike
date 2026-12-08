@@ -16,15 +16,14 @@ diagnostics, not the normal publish path.
 In the project directory, after the next version's source changes are committed
 and pushed to main:
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local_release.ps1 -Publish
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local_release.ps1 -Mode Publish
 
 Build and verify an existing version without uploading it:
 
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local_release.ps1 -VerifyOnly -PreviousTag v0.3.284
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/local_release.ps1 -Mode Build -PreviousTag v0.3.284
 
-For development-only packaging diagnosis, verify-only also supports
--SkipSigning or -SkipPackagedGate. Those switches are **forbidden** for
-publication.
+Build mode runs the full validation and production signing process without
+uploading anything. No signing or packaged-game gates can be skipped.
 
 Published versions are immutable. The command stops if its tag already exists.
 All tracked files must be committed. The release command also confirms the
@@ -37,8 +36,10 @@ the repository:
 
     %LOCALAPPDATA%\ForestsOfHell\SigningRecovery\forests-production-signing.p12
 
-The corresponding Windows-user DPAPI-encrypted password is stored alongside
-it, as signing-password.dpapi. The private file is never uploaded or committed.
+The corresponding Windows-user DPAPI-encrypted password and private
+release-config.json are stored in %LOCALAPPDATA%\ForestsOfHell\Release
+as signing-password.dpapi and release-config.json. The private files are
+never uploaded or committed.
 The signer checks the exact production certificate SHA-256 against the installed
 Android release identity. A match to a debug certificate is never accepted.
 

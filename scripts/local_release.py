@@ -183,7 +183,7 @@ def validate_apk(env,logdir,name,code):
     if not 100_000<size<350_000_000:raise RuntimeError("Unexpected signed APK size")
     announce("PRODUCTION_APK_VERIFIED",size,"bytes",CERT)
 
-def run_build(env,name,code,logdir):
+def run_build(env,name,code,logdir,previous_tag=""):
     orig_files=[GAME/"export_presets.cfg", GAME/"content-manifest.json"]
     original={p:p.read_bytes() if p.exists() else None for p in orig_files}
     outputs_archive()
@@ -197,7 +197,9 @@ def run_build(env,name,code,logdir):
         for script in ("test_project_fingerprint_stability_v242.py","test_active_release_scope.py",
                        "plan_content_reuse_v221.py","test_stable_content_v221.py",
                        "export_changed_content_packs_v223.py"):
-            cmd([sys.executable,"scripts/"+script],Path(script).stem,env,logdir,900)
+            script_args=[sys.executable,"scripts/"+script]
+            if script=="plan_content_reuse_v221.py" and previous_tag:script_args.append(previous_tag)
+            cmd(script_args,Path(script).stem,env,logdir,900)
         cmd([sys.executable,"scripts/finalize_stable_content_v221.py","android"],
             "finalize-android-manifest",env,logdir,90)
         cmd([GODOT,"--headless","--path",GAME,"--export-release","Android","../dist/unsigned.apk"],
@@ -236,7 +238,16 @@ def run_build(env,name,code,logdir):
         all_names=["Android-DnD-Roguelike.apk","Forests-of-Hell-Windows-x64.zip",
                    "update.json","windows-update.json","content-android.json",
                    "content-windows.json","content-source-fingerprints.json"]
-        for extra in sorted(DIST.glob("foh-*.pck")):all_names.append(extra.name)
+        # The packaged-game gate may download historical reused packs locally.
+        # Never re-upload those packs: their manifest URLs/digests are canonical.
+        layout=json.loads((DIST/"content-layout.json").read_text(encoding="utf-8"))
+        reuse=json.loads((DIST/"content-reuse-plan.json").read_text(encoding="utf-8"))
+        for platform in ("android","windows"):
+            for entry in layout[platform+"_packs"]:
+                if entry["id"] not in reuse[platform]:
+                    extra=DIST/entry["file"]
+                    if not extra.is_file():raise RuntimeError("Changed content pack is missing: "+str(extra))
+                    all_names.append(extra.name)
         metadata={"versionName":name,"versionCode":code,
                   "head":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),
                   "assets":{}}
@@ -286,6 +297,7 @@ def publish(name,candidate,metadata,names,env,logdir):
 def main():
     parser=argparse.ArgumentParser(description="Stormfather local-first signed game release")
     parser.add_argument("--mode",choices=("build","publish"),default="build")
+    parser.add_argument("--previous-tag",default="",help="Prior published pack tag when rechecking an already published version")
     args=parser.parse_args()
     name,code=version()
     logdir=LOCAL/"logs"/("v"+name+"-"+str(int(time.time())))
@@ -298,7 +310,7 @@ def main():
         # Token is used only in memory for the existing authenticated reuse planner.
         token=subprocess.check_output(["gh","auth","token"],cwd=ROOT,text=True).strip()
         env["GH_TOKEN"]=token
-        candidate,meta,names=run_build(env,name,code,logdir)
+        candidate,meta,names=run_build(env,name,code,logdir,args.previous_tag)
         if args.mode=="publish":publish(name,candidate,meta,names,env,logdir)
         else:announce("LOCAL_BUILD_VERIFIED_UNPUBLISHED","version",name)
         announce("SUCCESS",args.mode,"LOGS",logdir)
