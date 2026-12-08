@@ -141,6 +141,12 @@ func run()->void:
 			area._execute_action_direct("Unarmed Strike")
 	check(area.quest_controller.state.defeated.size()==3,"exported normal combat counts all kills")
 	await create_timer(3.4).timeout
+	if current_scene==area and paused:
+		var movie:CanvasLayer=root.get_child(root.get_child_count()-1)
+		var story=load("res://story_progress.gd")
+		check(movie.has_method("_advance") and movie.dialogue==story.script_for("success"),"first success cinematic in packaged game")
+		if not movie.has_method("_advance"):quit(1);return
+		for line in movie.dialogue:movie._advance()
 	hub=await wait_world("res://world_hub.tscn")
 	if hub==null:quit(1);return
 	check(not hub.hub_scenery.portal_active,"exported timed return resets portal")
