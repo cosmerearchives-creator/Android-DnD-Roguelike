@@ -118,9 +118,10 @@ func _create_vae_portrait()->void:
 	portrait_model=(load(VAELITH) as PackedScene).instantiate() as Node3D
 	portrait_model.name="ExistingHumanFormVae"
 	view.add_child(portrait_model)
-	# The source GLB faces +Z. The portrait camera is on +Z looking toward Vae;
-	# no 180-degree turn is needed (it previously showed her back).
-	portrait_model.rotation_degrees.y=0.0
+	# The original Vae GLB faces toward local +X, not +Z. Eight GPU-rendered
+	# angle samples confirm -90 degrees brings her face toward the +Z camera.
+	# Keep the rotation on the scene root so Idle_10 and the original rig stay intact.
+	portrait_model.rotation_degrees.y=-90.0
 	var head:=Vector3(0,1.6,0)
 	var skeleton:=portrait_model.find_child("Skeleton3D",true,false) as Skeleton3D
 	if skeleton!=null:

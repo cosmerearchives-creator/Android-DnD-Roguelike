@@ -715,3 +715,8 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 - Add automated negative regression tests for changed source models and changed Godot engine pins. Wire them into Stormfather's signed local release pipeline.
 - Keep v0.3.286 character/equipment UI changes while restoring the previously cached character pack reference. See `docs/asset-pack-cross-host-reuse-v287.md`; device-side update behavior remains to be confirmed.
 `n## v0.3.288 — 2026-12-08 — Mobile first person and Vae cutscene polish`n`n- Vae faces the player in the opening cutscene and uses the retargeted Idle_10 clip in story and hub appearances.`n- New Character starts Day 1 at 8 AM, resets narrative/quest flags, and replays the intro while retaining character, Essence, inventory and downloaded packs.`n- Mobile first-person/third-person toggle, touch-look and saved camera mode; camera and filtered body meshes refresh after switching characters.`n- Regression: new first-person/story smoke, responsive mobile HUD, existing story/quest and party tests. Physical phone and visual QA pending. See docs/mobile-first-person-vae-v288.md.`n
+
+## v0.3.289 â€” 2026-12-08 â€” Vae cutscene facing correction
+
+- Fixed Vae's opening cutscene profile: her actual GLB faces local +X, so its portrait root is rotated -90Â° to face the camera, retaining the original skeleton and `Idle_10` animation.
+- Verified front-facing appearance using Godot GPU-rendered frames at 0.2, 1.0 and 2.0 seconds. Strengthened the mobile story regression to check the true source-forward vector against the camera, not just a zero rotation. See `docs/vae-cinematic-facing-v289.md`.

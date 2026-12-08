@@ -30,11 +30,26 @@ func _run()->void:
     scene.configure(STORY.script_for("intro"),Callable(),true)
     root.add_child(scene)
     await process_frame
-    if scene.portrait_model==null or not is_zero_approx(scene.portrait_model.rotation.y):
-        fail("Vae still facing away");return
+    if scene.portrait_model==null or scene.portrait_camera==null:
+        fail("Vae portrait unavailable");return
+    # Her source rig faces +X, not the +Z implied by a zero yaw. Check the
+    # actual forward vector against the camera, rather than a bare angle.
+    var source_forward:Vector3=scene.portrait_model.global_basis*Vector3.RIGHT
+    var toward_camera:Vector3=scene.portrait_camera.global_position-scene.portrait_model.global_position
+    source_forward.y=0.0
+    toward_camera.y=0.0
+    if source_forward.normalized().dot(toward_camera.normalized())<0.95:
+        fail("Vae's real source forward axis is not facing the cinematic camera");return
     var animation=scene.portrait_model.find_child("AnimationPlayer",true,false) as AnimationPlayer
     if animation==null or animation.current_animation!="origin_retarget/Idle_10":
         fail("Vae not using Idle_10");return
+    animation.seek(1.0,true)
+    source_forward=scene.portrait_model.global_basis*Vector3.RIGHT
+    source_forward.y=0.0
+    toward_camera=scene.portrait_camera.global_position-scene.portrait_model.global_position
+    toward_camera.y=0.0
+    if source_forward.normalized().dot(toward_camera.normalized())<0.95:
+        fail("Idle_10 no longer faces the cinematic camera");return
     for i in scene.dialogue.size():scene._advance()
     await process_frame
     if change_scene_to_file("res://world_hub.tscn")!=OK:fail("hub scene unavailable");return
