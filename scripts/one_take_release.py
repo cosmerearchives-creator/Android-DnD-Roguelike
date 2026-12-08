@@ -171,9 +171,10 @@ def verify_hosted(state: dict) -> str:
         raise RuntimeError("GitHub release does not exist: " + tag)
     if remote["isDraft"] or remote["isPrerelease"]:
         raise RuntimeError("GitHub release exists but is not published stable")
-    head = git("rev-parse", "HEAD")
-    if state.get("head") and state["head"] != head:
-        raise RuntimeError("Working HEAD changed after this release started")
+    # Verify the immutable release commit, not an unrelated later tooling/doc commit.
+    head = state.get("head")
+    if not head:
+        raise RuntimeError("Release tracker lacks a source commit")
     target = remote.get("targetCommitish", "")
     if target != head:
         # GitHub can return a branch name on externally created releases.
@@ -345,7 +346,11 @@ def prepare_state(goals: list[str]) -> dict:
 def do_verify(goals: list[str]) -> None:
     with exclusive():
         state = prepare_state(goals)
-        state["head"] = state.get("head") or git("rev-parse", "HEAD")
+        if not state.get("head"):
+            hosted = remote_release(state["tag"])
+            if hosted is None:
+                raise RuntimeError("No hosted release exists to adopt: " + state["tag"])
+            state["head"] = hosted["targetCommitish"]
         update(state, "VERIFYING_PUBLICATION", "Checking hosted release and local candidate")
         try:
             url = verify_hosted(state)

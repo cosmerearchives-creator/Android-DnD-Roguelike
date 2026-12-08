@@ -75,6 +75,32 @@ class WorkflowTests(unittest.TestCase):
         s['head']='b'*40
         self.assertIsNone(w.verified_candidate(s))
 
+    def test_hosted_release_uses_tag_commit_after_later_tooling_commits(self):
+        s = w.prepare_state(['A'])
+        s['head'] = 'a'*40
+        candidate = self.root/'dist/local-first/v0.3.288'
+        candidate.mkdir(parents=True)
+        names = {'update.json':b'android manifest', 'windows-update.json':b'windows manifest'}
+        assets = {}
+        for name, contents in names.items():
+            (candidate/name).write_bytes(contents)
+            assets[name] = {'bytes':len(contents),'sha256':hashlib.sha256(contents).hexdigest()}
+        (candidate/'local-build-verification.json').write_text(json.dumps({
+            'head':s['head'], 'versionName':s['version'], 'assets':assets}))
+        remote={'targetCommitish':s['head'], 'isDraft':False,'isPrerelease':False,
+                'url':'https://example.invalid/v0.3.288',
+                'assets':[{'name':n,'size':v['bytes']} for n,v in assets.items()]}
+        def fake_checked(args, **kwargs):
+            if args[:3] == ['gh','release','download']:
+                folder = Path(args[args.index('-D')+1])
+                for n, content in names.items():
+                    (folder/n).write_bytes(content)
+            return ''
+        with patch.object(w, 'remote_release', return_value=remote), \
+             patch.object(w, 'checked', side_effect=fake_checked), \
+             patch.object(w, 'git', side_effect=AssertionError('Must not check newer HEAD')):
+            self.assertEqual(w.verify_hosted(s), remote['url'])
+
     def test_parser_saves_last_passed_gate(self):
         s = w.prepare_state(['A'])
         w.parse_pipeline(s, 'LOCAL_RELEASE PASS export-compact-android elapsed_seconds 18\n')
