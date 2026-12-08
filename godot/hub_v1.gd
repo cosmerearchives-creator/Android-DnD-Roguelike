@@ -65,6 +65,46 @@ var _merchant_loaded:bool=false
 var _farm_loaded:bool=false
 const STREAM_IN_RADIUS:float=19.0
 const STREAM_OUT_RADIUS:float=26.0
+const DRAW_DISTANCE=preload("res://draw_distance_settings.gd")
+var stream_load_radius:float=STREAM_IN_RADIUS
+var stream_unload_radius:float=STREAM_OUT_RADIUS
+var stream_max_groups:int=1
+var stream_camera:Camera3D
+
+func configure_stream_distance(distance:float)->void:
+    # Keep original source assets: change when groups enter the tree, not
+    # any mesh, rig, material or texture quality.
+    stream_load_radius=DRAW_DISTANCE.hub_load_radius(distance)
+    stream_unload_radius=DRAW_DISTANCE.hub_unload_radius(distance)
+    stream_max_groups=DRAW_DISTANCE.hub_max_groups(distance)
+
+func _preferred_stream_groups(player_position:Vector3)->Array[String]:
+    var options:Array[Dictionary]=[]
+    var forward:=Vector3.ZERO
+    if is_instance_valid(stream_camera):
+        forward=-stream_camera.global_basis.z
+        forward.y=0.0
+        forward=forward.normalized()
+    for entry in [
+        {"id":"blacksmith","position":Vector3(29,0,0)},
+        {"id":"merchant","position":Vector3(-29,0,-7)},
+        {"id":"farm","position":Vector3(-8,0,29)}
+    ]:
+        var direction:Vector3=entry.position-player_position
+        direction.y=0.0
+        var distance:float=direction.length()
+        if distance>stream_load_radius:continue
+        var score:float=distance
+        if distance<12.0:score-=80.0 # Nearby interactive geometry wins.
+        elif forward.length_squared()>0.01 and distance>0.01:
+            score-=maxf(forward.dot(direction/distance),0.0)*18.0
+        options.append({"id":str(entry.id),"score":score})
+    options.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return float(a.score)<float(b.score))
+    var selected:Array[String]=[]
+    for option in options:
+        if selected.size()>=stream_max_groups:break
+        selected.append(str(option.id))
+    return selected
 
 func _ready()->void:
     if scenery_only:
@@ -667,10 +707,11 @@ func _stream_distant_hub()->void:
     if not is_instance_valid(stream_target):
         return
     var pos:Vector3=stream_target.global_position
+    var desired:Array[String]=_preferred_stream_groups(pos)
     var released_previous_group:bool=false
     # Unload before acquiring any new zone, preventing two distant groups
     # from remaining in memory during a walk across the hub.
-    if _blacksmith_loaded and pos.distance_to(Vector3(29,0,0))>STREAM_OUT_RADIUS:
+    if _blacksmith_loaded and (pos.distance_to(Vector3(29,0,0))>stream_unload_radius or not desired.has("blacksmith")):
         _release_distant_group(["BlacksmithWorkshop","WorkshopBackWallCollider",
             "BlacksmithHouse","BlacksmithHouseCollider","IronhideMinotaurBlacksmith"])
         workshop=null
@@ -680,12 +721,12 @@ func _stream_distant_hub()->void:
         _blacksmith_loaded=false
         released_previous_group=true
         print("HUB_MOBILE_UNLOAD blacksmith")
-    if _merchant_loaded and pos.distance_to(Vector3(-29,0,-7))>STREAM_OUT_RADIUS:
+    if _merchant_loaded and (pos.distance_to(Vector3(-29,0,-7))>stream_unload_radius or not desired.has("merchant")):
         _release_distant_group(["MerchantHouse","MerchantHouseCollider"])
         _merchant_loaded=false
         released_previous_group=true
         print("HUB_MOBILE_UNLOAD merchant")
-    if _farm_loaded and pos.distance_to(Vector3(-8,0,29))>STREAM_OUT_RADIUS:
+    if _farm_loaded and (pos.distance_to(Vector3(-8,0,29))>stream_unload_radius or not desired.has("farm")):
         _release_distant_group(["CattleFarmland"])
         _farm_loaded=false
         released_previous_group=true
@@ -696,18 +737,18 @@ func _stream_distant_hub()->void:
         return
     # At most one distant group enters the tree per update, reducing peak
     # decoded texture and mesh allocations without changing source fidelity.
-    if not _blacksmith_loaded and pos.distance_to(Vector3(29,0,0))<=STREAM_IN_RADIUS:
+    if not _blacksmith_loaded and desired.has("blacksmith"):
         _buildings()
         _blacksmith()
         _blacksmith_loaded=true
         print("HUB_MOBILE_LOAD blacksmith static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
         return
-    if not _merchant_loaded and pos.distance_to(Vector3(-29,0,-7))<=STREAM_IN_RADIUS:
+    if not _merchant_loaded and desired.has("merchant"):
         _merchant_house()
         _merchant_loaded=true
         print("HUB_MOBILE_LOAD merchant static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
         return
-    if not _farm_loaded and pos.distance_to(Vector3(-8,0,29))<=STREAM_IN_RADIUS:
+    if not _farm_loaded and desired.has("farm"):
         _farm()
         _farm_loaded=true
         print("HUB_MOBILE_LOAD farm static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))

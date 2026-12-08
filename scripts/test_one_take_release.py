@@ -111,6 +111,18 @@ class WorkflowTests(unittest.TestCase):
         w.parse_pipeline(s, 'LOCAL_RELEASE FAILED github-release-upload exit 1\n')
         self.assertEqual(w.load_json(w.STATE)['stage'], 'BLOCKED')
 
+    def test_builder_guard_does_not_detect_its_own_file_argument(self):
+        self.assertFalse(w.is_release_builder_command(
+            r'python scripts\\one_take_release.py run --file scripts/local_release.py --message update'))
+        self.assertFalse(w.is_release_builder_command(
+            r'python scripts\\one_take_release.py run --file scripts\\local_release.py --file godot/world.gd'))
+        self.assertTrue(w.is_release_builder_command(
+            r'python scripts/local_release.py --mode publish'))
+        self.assertTrue(w.is_release_builder_command(
+            r'python.exe "G:\Projects\ForestsOfHell\scripts\local_release.py" --mode publish'))
+        self.assertTrue(w.is_release_builder_command(
+            r'python.exe G:\Projects\ForestsOfHell\scripts\local_release.py --mode build'))
+
     def test_exclusive_lock_refuses_parallel_runner(self):
         with w.exclusive():
             with self.assertRaisesRegex(RuntimeError, 'already running'):

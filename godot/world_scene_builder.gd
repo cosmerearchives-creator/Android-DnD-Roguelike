@@ -151,10 +151,11 @@ func _build_scene():
 	ForestLoading.play_world_music()
 	game.PLATFORM.configure_window()
 	game.pc_mode = game.PLATFORM.is_pc()
+	game.draw_distance_m=float(game.DRAW_DISTANCE.current_m())
 	if game.PHONE_QUALITY.is_phone():
 		game.diagnostic_mode=game.DIAG_MODE.current()
 		game.phone_settings=game.PHONE_QUALITY.values()
-		game.mobile_scenery_limit_m=float(game.phone_settings.scenery_m)
+		game.mobile_scenery_limit_m=game.draw_distance_m
 		game.PHONE_QUALITY.apply_viewport(game.get_viewport())
 		# Only real phones get a frame-rate cap; headless startup tests keep their pace.
 		if OS.has_feature("android"):Engine.max_fps=int(game.phone_settings.target_fps)
@@ -198,6 +199,8 @@ func _build_scene():
 		# Enable the same path in isolated headless regression tests without
 		# changing desktop gameplay or the Android application identity.
 		game.hub_scenery.set("mobile_streaming_enabled",OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")=="1")
+		if bool(game.hub_scenery.get("mobile_streaming_enabled")):
+			game.hub_scenery.call("configure_stream_distance",game.draw_distance_m)
 		game.hub_scenery.name="HubSceneryOnly"
 		game.add_child(game.hub_scenery)
 		game.scenery_finished=true
@@ -349,8 +352,11 @@ func _build_scene():
 	game.camera.fov = game.camera_fov
 	game.camera.size = game.camera_ortho_size
 	game.camera.rotation = Vector3(-deg_to_rad(game.camera_angle), game.yaw, 0)
-	# A distant far plane forces the phone to draw the entire forest.
-	game.camera.far = float(game.phone_settings.get("camera_far",42.0)) if not game.pc_mode else 300 * game.FOOT
+	# Distance is a per-device preference, independent of render scale.
+	# Keep the 8m margin to preload geometry before the camera sees it.
+	game.camera.far=game.DRAW_DISTANCE.camera_far(game.draw_distance_m)
+	if game.hub_mode and is_instance_valid(game.hub_scenery):
+		game.hub_scenery.set("stream_camera",game.camera)
 	if game.first_person: game.set_first_person(true)
 	var ui= CanvasLayer.new()
 	game.add_child(ui)

@@ -12,6 +12,7 @@ const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const BOOT_DIAGNOSTICS = preload("res://world_startup_diagnostics.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
+const DRAW_DISTANCE = preload("res://draw_distance_settings.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 var edited_appearance: Dictionary = {}
@@ -227,7 +228,7 @@ func update_settings():
 func performance_settings():
 	clear()
 	heading("PERFORMANCE",34)
-	_note("Mobile graphics preset")
+	_note("Mobile graphics preset (Android)")
 	var selector:=OptionButton.new()
 	selector.name="PhoneQualityPreset"
 	selector.custom_minimum_size.y=54
@@ -243,6 +244,26 @@ func performance_settings():
 		else:
 			status.text="Could not save performance preference."
 	)
+	_note("Draw Distance (Android and PC)")
+	var distance_slider:=HSlider.new()
+	distance_slider.name="DrawDistanceSlider"
+	distance_slider.min_value=DRAW_DISTANCE.MIN_M
+	distance_slider.max_value=DRAW_DISTANCE.MAX_M
+	distance_slider.step=5.0
+	distance_slider.custom_minimum_size=Vector2(240,38)
+	distance_slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	distance_slider.value=DRAW_DISTANCE.current_m()
+	content.add_child(distance_slider)
+	var distance_status:=_note("Draw distance: %d m. Applies on next world load." % DRAW_DISTANCE.current_m())
+	distance_status.name="DrawDistanceStatus"
+	distance_slider.value_changed.connect(func(value:float)->void:
+		var meters:int=roundi(value)
+		if DRAW_DISTANCE.save_m(meters):
+			distance_status.text="Draw distance: %d m. Saved for next world load." % meters
+		else:
+			distance_status.text="Could not save draw distance."
+	)
+	_note("Longer distances can use more memory. Lower this if the phone slows or crashes.")
 	button("Back to Settings",settings)
 
 func dev_menu():

@@ -25,6 +25,7 @@ const WEAPONS = preload("res://weapon_catalog.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const DAMAGE_FEEDBACK = preload("res://damage_feedback.gd")
 const PHONE_QUALITY = preload("res://phone_quality.gd")
+const DRAW_DISTANCE = preload("res://draw_distance_settings.gd")
 const DIAG_MODE = preload("res://world_diagnostic_mode.gd")
 const APPEARANCE = preload("res://character_appearance.gd")
 const RACIAL_RULES = preload("res://racial_rules.gd")
@@ -493,6 +494,7 @@ const MOBILE_SCENERY_REFRESH_SECONDS := 0.45
 var mobile_scenery:Array[Node3D]:
 	get:return scenery_stream.mobile_scenery
 var phone_settings:Dictionary = {}
+var draw_distance_m:float=40.0
 var mobile_scenery_limit_m := MOBILE_SCENERY_VISIBLE_M
 var _mobile_scenery_last_pos := Vector3.INF
 var _mobile_scenery_refresh_left := 0.0

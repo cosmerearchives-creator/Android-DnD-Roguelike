@@ -62,10 +62,10 @@ func _run()->void:
 	# The world must obey the saved mode without affecting gameplay state.
 	var world=(load(WORLD_PATH) as PackedScene).instantiate()
 	root.add_child(world)
-	if not is_equal_approx(world.mobile_scenery_limit_m,19.0) or world.ground_cover_layer!=null:
+	if not is_equal_approx(world.mobile_scenery_limit_m,40.0) or world.ground_cover_layer!=null:
 		_fail("World ignored Performance preset")
 		return
-	if world.camera.far!=30.0:
+	if world.camera.far!=48.0:
 		_fail("Phone camera far plane wrong")
 		return
 	if not is_equal_approx(world.get_viewport().scaling_3d_scale,0.70):

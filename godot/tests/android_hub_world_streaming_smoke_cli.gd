@@ -1,6 +1,7 @@
 extends SceneTree
 # Integrated native world-hub memory regression.
 # Run with FOH_TEST_MOBILE_HUB_STREAMING=1 and isolated APPDATA.
+const DRAW=preload("res://draw_distance_settings.gd")
 func _initialize()->void:call_deferred("_run")
 func _fail(reason:String)->void:
     printerr("WORLD_HUB_STREAM_FAIL ",reason)
@@ -11,6 +12,10 @@ func _run()->void:
     if OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")!="1":
         _fail("isolated mobile streaming switch not enabled")
         return
+    # Preserve the original low-memory 19m-zone expectations by selecting
+    # the new 20m setting in this isolated regression only.
+    if not DRAW.save_m(20):
+        _fail("could not configure low-memory draw distance");return
     if change_scene_to_file("res://world_hub.tscn")!=OK:
         _fail("native world_hub.tscn failed")
         return

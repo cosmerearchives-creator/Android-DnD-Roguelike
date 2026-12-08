@@ -43,6 +43,10 @@ TESTS = [
     "tests/story_v285_preflight_cli.gd",
     "tests/story_v285_portal_smoke_cli.gd",
     "tests/mobile_v288_first_person_story_cli.gd",
+    "tests/mobile_draw_distance_v290_smoke_cli.gd",
+    "tests/draw_distance_pc_v290_smoke_cli.gd",
+    "tests/phone_quality_v238_smoke.gd",
+    "tests/android_hub_world_streaming_smoke_cli.gd",
 ]
 
 def announce(*parts):
@@ -148,8 +152,9 @@ def isolate_case(script, env, logdir):
         tmp=Path(temp)
         runenv.update(APPDATA=str(tmp/"Roaming"),LOCALAPPDATA=str(tmp/"Local"),
                       XDG_DATA_HOME=str(tmp/"xdg"),
-                      FOH_TEST_PC="0" if "mobile" in script or "story_v285_" in script else "1",
-                      FOH_TEST_MOBILE_STARTUP="1" if "mobile" in script else "0")
+                      FOH_TEST_PC="0" if any(key in script for key in ("mobile","story_v285_","phone_quality","android_hub_world_streaming")) else "1",
+                      FOH_TEST_MOBILE_STARTUP="1" if any(key in script for key in ("mobile","phone_quality","android_hub_world_streaming")) else "0",
+                      FOH_TEST_MOBILE_HUB_STREAMING="1" if "mobile_draw_distance" in script or "android_hub_world_streaming" in script else "0")
         output=cmd([GODOT,"--headless","--path",GAME,"--script","res://"+script],
                    "test-"+Path(script).stem,runenv,logdir,timeout=180)
         if not re.search(r"_OK|_PASS|failures=\[\]", output):

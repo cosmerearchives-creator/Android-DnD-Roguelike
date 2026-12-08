@@ -103,11 +103,11 @@ func _refresh_streamed_scenery(pos:Vector3,force:bool=false)->void:
 	if not force and center==chunk_center:return
 	chunk_center=center
 	chunk_keep.clear()
-	# Phone Performance previously allocated all nine 24m scenery chunks
-	# while merely hiding far meshes. Keep only the current chunk active and
-	# a one-chunk eviction buffer, so hidden 3D assets do not occupy memory.
-	var keep_radius:int=SCENERY_UNLOAD_RADIUS if game.pc_mode else 1
-	var active_radius:int=SCENERY_ACTIVE_RADIUS if game.pc_mode else 0
+	# Keep residency bounded even at a 100m viewing distance. The slider
+	# schedules nearby chunks while retaining an extra ring for hysteresis.
+	# Instantiation remains time-sliced (2 objects/frame on Android).
+	var active_radius:int=game.DRAW_DISTANCE.forest_active_chunk_radius(game.draw_distance_m,not game.pc_mode)
+	var keep_radius:int=active_radius+1
 	for dz in range(-keep_radius,keep_radius+1):
 		for dx in range(-keep_radius,keep_radius+1):
 			chunk_keep[center+Vector2i(dx,dz)]=true

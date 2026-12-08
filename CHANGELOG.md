@@ -720,3 +720,10 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 
 - Fixed Vae's opening cutscene profile: her actual GLB faces local +X, so its portrait root is rotated -90° to face the camera, retaining the original skeleton and `Idle_10` animation.
 - Verified front-facing appearance using Godot GPU-rendered frames at 0.2, 1.0 and 2.0 seconds. Strengthened the mobile story regression to check the true source-forward vector against the camera, not just a zero rotation. See `docs/vae-cinematic-facing-v289.md`.
+
+## v0.3.290 — 2026-12-08 — Per-device draw distance and mobile hub preload
+
+- Settings > Performance now offers a saved 20–100 m Draw Distance slider on Android and PC. First-run defaults adapt to mobile Ultra/Super/Performance/Balanced/Quality at 20/25/40/50/65 m; PC defaults to 90 m. Saved manual choices override preset suggestions.
+- Gameplay camera clipping, bounded forest scenery chunks and mobile heavy hub groups respect the distance. Camera-facing group prioritization, preloading beyond visible radius, unloading hysteresis and strict heavy-group residency limits mitigate pop-in while protecting memory.
+- Added mobile/PC settings and streaming tests and updated affected scenery/phone-quality regressions. No source GLB, skeleton or texture changes. See docs/mobile-draw-distance-v290.md.
+- Fixed the persistent release coordinator's overly broad duplicate-builder detection, which mistakenly counted its own `--file scripts/local_release.py` argument as an active build. Added a command-line regression test so future pipeline edits can publish in one operation.

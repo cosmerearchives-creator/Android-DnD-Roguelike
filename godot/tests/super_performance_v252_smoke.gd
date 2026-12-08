@@ -38,7 +38,7 @@ func _run() -> void:
 	if world.enemies.mobile_visual_range != 13.0 or world.enemies.mobile_enemy_anim_fps != 12.0 or world.enemies.mobile_corpse_limit != 2:
 		_fail("Enemy visual budget not applied")
 		return
-	if not is_equal_approx(world.mobile_scenery_limit_m,12.0) or not is_equal_approx(world.camera.far,23.0):
+	if not is_equal_approx(world.mobile_scenery_limit_m,25.0) or not is_equal_approx(world.camera.far,33.0):
 		_fail("Camera/scenery budget not applied")
 		return
 	if world.enemies.MAX_ENEMIES != 18 or world.enemies.STARTING_POPULATION != 9 or world.scenery_jobs.size() < 100:

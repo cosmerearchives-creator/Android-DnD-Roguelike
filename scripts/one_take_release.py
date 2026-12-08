@@ -255,17 +255,27 @@ def preflight_explicit_paths(files: list[str]) -> None:
         raise RuntimeError("Unrelated tracked edits exist (not in --file): " + ", ".join(sorted(omitted)))
 
 
+# Match the actual Python publisher script *and its --mode argument*. The
+# coordinator may legitimately pass --file scripts/local_release.py to commit
+# changes to that script; the old substring test incorrectly detected itself.
+RELEASE_BUILDER_CMD = re.compile(
+    r'(?i)(?:^|\s|[\\/])scripts[\\/]local_release\.py"?\s+--mode\s+(?:build|publish)(?:\s|$)'
+)
+
+def is_release_builder_command(command_line: str) -> bool:
+    return bool(RELEASE_BUILDER_CMD.search(command_line))
+
 def existing_build_active() -> bool:
     if os.name != "nt":
         return False
     command = ("Get-CimInstance Win32_Process | Where-Object {"
-               "$_.Name -like 'python*' -and $_.CommandLine -like '*scripts*local_release.py*'"
-               "} | Select-Object -ExpandProperty ProcessId")
+               "$_.Name -like 'python*'"
+               "} | Select-Object -ExpandProperty CommandLine")
     result = subprocess.run(["powershell", "-NoProfile", "-Command", command],
                             capture_output=True, text=True)
     if result.returncode:
         raise RuntimeError("Could not determine whether another publisher is already running")
-    return bool(result.stdout.strip())
+    return any(is_release_builder_command(line) for line in result.stdout.splitlines())
 
 
 def ensure_git_safe(files: list[str], message: str) -> str:
