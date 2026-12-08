@@ -111,44 +111,37 @@ func joystick_deadzone() -> float:
 	return joystick_radius()*0.68
 
 func touch_layout() -> Dictionary:
-	var w:=size.x
-	var h:=size.y
-	var margin:=maxf(14.0,minf(w,h)*0.027)
-	var top:=margin
-	var safe_bottom:=margin
-	var joy:=joystick_radius()
-	var gap:=clampf(w*0.010,8.0,18.0)
-	var bottom_height:=clampf(h*0.105,54.0,77.0)
-	var button_h:=clampf(h*0.154,71.0,105.0)
-	var button_w:=clampf(w*0.126,113.0,186.0)
-	var right_x:=w-margin-(button_w*2.0+gap)
-	var bottom_y:=h-safe_bottom-bottom_height
-	var combat_bottom_y:=minf(h-margin-button_h,bottom_y+5.0)
-	var combat_top_y:=combat_bottom_y-button_h-gap
-	# Center actions are between the joystick and the combat controls.
-	var center_left:=joystick_center().x+joy+gap+10.0
-	var center_right:=right_x-gap-14.0
-	var total_width:=maxf(0.0,center_right-center_left)
-	var utility_width:=minf(176.0,maxf(45.0,(total_width-gap)*0.5))
-	var utility_group_width:=utility_width*2.0+gap
-	var center_x:=clampf((w-utility_group_width)*0.5,center_left,maxf(center_left,center_right-utility_group_width))
-	var abilities_left:float=maxf(420.0,minf(w*0.45,w-margin-350.0-425.0))
+	var w:float=size.x
+	var h:float=size.y
+	var margin:float=maxf(14.0,minf(w,h)*0.027)
+	var gap:float=clampf(w*0.010,8.0,18.0)
+	var button_h:float=clampf(h*0.154,71.0,105.0)
+	var button_w:float=clampf(w*0.126,113.0,186.0)
+	var right_x:float=w-margin-(button_w*2.0+gap)
+	var combat_bottom_y:float=h-margin-button_h
+	var combat_top_y:float=combat_bottom_y-button_h-gap
+	# The shared health/mana plate occupies the center of the bottom edge.
+	# Inventory and Pause flank that plate, with their bottoms aligned to it.
+	var s:float=clampf(minf(w/1648.0,h/900.0)*0.82,0.64,1.05)
+	var bar_w:float=436.0*s
+	var bar_x:float=(w-bar_w)*0.5
+	var side_gap:float=clampf(w*0.009,8.0,15.0)
+	# Cap right utility width before the combat buttons to avoid overlaps on smaller screens.
+	var available_right:float=right_x-(bar_x+bar_w+side_gap+gap)
+	var utility_w:float=minf(clampf(w*0.11,78.0,170.0),maxf(44.0,available_right))
+	var utility_h:float=clampf(h*0.085,50.0,61.0)
+	var utility_y:float=h-margin-utility_h
 	var controls:Dictionary={
 		"Jump":Rect2(right_x,combat_top_y,button_w,button_h),
 		"Crouch":Rect2(right_x+button_w+gap,combat_top_y,button_w,button_h),
 		"Attack":Rect2(right_x,combat_bottom_y,button_w,button_h),
-		"Attack Mode":Rect2(right_x+button_w+gap,combat_bottom_y,button_w,button_h),
-		"Inventory":Rect2(center_x,bottom_y-100.0,utility_width,bottom_height),
-		"Pause":Rect2(center_x+utility_width+gap,bottom_y-100.0,utility_width,bottom_height),
-		"Abilities":Rect2(abilities_left,top,150,56),
-		"Racial":Rect2(abilities_left+157,top,145,56),
-		"Speed":Rect2(abilities_left+309,top,102,56),
-		"Lock":Rect2(w-margin-350,top,74,56),
-		"A":Rect2(w-margin-268,top,74,56),
-		"Menu":Rect2(w-margin-186,top,186,56),
-		"Mute":Rect2(w-margin-186,top+64.0,186,48)}
+		"Tactical Strike":Rect2(right_x+button_w+gap,combat_bottom_y,button_w,button_h),
+		"Inventory":Rect2(bar_x-utility_w-side_gap,utility_y,utility_w,utility_h),
+		"Pause":Rect2(bar_x+bar_w+side_gap,utility_y,utility_w,utility_h),
+		"Lock":Rect2(w-margin-350.0,margin,74.0,56.0),
+		"A":Rect2(w-margin-268.0,margin,74.0,56.0)}
 	if loot_available:
-		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2+gap,clampf(button_h*0.64,52.0,70.0))
+		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2.0+gap,clampf(button_h*0.64,52.0,70.0))
 	return controls
 
 func _draw() -> void:
@@ -160,26 +153,21 @@ func _draw() -> void:
 	var h:=size.y
 	var joy:=joystick_center()
 	var radius:=joystick_radius()
-	# Translucent strip leaves most of the landscape visible, unlike the
-	# old 460 px portrait footer that covered the world.
-	var bottom_strip_y:=minf(buttons["Jump"].position.y,joy.y-radius)-13.0
-	draw_rect(Rect2(0,bottom_strip_y,w,h-bottom_strip_y),Color(0.02,0.13,0.15,0.77))
-	draw_line(Vector2(0,bottom_strip_y),Vector2(w,bottom_strip_y),GOLD.darkened(0.2),2.0,true)
 	draw_arc(joy,radius,0,TAU,80,GOLD,2.5,true)
 	draw_arc(joy,radius-9,0,TAU,80,GOLD,1.0,true)
 	for i in range(4):
 		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
 	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
-	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Menu":"MENU","Mute":"MUTED" if _audio_muted() else "SOUND ON","Abilities":"ABILITIES","Racial":"RACIAL","Speed":"%dx SPEED" % gameplay_speed}
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO"}
 	for key in buttons:
 		var r:Rect2=buttons[key]
 		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")
-		if key in ["Jump","Crouch","Attack","Attack Mode"]:
+		if key in ["Jump","Crouch","Attack","Tactical Strike"]:
 			var symbol_size:=clampf(r.size.y*0.37,24.0,36.0)
 			var center:=r.position+Vector2(r.size.x*0.5,symbol_size)
 			# Symbol artwork uses the same source geometry, simply translated.
 			draw_symbol(key,center)
-			label_at("AUTO ON" if key=="Attack Mode" and toggles.get(key,false) else key,
+			label_at(key,
 				Rect2(r.position+Vector2(0,r.size.y*0.52),Vector2(r.size.x,r.size.y*0.43)),clampi(roundi(r.size.y*0.21),16,22))
 		else:
 			label_at(glyphs.get(key,key),r,clampi(roundi(r.size.y*0.37),17,24))
@@ -259,7 +247,7 @@ func _draw_shared_hud() -> void:
 	var cursor:float=(w-total)*0.5
 	var icon_y:float=bar_y-54*s
 	var icon_h:float=43*s
-	buttons={}
+	if pc_mode: buttons={}
 	for index in 4:
 		var r:=Rect2(cursor,icon_y,widths[index],icon_h)
 		_minimal_plate(r,10*s)

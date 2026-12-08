@@ -210,11 +210,25 @@ func hud_action(name: String):
 		game._refresh_target()
 		game.hud.toggles["Lock"] = game.lock_enabled
 		game.hud.queue_redraw()
-	elif name == "A" or name == "Attack Mode":
+	elif name == "A":
 		game.auto_attack_enabled = not game.auto_attack_enabled
 		game.hud.toggles["A"] = game.auto_attack_enabled
-		game.hud.toggles["Attack Mode"] = game.auto_attack_enabled
 		game.hud.queue_redraw()
+	elif name == "Tactical Strike":
+		if not is_instance_valid(game.targeting_overlay):
+			var id:String=active_combat_action
+			var record:Dictionary=_action_record(id)
+			var targeted:bool=str(record.get("kind",""))=="weapon" or (str(record.get("kind",""))=="spell" and (str(record.get("target",""))=="enemy" or bool(record.get("area",false))))
+			if not targeted:
+				for item in _action_definitions():
+					if not bool(item.get("implemented",true)):continue
+					var kind:String=str(item.get("kind",""))
+					if kind=="weapon" or (kind=="spell" and (str(item.get("target",""))=="enemy" or bool(item.get("area",false)))):
+						id=str(item.get("id",""))
+						record=item
+						break
+			if id!="" and not record.is_empty():
+				game._begin_combat_targeting(id,"Mobile",record)
 	elif name == "Jump": action("Jump")
 	elif name == "Crouch":
 		game.manual_crouch=not game.manual_crouch

@@ -18,6 +18,8 @@ var is_area:bool=false
 var max_range_ft:float=0.0
 var hint:Label
 var confirm_button:Button
+var action_picker:OptionButton
+var cancel_button:Button
 
 func begin(world:Node3D,action:String,mode:String,range_feet:float=60.0,area:bool=false)->void:
 	game=world
@@ -30,7 +32,9 @@ func begin(world:Node3D,action:String,mode:String,range_feet:float=60.0,area:boo
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	set_process_input(true)
-	if is_inside_tree():_set_hint()
+	if is_inside_tree():
+		_configure_mobile_controls()
+		_set_hint()
 
 func _ready()->void:
 	var top:=PanelContainer.new()
@@ -58,13 +62,76 @@ func _ready()->void:
 	confirm_button.process_mode=Node.PROCESS_MODE_ALWAYS
 	confirm_button.pressed.connect(_commit)
 	add_child(confirm_button)
+	action_picker=OptionButton.new()
+	action_picker.name="MobileActionPicker"
+	action_picker.process_mode=Node.PROCESS_MODE_ALWAYS
+	action_picker.visible=false
+	action_picker.item_selected.connect(_mobile_action_changed)
+	add_child(action_picker)
+	cancel_button=Button.new()
+	cancel_button.name="CancelMobileTargeting"
+	cancel_button.text="Cancel"
+	cancel_button.process_mode=Node.PROCESS_MODE_ALWAYS
+	cancel_button.visible=false
+	cancel_button.pressed.connect(_cancel)
+	add_child(cancel_button)
 	_set_hint()
+
+func _configure_mobile_controls()->void:
+	if target_mode!="Mobile" or not is_instance_valid(game) or not is_instance_valid(game.hud):return
+	var rect:Rect2=game.hud.touch_layout()["Tactical Strike"]
+	confirm_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	confirm_button.position=rect.position
+	confirm_button.size=rect.size
+	confirm_button.text="STRIKE"
+	action_picker.visible=true
+	action_picker.position=Vector2(get_viewport_rect().size.x*0.5-153.0,68.0)
+	action_picker.custom_minimum_size=Vector2(306.0,50.0)
+	action_picker.size=Vector2(306.0,50.0)
+	action_picker.clear()
+	var chosen:int=-1
+	for entry in game.player_controls._action_definitions():
+		if not bool(entry.get("implemented",true)):continue
+		var kind:String=str(entry.get("kind",""))
+		if kind!="weapon" and not (kind=="spell" and (str(entry.get("target",""))=="enemy" or bool(entry.get("area",false)))):continue
+		var id:String=str(entry.get("id",""))
+		action_picker.add_item(id)
+		if id==selected_action:chosen=action_picker.item_count-1
+	if action_picker.item_count>0:
+		action_picker.select(maxi(0,chosen))
+		if chosen<0:_mobile_action_changed(0)
+	cancel_button.visible=true
+	cancel_button.position=Vector2(get_viewport_rect().size.x-176.0,80.0)
+	cancel_button.size=Vector2(148.0,48.0)
+
+func _mobile_action_changed(index:int)->void:
+	if target_mode!="Mobile" or not is_instance_valid(game) or index<0 or index>=action_picker.item_count:return
+	var id:String=action_picker.get_item_text(index)
+	var record:Dictionary=game.player_controls._action_record(id)
+	if record.is_empty():return
+	selected_action=id
+	game.target_action=id
+	game.active_combat_action=id
+	if game.action_preferences!=null:game.action_preferences.select(id)
+	game._update_active_attack_display()
+	max_range_ft=game._player_attack_range()/FOOT if str(record.get("kind",""))=="weapon" else float(game.CLASS_CASTING.SPELLS.detail(id).get("range",60.0))
+	is_area=bool(record.get("area",false))
+	radius_ft=20.0 if id in ["Sleep","Fog Cloud","Fireball"] else 10.0 if id=="Faerie Fire" else 5.0 if id=="Grease" else 15.0 if id=="Create or Destroy Water" else 0.0
+	chosen_enemy=null
+	can_confirm=false
+	_set_hint()
+	queue_redraw()
 
 func _set_hint()->void:
 	if is_instance_valid(hint):
-		hint.text=selected_action+"  |  "+("Release to cast  •  Esc cancels" if target_mode in ["Hold","QT"] else "Click target/ground  •  Confirm  •  Esc cancels")
+		if target_mode=="Mobile":
+			hint.text="TACTICAL STRIKE: choose action and tap a target or ground"
+		elif target_mode in ["Hold","QT"]:
+			hint.text=selected_action+"  |  Release to cast  |  Esc cancels"
+		else:
+			hint.text=selected_action+"  |  Click target/ground  |  Confirm  |  Esc cancels"
 	if is_instance_valid(confirm_button):
-		confirm_button.visible=target_mode=="Tactical"
+		confirm_button.visible=target_mode in ["Tactical","Mobile"]
 		confirm_button.disabled=not can_confirm
 
 func _target_valid(enemy:CharacterBody3D)->bool:
@@ -122,6 +189,17 @@ func _preview(position:Vector2)->void:
 	queue_redraw()
 
 func _gui_input(event:InputEvent)->void:
+	if target_mode=="Mobile":
+		if event is InputEventScreenTouch and event.pressed:
+			if not _touch_is_on_controls(event.position):_preview(event.position)
+			accept_event()
+		elif event is InputEventScreenDrag:
+			if not _touch_is_on_controls(event.position):_preview(event.position)
+			accept_event()
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			if not _touch_is_on_controls(event.position):_preview(event.position)
+			accept_event()
+		return
 	if event is InputEventMouseMotion and target_mode!="QT":
 		_preview(event.position)
 		accept_event()
@@ -139,6 +217,9 @@ func _gui_input(event:InputEvent)->void:
 		elif event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 			_cancel()
 			accept_event()
+
+func _touch_is_on_controls(position:Vector2)->bool:
+	return (is_instance_valid(confirm_button) and confirm_button.get_global_rect().has_point(position)) or (is_instance_valid(action_picker) and action_picker.get_global_rect().has_point(position)) or (is_instance_valid(cancel_button) and cancel_button.get_global_rect().has_point(position))
 
 func _input(event:InputEvent)->void:
 	if _finishing:return
@@ -205,6 +286,33 @@ func _draw()->void:
 				draw_polyline(PackedVector2Array([game.camera.unproject_position(start),game.camera.unproject_position(start+forward+side),game.camera.unproject_position(start+forward-side),game.camera.unproject_position(start)]),GOLD,2.0,true)
 		elif radius_ft>0.0:_ring(chosen_ground,radius_ft*FOOT,GOLD)
 		elif selected_action=="Thunderwave":_ring(game.player.global_position,15.0*FOOT,GOLD)
+	if is_area and is_instance_valid(game.enemies):
+		var center_point:Vector3=chosen_ground
+		if selected_action=="Thunderwave":center_point=game.player.global_position
+		var radius:float=radius_ft*FOOT if radius_ft>0.0 else (15.0*FOOT if selected_action=="Thunderwave" else 0.0)
+		for mob in game.enemies.mobs:
+			var body:CharacterBody3D=mob.get("body")
+			if not is_instance_valid(body) or not game.enemies.target_is_alive(body):continue
+			var offset:Vector3=body.global_position-center_point
+			offset.y=0.0
+			var affected:bool=radius>0.0 and offset.length()<=radius
+			if selected_action=="Burning Hands":
+				var forward:Vector3=chosen_ground-game.player.global_position
+				forward.y=0.0
+				var toward:Vector3=body.global_position-game.player.global_position
+				toward.y=0.0
+				affected=forward.length_squared()>0.001 and game.CLASS_CASTING.in_self_area("Burning Hands",Vector2(toward.x,toward.z),Vector2(forward.normalized().x,forward.normalized().z),FOOT) and not game._line_blocked(game.player,body)
+			if selected_action=="Thunderwave":
+				var front:Vector3=chosen_ground-game.player.global_position
+				front.y=0.0
+				var toward:Vector3=body.global_position-game.player.global_position
+				toward.y=0.0
+				affected=front.length_squared()>0.001 and game.CLASS_CASTING.in_self_area("Thunderwave",Vector2(toward.x,toward.z),Vector2(front.normalized().x,front.normalized().z),FOOT) and not game._line_blocked(game.player,body)
+			elif selected_action=="Grease":affected=game.CLASS_CASTING.in_grease(body.global_position,chosen_ground,FOOT)
+			elif selected_action in ["Faerie Fire","Create or Destroy Water"]:
+				var side:float=10.0*FOOT if selected_action=="Faerie Fire" else game._water_area_half_width(game._spell_slot_level(selected_action))
+				affected=absf(offset.x)<=side and absf(offset.z)<=side
+			if affected:_ring(body.global_position,0.48,RED)
 	if selected_action=="Chain Lightning" and is_instance_valid(chosen_enemy):
 		_ring(chosen_enemy.global_position,30.0*FOOT,GOLD)
 		for mob in game.enemies.mobs:

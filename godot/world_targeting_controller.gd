@@ -6,7 +6,7 @@ func _ready()->void:
 	game=get_parent()
 
 func _begin_combat_targeting(id:String,mode:String,record:Dictionary)->void:
-	if not game.pc_mode or is_instance_valid(game.targeting_overlay) or not is_instance_valid(game.camera):return
+	if (not game.pc_mode and mode!="Mobile") or is_instance_valid(game.targeting_overlay) or not is_instance_valid(game.camera):return
 	if not bool(record.get("implemented",true)):return
 	var targeted:bool=record.get("kind","")=="weapon" or (record.get("kind","")=="spell" and (record.get("target","")=="enemy" or bool(record.get("area",false))))
 	if not targeted:return
@@ -41,7 +41,7 @@ func _begin_combat_targeting(id:String,mode:String,record:Dictionary)->void:
 		game.camera.look_at(game.player.global_position,Vector3.UP)
 	game.get_tree().paused=true
 	if DisplayServer.get_name()!="headless":Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if mode=="QT" else Input.MOUSE_MODE_VISIBLE
-	game.targeting_overlay._preview(game.get_viewport().get_visible_rect().size*0.5 if mode=="QT" else game.get_viewport().get_mouse_position())
+	if mode!="Mobile":game.targeting_overlay._preview(game.get_viewport().get_visible_rect().size*0.5 if mode=="QT" else game.get_viewport().get_mouse_position())
 
 func _finish_combat_targeting()->void:
 	var ui:Control=game.targeting_overlay
