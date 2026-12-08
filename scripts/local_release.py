@@ -42,6 +42,7 @@ TESTS = [
     "tests/mobile_v284_tactical_smoke_cli.gd",
     "tests/story_v285_preflight_cli.gd",
     "tests/story_v285_portal_smoke_cli.gd",
+    "tests/mobile_v288_first_person_story_cli.gd",
 ]
 
 def announce(*parts):

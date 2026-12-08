@@ -165,6 +165,12 @@ func main_menu():
 
 func _enter_character_select()->void:
 	if ForestLoading.visible:return
+	# A fresh run always starts on Day 1 at 8 AM and replays Vae's intro.
+	# Existing character profiles, shared Essence and downloaded PCKs survive.
+	if not STORY.reset_for_new_game():
+		push_error("NEW_GAME: could not reset story and world time safely")
+		_note("Could not start a fresh story. Existing progress was kept.")
+		return
 	if not STORY.flag("intro_seen"):
 		var scene:CanvasLayer=STORY_SCENE.new()
 		scene.configure(STORY.script_for("intro"),_finish_opening_story,true)

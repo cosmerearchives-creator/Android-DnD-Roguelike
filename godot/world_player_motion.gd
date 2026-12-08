@@ -39,7 +39,7 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 			float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W))).limit_length()
 	if game.player_hp<=0 or is_instance_valid(game.inventory_panel) or (is_instance_valid(game.menu_panel) and game.menu_panel.visible):
 		input_stick = Vector2.ZERO
-	var direction= Vector3(input_stick.x,0,input_stick.y).rotated(Vector3.UP,game.camera_yaw if game.pc_mode else game.yaw)
+	var direction= Vector3(input_stick.x,0,input_stick.y).rotated(Vector3.UP,game.camera_yaw if game.pc_mode or game.first_person else game.yaw)
 	var stick_running= Input.is_key_pressed(KEY_SHIFT) if game.pc_mode else game.stick.length() >= game.RUN_STICK_THRESHOLD
 	var is_running= (game.running or stick_running) and not game.sneaking and not game.CONDITIONS.has_condition(game.player_conditions,"prone")
 	var vertical= game.player.velocity.y
@@ -93,7 +93,7 @@ func animate_player(dt:float,direction:Vector3,is_running:bool)->void:
 		facing.y=0.0
 		if facing.length_squared()>0.001:
 			game.player.rotation.y=atan2(facing.x,facing.z)
-	elif game.pc_mode and game.first_person:
+	elif game.first_person:
 		game.player.rotation.y = game.camera_yaw + PI
 	elif direction.length() > 0.1:
 		game.player.rotation.y = atan2(direction.x,direction.z)

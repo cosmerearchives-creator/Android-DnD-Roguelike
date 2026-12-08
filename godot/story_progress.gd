@@ -38,6 +38,28 @@ static func _load()->ConfigFile:
 	cfg.load(SAVE)
 	return cfg
 
+static func reset_for_new_game()->bool:
+	# New Game resets the story and elapsed days, not the shared inventory,
+	# character roster, Essence, display preferences or downloaded content.
+	# Keep an in-memory rollback copy of each affected file so a filesystem
+	# failure cannot silently discard the prior story or clock state.
+	var targets:=[SAVE,"user://world_clock.cfg","user://bounty_quest.cfg"]
+	var originals:Dictionary={}
+	for path in targets:
+		if FileAccess.file_exists(path):
+			originals[path]=FileAccess.get_file_as_bytes(path)
+			if originals[path].is_empty():return false
+	for path in targets:
+		if FileAccess.file_exists(path):
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(path))!=OK:
+				for restore in originals:
+					var output:=FileAccess.open(str(restore),FileAccess.WRITE)
+					if output!=null:
+						output.store_buffer(originals[restore])
+						output.close()
+				return false
+	return true
+
 static func flag(name:String)->bool:
 	return bool(_load().get_value("story",name,false))
 

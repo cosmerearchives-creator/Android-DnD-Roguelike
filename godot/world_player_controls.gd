@@ -85,6 +85,20 @@ func _unhandled_key(event: InputEvent) -> void:
 		hud_action("A")
 
 func handle_unhandled_input(event: InputEvent) -> void:
+	# The touch HUD owns joystick and action-button fingers. Only drags on
+	# the remaining right-hand gameplay viewport rotate a first-person view.
+	if not game.pc_mode and game.first_person and event is InputEventScreenDrag:
+		if not game.get_tree().paused and game.pending_ground_spell.is_empty() and not is_instance_valid(game.targeting_overlay) and not is_instance_valid(game.inventory_panel) and not game.menu_panel.visible:
+			var drag:InputEventScreenDrag=event
+			if drag.index!=game.hud.finger and drag.position.x>game.hud.size.x*0.40:
+				var on_controls:bool=false
+				for rect in game.hud.touch_layout().values():
+					if (rect as Rect2).has_point(drag.position):on_controls=true;break
+				if not on_controls:
+					game.camera_yaw -= drag.relative.x*game.MOUSE_SENSITIVITY
+					game.camera_pitch=clampf(game.camera_pitch+drag.relative.y*game.MOUSE_SENSITIVITY,deg_to_rad(-75),deg_to_rad(85))
+					game.get_viewport().set_input_as_handled()
+					return
 	if game.pending_ground_spell!="":
 		if event is InputEventMouseMotion or event is InputEventScreenDrag:
 			game._move_spell_preview(event.position)
@@ -229,8 +243,11 @@ func hud_action(name: String):
 						break
 			if id!="" and not record.is_empty():
 				game._begin_combat_targeting(id,"Mobile",record)
-	elif name == "Zoom In" or name == "Zoom Out":
+	elif name == "Camera View":
 		if not game.pc_mode and is_instance_valid(game.camera):
+			game.set_first_person(not game.first_person)
+	elif name == "Zoom In" or name == "Zoom Out":
+		if not game.pc_mode and is_instance_valid(game.camera) and not game.first_person:
 			game.camera_ortho_size=clampf(game.camera_ortho_size+(-1.5 if name=="Zoom In" else 1.5),6.0,24.0)
 			game.camera.size=game.camera_ortho_size
 			game._save_camera_preferences()

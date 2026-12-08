@@ -63,6 +63,9 @@ func set_first_person(enabled: bool) -> void:
 	game.first_person = enabled
 	_save_camera_preferences()
 	game.camera.projection = Camera3D.PROJECTION_PERSPECTIVE if enabled or game.pc_mode else Camera3D.PROJECTION_ORTHOGONAL
+	if is_instance_valid(game.hud) and not game.pc_mode:
+		game.hud.mobile_first_person=enabled
+		game.hud.queue_redraw()
 	# Originals are restored when returning to third person. Character rigs,
 	# textures and animation resources are never altered on disk.
 	for entry in first_person_meshes:
@@ -111,7 +114,7 @@ func _first_person_body_mesh(original: ArrayMesh) -> ArrayMesh:
 	return result
 
 func update_camera()->void:
-	if game.pc_mode:
+	if game.pc_mode or game.first_person:
 		game.camera.v_offset = 0.0
 		game.camera.h_offset = 0.0
 		var cam_eye=game.player.position+Vector3.UP*game._camera_eye_height()

@@ -164,7 +164,9 @@ func _build_scene():
 		game.camera_ortho_size = preferences.camera_size
 		game.pc_camera_distance = preferences.camera_distance
 		game.camera_fov = preferences.camera_fov
-		game.first_person = preferences.camera_first_person if game.pc_mode else false
+		# Camera preference is shared by PC and Android; new mobile mode reuses
+		# the existing eye-height and skinned head-occlusion camera implementation.
+		game.first_person = preferences.camera_first_person
 	if game.testing_branch_room and game.pc_mode:
 		# The small testing arena owns its camera framing; never overwrite
 		# the player's forest camera settings or save these values globally.
@@ -343,7 +345,7 @@ func _build_scene():
 	game.camera = Camera3D.new()
 	game.add_child(game.camera)
 	game.camera.current = true
-	game.camera.projection = Camera3D.PROJECTION_PERSPECTIVE if game.pc_mode else Camera3D.PROJECTION_ORTHOGONAL
+	game.camera.projection = Camera3D.PROJECTION_PERSPECTIVE if game.pc_mode or game.first_person else Camera3D.PROJECTION_ORTHOGONAL
 	game.camera.fov = game.camera_fov
 	game.camera.size = game.camera_ortho_size
 	game.camera.rotation = Vector3(-deg_to_rad(game.camera_angle), game.yaw, 0)
@@ -355,6 +357,7 @@ func _build_scene():
 	game.hud = preload("res://hud.gd").new()
 	game._sync_crouch_stance()
 	game.hud.pc_mode = game.pc_mode
+	game.hud.mobile_first_person=game.first_person
 	game.hud.testing_branch_room=game.testing_branch_room
 	game.hud.set_primary_action(game.active_combat_action,game.player_weapon_item if game.active_combat_action=="Weapon Attack" else "")
 	ui.add_child(game.hud)

@@ -9,6 +9,7 @@ const TEAL = Color("#0b292e")
 var stick := Vector2.ZERO
 var finger := -1
 var toggles := {}
+var mobile_first_person:bool=false
 var font: Font = ThemeDB.fallback_font
 var hud_text := "FORESTS OF HELL"
 var combat_status := "HP 20/20   AC 10"
@@ -141,7 +142,8 @@ func touch_layout() -> Dictionary:
 		"Lock":Rect2(w-margin-350.0,margin,74.0,56.0),
 		"A":Rect2(w-margin-268.0,margin,74.0,56.0),
 		"Zoom In":Rect2(margin,margin+45.0,78.0,54.0),
-		"Zoom Out":Rect2(margin+86.0,margin+45.0,78.0,54.0)}
+		"Zoom Out":Rect2(margin+86.0,margin+45.0,78.0,54.0),
+		"Camera View":Rect2(margin+172.0,margin+45.0,110.0,54.0)}
 	if loot_available:
 		controls["Loot"]=Rect2(right_x,combat_top_y-clampf(button_h*0.64,52.0,70.0)-gap,button_w*2.0+gap,clampf(button_h*0.64,52.0,70.0))
 	return controls
@@ -160,7 +162,7 @@ func _draw() -> void:
 	for i in range(4):
 		diamond(joy+Vector2.RIGHT.rotated(i*PI/2)*radius,clampf(radius*0.07,5.0,9.0))
 	draw_circle(joy+stick*joystick_deadzone(),radius*0.39,Color("#a2d6c5"))
-	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Zoom In":"+","Zoom Out":"−"}
+	var glyphs := {"Loot":"SEARCH","Inventory":"Inventory","Pause":"Pause","Lock":"LOCK","A":"AUTO","Zoom In":"+","Zoom Out":"−","Camera View":"3RD" if mobile_first_person else "1ST"}
 	for key in buttons:
 		var r:Rect2=buttons[key]
 		plate(r,clampf(minf(r.size.x,r.size.y)*0.16,7,16),toggles.get(key,false) or key=="Attack")
@@ -172,7 +174,7 @@ func _draw() -> void:
 			label_at(key,
 				Rect2(r.position+Vector2(0,r.size.y*0.52),Vector2(r.size.x,r.size.y*0.43)),clampi(roundi(r.size.y*0.21),16,22))
 		else:
-			label_at(glyphs.get(key,key),r,clampi(roundi(r.size.y*0.37),17,24))
+			label_at(glyphs.get(key,key),r,clampi(roundi(r.size.y*0.28),15,24) if key=="Camera View" else clampi(roundi(r.size.y*0.37),17,24))
 	_draw_shared_hud()
 
 func _minimal_plate(r:Rect2,cut:float,stroke:Color=Color("#cfad93"))->void:

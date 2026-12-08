@@ -201,6 +201,11 @@ func switch_to(id:String)->bool:
     game.model_index=0
     var visual:String=game._player_asset()
     game.player=game.scene_builder.body(destination,visual,Color.BEIGE)
+    # A first-person camera filters the current actor's head mesh. New heroes
+    # have different originals, so discard references to the old hero before
+    # applying first-person occlusion to the newly spawned character.
+    game.player_camera.first_person_meshes.clear()
+    if game.first_person:game.set_first_person(true)
     game.hub_scenery.set("stream_target",game.player)
     game.inventory_equipment._refresh_equipped_abilities(game.INVENTORY.new().equipped_id("Body"))
     game._refresh_player_armor_speed()

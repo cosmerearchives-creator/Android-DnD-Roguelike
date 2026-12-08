@@ -438,14 +438,14 @@ func _elf_staff()->void:
     add_child(idle_reference)
     var report:Dictionary=IDLE_RETARGET.install(elf_actor,idle_reference)
     idle_reference.free()
-    if not bool(report.get("ok",false)) or not animator.has_animation("origin_retarget/Idle_03"):
+    if not bool(report.get("ok",false)) or not animator.has_animation("origin_retarget/Idle_10"):
         push_error("HUB_ASSET_GATE: Vaelith original-source idle retarget failed "+str(report))
         return
     for mapped in report.get("reports",[]):
         if not mapped.get("unmapped_track_bones",[]).is_empty():
             push_error("HUB_ASSET_GATE: Vaelith idle source bone map incomplete")
             return
-    animator.play("origin_retarget/Idle_03")
+    animator.play("origin_retarget/Idle_10")
     print("HUB_VAELITH_ORIGINAL_IDLE_RETARGET_OK bones=",skeleton.get_bone_count())
 
 func _portal_and_bounty()->void:
