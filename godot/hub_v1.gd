@@ -12,8 +12,6 @@ const WORKSHOP_PATH="res://assets/hub_v1/workshop.glb"
 const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const HOUSE_PATH="res://assets/hub_v1/house.glb"
 const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
-const PASTURE_COW_PATH="res://assets/hub_v1/farm_cow_source.glb"
-const HAY_WAGON_PATH="res://assets/hub_v1/hay_wagon_source.glb"
 const PORTAL_OFF_PATH="res://assets/hub_v1/portal_altar_off.glb"
 const PORTAL_ON_PATH="res://assets/hub_v1/portal_altar_on.glb"
 const BOUNTY_BOARD_PATH="res://assets/hub_v1/bounty_board.glb"
@@ -62,7 +60,6 @@ var stream_target:Node3D
 var _stream_elapsed:float=0.0
 var _blacksmith_loaded:bool=false
 var _merchant_loaded:bool=false
-var _farm_loaded:bool=false
 const STREAM_IN_RADIUS:float=19.0
 const STREAM_OUT_RADIUS:float=26.0
 const DRAW_DISTANCE=preload("res://draw_distance_settings.gd")
@@ -84,8 +81,7 @@ func _preferred_stream_groups(player_position:Vector3)->Array[String]:
     var options:Array[Dictionary]=[]
     for entry in [
         {"id":"blacksmith","position":Vector3(29,0,0)},
-        {"id":"merchant","position":Vector3(-29,0,-7)},
-        {"id":"farm","position":Vector3(-8,0,29)}
+        {"id":"merchant","position":Vector3(-29,0,-7)}
     ]:
         var direction:Vector3=entry.position-player_position
         direction.y=0.0
@@ -107,7 +103,7 @@ func _ready()->void:
         _boundary_fence()
         if not mobile_streaming_enabled:
             _buildings()
-            _merchant_and_farm()
+            _merchant_house()
         _training_dummies()
         if not mobile_streaming_enabled:
             _blacksmith()
@@ -123,7 +119,7 @@ func _ready()->void:
     _terrain()
     _boundary_fence()
     _buildings()
-    _merchant_and_farm()
+    _merchant_house()
     _training_dummies()
     _blacksmith()
     _elf_staff()
@@ -169,10 +165,9 @@ func _terrain()->void:
     _path("SmithyApproach",Vector3(13,0.008,-2),Vector2(30,3.4),Vector2(19,2))
     _path("SmithyBranch",Vector3(29,0.010,-3),Vector2(3.3,11.6),Vector2(2,8))
     _path("HomeBranch",Vector3(29,0.012,6),Vector2(3.3,9.5),Vector2(2,6))
-    # South-west pasture and western merchant correspond to the approved
-    # annotated hub layout; the existing blacksmith positions are unchanged.
+    # Keep the merchant approach. The entire former livestock farm and its
+    # connecting dirt path are intentionally absent as of v0.3.291.
     _path("MerchantApproach",Vector3(-15,0.009,-3),Vector2(28,3.3),Vector2(18,2))
-    _path("CattlePastureApproach",Vector3(-8,0.009,11.4),Vector2(3.3,21),Vector2(2,14))
     # One full generated dirt tile directly beneath the workshop; source textures unchanged.
     _path("BlacksmithWorkshopDirtFoundation",Vector3(29,0.013,-10),Vector2(6.9,6.7),Vector2(4.53,4.40))
 
@@ -298,10 +293,6 @@ func _buildings()->void:
     add_child(home)
     _static_box(self,"BlacksmithHouseCollider",Vector3(29,2.30,11.5),Vector3(6.386,4.591,5.954))
 
-func _merchant_and_farm()->void:
-    _merchant_house()
-    _farm()
-
 func _merchant_house()->void:
     # Keep world.gd in charge of the player, camera, UI and gameplay state.
     var merchant:Node3D=(load(MERCHANT_HOUSE_PATH) as PackedScene).instantiate() as Node3D
@@ -311,105 +302,6 @@ func _merchant_house()->void:
     add_child(merchant)
     # Converted FBX was uniformly normalized to 6.6m maximum span.
     _static_box(self,"MerchantHouseCollider",Vector3(-29,2.31,-7),Vector3(6.20,4.62,6.70))
-
-func _farm()->void:
-    var pasture:=Node3D.new()
-    pasture.name="CattleFarmland"
-    add_child(pasture)
-    var center:=Vector3(-8,0,29)
-    var span_x:int=11
-    var span_z:int=8
-    var width:float=float(span_x)*TILE_METERS
-    var depth:float=float(span_z)*TILE_METERS
-    var xmin:float=center.x-width*0.5
-    var xmax:float=center.x+width*0.5
-    var zmin:float=center.z-depth*0.5
-    var zmax:float=center.z+depth*0.5
-    var fence_mesh:=_fence_mesh()
-    var fence:=Node3D.new()
-    fence.name="CowPastureFence"
-    pasture.add_child(fence)
-    for side in 4:
-        var side_length:int=span_x if side<2 else span_z
-        var instancing:=MultiMesh.new()
-        instancing.transform_format=MultiMesh.TRANSFORM_3D
-        instancing.mesh=fence_mesh
-        instancing.instance_count=side_length
-        for i in side_length:
-            var mid:float=(float(i)+0.5)*TILE_METERS
-            var pos:=Vector3(xmin+mid,0,zmin) if side==0 else Vector3(xmin+mid,0,zmax) if side==1 else Vector3(xmin,0,zmin+mid) if side==2 else Vector3(xmax,0,zmin+mid)
-            var basis:=Basis.IDENTITY if side<2 else Basis(Vector3.UP,PI*0.5)
-            instancing.set_instance_transform(i,Transform3D(basis,pos))
-        var group:=MultiMeshInstance3D.new()
-        group.name=["North","South","West","East"][side]+"CowFence"
-        group.multimesh=instancing
-        fence.add_child(group)
-    # Four inexpensive collision walls close the pen around all three cows.
-    _static_box(fence,"NorthCowFenceCollider",Vector3(center.x,0.74,zmin),Vector3(width,1.48,0.23))
-    _static_box(fence,"SouthCowFenceCollider",Vector3(center.x,0.74,zmax),Vector3(width,1.48,0.23))
-    _static_box(fence,"WestCowFenceCollider",Vector3(xmin,0.74,center.z),Vector3(0.23,1.48,depth))
-    _static_box(fence,"EastCowFenceCollider",Vector3(xmax,0.74,center.z),Vector3(0.23,1.48,depth))
-    var cow_places:=[Vector3(-12.2,0,26.1),Vector3(-5.3,0,28.4),Vector3(-10.2,0,32)]
-    var clips:=["cattle_idle","cattle_idle01","cattle_idle02"]
-    for i in 3:
-        var cow:Node3D=(load(PASTURE_COW_PATH) as PackedScene).instantiate() as Node3D
-        cow.name="PastureCow%d" % (i+1)
-        pasture.add_child(cow)
-        var rig:=_find_skinned_rig(cow)
-        var player:=cow.find_child("AnimationPlayer",true,false) as AnimationPlayer
-        if rig==null or rig.get_bone_count()!=33 or player==null:
-            push_error("COW_ASSET_GATE: supplied 33-bone source rig missing on "+cow.name)
-            continue
-        for name in ["cattle_Frun","cattle_Fwalk","cattle_alert","cattle_dead","cattle_idle","cattle_idle01","cattle_idle02"]:
-            if not player.has_animation(name):
-                push_error("COW_ASSET_GATE: missing original source animation "+name)
-                return
-        var bounds:=_source_mesh_bounds(cow)
-        var horizontal:=maxf(bounds.size.x,bounds.size.z)
-        if horizontal<=0.0:
-            push_error("COW_ASSET_GATE: original mesh has no usable bounds")
-            return
-        cow.scale=Vector3.ONE*(2.7/horizontal)
-        cow.position=cow_places[i]+Vector3(0,-bounds.position.y*cow.scale.y,0)
-        cow.rotation_degrees.y=[-35.0,105.0,225.0][i]
-        # Duplicate source clip only to make a looping static ambient idle.
-        # The original animation library, skin and every source bone stay intact.
-        var animated:=player.get_animation(clips[i]).duplicate(true) as Animation
-        animated.loop_mode=Animation.LOOP_LINEAR
-        var lib:=AnimationLibrary.new()
-        lib.add_animation("PastureIdle",animated)
-        if player.add_animation_library("Pasture",lib)!=OK:
-            push_error("COW_ASSET_GATE: could not install looping source idle")
-            return
-        player.play("Pasture/PastureIdle")
-        player.seek(float(i)*0.43,true)
-    var wagon:Node3D=(load(HAY_WAGON_PATH) as PackedScene).instantiate() as Node3D
-    wagon.name="HayWagonNearPasture"
-    pasture.add_child(wagon)
-    var wagon_bounds:=_source_mesh_bounds(wagon)
-    var wagon_horizontal:=maxf(wagon_bounds.size.x,wagon_bounds.size.z)
-    if wagon_horizontal<=0.0:
-        push_error("HAY_WAGON_ASSET_GATE: original wagon mesh has no usable bounds")
-        return
-    wagon.scale=Vector3.ONE*(3.4/wagon_horizontal)
-    wagon.position=Vector3(-8,0,38.8)+Vector3(0,-wagon_bounds.position.y*wagon.scale.y,0)
-    wagon.rotation_degrees.y=90
-    _static_box(pasture,"HayWagonCollider",Vector3(-8,0.8,38.8),Vector3(3.7,1.6,2.0))
-    print("HUB_MERCHANT_FARMLAND_READY house=1 cows=3 fenced=11x8 hay_wagon=1 cow_bones=33")
-
-func _source_mesh_bounds(actor:Node3D)->AABB:
-    var minimum:=Vector3(INF,INF,INF)
-    var maximum:=Vector3(-INF,-INF,-INF)
-    for mesh_node in actor.find_children("*","MeshInstance3D",true,false):
-        var part:=mesh_node as MeshInstance3D
-        var tr:=actor.global_transform.affine_inverse()*part.global_transform
-        for k in 8:
-            var point:Vector3=tr*part.get_aabb().get_endpoint(k)
-            minimum=minimum.min(point)
-            maximum=maximum.max(point)
-    if not is_finite(minimum.x):
-        return AABB()
-    return AABB(minimum,maximum-minimum)
 
 func _find_skinned_rig(actor:Node)->Skeleton3D:
     return actor.find_child("Skeleton3D",true,false) as Skeleton3D
@@ -721,11 +613,6 @@ func _stream_distant_hub()->void:
         _merchant_loaded=false
         released_previous_group=true
         print("HUB_MOBILE_UNLOAD merchant")
-    if _farm_loaded and (pos.distance_to(Vector3(-8,0,29))>stream_unload_radius or not desired.has("farm")):
-        _release_distant_group(["CattleFarmland"])
-        _farm_loaded=false
-        released_previous_group=true
-        print("HUB_MOBILE_UNLOAD farm")
     # Give Godot an entire frame to dispose of queued scene nodes before
     # opening another group's high-resolution source textures.
     if released_previous_group:
@@ -743,11 +630,6 @@ func _stream_distant_hub()->void:
         _merchant_loaded=true
         print("HUB_MOBILE_LOAD merchant static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
         return
-    if not _farm_loaded and desired.has("farm"):
-        _farm()
-        _farm_loaded=true
-        print("HUB_MOBILE_LOAD farm static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
-
 func _process(delta:float)->void:
     if scenery_only:
         if mobile_streaming_enabled:

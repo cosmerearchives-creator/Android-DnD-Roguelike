@@ -795,3 +795,7 @@ User approved a 20–100 m per-device draw-distance slider, starting about 40 m 
 ## 2026-12-08 — APPROVED: temporarily disable LOS-based visual hiding
 
 Enemy and object models should not vanish solely due to player sight/occlusion or camera direction. Temporarily bypass the historical rendering visibility filter while retaining separate combat LOS/cover rules and mobile memory-safe distance streaming. Investigate oversized active assets (especially 8K farm cow textures, cow GLB, wagon and maul) with measured evidence before proposing any asset quality changes. See docs/enemy-visibility-and-memory-v291.md.
+
+## 2026-12-08 — APPROVED and implemented for v0.3.291: Remove entire livestock farm
+
+The user directed full removal of the farm section, not a model optimization. Remove cows, hay wagon, pasture fence and collisions, pasture approach dirt path, and all farm scene streaming/instantiation. Keep the general hub perimeter fence, merchant/blacksmith, portal, Vae, quest board and existing background ground. Preserve original source asset files but do not load them. Keep cached character/environment packs reusable rather than re-exporting for a non-runtime historical asset registry edit. Runtime authority: `godot/hub_v1.gd`; historical `godot/assets/hub_v1/active_hub_models.json` is a preserved snapshot, not current runtime truth. Verification: `docs/enemy-visibility-and-memory-v291.md`.

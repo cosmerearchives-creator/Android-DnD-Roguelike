@@ -733,3 +733,5 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 - Enemy body and mobile visual meshes no longer disappear due to line-of-sight, darkness, stealth or mobile distant animation sleep. Combat targeting/cover rules and reduced distant animation CPU use remain unchanged.
 - Mobile hub heavy scenery is selected by proximity instead of camera facing, while retaining RAM-based group caps and distance streaming. Added Android enemy-visibility and camera-turn regression gates.
 - Asset/memory audit identifies farm cows, large cow textures, hay wagon and maul as high-cost sources; verified previous phone low-memory kill and headless memory measurements. No source asset quality was reduced. Details: docs/enemy-visibility-and-memory-v291.md.
+
+- Same-release follow-up: **Removed the entire hub farm** (three cows, hay wagon, pasture fencing/colliders, pasture dirt path and farm streaming). Merchant, blacksmith, Vae, portal and perimeter fence remain. Tests confirm former farm coordinates contain no farm models; original cow/wagon source assets remain archived and are no longer loaded, preserving cached content packs.

@@ -80,7 +80,9 @@ func _run()->void:
     for name in ["BlacksmithWorkshop","MerchantHouse","CattleFarmland"]:
         if hub.get_node_or_null(name)!=null:present+=1
     if present!=1:
-        fail("40m preload must show one forward heavy hub group at spawn, not "+str(present));return
+        fail("40m preload must show one heavy hub group at spawn, not "+str(present));return
+    if hub.get_node_or_null("CattleFarmland")!=null or hub.get_node_or_null("CattlePastureApproach")!=null:
+        fail("removed livestock farm or approach path still present");return
     var resident_mb:int=roundi(OS.get_static_memory_usage()/1048576.0)
     if resident_mb>1800:
         fail("heavy hub memory unexpectedly exceeds 1800MB: "+str(resident_mb));return

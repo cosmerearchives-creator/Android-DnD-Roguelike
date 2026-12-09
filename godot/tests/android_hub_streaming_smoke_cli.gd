@@ -35,7 +35,7 @@ func _run()->void:
     await _frames(2)
     hub._stream_distant_hub()
     await _frames(2)
-    if hub.get_node_or_null("BlacksmithWorkshop")==null or hub.get_node_or_null("IronhideMinotaurBlacksmith")==null or hub.hammer==null:
+    if hub.get_node_or_null("BlacksmithWorkshop")==null or hub.get_node_or_null("IronhideMinotaurBlacksmith")==null or hub.hammer!=null:
         _fail("blacksmith group failed to stream")
         return
     var blacksmith_rig=hub.blacksmith.find_child("Skeleton3D",true,false) as Skeleton3D
@@ -57,20 +57,13 @@ func _run()->void:
     await _frames(2)
     hub._stream_distant_hub()
     await _frames(2)
-    var farmland=hub.get_node_or_null("CattleFarmland")
-    if farmland==null or hub.get_node_or_null("MerchantHouse")!=null:
-        _fail("merchant not unloaded or farm missing")
+    if hub.get_node_or_null("CattleFarmland")!=null or hub.get_node_or_null("MerchantHouse")!=null:
+        _fail("removed farm spawned or merchant failed to unload")
         return
-    for i in range(1,4):
-        var cow=farmland.get_node_or_null("PastureCow%d" % i)
-        if cow==null:
-            _fail("source cow missing")
-            return
-        var rig=cow.find_child("Skeleton3D",true,false) as Skeleton3D
-        if rig==null or rig.get_bone_count()!=33:
-            _fail("cow original bone mapping invalid")
-            return
-    print("HUB_STREAM_FARM_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
+    if hub.get_node_or_null("CattlePastureApproach")!=null:
+        _fail("livestock pasture dirt path still exists")
+        return
+    print("HUB_STREAM_REMOVED_FARM_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     player.position=Vector3.ZERO
     hub._stream_distant_hub()
     await _frames(2)

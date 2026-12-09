@@ -64,17 +64,22 @@ func _run()->void:
     await _frames(2)
     scenery._stream_distant_hub()
     await _frames(2)
-    if scenery.get_node_or_null("CattleFarmland")==null or scenery.get_node_or_null("MerchantHouse")!=null:
-        _fail("native farmland load or merchant unload failed")
+    # The entire former livestock farm was removed; approaching its old
+    # coordinates must never instantiate cows, fences, hay or farm ground.
+    if scenery.get_node_or_null("CattleFarmland")!=null or scenery.get_node_or_null("MerchantHouse")!=null:
+        _fail("former farm area unexpectedly spawned scenery or retained merchant")
         return
-    print("WORLD_HUB_STREAM_FARM_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
+    if scenery.get_node_or_null("CattlePastureApproach")!=null:
+        _fail("former pasture dirt path was not removed")
+        return
+    print("WORLD_HUB_STREAM_FARM_REMOVED_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     world.player.global_position=Vector3.ZERO
     scenery._stream_distant_hub()
     await _frames(2)
     scenery._stream_distant_hub()
     await _frames(2)
     if scenery.get_node_or_null("CattleFarmland")!=null:
-        _fail("native farm failed to unload")
+        _fail("removed farm reappeared after returning to spawn")
         return
     print("WORLD_HUB_STREAM_PASS initial_mb=",initial_mb," final_mb=",roundi(OS.get_static_memory_usage()/1048576.0)," selected_player=",world.player.name)
     quit(0)

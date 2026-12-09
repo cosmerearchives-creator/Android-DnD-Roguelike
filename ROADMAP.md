@@ -540,3 +540,7 @@ Extracted origin actions, spellbook, spell targeting/effects, player status/comb
 
 ## 2026-12-07 - Local goblin bounty baseline
 Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry -> three separated randomized native goblins -> three-second completion return -> hub portal landing/OFF. Accepted/partial progress and normal HP/resources persist. Both supplied GLBs byte-identical; all 28 joints/skin mappings, three source clips/56 tracks each, and all original 2048px texture channels verified in standalone GPU asset checks. Full quest normal-attack flow, regression checks and Gnome full-game save/reload passed. Local Goblin Bounty Baseline build only; no GitHub/version change. Future unlock triggers/rewards undefined; physical Android unverified. See docs/goblin-bounty-baseline.md.
+
+## 2026-12-08 — Farm removed from hub
+
+v0.3.291 removes all runtime livestock/pasture structures, original asset files retained for reuse. No farm replacement requested. Remaining work: actual Android RAM/FPS validation and additional hotspot triage if the phone still experiences low-memory terminations. Detailed test evidence in `docs/enemy-visibility-and-memory-v291.md`.

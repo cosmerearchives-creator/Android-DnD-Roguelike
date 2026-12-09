@@ -28,27 +28,20 @@ func _run()->void:
     if hub.get("player")==null or hub.get("camera")==null or hub.get("hud")==null:
         _fail("world player/camera/HUD missing")
         return
-    for name in ["BlacksmithWorkshop","BlacksmithHouse","MerchantHouse","CattleFarmland","IronhideMinotaurBlacksmith","VaelithAstralElf","ArcanePortalNearVaelith","BountyBoardCartographersShrine","TrainingDummies"]:
+    for name in ["BlacksmithWorkshop","BlacksmithHouse","MerchantHouse","IronhideMinotaurBlacksmith","VaelithAstralElf","ArcanePortalNearVaelith","BountyBoardCartographersShrine","TrainingDummies"]:
         if scenery.get_node_or_null(name)==null:
             _fail("hub node missing "+name)
             return
-    var cows:=scenery.get_node("CattleFarmland")
-    for index in range(1,4):
-        var cow=cows.get_node_or_null("PastureCow%d" % index)
-        if cow==null:
-            _fail("cow missing "+str(index))
-            return
-        var rig=cow.find_child("Skeleton3D",true,false) as Skeleton3D
-        if rig==null or rig.get_bone_count()!=33:
-            _fail("cow source rig changed")
-            return
+    if scenery.get_node_or_null("CattleFarmland")!=null or scenery.get_node_or_null("CattlePastureApproach")!=null:
+        _fail("removed livestock farm or its path remains in hub")
+        return
     var minotaur=scenery.get_node("IronhideMinotaurBlacksmith")
     var source_rig=minotaur.find_child("Skeleton3D",true,false) as Skeleton3D
     if source_rig==null or source_rig.get_bone_count()!=28:
         _fail("minotaur source rig mismatch")
         return
-    if scenery.hammer==null or scenery.hammer.name!="TwoHandedMaul":
-        _fail("blacksmith maul not attached")
+    if scenery.hammer!=null:
+        _fail("retired blacksmith hand-held maul unexpectedly attached")
         return
     if scenery.portal_off_model==null or scenery.portal_on_model==null:
         _fail("portal models missing")
@@ -56,5 +49,5 @@ func _run()->void:
     if not scenery.portal_off_model.visible or scenery.portal_on_model.visible:
         _fail("portal default state changed")
         return
-    print("ANDROID_HUB_MEMORY_PASS all hub models, 33-bone cows, 28-bone minotaur, original maul, portal states, world player and HUD ready; elapsed_ms=",Time.get_ticks_msec()-start," static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
+    print("ANDROID_HUB_MEMORY_PASS farm removed, remaining hub models, 28-bone minotaur, source rig and portal states, world player and HUD ready; elapsed_ms=",Time.get_ticks_msec()-start," static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
     quit(0)

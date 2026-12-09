@@ -623,3 +623,7 @@ The v0.3.290 draw-distance control offers 20–100 m and trades scenery residenc
 ## 2026-12-08 — Active mobile farm memory hotspot and visibility follow-up
 
 v0.3.291 removes rendering-only line-of-sight/animation-sleep hiding, not resource-budget group streaming or physically occluded geometry. A prior real Galaxy A15 lmkd killed the game near 1.5 GiB process RSS. In isolated headless hub tests, farm group raised static allocation from about 601 MiB to 1,180 MiB. Farm cow source color texture is 8192×8192; high-cost cow, wagon, maul allocations have been measured, but exact on-device GPU/RSS attribution remains pending. Existing high-quality models are not downscaled. See docs/enemy-visibility-and-memory-v291.md.
+
+## 2026-12-08 — Superseding farm hotspot note (v0.3.291)
+
+The prior note identifying the farm as an active RAM hotspot is historical: **the entire farm is no longer instantiated by the game**. Archived cow/texture/wagon files still exist in legacy packs for cache stability; they no longer load into hub RAM. Normal and streamed hub smoke tests show the former farm region empty, while the blacksmith and merchant remain. Headless static memory for the normal full integrated hub measured about 797 MiB after removal; physical Galaxy A15 memory/thermal performance and installed APK verification remain pending. Blacksmith and other remaining player/guide assets still consume RAM, and very high draw distances can increase simultaneous model residency.

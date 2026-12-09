@@ -834,3 +834,7 @@ SOURCE-CONNECTED / LOCAL TESTED: Device-local Settings > Performance slider 20�
 ## 2026-12-08 — v0.3.291 source/test status: LOS visuals and asset memory audit
 
 SOURCE IMPLEMENTED and ISOLATED GODOT TEST PASSED: enemy render visibility disconnected from old sight rules; mobile animation throttling no longer hides creatures; mobile hub group selection independent of camera orientation. Regression tests `mobile_enemy_visibility_v291_smoke_cli.gd`, updated `mobile_draw_distance_v290_smoke_cli.gd`, and existing scenery baseline passed before release. Hardware memory attribution remains incomplete. Only signed hosted artifacts plus release tracker establish final publication; see docs/enemy-visibility-and-memory-v291.md for evidence/limitations.
+
+## 2026-12-08 — Same-release scope addition: hub farm removed
+
+SOURCE IMPLEMENTED and isolated SMOKE VERIFIED: removed cow GLB instantiation (three cows), hay wagon, pasture fence and four collision walls, dirt approach, farm runtime streaming group and helper. Retained original source files for fidelity and cached pack reuse; the previous `active_hub_models.json` is a historical snapshot. Current integration tests `hub_no_farm_v291_smoke_cli.gd`, `android_hub_world_streaming_smoke_cli.gd`, `mobile_draw_distance_v290_smoke_cli.gd`, `android_hub_streaming_smoke_cli.gd`, `android_hub_memory_loading_smoke_cli.gd`, and merchant PBR check pass. Await published binaries before marking PUBLISHED_VERIFIED. Details `docs/enemy-visibility-and-memory-v291.md`.
