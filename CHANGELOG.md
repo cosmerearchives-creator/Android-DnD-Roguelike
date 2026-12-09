@@ -9,6 +9,15 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Android optimization (2026-12-09; candidate after v0.3.297)
+
+- Applied the supplied `0001-Mobile-perf-phone-forest-shadows-off-on-low-presets-.patch` through `git am`; re-staged its exact changes so the mandatory one-take publisher could make the final release commit from synchronized `main`. Windows Git long-path handling was enabled locally to accommodate the generated companion `.import` filenames. In Eclipsed Wilds, Android phones disable directional sun shadows on lower-quality presets; only Balanced and Quality keep them, limited to 24 m. PC shadows remain at 42 m.
+- Explicit one-task-only permission: create Android-only downsized texture companion files under `godot/mobile_textures/` using the existing export plug-in and manifest. Dry run identified 329 oversized textures: approximately 1,357 MB of original source images and 196 MB of generated mobile copies. 1024 px cap for weapons/appearance; 2048 px otherwise. Neither meshes nor original textures were changed.
+- Godot generated companion `.import` files; aligned mobile import parameters with originals (304 initial mismatches corrected across 375 manifest-linked asset images). Added a targeted `.gitignore` exception so new Android `.import` settings can be versioned and reproduced.
+- Verified unchanged original asset bytes/import settings against the previously recorded provenance. Updating the approved provenance record for the new mobile companions does not waive checks; the asset scope and provenance gates remain active.
+- Decision: no mesh, rig, skeleton, bone-map, animation or Windows texture modifications; large GLBs remain future work pending separate authorization. Physical Android FPS, gameplay smoothness and visual-quality gates are **implemented/unverified**, not passed. APK-size measurement is determined by signed build comparison, not source PNG/JPG sizes.
+
+
 ## v0.3.279 â€” 2026-12-06 â€” Six-character origin onboarding, Unknown Sea Elf and playable creator handoff
 
 - Introduce a full-screen grass origin-selection scene with six original source models, seated around five user-supplied stone benches, three-column character portraits, and shared black/gold creation UI. The sixth model is the newly supplied Sapphire Tide Enchantress, labeled **Unknown Sea Elf**; keep all 28 supplied bones, walking/running clips, three embedded PNG textures and original GLB unchanged, with audited rest-pose-aware sitting/standing/idle retargeting.

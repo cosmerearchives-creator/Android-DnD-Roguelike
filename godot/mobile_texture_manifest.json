@@ -101,45 +101,45 @@
     },
     "res://assets/hub_v1/farm_cow_source_normal.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_normal.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "6c9bfb9f0577a052dbd8e4bb293071cba435474bc6112a99c21bb2c9f1b3d184",
-      "bytes": 13804338
+      "width": 2048,
+      "height": 2048,
+      "sha256": "ebcca4c65b636f498cca1677dbfa057cb98a43f63c8a8bf82105a3f75c841055",
+      "bytes": 3991537
     },
     "res://assets/hub_v1/farm_cow_source_texture_0.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_texture_0.png",
-      "width": 8192,
-      "height": 8192,
-      "sha256": "fdd88b9bcc59c8e324ed3571f94e8692805d43e88018de483ec44f04ea0a1af7",
-      "bytes": 53635829
+      "width": 2048,
+      "height": 2048,
+      "sha256": "104d996303ec6bf1ec7088d39624668aa631a3582002451954ccde628918b625",
+      "bytes": 4786457
     },
     "res://assets/hub_v1/farm_cow_source_texture_0_metallic_roughness.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/farm_cow_source_texture_0_metallic_roughness.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "c6977d37164958d74a6871e16f85abf008258875b7e1b928c7af2923e755d11a",
-      "bytes": 5403289
+      "width": 2048,
+      "height": 2048,
+      "sha256": "cb4cbeb343460604fe10e8f0f9f43fb7f1dd0dc9c785f4fb2cfbba07aebd213c",
+      "bytes": 1424380
     },
     "res://assets/hub_v1/hay_wagon_source_normal.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_normal.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "098e25fe36dd375ffc4b3db146a4eb615cac734461f7df12bbd80c1be5758281",
-      "bytes": 17872167
+      "width": 2048,
+      "height": 2048,
+      "sha256": "0473557a899a4bf3234eda850e68b0ab490c4d8333670f8e4ab487d831499aa6",
+      "bytes": 5446917
     },
     "res://assets/hub_v1/hay_wagon_source_texture_0.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_texture_0.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "216f6a013ddc4353146a4f94cfe68c28a4d8ea0ed5a4a9be9e8d97ddbc6e11ef",
-      "bytes": 19974947
+      "width": 2048,
+      "height": 2048,
+      "sha256": "b2fbecca2ca65cf8c07a929b823390463712ef7415bc7ffed6e2020f7717ac8f",
+      "bytes": 6302026
     },
     "res://assets/hub_v1/hay_wagon_source_texture_0_metallic_roughness.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/hay_wagon_source_texture_0_metallic_roughness.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "ec4f40ad6f4df9d01c6a898c73b5dbc7e590e31d040e7281997546f97f4a7431",
-      "bytes": 5736590
+      "width": 2048,
+      "height": 2048,
+      "sha256": "43709cd710ce8f97fce8e3c2be041fcffe7a384f496e1d961c309d60ace42d18",
+      "bytes": 1683831
     },
     "res://assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture.png",
@@ -206,24 +206,24 @@
     },
     "res://assets/hub_v1/staff_normal.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/staff_normal.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "8b98adc4e6fb37069e60f969d0bad04c2143ddd0ede35289b8f572436c061a67",
-      "bytes": 3012382
+      "width": 2048,
+      "height": 2048,
+      "sha256": "a7663cf34cc6d67eec67cbd926d1e36d405a3bdfefc7a60a88ba28ed05c1d6c8",
+      "bytes": 979847
     },
     "res://assets/hub_v1/staff_texture_0.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/staff_texture_0.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "a53bbe88658aa3b5ba734c483678073f7a4cdc44b5f8d4bbda762ed6801ce574",
-      "bytes": 4009754
+      "width": 2048,
+      "height": 2048,
+      "sha256": "cf1ef1e84d76ed09c81fc1e2e9b79618c75f4f82e4487d0dcb4c0d9e45e6479e",
+      "bytes": 1145848
     },
     "res://assets/hub_v1/staff_texture_0_metallic_roughness.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/staff_texture_0_metallic_roughness.png",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "4fd2f45f44c31e2805a37914a39af0267b5fbd290804025c6456d18669111b36",
-      "bytes": 1998370
+      "width": 2048,
+      "height": 2048,
+      "sha256": "f7546d79fefc9e63939c5f65f23729509a1e90dd8530001cc300468f288a9643",
+      "bytes": 665626
     },
     "res://assets/hub_v1/straw_training_dummy_Image_0.jpg": {
       "mobile": "res://mobile_textures/assets/hub_v1/straw_training_dummy_Image_0.jpg",
@@ -248,10 +248,10 @@
     },
     "res://assets/hub_v1/two_handed_maul_base_color.jpg": {
       "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_base_color.jpg",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "3c4ad9580ca9a63fd5496525f55e0bc3e618749c6fecfcb28954e9aae6d8cf72",
-      "bytes": 10772025
+      "width": 2048,
+      "height": 2048,
+      "sha256": "bab110201ff1cae65a6dafd150594584a8f503d1ed0f4570ee7a238a08b806b7",
+      "bytes": 762765
     },
     "res://assets/hub_v1/two_handed_maul_emissive.jpg": {
       "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_emissive.jpg",
@@ -269,10 +269,10 @@
     },
     "res://assets/hub_v1/two_handed_maul_normal.jpg": {
       "mobile": "res://mobile_textures/assets/hub_v1/two_handed_maul_normal.jpg",
-      "width": 4096,
-      "height": 4096,
-      "sha256": "41b1885fe72c447f3c38dcc67cd2f3db49e3d3d02bea285b1bb98bcc66587283",
-      "bytes": 13606508
+      "width": 2048,
+      "height": 2048,
+      "sha256": "07f4e0a95b87f2691a2e4d39ffcaac910862e079d088d57778b2f8d4758b6dd8",
+      "bytes": 564928
     },
     "res://assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png": {
       "mobile": "res://mobile_textures/assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png",
@@ -497,6 +497,2232 @@
       "height": 2048,
       "sha256": "4c2a8c69a416f6b7f847870f175bf83f776720f717d98004104d47596b3e9ab9",
       "bytes": 4609660
+    },
+    "res://assets/appearance/beard_full_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/beard_full_Image_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "93965b5065aa164f9b2b7b19798c3765255d13c981191fe4e6a024c4b7817ec2",
+      "bytes": 307198
+    },
+    "res://assets/appearance/beard_full_Image_1.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/beard_full_Image_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1b23f30747994e28d4c30ebff5387889f6c5c003fe527cfee5a5a9e8653aeacc",
+      "bytes": 113312
+    },
+    "res://assets/appearance/beard_full_Image_2.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/beard_full_Image_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7ebe8f18741987eae66e4382d40a8845d018c2b54a1399b2dd230f3880f51018",
+      "bytes": 137466
+    },
+    "res://assets/appearance/bugbear_fur_normal.png": {
+      "mobile": "res://mobile_textures/assets/appearance/bugbear_fur_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7eac517e32823ae6502e3b72be04ff071f352b8917ccbc21bf2fe28295684b28",
+      "bytes": 2249480
+    },
+    "res://assets/appearance/Bugbear_Fur_Shell_Mask.png": {
+      "mobile": "res://mobile_textures/assets/appearance/Bugbear_Fur_Shell_Mask.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fffaf8d822ef039ab95c823263b4800bbb016062fe1a3d408685bdaf6afb0148",
+      "bytes": 2561025
+    },
+    "res://assets/appearance/bugbear_fur_tile.png": {
+      "mobile": "res://mobile_textures/assets/appearance/bugbear_fur_tile.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6245988e4308530f57fec31d44aecf5a89ea926b2dff0e7fdf0579a3bfd48ba0",
+      "bytes": 1187813
+    },
+    "res://assets/appearance/Bugbear_Fur_Undercoat_Mask.png": {
+      "mobile": "res://mobile_textures/assets/appearance/Bugbear_Fur_Undercoat_Mask.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "17996ac763f1959bd0cf324d0206c4d7bb3aed4a020ffb5ad0e567e9c13d5d45",
+      "bytes": 2507998
+    },
+    "res://assets/appearance/ears/ear_collection_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bec5e04161e6c2a6e64e43dd4babb04506104bc44506d0d470be7016046ddf2a",
+      "bytes": 254829
+    },
+    "res://assets/appearance/ears/ear_collection_Image_0_4.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_0_4.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "488f4c8a50886de8c4b7d0cbc56686788c87df93716d932d42d1bfda87522710",
+      "bytes": 188850
+    },
+    "res://assets/appearance/ears/ear_collection_Image_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bf659a52c6cd4acc159c91f05c5ba035a47f4129ddd7aeb84b965cbf037884d0",
+      "bytes": 461385
+    },
+    "res://assets/appearance/ears/ear_collection_Image_1_5.png": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_1_5.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "483c1795f5913a71a0a1ed44f9a2a8be4d34db52a39c3a67df00e3caaab4621a",
+      "bytes": 381106
+    },
+    "res://assets/appearance/ears/ear_collection_Image_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e01c720d0a5c67a0f0be4e5c7ce27e41af999a7db9630f2c96b14676c102ba4f",
+      "bytes": 1125405
+    },
+    "res://assets/appearance/ears/ear_collection_Image_2_3.png": {
+      "mobile": "res://mobile_textures/assets/appearance/ears/ear_collection_Image_2_3.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8216ff437d9c3ba583cdefa52017aac38c204942284cacbbedf1ef15062839af",
+      "bytes": 949337
+    },
+    "res://assets/appearance/hair_braid_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_braid_Image_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8063915452bda85403842c968eebeea249d50a91d7abbd45f8da415948213ad6",
+      "bytes": 386873
+    },
+    "res://assets/appearance/hair_braid_Image_1.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_braid_Image_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8f1917cd849233c84902e44b54617103f1c720fd7e503c4f8601a8ff74814e0e",
+      "bytes": 195314
+    },
+    "res://assets/appearance/hair_braid_Image_2.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_braid_Image_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bf6b944a377412869d38f92a958b5b555c6ca0bb34b4c5200f8b9d943c98a2ad",
+      "bytes": 153768
+    },
+    "res://assets/appearance/hair_braid_Image_3.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_braid_Image_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b717a4de36fb08e8b8a0b0a8d6ef5c326fb739dea84418a93a0e1f373cff6243",
+      "bytes": 7956
+    },
+    "res://assets/appearance/hair_short_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_short_Image_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ffd335b60d353a4ece18d14c17937829347002579a9d9ce44fb55f12d8c4b98f",
+      "bytes": 398427
+    },
+    "res://assets/appearance/hair_short_Image_1.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_short_Image_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "209fb5a16c253f29e3abfad43ed64e810590d31e175201aaca873a724837c8c3",
+      "bytes": 156950
+    },
+    "res://assets/appearance/hair_short_Image_2.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_short_Image_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "59ca0d256b8816aa1ef6c141fadfb776605983342687fd2bd0d4805b6a76c5e5",
+      "bytes": 222583
+    },
+    "res://assets/appearance/hair_wavy_Baked_BaseColor.png": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_wavy_Baked_BaseColor.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "64d1060e4615ec95fcb1e246b5a684593d95cb663ed323686cd96be3f50cade5",
+      "bytes": 2019819
+    },
+    "res://assets/appearance/hair_wavy_Baked_Emit.png": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_wavy_Baked_Emit.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "afe7a5f55bc3ca7543beeb54cff546f8bdec56eefc1870edaedc38de685db4b4",
+      "bytes": 191833
+    },
+    "res://assets/appearance/hair_wavy_Baked_MetallicRoughness.png": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_wavy_Baked_MetallicRoughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "35448091ef7805e7fe175e6eed9c7fab187711fd02887af49c86630fed6a9127",
+      "bytes": 876509
+    },
+    "res://assets/appearance/hair_wavy_normal.png": {
+      "mobile": "res://mobile_textures/assets/appearance/hair_wavy_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b1fb2348534f438b2e50cbb406c9359d49fb13d726be30aace5222b3a45fd11d",
+      "bytes": 2256999
+    },
+    "res://assets/appearance/heads/female_goblin_face_normal.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_face_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "24e5403648181db523aa5e53a660c0060f9e83e7f7c7789b57d5e594edd595be",
+      "bytes": 1284225
+    },
+    "res://assets/appearance/heads/female_goblin_face_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_face_texture_0.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bb6bd46ff3e769709ea9abd7a92ca036f0d4b6cc9064b89fccf372c44fc32b4e",
+      "bytes": 1243659
+    },
+    "res://assets/appearance/heads/female_goblin_face_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_face_texture_0_metallic_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0c81e3693d4fedd98bf5b3a63dc845368707574e99ee876301eafd9081634129",
+      "bytes": 536756
+    },
+    "res://assets/appearance/heads/female_goblin_head_body_matched_basecolor.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_head_body_matched_basecolor.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7ef011584f25439e1392efcdef0156984bc88fe512f321dba323b336e807bc22",
+      "bytes": 1355924
+    },
+    "res://assets/appearance/heads/female_goblin_head_only_normal.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_head_only_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "24e5403648181db523aa5e53a660c0060f9e83e7f7c7789b57d5e594edd595be",
+      "bytes": 1284225
+    },
+    "res://assets/appearance/heads/female_goblin_head_only_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_head_only_texture_0.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bb6bd46ff3e769709ea9abd7a92ca036f0d4b6cc9064b89fccf372c44fc32b4e",
+      "bytes": 1243659
+    },
+    "res://assets/appearance/heads/female_goblin_head_only_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/female_goblin_head_only_texture_0_metallic_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0c81e3693d4fedd98bf5b3a63dc845368707574e99ee876301eafd9081634129",
+      "bytes": 536756
+    },
+    "res://assets/appearance/heads/textured/female_dwarf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_dwarf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5a53de93d896f9b4e0927a69015264eb1abaa3c0b13f5e107790eaffd827b056",
+      "bytes": 111714
+    },
+    "res://assets/appearance/heads/textured/female_dwarf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_dwarf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8abf1b6a631ae78da53345a9bee4823f48be1cfb4b382b364311e226fa6b8ba2",
+      "bytes": 345229
+    },
+    "res://assets/appearance/heads/textured/female_dwarf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_dwarf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f8b35ab93c08e840364a39504f9d98c84dc111cd88b8e516ec68f3ab15c82d86",
+      "bytes": 571622
+    },
+    "res://assets/appearance/heads/textured/female_elf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_elf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9a5647f22eaec768d04dfc78c94dc9c70575da21eb756760d672fa59cf987cea",
+      "bytes": 88204
+    },
+    "res://assets/appearance/heads/textured/female_elf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_elf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f6c6f80ad2008b02394766151b5d17f4dda5d13f8c585e07b7018bb82759257a",
+      "bytes": 340194
+    },
+    "res://assets/appearance/heads/textured/female_elf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_elf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0ca3928d309cf37685ae54837f119f50971a85cd888fa9af6abb280bc210ff80",
+      "bytes": 503566
+    },
+    "res://assets/appearance/heads/textured/female_feline_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_feline_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "eeb45e7ec1a34095788eb845bf7998f8678855958dd622f1bd2d976b5cea0c6e",
+      "bytes": 91484
+    },
+    "res://assets/appearance/heads/textured/female_feline_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_feline_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "def81992456b35b3e53abcd30666c2dbe057630ef50cf0af62b8a03ed185729b",
+      "bytes": 344260
+    },
+    "res://assets/appearance/heads/textured/female_feline_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_feline_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "77e639807aba9da04862026c0311d4d6e9571938aeb0ae09835cef9d81ad6d73",
+      "bytes": 435803
+    },
+    "res://assets/appearance/heads/textured/female_firbolg_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_firbolg_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d18d7a4b2d82bf13f32ff9cc32e15342b78849cf17f1d9a9d35ac45c7c67b144",
+      "bytes": 161076
+    },
+    "res://assets/appearance/heads/textured/female_firbolg_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_firbolg_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6aef1235b8c9f3683575ea88f7c87cc0d430f00ebdbc107d88b2fafaf8bf0711",
+      "bytes": 358653
+    },
+    "res://assets/appearance/heads/textured/female_firbolg_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_firbolg_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b8c95ee259e2710a8f3ae834c7eab0b6f5ef4f53cfeb2ec699b85da58be26f60",
+      "bytes": 741412
+    },
+    "res://assets/appearance/heads/textured/female_gith_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gith_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "782c0b5b3d170295c52bfbafd0a40f415e6f604fc455799e6f8500f436a647af",
+      "bytes": 101286
+    },
+    "res://assets/appearance/heads/textured/female_gith_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gith_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "792f2cf1964b901e546f604d1e022d59c7bf0d4366527b66c9fc51de750bb4f0",
+      "bytes": 323807
+    },
+    "res://assets/appearance/heads/textured/female_gith_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gith_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "23031bdbfcc5c9cab60bea2a6c0037693b56cc759ad99b4a12a909ba71c9ce96",
+      "bytes": 506130
+    },
+    "res://assets/appearance/heads/textured/female_gnome_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gnome_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "19857f53e9df78288a4d04dfd340535a4e91f225f642754debd1c9ef722ba7ce",
+      "bytes": 102241
+    },
+    "res://assets/appearance/heads/textured/female_gnome_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gnome_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9e2aaaeed00498885533f650872e205f2301a3a837c0012fdda7c29d542037c5",
+      "bytes": 306360
+    },
+    "res://assets/appearance/heads/textured/female_gnome_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_gnome_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "876eef780c8143592dc48ac50d8908038d3dd8ca9da8a6b72689ab887395f6ea",
+      "bytes": 509912
+    },
+    "res://assets/appearance/heads/textured/female_goblin_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_goblin_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3826b8c233a198c04c0205bcd959442c86a13a7de252549f93e3d52057ba6c97",
+      "bytes": 131128
+    },
+    "res://assets/appearance/heads/textured/female_goblin_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_goblin_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "332e29e9adabf2218454f38383b163d88f5819f9bac1c0e7c8278929b5127404",
+      "bytes": 395432
+    },
+    "res://assets/appearance/heads/textured/female_goblin_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_goblin_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4f97d827ba5d4df384fd89ebce3e891e5fafa7687b597cedbce64f021211fe23",
+      "bytes": 680235
+    },
+    "res://assets/appearance/heads/textured/female_human_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_human_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bbedc2c022f81a7438e16eecff97bab9f7fd5886ce71ce389d800d7d2c8fd004",
+      "bytes": 83357
+    },
+    "res://assets/appearance/heads/textured/female_human_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_human_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4b77f04481d8f93490f864c16d4bdf79908691aa2dd9d1b234dc8a71865fe696",
+      "bytes": 356880
+    },
+    "res://assets/appearance/heads/textured/female_human_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_human_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e69c9730e000053b5cabd7605321fdaf5c65376594ae7e216e9ba0c8064d7007",
+      "bytes": 513638
+    },
+    "res://assets/appearance/heads/textured/female_lupine_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_lupine_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b0a826ea6b553a95761ec3ed927792842b251ab95c6dd1f80ed7967dd29c0e84",
+      "bytes": 145722
+    },
+    "res://assets/appearance/heads/textured/female_lupine_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_lupine_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d68cf32ce6d4a20da1e6c025ef4a9c27c00b3d0aaabcce5b6d61d341f85f10e3",
+      "bytes": 351683
+    },
+    "res://assets/appearance/heads/textured/female_lupine_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_lupine_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ad34d6526c38b22187e86f67eabfe644e755b972e8f56deaeaaf76022206a326",
+      "bytes": 707358
+    },
+    "res://assets/appearance/heads/textured/female_orc_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_orc_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fbb79e4719e674d9b03e1f5574954ad4446e5f555427eefb08f1c9e5f4d0c2d0",
+      "bytes": 128729
+    },
+    "res://assets/appearance/heads/textured/female_orc_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_orc_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a5e23ce8439264c8d5b304f5a27c2e84fb4db4ee2ec940716d17e1cbae37b87a",
+      "bytes": 382366
+    },
+    "res://assets/appearance/heads/textured/female_orc_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_orc_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1bb52f81e1e965082f14a4abc5ba0c119e1aa7db2dcb4f26551784aff049dd4f",
+      "bytes": 661401
+    },
+    "res://assets/appearance/heads/textured/female_sea_elf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_sea_elf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8df24223e4644996c2861abea6893afb709aab9bb412f28241339a7047f1b45d",
+      "bytes": 148261
+    },
+    "res://assets/appearance/heads/textured/female_sea_elf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_sea_elf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "30ce4f8164bd05356a1cd154d4ec3a2aceb6569cb660f0cbf5e30bf487155480",
+      "bytes": 392892
+    },
+    "res://assets/appearance/heads/textured/female_sea_elf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_sea_elf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "553ac6772d65a57682786e4bf63edae6dbc64bce65df9287fdced9f87f69ed4f",
+      "bytes": 735671
+    },
+    "res://assets/appearance/heads/textured/female_ursine_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_ursine_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e5793f19146f55d6281a20b890e125253946603697b9e79435f8cd8f90802af2",
+      "bytes": 88236
+    },
+    "res://assets/appearance/heads/textured/female_ursine_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_ursine_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "abc5bcb09159bf280d15dfe83c54f851c964cd19dd597cd4423b1ad6f50922de",
+      "bytes": 333620
+    },
+    "res://assets/appearance/heads/textured/female_ursine_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/female_ursine_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d45ae443219a3181f09ed8b7845f71cb647a7bd293d07f8e19995f6ac7b3d745",
+      "bytes": 412755
+    },
+    "res://assets/appearance/heads/textured/male_dwarf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_dwarf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0a8bb74f798de6a7e1fd06daa37759ea0ab3e3d7b9fbc44a2ee1ad96c5bf1aad",
+      "bytes": 126640
+    },
+    "res://assets/appearance/heads/textured/male_dwarf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_dwarf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7dc70f15cd44c113da22771c5dd03f14c09a1f4cc88d446718ddba7c70a7043a",
+      "bytes": 375936
+    },
+    "res://assets/appearance/heads/textured/male_dwarf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_dwarf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d0c8e48a779e5d696a5fd7a40cc5a520258d120b59b48c4a8318a4f0a45ceea5",
+      "bytes": 688459
+    },
+    "res://assets/appearance/heads/textured/male_elf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_elf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3579a5949d53257d732b92a653fbdb23860f1a6875cee5844be988ddf8b0b6e9",
+      "bytes": 104961
+    },
+    "res://assets/appearance/heads/textured/male_elf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_elf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "60a488ab5f6c1ccae0267c98a12f345d65b06532e4770e1d216843138e96ec0e",
+      "bytes": 326603
+    },
+    "res://assets/appearance/heads/textured/male_elf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_elf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "de5179f9e1ef2069283f4814a45a7412b1c569c3bd6345c843d0049bf402fa23",
+      "bytes": 599369
+    },
+    "res://assets/appearance/heads/textured/male_feline_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_feline_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b9831d831856b3a5cd5d659155f5539bf3d3ff4f07b541a18f2e6bd185c85b0e",
+      "bytes": 128539
+    },
+    "res://assets/appearance/heads/textured/male_feline_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_feline_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "27335bab694856866f88ead9b7b928fb154ae6f077d41e8217aef49662c56ea0",
+      "bytes": 402613
+    },
+    "res://assets/appearance/heads/textured/male_feline_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_feline_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2737d4d8635b83e8b0c6f95dd006b872d7d089d7d79c26d5775ccde132d12d36",
+      "bytes": 703667
+    },
+    "res://assets/appearance/heads/textured/male_firbolg_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_firbolg_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fc91cf4c360d4d1d6bac376adcd8fe5bdff03e15e804da7d415639217c5c861e",
+      "bytes": 122101
+    },
+    "res://assets/appearance/heads/textured/male_firbolg_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_firbolg_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "229b8233036a13c71004dc00b052d232a37261be92feed5c0df87bb3bac66d69",
+      "bytes": 346721
+    },
+    "res://assets/appearance/heads/textured/male_firbolg_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_firbolg_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e6a8031488bae4c85d2e1170a6e4b239124c9f61122ceccaf0e2eccb14275954",
+      "bytes": 682726
+    },
+    "res://assets/appearance/heads/textured/male_gith_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gith_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6c8fa547b3999dc0b07e9ecfc0feb50f6922be0df7d255986e9ef52d65557ca7",
+      "bytes": 112045
+    },
+    "res://assets/appearance/heads/textured/male_gith_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gith_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4ee3178418f40844c253724151181561e9a1a4ca41349a8ff9bc30457b825d1a",
+      "bytes": 376476
+    },
+    "res://assets/appearance/heads/textured/male_gith_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gith_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a9b2ae4cac2b2b4429ae58683f95a3832baa8281434282a63481bb2c2e1927c1",
+      "bytes": 591836
+    },
+    "res://assets/appearance/heads/textured/male_gnome_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gnome_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fe437c9ef259de5165a504564661d9f642894258c02cb4744587c4fed167bafc",
+      "bytes": 98689
+    },
+    "res://assets/appearance/heads/textured/male_gnome_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gnome_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f146216d97bfb798606fd5b2325a2b26b33488d189438945155cbbfc4ae4afc4",
+      "bytes": 293588
+    },
+    "res://assets/appearance/heads/textured/male_gnome_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_gnome_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "79f3369ccc333c769fa34f832a1eea53ada3f4424660c93465a5c37ad19737b1",
+      "bytes": 511079
+    },
+    "res://assets/appearance/heads/textured/male_goblin_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_goblin_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3a9859a0351377e7dab390a2f25a61ab7caf844019ca48cbd3f7bf48b9ab8440",
+      "bytes": 125583
+    },
+    "res://assets/appearance/heads/textured/male_goblin_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_goblin_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "dd0a1ca93851916da0672c3134c28f1ff98a96995e86c8121e7c1747660a99ed",
+      "bytes": 400843
+    },
+    "res://assets/appearance/heads/textured/male_goblin_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_goblin_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a1f9754eabc648b3ec71854159c9c834797ffa6e1b23c1a5eb51fe885ad60a0d",
+      "bytes": 699112
+    },
+    "res://assets/appearance/heads/textured/male_human_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_human_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fe437c9ef259de5165a504564661d9f642894258c02cb4744587c4fed167bafc",
+      "bytes": 98689
+    },
+    "res://assets/appearance/heads/textured/male_human_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_human_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f146216d97bfb798606fd5b2325a2b26b33488d189438945155cbbfc4ae4afc4",
+      "bytes": 293588
+    },
+    "res://assets/appearance/heads/textured/male_human_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_human_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "79f3369ccc333c769fa34f832a1eea53ada3f4424660c93465a5c37ad19737b1",
+      "bytes": 511079
+    },
+    "res://assets/appearance/heads/textured/male_lupine_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_lupine_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f340eb313b9709acd8acb9101cf78ca81483a6eece865a3932498344a67bb1e3",
+      "bytes": 97901
+    },
+    "res://assets/appearance/heads/textured/male_lupine_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_lupine_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "db8051cdb65bc4b5b4a569b1ecec3d642a85df25a088b2d71c6f3c88678e9241",
+      "bytes": 334683
+    },
+    "res://assets/appearance/heads/textured/male_lupine_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_lupine_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6454e1cb2e39921894bafec72154c55624c910395677c8a2fbd4b0ba1e2a52df",
+      "bytes": 529367
+    },
+    "res://assets/appearance/heads/textured/male_orc_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_orc_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "03515ffaec789b8fb4e426eb1bdc43f70faeab15fb503956490eaba4dfeeb0f5",
+      "bytes": 152300
+    },
+    "res://assets/appearance/heads/textured/male_orc_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_orc_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8f8cf5738137b1b3005027d788ee610894b7a0cafd0fc30cb22fb1e5d27f429b",
+      "bytes": 409746
+    },
+    "res://assets/appearance/heads/textured/male_orc_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_orc_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6dd3bea0ecb6399f2a01c33e8bf616a665f07c764a36d125df6dfb030c984dd0",
+      "bytes": 764062
+    },
+    "res://assets/appearance/heads/textured/male_sea_elf_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_sea_elf_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9d1d6807574d178d1f6371e074aa23e6303dcc6a74679df997974ab53219cb92",
+      "bytes": 129752
+    },
+    "res://assets/appearance/heads/textured/male_sea_elf_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_sea_elf_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f43898786c1ebe2986dbc3ac39eeaea39f2b5f0a335e4ad80ccca21db23b5a95",
+      "bytes": 383085
+    },
+    "res://assets/appearance/heads/textured/male_sea_elf_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_sea_elf_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "894114c99a0e424372953ece2486dcc1ceb3048920a96f9e0d28032a8161fe7b",
+      "bytes": 662441
+    },
+    "res://assets/appearance/heads/textured/male_ursine_0.jpg": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_ursine_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b0456d559cd2a82aa1b9b580a2e3aa0de92639805286a99d78b39ed4d153ad99",
+      "bytes": 87666
+    },
+    "res://assets/appearance/heads/textured/male_ursine_1.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_ursine_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8df03e7e2baa8f770bced47fc950ace9a6913fe02a1ff85d427cfc74b23d807b",
+      "bytes": 308675
+    },
+    "res://assets/appearance/heads/textured/male_ursine_2.png": {
+      "mobile": "res://mobile_textures/assets/appearance/heads/textured/male_ursine_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "31aff0babf22806d2c8df997ea851997efb87c9d9ea4b5aa13592746c7b83a23",
+      "bytes": 473306
+    },
+    "res://assets/female_leather_trial_normal.png": {
+      "mobile": "res://mobile_textures/assets/female_leather_trial_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "cb39f2839ba73ad40807a1bda8cff5ba3ce9962b488ef78375e3701e541f91f1",
+      "bytes": 3545725
+    },
+    "res://assets/female_leather_trial_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/female_leather_trial_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "1a3ba33469d250000d20397223586d7859900d52b5ef005616cbeab161848fd9",
+      "bytes": 4231439
+    },
+    "res://assets/female_leather_trial_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/female_leather_trial_texture_0_metallic_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "9bd5b3b40e4982b8f4624b7dc2be097f105013b659c0a82242edb603d324cd8c",
+      "bytes": 1958714
+    },
+    "res://assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "db2c301257463f17d062c33748d4b0d50c97cfd5d10d0c56cb10fe2accff03d6",
+      "bytes": 1746615
+    },
+    "res://assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_metallic-Meshy_AI_Azure_Starforged_Cannon_20261208_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_metallic-Meshy_AI_Azure_Starforged_Cannon_20261208_texture_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0dccd7312a2717059c991bd2bbac20949105f7410571b61fee1812761088f1cb",
+      "bytes": 1078191
+    },
+    "res://assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5d0278a15071525694d098b9739a71eb16fdb24d69049c3533d3c35849593999",
+      "bytes": 1262641
+    },
+    "res://assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0f7afd331b190914cd5f92ae9ce02cc57abef6f17d88ab4de8bfd3535cb9329c",
+      "bytes": 1609636
+    },
+    "res://assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_metallic-Meshy_AI_Azuremoon_Bow_20261208_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_metallic-Meshy_AI_Azuremoon_Bow_20261208_texture_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "19ea410c3c754ef044e0f0e825ea0265e8a682147b364386c94623a3cb39d7f4",
+      "bytes": 830239
+    },
+    "res://assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "79ee6dcb225abc16e8df0bba952595b24cdc2efaf3097d203d4fa19d290d89a4",
+      "bytes": 1180721
+    },
+    "res://assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7268a6b0ccd0ed1c5fecb8acd84242ae834125ce40e499038f57c8614701a75a",
+      "bytes": 1625224
+    },
+    "res://assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_metallic-Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_metallic-Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bab73853688fc25f06fab6232928b8bae4edc00c258a77788507687df28da10d",
+      "bytes": 885166
+    },
+    "res://assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f8d73b45d5135f3eee102b0754d6578b39aeda42517b44b1d89958407efb727d",
+      "bytes": 1176463
+    },
+    "res://assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "986faf9cf764b2d32f4c469e6af3253c19a88c72929323b72bb5aa65592b507e",
+      "bytes": 1912540
+    },
+    "res://assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_metallic-Meshy_AI_Sunforged_Scepter_20261208_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_metallic-Meshy_AI_Sunforged_Scepter_20261208_texture_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ad5b58c4b44a60bf1965e569dc4579ddf125ce4ad5b3b04d87376f650928ab3e",
+      "bytes": 1021868
+    },
+    "res://assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "af056121112d334536d889c3ecfc0c4f46d90d76f569a31ffc2e74b9bf174c96",
+      "bytes": 1414032
+    },
+    "res://assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "758759b6fff9fc5aabbd9de298255b6dca0d6344d3881aa1cccdd0926a6864f5",
+      "bytes": 1204889
+    },
+    "res://assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_metallic-Meshy_AI_Voidreaver_20261208_texture_roughness.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_metallic-Meshy_AI_Voidreaver_20261208_texture_roughness.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "beba4c6799dd33ca57a8a932cdcc3603f8dbccfabe91f78d97d36e2e545db59a",
+      "bytes": 559165
+    },
+    "res://assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_normal.png": {
+      "mobile": "res://mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_normal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "228882b88c8f6a1191d41819cfbb31bafb5cb6eba5f65ae9ad85e7a3279161f6",
+      "bytes": 863913
+    },
+    "res://assets/goblin_warrior_normal.png": {
+      "mobile": "res://mobile_textures/assets/goblin_warrior_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "f5ec7829ceb737578b08d411f91707c309082f6ff4e65e933f1e598cdd42b532",
+      "bytes": 6720219
+    },
+    "res://assets/goblin_warrior_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/goblin_warrior_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "d69418de05964cadb5eea5c5de2810f498c2844e48d5e79ac36e92432a4c3178",
+      "bytes": 6977772
+    },
+    "res://assets/goblin_warrior_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/goblin_warrior_texture_0_metallic_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "adf8c11e51c8b8f708497951749c72b55027e1a6f62b68572560e47ba44db113",
+      "bytes": 3181322
+    },
+    "res://assets/human_adventurer_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/human_adventurer_Image_0.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "1b3f1eaba161bc8a6940341353b4806df416caab859b2783063654269ab1e08c",
+      "bytes": 600273
+    },
+    "res://assets/human_adventurer_Image_2.jpg": {
+      "mobile": "res://mobile_textures/assets/human_adventurer_Image_2.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "9a6a8408f47ff8f1247675af085156dc639ca63e7439724c25a6ca66cadb5ff0",
+      "bytes": 215543
+    },
+    "res://assets/human_adventurer_modular_Image_0.jpg": {
+      "mobile": "res://mobile_textures/assets/human_adventurer_modular_Image_0.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "1b3f1eaba161bc8a6940341353b4806df416caab859b2783063654269ab1e08c",
+      "bytes": 600273
+    },
+    "res://assets/human_adventurer_modular_Image_2.jpg": {
+      "mobile": "res://mobile_textures/assets/human_adventurer_modular_Image_2.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "9a6a8408f47ff8f1247675af085156dc639ca63e7439724c25a6ca66cadb5ff0",
+      "bytes": 215543
+    },
+    "res://assets/male_no_race_base_normal.png": {
+      "mobile": "res://mobile_textures/assets/male_no_race_base_normal.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "0c66a3cd66f2f9faa51d84ef26e923bc35c2a278051efbc1541100c719eed43d",
+      "bytes": 3720549
+    },
+    "res://assets/male_no_race_base_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/male_no_race_base_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "7f07950e4b35c2ffcefd79678e1f6c22206f2ab7ac71732221543cf147a04af6",
+      "bytes": 4470964
+    },
+    "res://assets/male_no_race_base_texture_0_emit.png": {
+      "mobile": "res://mobile_textures/assets/male_no_race_base_texture_0_emit.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "cd99b4102704efcdcb388bc2280effc1c521e7bb6e9b03e5cfb3e608cad9121e",
+      "bytes": 12841
+    },
+    "res://assets/male_no_race_base_texture_0_metallic_roughness.png": {
+      "mobile": "res://mobile_textures/assets/male_no_race_base_texture_0_metallic_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "97b0ee635d12cdf43215dfe13d94703a011d168300e330cedceb1ad274e435c1",
+      "bytes": 953855
+    },
+    "res://assets/male_topology_quad_texture_0.png": {
+      "mobile": "res://mobile_textures/assets/male_topology_quad_texture_0.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "b975333061526d6216c77a0816487d900a76397e3a3fa398eccf9ccae0c34beb",
+      "bytes": 1493837
+    },
+    "res://assets/male_topology_quad_texture_0_metallic-texture_0_roughness.png": {
+      "mobile": "res://mobile_textures/assets/male_topology_quad_texture_0_metallic-texture_0_roughness.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "6e1f41ef11b458dc4ae767c1d0987e9679e9353c977c61217e219912f8ab98f8",
+      "bytes": 423490
+    },
+    "res://assets/terrain/ground_patches_color.png": {
+      "mobile": "res://mobile_textures/assets/terrain/ground_patches_color.png",
+      "width": 2048,
+      "height": 1365,
+      "sha256": "cdc74d93afa03fa0d717cfed6e208bb6043019129f9ac1aedfedb69a446b4b0e",
+      "bytes": 5395403
+    },
+    "res://assets/terrain/ground_patches_normal.png": {
+      "mobile": "res://mobile_textures/assets/terrain/ground_patches_normal.png",
+      "width": 2048,
+      "height": 1365,
+      "sha256": "ac94a71857c64b180d88e80ae69c737daa051567754285bd81e5c66166a6e03c",
+      "bytes": 3840585
+    },
+    "res://assets/terrain/ground_patches_orm.png": {
+      "mobile": "res://mobile_textures/assets/terrain/ground_patches_orm.png",
+      "width": 2048,
+      "height": 1365,
+      "sha256": "21818739ec2aa3be19d71c54e5d4e3f82deae030af1062a35f115c283f451465",
+      "bytes": 1150560
+    },
+    "res://assets/terrain/tavern_room_0.jpg": {
+      "mobile": "res://mobile_textures/assets/terrain/tavern_room_0.jpg",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "886280529d16aad65ff765df96425a764f46aeb2ce60452e9161442d76981dbb",
+      "bytes": 1181591
+    },
+    "res://assets/terrain/tavern_room_2.png": {
+      "mobile": "res://mobile_textures/assets/terrain/tavern_room_2.png",
+      "width": 2048,
+      "height": 2048,
+      "sha256": "3f9e9ff1baff8111854b0c705df6a6af923e6bfbea3d52c06ecadfab36000c93",
+      "bytes": 4695005
+    },
+    "res://assets/weapons/battle_axe_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/battle_axe_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "75dd7ccd51a6fa46c2d55a3f53fec85eaf3fd964f5deab12ce2f58a3308d2dfb",
+      "bytes": 339125
+    },
+    "res://assets/weapons/battle_axe_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/battle_axe_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5c6ad7725d0006535732a477ea3ae31d4aa250a1a8b68c648a4477ddd1e5016b",
+      "bytes": 237529
+    },
+    "res://assets/weapons/battle_axe_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/battle_axe_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a04cb59b8ad73feddfeb3aaceea58bf7f34272f12e6cea4603ccf51605606b2b",
+      "bytes": 310638
+    },
+    "res://assets/weapons/blowgun_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "938aac7f2d9a3133441e25f50b4b2ac31b017364d3f58ca33f7398fae454c776",
+      "bytes": 393624
+    },
+    "res://assets/weapons/blowgun_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "c8dfbde2b348f53024a3cd3e282e12473ef7c49145739abe426191dc5a2b0d36",
+      "bytes": 108643
+    },
+    "res://assets/weapons/blowgun_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "04be3aa755e44e3d5291a6aedee949a27728df6121c97d1cf9cee473e3b40485",
+      "bytes": 201117
+    },
+    "res://assets/weapons/blowgun_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6673d5b70c711be16d55bc146509106e1ebf41de693abb879acc30db67183103",
+      "bytes": 7141
+    },
+    "res://assets/weapons/blowgun_dart_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_dart_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2f9afd5b674671c88d86a452fdb20695af99a182b5cbab41c5968a877cd9a586",
+      "bytes": 364616
+    },
+    "res://assets/weapons/blowgun_dart_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_dart_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e514f28768cb5d6af0b1335aba4ac34f3537307cab0ea85a583f228bd1eb0a8c",
+      "bytes": 150153
+    },
+    "res://assets/weapons/blowgun_dart_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_dart_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "01aa2369d7624b16a20298fe1a9a602c6c6c3c72e42adbe18ec56fa79a1a9311",
+      "bytes": 202533
+    },
+    "res://assets/weapons/blowgun_dart_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/blowgun_dart_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "dcc5fa4283f2eaa73ce135d910fa6db4893b295fe8ed7e21fa562dc868c01fc6",
+      "bytes": 16221
+    },
+    "res://assets/weapons/club_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/club_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "64da75efe31218249a71f11b3b52bd08f8a01a10f28ab0e773afbd51bbc01d28",
+      "bytes": 186971
+    },
+    "res://assets/weapons/club_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/club_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9ea4232e91d1e34cda8fb799c501d1d707706be243fb861ec18d6f33e482c3cc",
+      "bytes": 307926
+    },
+    "res://assets/weapons/club_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/club_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2711141d063b789810c2693116ec7ede116fb6526c228c3d74b47ce51eab964c",
+      "bytes": 295883
+    },
+    "res://assets/weapons/club_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/club_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "eba2375ef3875fbc4808a6fa31ee6458901752d6cf82035ee636beaf159f0b83",
+      "bytes": 112559
+    },
+    "res://assets/weapons/club_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/club_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "03ebd1b4d77f5e3081f6089149aeae753fa43f24131463810f933dab342f91ab",
+      "bytes": 121931
+    },
+    "res://assets/weapons/dagger_1_base_color.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_1_base_color.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "09d974e603e2d051fd1a061af34959aa42f332e7a58e7fc666bc909cea11508d",
+      "bytes": 231865
+    },
+    "res://assets/weapons/dagger_1_emissive.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_1_emissive.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8b961e22420ad32b82c2097e862a93eab9abf89009d084cf9741a4e70103767b",
+      "bytes": 15445
+    },
+    "res://assets/weapons/dagger_1_metallic_roughness.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_1_metallic_roughness.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "37764bb138677966f525db6af5443fc1b153a628efee22721cbf43c2dcf87c4b",
+      "bytes": 104516
+    },
+    "res://assets/weapons/dagger_1_normal.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_1_normal.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5ac7bf9a464296f5e40f554246c51814f9def0badbd64815048fc77487971797",
+      "bytes": 113520
+    },
+    "res://assets/weapons/dagger_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b21312b9e365db64fd5287bc77f98a00e9ede662e2176567e5b46412728cc8a2",
+      "bytes": 402134
+    },
+    "res://assets/weapons/dagger_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "dccd95149f890052a0c990b1843f1716084aa9f1b29a86c8e4fe0f0de78a4ee8",
+      "bytes": 171579
+    },
+    "res://assets/weapons/dagger_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "32a4519e7436da8d03967440ad9215f91a563cc624016e79a5cf18d036549372",
+      "bytes": 167845
+    },
+    "res://assets/weapons/dagger_2_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_2_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "613ee277f77baa97b92df135badf2ba524d46b4d87f8e06cdbf429d5e60489e2",
+      "bytes": 6908
+    },
+    "res://assets/weapons/dagger_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4102af22b261009c8c9d7d8a71a1e1fbf001f23ee86da5fcf01bc48b4825a645",
+      "bytes": 329971
+    },
+    "res://assets/weapons/dagger_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "aead19c6cde4f126adbbda93c76f0cb72bb9870066843845e4e5013876d837d8",
+      "bytes": 178604
+    },
+    "res://assets/weapons/dagger_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/dagger_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "dd1e85ae1b72a29df84e171d9c97230662c91974b9ba7b71eb0b497b100d07ad",
+      "bytes": 305836
+    },
+    "res://assets/weapons/flail_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/flail_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8414132e5b1e28573cb95810216d201763df8edb7d7c52d3b36bcad8b3078a7d",
+      "bytes": 365815
+    },
+    "res://assets/weapons/glaive_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a505482698f8a5a4310f6e5e2ade67debd8b4edb04e52e2e5535864e0d2d77c0",
+      "bytes": 239722
+    },
+    "res://assets/weapons/glaive_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a942a1d116fa062557a4316cb96350ed9810b3e194e78f3ef78da5353ca2c463",
+      "bytes": 126102
+    },
+    "res://assets/weapons/glaive_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b437c3eb21fdd6b1692638f18f7c5617f9dace6cf14dfb77f1112022a7dabfea",
+      "bytes": 61576
+    },
+    "res://assets/weapons/glaive_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "aa2a54732b83cf78099355063873c89646d75079816aade812cdc123b27ff69b",
+      "bytes": 357873
+    },
+    "res://assets/weapons/glaive_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6f85a1a5b749593c3ff631affeaab388db2a21919da94c375394e9072927e256",
+      "bytes": 130947
+    },
+    "res://assets/weapons/glaive_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/glaive_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2f6dfa9e8fb577b87ac654e86de561993c4097ed69f80cb44d614924c8209568",
+      "bytes": 157030
+    },
+    "res://assets/weapons/greataxe_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greataxe_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "eb46fe7e09790b74fbe716158b6e84b5ba6800cf76b61e9acc3f3d39fc27422e",
+      "bytes": 188222
+    },
+    "res://assets/weapons/greataxe_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greataxe_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2470dbe169734280efa7d852494921027e941ba76ffa64a001145f0675bf3904",
+      "bytes": 274999
+    },
+    "res://assets/weapons/greataxe_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greataxe_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "63be1f57bcc8ead7a12e2de8c360ce78ef2a11642e17bfad820ae286dbd180fd",
+      "bytes": 439997
+    },
+    "res://assets/weapons/greataxe_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greataxe_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "77f58082b268b40714e2d38715e41dd477fd0d0805740c387a1f4a0be03d80ca",
+      "bytes": 202033
+    },
+    "res://assets/weapons/greataxe_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greataxe_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9edb5254ae1d7b13f4a008a3d6b48f204d3d874050ddf294af828dc043bde864",
+      "bytes": 145643
+    },
+    "res://assets/weapons/greatclub_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "60a9b55b683ad8f7f172964fe2d15b6186c2f7cdd2a2c7c6189ff4f25eb5fa1f",
+      "bytes": 466591
+    },
+    "res://assets/weapons/greatclub_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6a522955e4f76c6d35ace56bb525a5376fb52edb9a35ecaeb01e76a8f0af5ca5",
+      "bytes": 153307
+    },
+    "res://assets/weapons/greatclub_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "98303cf3274a101cd5461bfd8e29e9c337ad0af850269ce7ad69933fab48b938",
+      "bytes": 154942
+    },
+    "res://assets/weapons/greatclub_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3b129d8408f939f2de8e74382947162f02d4325792c2a61be9c5516a5be50347",
+      "bytes": 316317
+    },
+    "res://assets/weapons/greatclub_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8c72ec77721e197ae10fdf511dc7fc27a746c5d9661606e68fa6e0df677451be",
+      "bytes": 430494
+    },
+    "res://assets/weapons/greatclub_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "44953d689bb2ba603f2f5644cd12adcf9a74cb537e023acbbfdee90629f3eb98",
+      "bytes": 156433
+    },
+    "res://assets/weapons/greatclub_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatclub_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f127c25d7717cc0cb4d9bd4e3676e2600e7b5e89a4f4555aba39277c147bf963",
+      "bytes": 133935
+    },
+    "res://assets/weapons/greatsword_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatsword_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9efaf40c034c3d9dfbbe0c1f4a8063737a1b5d3f8e0117445583a8b7e1f03ac2",
+      "bytes": 220179
+    },
+    "res://assets/weapons/greatsword_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatsword_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7d7b0195c225daf649200de7d814e244209af55a85df7f833078d0ff4260d0d4",
+      "bytes": 104033
+    },
+    "res://assets/weapons/greatsword_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatsword_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7e0bb27c60d820102518cfb109de5aa809146bda5255ce3424971ac36379f16b",
+      "bytes": 201209
+    },
+    "res://assets/weapons/greatsword_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatsword_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5e324fabbd6bf4f38de974ecc952b125dbd801be879457aec9af96f4b7edff98",
+      "bytes": 118090
+    },
+    "res://assets/weapons/greatsword_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/greatsword_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "488e928be2a9ff7389b0c525faf1ec6adf83619b4bdb0f2edc9443731c29cbcb",
+      "bytes": 230432
+    },
+    "res://assets/weapons/halberd_1_base_color.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/halberd_1_base_color.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "045fa5c8d38687ee8f7d0b4fa3a5d7baa64ed6a2bc69fa547fab7babcf60dfde",
+      "bytes": 302297
+    },
+    "res://assets/weapons/halberd_1_emissive.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/halberd_1_emissive.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9b41fae7ae1b1da84f70f1daa2621f2a4ab2038cc9aeb74af650f5e0371d2fe1",
+      "bytes": 7379
+    },
+    "res://assets/weapons/halberd_1_metallic_roughness.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/halberd_1_metallic_roughness.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0885907ed54aa3cb814a52c02a1bb44e31a567de21cd85d3a15834014d9eeb70",
+      "bytes": 157376
+    },
+    "res://assets/weapons/halberd_1_normal.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/halberd_1_normal.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "de504611621138b78e5e1e284516eeeda3b26b8703d878946c96d7763872c124",
+      "bytes": 150296
+    },
+    "res://assets/weapons/hand_crossbow_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7cf3800059a3bdfc3477d66b1a18a1e94382205ddac13ff245cf5c5c315158a9",
+      "bytes": 373952
+    },
+    "res://assets/weapons/hand_crossbow_1_1.png": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_1_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "21fae21a569f7426fab9736aa216ea008b9f9b285d5baf602f6b5c1fc4960eae",
+      "bytes": 832446
+    },
+    "res://assets/weapons/hand_crossbow_1_2.png": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_1_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "de13d25b2a992804e487654fdfffc95c061e1d93e99dbbea5920f02012dc8a5f",
+      "bytes": 1197011
+    },
+    "res://assets/weapons/hand_crossbow_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8e817d53599cab84f28869e2a37d528729705c999528c7d687be1717f5d8a62b",
+      "bytes": 386563
+    },
+    "res://assets/weapons/hand_crossbow_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5c5c820d591faa9777a48f800432fc3b3862360790a5a9db5b55addc6e424746",
+      "bytes": 213464
+    },
+    "res://assets/weapons/hand_crossbow_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/hand_crossbow_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4a73ce6ae9bcc3ca0f86c9b2fe9c8c0b63a9d2657dde78c89db6a66093c9056f",
+      "bytes": 193257
+    },
+    "res://assets/weapons/handaxe_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "c38e7e7ea68503598e0ba2cc289decfdc1e4390f8f7358f56a9afa483bdd7b7d",
+      "bytes": 482427
+    },
+    "res://assets/weapons/handaxe_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "94123ab7021e3f81eae15eada580cdc350ee210cc61e5e844200002d8fc61097",
+      "bytes": 145437
+    },
+    "res://assets/weapons/handaxe_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "50fcb635c328c5b35eb76686dafe38ccb1613f27640a39a433e21e95c1c25c93",
+      "bytes": 250734
+    },
+    "res://assets/weapons/handaxe_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b8b9b9948938cd5e09d72050f16d3c5871e40847353e13cc6a9f81287e2ec867",
+      "bytes": 470851
+    },
+    "res://assets/weapons/handaxe_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "14420e4ad755481bf27410ef9390fec3cfb5ab5e89ad6f78d9f408dc37e22200",
+      "bytes": 179461
+    },
+    "res://assets/weapons/handaxe_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1867777b2f9ef0573974b1b46d9885001838c48489da6b6f1f001f34263d2708",
+      "bytes": 228211
+    },
+    "res://assets/weapons/handaxe_2_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_2_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "79d8043f81808e34dd84abff3b487ccb6f3f2e746eac4462bb64a5f781623030",
+      "bytes": 6574
+    },
+    "res://assets/weapons/handaxe_3_base_color.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_3_base_color.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "72dc3ea8a04c2c8706a71484b871faffa87d872774ea144a9d9eeade0bf955e2",
+      "bytes": 394253
+    },
+    "res://assets/weapons/handaxe_3_emissive.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_3_emissive.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ca6aafebc8ba9d44eab1c6158d00397213081eaf1c2da02fcb3a856a38eaa051",
+      "bytes": 7510
+    },
+    "res://assets/weapons/handaxe_3_metallic_roughness.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_3_metallic_roughness.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f4bb8a4bd899d2295ca7076f5a713cc6b1e7305e12474519dd87a68adcf13562",
+      "bytes": 143519
+    },
+    "res://assets/weapons/handaxe_3_normal.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/handaxe_3_normal.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a16ba727df5a41194248d0c0e9e9d36b880827fda51e2a7730ab93fc2247f992",
+      "bytes": 194354
+    },
+    "res://assets/weapons/heavy_croossbow_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/heavy_croossbow_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e0edfd4b006959bcc4fb1ad6b118d1d8207dcabce6afa47e007d56e1bb7d2809",
+      "bytes": 297515
+    },
+    "res://assets/weapons/heavy_croossbow_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/heavy_croossbow_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b47b2ef6cfe8aae8eddae356813ddf86ae697db96d29ee1f2eefb78af2a2312e",
+      "bytes": 196165
+    },
+    "res://assets/weapons/heavy_croossbow_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/heavy_croossbow_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1b03331a1de8c87bea7a30a6f13383b109f46173973ffabf286ecdb39b0e3207",
+      "bytes": 384355
+    },
+    "res://assets/weapons/javalin_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/javalin_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "06aec4ba639566af4c181c9491cd91dc873ad424a7ee506a51aec92046b13cc9",
+      "bytes": 222672
+    },
+    "res://assets/weapons/lance_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lance_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5f1fd6bc825c6eb4ffddfa661b041872147edf7cd1b18d927a4b7afb64946c97",
+      "bytes": 269138
+    },
+    "res://assets/weapons/lance_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lance_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "40b3f5accaeb9026fad41cf4afe09e420f125c2458b845a823653d350f715198",
+      "bytes": 180074
+    },
+    "res://assets/weapons/lance_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lance_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3d6d26b55952cb8ca6e31c177aa1bb295cc58492cfd478ee0e330f19dc8f7908",
+      "bytes": 296510
+    },
+    "res://assets/weapons/light_crossbow_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/light_crossbow_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "90b6256971d3831dab0041c8a15ff2553b0265589302f48e4b8d2da63f1f41fc",
+      "bytes": 263509
+    },
+    "res://assets/weapons/light_hammer_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/light_hammer_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "aac9b67bdfb444d1f1dd061427d232681903e3f7a6846d17d0759ecc244f430f",
+      "bytes": 386968
+    },
+    "res://assets/weapons/light_hammer_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/light_hammer_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d708ba3b76e60a4d5130b057546b318190ed91162d4fa05e8dedab9966412ee0",
+      "bytes": 94099
+    },
+    "res://assets/weapons/light_hammer_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/light_hammer_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5bcd95b03ac2792b640a33da49b987f9ab9092685a17937bb4765d24047eab40",
+      "bytes": 199889
+    },
+    "res://assets/weapons/lightr_crossbow_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lightr_crossbow_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d41f67c8e3737b7ca0ccfa64fbbabe8c195ea093e8baf529c8022b51920860a2",
+      "bytes": 406729
+    },
+    "res://assets/weapons/lightr_crossbow_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lightr_crossbow_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3e45c256fca433704de41dfc86b433134db6f16791fba790e0bfc31e598873e4",
+      "bytes": 231544
+    },
+    "res://assets/weapons/lightr_crossbow_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/lightr_crossbow_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5eedf4a56c39a36f329f4845d70329721261fde414bdf7be428fccc5546a404a",
+      "bytes": 186312
+    },
+    "res://assets/weapons/longbow_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "88f361dd8a3fd150436ed4e9f121c49c0616837d6e92b7f3e8a68cbd01ec2182",
+      "bytes": 343325
+    },
+    "res://assets/weapons/longbow_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5da420d3c21fc74c247186e17b0252986b606b2d9cac8143e61f6188efb8a830",
+      "bytes": 95072
+    },
+    "res://assets/weapons/longbow_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ffe6d8a0b801c668245dfffbab544e0b1ab7283a9320c1634dc1372e60f95d6d",
+      "bytes": 149656
+    },
+    "res://assets/weapons/longbow_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "0423721f74138746c88da66d1ad4fe32ef83907a18eeeb687629859aa6d78870",
+      "bytes": 174908
+    },
+    "res://assets/weapons/longbow_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3c01fd0051ae2b106cec80a370169b1755940213450034a80c499dc9e23980ff",
+      "bytes": 98355
+    },
+    "res://assets/weapons/longbow_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longbow_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "be2f0d9afd17f0fa3246eecb9cb5211f86d2c4971f779ef426e412a398f34d91",
+      "bytes": 270621
+    },
+    "res://assets/weapons/longsword_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "857c9cd5e7f9c90c8fb2fd46d094f6f34bf2d5801b36c36d99061b18385c949b",
+      "bytes": 233362
+    },
+    "res://assets/weapons/longsword_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "42d8571ed69ce37b13d3e61ebbe70f6c03d7bbb53330a2c02a0466163e2f611d",
+      "bytes": 110828
+    },
+    "res://assets/weapons/longsword_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e9872da78349c257a16b83a509683c5796cf1bfc24c75f84932ccafec96bc7c1",
+      "bytes": 103809
+    },
+    "res://assets/weapons/longsword_1_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_1_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7145dae599cbe283dc59cdc9c3d083215d80de323684dfee7c7f9265dbf8f550",
+      "bytes": 6521
+    },
+    "res://assets/weapons/longsword_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b9d64ba04d4746cff58bf444ebdf6516a50bad390770ca53214246e5436e4665",
+      "bytes": 221368
+    },
+    "res://assets/weapons/longsword_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "05839ac383a4284e3536b6b5272d52f606bdd36762a20bba7e47010319d42b86",
+      "bytes": 166232
+    },
+    "res://assets/weapons/longsword_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5777211cde0d03d40be41d8c0bb0ff88ca5c81398d8608f172a897aae06e7f16",
+      "bytes": 293911
+    },
+    "res://assets/weapons/longsword_3_0.png": {
+      "mobile": "res://mobile_textures/assets/weapons/longsword_3_0.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8109b3f2b0dddffa2158c4f59bd085b8da376fa2b1e3e95e80c17937f7980940",
+      "bytes": 878077
+    },
+    "res://assets/weapons/mace_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/mace_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8cb29bda970c8bbcad5c576bb6e9f0a5b0d8a66f9cc7bd58316573d91bf7d5e6",
+      "bytes": 276786
+    },
+    "res://assets/weapons/mace_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/mace_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "08c13601e9f744e180d2a4f53f4794803b24e3683064452a586573a2b02c9cb3",
+      "bytes": 288396
+    },
+    "res://assets/weapons/mace_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/mace_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b8258d1f51790c314df86c44df3cbbc271cdf6a5d9844a225e2063703a9ee685",
+      "bytes": 239617
+    },
+    "res://assets/weapons/maul_1_base_color.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/maul_1_base_color.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d8c9b418de61f78c36e0a913d547a6526d55504c927830ac3ff277d4bd26d432",
+      "bytes": 180252
+    },
+    "res://assets/weapons/maul_1_emissive.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/maul_1_emissive.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5f9ad4c01ddb165079af72e48444821fccc9fe01f1597cbe905829bd1eefef48",
+      "bytes": 6428
+    },
+    "res://assets/weapons/maul_1_metallic_roughness.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/maul_1_metallic_roughness.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "267dd1942a35ee43c7afc58593cdcc6276fc0d8df859dab934dc5014d33c796f",
+      "bytes": 102332
+    },
+    "res://assets/weapons/maul_1_normal.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/maul_1_normal.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b34cc372fc8528ac8641dfd92d32963ffd44756c198ef267312ef7ccafb9df92",
+      "bytes": 82984
+    },
+    "res://assets/weapons/net_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/net_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1fc8f748467bf15b8c2a44318e948406bd13dcb9b223727905c365c966befe26",
+      "bytes": 458491
+    },
+    "res://assets/weapons/net_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/net_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4131875f0f6a999d0eec30dda75c348a6a00a45dfba3a62ebb89375b0be35bc0",
+      "bytes": 94677
+    },
+    "res://assets/weapons/net_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/net_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "be8cbaf4f6f4565b399c9ef4e7c5cfd7056b2e381a9f963531df3492d0d7bcbd",
+      "bytes": 245082
+    },
+    "res://assets/weapons/net_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/net_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b9431dc545bb14466494db5da47dd4eb205de1ea8e751c5431cb93609ef056c5",
+      "bytes": 11466
+    },
+    "res://assets/weapons/pike_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/pike_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "db559110fff19169ef2b15204747a0cf154efe3896d6587ecf03eb9bec281e2f",
+      "bytes": 321349
+    },
+    "res://assets/weapons/pike_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/pike_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "cfa2b300c533aa9132170667e7e24d458fa17006f74f85576e8465935a1c8869",
+      "bytes": 114034
+    },
+    "res://assets/weapons/pike_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/pike_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f27a8dc453bb65ffd07111436b163f91b843ae38ac040e1e3d8dab4a0214d447",
+      "bytes": 168473
+    },
+    "res://assets/weapons/pike_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/pike_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "052218c3ed0a6bad2dbe5899c54072995515e23ab6ca0d2f21540c9a8af9aec8",
+      "bytes": 9519
+    },
+    "res://assets/weapons/rapier_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "cb2632d3a24caa6af82f86c527b50a97b0c5daf0a57962054d1bb9e224299d9e",
+      "bytes": 428063
+    },
+    "res://assets/weapons/rapier_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "37ddc0c1488f0b69c7cec9b15118ece92837006ea0736f0f03c9c56ad0600bdf",
+      "bytes": 162112
+    },
+    "res://assets/weapons/rapier_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6fcb8e7935b531f8d384c427b9bb5cf81f0fbfadc68ad66319a4b0d3b9ca33e7",
+      "bytes": 200936
+    },
+    "res://assets/weapons/rapier_1_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_1_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7b65a8346aeb0a130a49b48f85686c39a41372e75f8ec5160fae84cf772abf74",
+      "bytes": 13100
+    },
+    "res://assets/weapons/rapier_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b2c21f50fa19bba44c62d690609f8fa8a48c1814ce69ab6e859f96f0b697f928",
+      "bytes": 368091
+    },
+    "res://assets/weapons/rapier_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f3cb4c534e575a2ac6ae8e5d12c230cd639e666437f177d84d494ae2071ab37c",
+      "bytes": 130238
+    },
+    "res://assets/weapons/rapier_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/rapier_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "45f7b86ceda631873f64cb91c7d8464a51ff8f1ba5972660040f62732156eefc",
+      "bytes": 416790
+    },
+    "res://assets/weapons/scimitar_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "341b565d5fe4291e282201efb625c5341cb1ec0de8c516e8328b8e5b9db34e83",
+      "bytes": 348469
+    },
+    "res://assets/weapons/scimitar_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "05336f5cb427a216b179c9cf0b740347964e683d33dff89e0f77ce242fc68dcd",
+      "bytes": 132413
+    },
+    "res://assets/weapons/scimitar_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "709530bdce15b1d125423517d352ea7b6f19a0eeb36ef7878987dbc6cb4a9cde",
+      "bytes": 116002
+    },
+    "res://assets/weapons/scimitar_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "bbf57e1c5d92f69115d593146d4a65e8870bcf57f8b3f3cbed3cd769f9006ebd",
+      "bytes": 362937
+    },
+    "res://assets/weapons/scimitar_2_1.png": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_2_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ad5880420d1fa20c49c91ae80d1217fbca190a3368d0c2993e77bb43d24544b7",
+      "bytes": 759453
+    },
+    "res://assets/weapons/scimitar_2_2.png": {
+      "mobile": "res://mobile_textures/assets/weapons/scimitar_2_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "13a90e0ce55e8b124eaa76bb853a62db19d8179e0034c2b958412be348c7637b",
+      "bytes": 1115481
+    },
+    "res://assets/weapons/shortbow_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6e67720d8aea2a0d46b15660f82927685d79102d0c20d2e4f668cdd3b3884df4",
+      "bytes": 259899
+    },
+    "res://assets/weapons/shortbow_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "c7acde4c2b3e696a7d3b21964224da52597edd61432db53be93680ee68d350ad",
+      "bytes": 141413
+    },
+    "res://assets/weapons/shortbow_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "afa65820e03866a5352a60f28b5cdad2561145b78b66ab7717b8dc1e09c813b7",
+      "bytes": 59918
+    },
+    "res://assets/weapons/shortbow_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "872c7bd02f85b60771448c454620b39b9efbd0a2e8eba59e8432445d1071b0fa",
+      "bytes": 314630
+    },
+    "res://assets/weapons/shortbow_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4dc80106297eba8df4f4291b33fa49540d8f738b90af2e488c69eb529ef896f3",
+      "bytes": 132821
+    },
+    "res://assets/weapons/shortbow_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "86967647ebf9563e82f989e4cb6f788caf252ca4d8c8b654cdfccc2fe94dac29",
+      "bytes": 149328
+    },
+    "res://assets/weapons/shortbow_2_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_2_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2834ec5df8c0276c8477295d748def9f2c9bbbf47045b695dcc8e82e5446cecd",
+      "bytes": 15702
+    },
+    "res://assets/weapons/shortbow_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "f08c28d3095e3d7e3bcd496433655b275e7454f0606fc8100088bf4000d0c129",
+      "bytes": 214918
+    },
+    "res://assets/weapons/shortbow_3_1.png": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_3_1.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6227cbaa4c51a9a3dde0a9b4ae241b07953d1144d91c9ee5b1b0bfc371ffc089",
+      "bytes": 264714
+    },
+    "res://assets/weapons/shortbow_3_2.png": {
+      "mobile": "res://mobile_textures/assets/weapons/shortbow_3_2.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4c8800c4368e0348e3ccf8ac0e23a6bf89784d7cf113478274ff1bf7ad8dbb6e",
+      "bytes": 720032
+    },
+    "res://assets/weapons/shortsword_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortsword_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "d71c826119cd4cc1c4c6911fc9596e87ab4b9eb027aceb08936f0fd9cda3b80d",
+      "bytes": 111937
+    },
+    "res://assets/weapons/shortsword_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortsword_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2470ee1ad66b6fa16de00fc031d21afc2344bf840f0c81890e690f239c7974fd",
+      "bytes": 117432
+    },
+    "res://assets/weapons/shortsword_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortsword_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2c9855d6d83acbd7e03bf8ff4c79411683e8810089b20ccfc13996d035e875fb",
+      "bytes": 157896
+    },
+    "res://assets/weapons/shortsword_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/shortsword_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4c50cc82be3f5a25769199b6dfd2a0eb9d8781dddb78d1ae63ddc8d315dd2d7a",
+      "bytes": 174157
+    },
+    "res://assets/weapons/sickle_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/sickle_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3d3e6283ebbc4c7f14b42125a3593cdd2274883072c6b23457e873c344927bd0",
+      "bytes": 183013
+    },
+    "res://assets/weapons/sickle_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/sickle_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "b48e22ebfac1379b5d8ee87bcc3c8dde7cb5ba6bbcb4e25aace92076c476cec6",
+      "bytes": 309093
+    },
+    "res://assets/weapons/sickle_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/sickle_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8f3b125106b58af34f3bebb8ffd508297bf347b13614f219736c6d89f1f614a8",
+      "bytes": 162717
+    },
+    "res://assets/weapons/sickle_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/sickle_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ef08481e88c88b6e6faf57f3dc880a6b0fa9d11725d3fa3abbcffaed0c6ffb80",
+      "bytes": 221959
+    },
+    "res://assets/weapons/sling_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/sling_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "64b32316a671711fab4bf4e3ce5cb3462d360482d603d8f263601e21dbf9b893",
+      "bytes": 162699
+    },
+    "res://assets/weapons/spear_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "41c79e5a5ab594a2a9d9bfcc38810f930dd717d1fed7c437413dd8a9b708a4ae",
+      "bytes": 334520
+    },
+    "res://assets/weapons/spear_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fc2b9eae6841011189787ea018568701c1efe264f1dd4956c5e11379eec2e850",
+      "bytes": 139252
+    },
+    "res://assets/weapons/spear_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fbb1fa0571b7deef416a3469c37c43d4479d495a6aae38b310e615b1a40a74fc",
+      "bytes": 145408
+    },
+    "res://assets/weapons/spear_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "21a58121d2b1b92111591b4a58be87d859bae1f402b66b57a3d7ae70bd101b27",
+      "bytes": 297765
+    },
+    "res://assets/weapons/spear_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "526e28c8942cd2c95f6451fd3abf7dd36cb48f693b747af88a714f945150e085",
+      "bytes": 171858
+    },
+    "res://assets/weapons/spear_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3bbdcf4f50b15d6d8a57f41c7d6bf8ae2980119e170e1fc709c60d20a8ca3de8",
+      "bytes": 126489
+    },
+    "res://assets/weapons/spear_3_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_3_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "18c8a3ba10444524ecd088add44b850a128b2188d032c168743a54b396ad6178",
+      "bytes": 304392
+    },
+    "res://assets/weapons/spear_3_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_3_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "c1c46b2246bf59b72e7ce446ec7e5d2d726f9bb2d6bf0b8fd128a8b3a0c200a1",
+      "bytes": 116958
+    },
+    "res://assets/weapons/spear_3_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_3_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "dfc8246070203d0812ec7eed621d64c10903c5a19db5c7bb2497e052a3ea933e",
+      "bytes": 115213
+    },
+    "res://assets/weapons/spear_3_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/spear_3_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "a8097168bace6c4f08e066d31b13e1a111a41144b66df872df0c6c7307f0d4e1",
+      "bytes": 11488
+    },
+    "res://assets/weapons/staff_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fb8bf96537c6b7cb92c743f5aaa01886380a198a60b8f2defb58e07fb7180afc",
+      "bytes": 254133
+    },
+    "res://assets/weapons/staff_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1d70a0d7d901ec5d5ecc135fd467adc831fc00c280090ddde9adf4e5d524430b",
+      "bytes": 117379
+    },
+    "res://assets/weapons/staff_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9cce47248a31270ad23f89983d1a8e984ab5b07e2bd688b94883440856997a5d",
+      "bytes": 57989
+    },
+    "res://assets/weapons/staff_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "635fa7e3632a5348b52f7535a69b56a1c568643ee98fa80c4aeedca0df2b73fd",
+      "bytes": 410390
+    },
+    "res://assets/weapons/staff_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4a5179c3ae821127a08fbfe7c12eccc192a8507dbb41c96ced38cf9c2d21d617",
+      "bytes": 148274
+    },
+    "res://assets/weapons/staff_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "2e77477bb8da5ebc8ef433818c59c6bba9ec0f420cbf3cc46c9caa8a0d3b3895",
+      "bytes": 6431
+    },
+    "res://assets/weapons/staff_3_0.png": {
+      "mobile": "res://mobile_textures/assets/weapons/staff_3_0.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "5932ddac9c5b934d16ba45f80c26ada5c127c1ceddb41ead74fa93b4a25f9004",
+      "bytes": 1143695
+    },
+    "res://assets/weapons/trident_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/trident_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "64702ab294e51ee3f6c80a3efb3ec0419f14f34d9ee816c5b32c0cc6078decc0",
+      "bytes": 243246
+    },
+    "res://assets/weapons/trident_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/trident_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7e2b7f75e461dfa8a31c9d9bc8f865e9d78e1791277cf13d170044bbbbfe9677",
+      "bytes": 147447
+    },
+    "res://assets/weapons/trident_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/trident_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4cc5562db023ffd26dea62cabeeb99f6219986989e6f02cf81bf5e1077ebc02a",
+      "bytes": 121135
+    },
+    "res://assets/weapons/trident_1_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/trident_1_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4ad9264b721a80db842fde902a320e7e9476c695e782742a86541a49d8757e0f",
+      "bytes": 8171
+    },
+    "res://assets/weapons/trident_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/trident_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "8a567e979e4a02f5985255c0a62e03c5aa970d2dcfa12280a9e7b0ca5b15444d",
+      "bytes": 142294
+    },
+    "res://assets/weapons/warhammer_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warhammer_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "91c4d9a6a21d3a8a79203e21bf1e1ef6c14a8b49c24a08e31728f07ce6731074",
+      "bytes": 401512
+    },
+    "res://assets/weapons/warhammer_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warhammer_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "73f63387ce3bf783cbad92358b9dd28903930f640e37ee3f6c58f2ee6a23d8a8",
+      "bytes": 199882
+    },
+    "res://assets/weapons/warhammer_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warhammer_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e16dec254a31e970fa623dc7e7434eea2d81e0ee13d30f21bee2720a330031ff",
+      "bytes": 193986
+    },
+    "res://assets/weapons/warhammer_3.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warhammer_3.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ccea08b8e2585cb37197776f44e7ff160112f0fb89cbd73f8c81d8e43f06491b",
+      "bytes": 6465
+    },
+    "res://assets/weapons/warpick_1_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_1_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "ec67ddb256795ced9039c19c311def73d5a6d440ac0395814e24b2978f156fe2",
+      "bytes": 434859
+    },
+    "res://assets/weapons/warpick_1_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_1_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "9e355c993cf233163b4e84308b48833435bd273fc2a96875664dc5b84a02212d",
+      "bytes": 141822
+    },
+    "res://assets/weapons/warpick_1_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_1_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "3f161d76e5016c05f3b4604f8ec0dfb800a8ba2fa4e55043d1c01463e1493a2d",
+      "bytes": 227049
+    },
+    "res://assets/weapons/warpick_2_0.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_2_0.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "e95f44788278e168e0c7d1265ca74946e3d01abea61c146ddc23e4a6e7002c2d",
+      "bytes": 416638
+    },
+    "res://assets/weapons/warpick_2_1.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_2_1.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "986663693dfc002a11bbd204ec0f3b23194c3c5e83e8020d418d621e560fb58a",
+      "bytes": 189868
+    },
+    "res://assets/weapons/warpick_2_2.jpg": {
+      "mobile": "res://mobile_textures/assets/weapons/warpick_2_2.jpg",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "faf853f982676e881c13c6fcc1f6065406e77b1420a2a841893fae793a75934f",
+      "bytes": 152243
     }
   }
 }

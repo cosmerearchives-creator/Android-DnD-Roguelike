@@ -247,9 +247,13 @@ func _configure_sky()->void:
     game._sun.light_energy=1.30
     # Reduce GPU shadow passes without changing tree count, terrain,
     # materials, or the natural diffuse lighting.
-    game._sun.shadow_enabled=true
+    # Compatibility-renderer shadow maps are a major GPU cost on phones, and
+    # the forest is the heaviest scene. Phones keep them only on the two
+    # highest presets, with a shorter shadow range. PC is unchanged.
+    var phone_shadows:bool=QUALITY.current() in [QUALITY.BALANCED,QUALITY.QUALITY]
+    game._sun.shadow_enabled=(not QUALITY.is_phone()) or phone_shadows
     game._sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-    game._sun.directional_shadow_max_distance=42.0
+    game._sun.directional_shadow_max_distance=42.0 if not QUALITY.is_phone() else 24.0
     game._sun.shadow_blur=0.4
 
 func _make_distant_mountain_relief()->void:

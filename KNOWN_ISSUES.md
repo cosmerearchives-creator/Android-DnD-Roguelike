@@ -1,4 +1,11 @@
 # Known issues and verification gaps
+
+## 2026-12-09 Android performance follow-up
+
+- **Implemented/unverified on physical hardware:** Reduced Android directional forest shadow passes and limited the retained shadow distance to 24 m on Balanced/Quality; other phone presets have no sun shadow. Test real-device FPS, hitching, memory, shadows, and lighting across forest, hub/town and combat with enemies. PC visuals must remain unchanged.
+- **Implemented/unverified on physical hardware:** Android-specific downscaled texture companions were generated and imported, with source files unchanged. Check normal/metallic/roughness/alpha appearance in real scenes, and confirm the mobile export substitution actually affects the intended GLB/material textures. No FPS gain should be claimed without measurement.
+- **Deferred / not authorized:** Large GLB meshes and their embedded resources still carry considerable cost (examples: handaxe around 92 MB, warpick 87 MB, cow 71 MB, tavern 54 MB, goblin 50 MB). Do not optimize meshes or source models under this request.
+
 Entries below distinguish **unverified** from **reproduced defects**. No fresh game run or hardware testing occurred in this docs-only audit.
 
 | Status | Issue/gap | Next evidence/action |

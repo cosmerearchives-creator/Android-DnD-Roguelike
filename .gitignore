@@ -10,4 +10,6 @@ SIGNING_KEYSTORE_BASE64.txt
 **/.godot/
 *.uid
 *.import
+# Keep Android-only companion texture import parameters reproducible.
+!godot/mobile_textures/assets/**/*.import
 blender/__pycache__/

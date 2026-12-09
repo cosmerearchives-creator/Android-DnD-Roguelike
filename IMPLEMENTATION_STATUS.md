@@ -1,4 +1,12 @@
-# Implementation status Ã¢â‚¬â€ evidence-qualified audit
+# Implementation status
+
+## 2026-12-09 Android-only forest/mobile-texture optimization
+
+- **Implemented locally; device FPS/visual quality unverified:** Forest sun shadow policy changes only on Android: off on low presets, on for Balanced/Quality with 24 m maximum; Windows remains unchanged.
+- **Implemented locally; device FPS/visual quality unverified:** `scripts/build_mobile_textures.py` creates Android-only copies under `godot/mobile_textures/assets/`, updates the manifest and leaves `godot/assets/` unchanged. Dry-run/apply count: 329; original 1,357 MB vs companion 196 MB. Existing Android export resource customization remains the Android-only substitution mechanism.
+- **Import/provenance:** 375 manifest-linked asset companions inspected; 304 mismatched `.import` configurations corrected to match original source imports. Import settings must remain versioned; provenance baseline includes authorized companions while preserving immutable original-source digests.
+- **Release gate:** Signed APK/Windows exports and hosted GitHub verification require the mandatory one-take coordinator. Device FPS, visual fidelity, hub/town and enemy combat testing cannot be verified locally; status **implemented/unverified** until hardware results.
+ Ã¢â‚¬â€ evidence-qualified audit
 Audited 2026-11-27 against checkout `ca48539a876ccf6f9355bbc11f1d89788abd1202` (`main`, `version.properties` reports 0.3.188 / code 209). This was a **static repository/documentation inspection**, not a fresh build, runtime session, GitHub release retrieval, or hardware playthrough.
 
 | Area | Evidence seen | Status and limitations |

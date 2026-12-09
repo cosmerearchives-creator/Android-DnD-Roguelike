@@ -1494,34 +1494,109 @@
       "sha256": "4c2a8c69a416f6b7f847870f175bf83f776720f717d98004104d47596b3e9ab9",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
+    "godot/mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture.png": {
+      "bytes": 1746615,
+      "sha256": "db2c301257463f17d062c33748d4b0d50c97cfd5d10d0c56cb10fe2accff03d6",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_metallic-Meshy_AI_Azure_Starforged_Cannon_20261208_texture_roughness.png": {
+      "bytes": 1078191,
+      "sha256": "0dccd7312a2717059c991bd2bbac20949105f7410571b61fee1812761088f1cb",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/azure_starforged_cannon_Meshy_AI_Azure_Starforged_Cannon_20261208_texture_normal.png": {
+      "bytes": 1262641,
+      "sha256": "5d0278a15071525694d098b9739a71eb16fdb24d69049c3533d3c35849593999",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture.png": {
+      "bytes": 1609636,
+      "sha256": "0f7afd331b190914cd5f92ae9ce02cc57abef6f17d88ab4de8bfd3535cb9329c",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_metallic-Meshy_AI_Azuremoon_Bow_20261208_texture_roughness.png": {
+      "bytes": 830239,
+      "sha256": "19ea410c3c754ef044e0f0e825ea0265e8a682147b364386c94623a3cb39d7f4",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/azuremoon_bow_Meshy_AI_Azuremoon_Bow_20261208_texture_normal.png": {
+      "bytes": 1180721,
+      "sha256": "79ee6dcb225abc16e8df0bba952595b24cdc2efaf3097d203d4fa19d290d89a4",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture.png": {
+      "bytes": 1625224,
+      "sha256": "7268a6b0ccd0ed1c5fecb8acd84242ae834125ce40e499038f57c8614701a75a",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_metallic-Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_roughness.png": {
+      "bytes": 885166,
+      "sha256": "bab73853688fc25f06fab6232928b8bae4edc00c258a77788507687df28da10d",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_aegis_Meshy_AI_Aegis_of_the_Sunforged_Crown_20261208_texture_normal.png": {
+      "bytes": 1176463,
+      "sha256": "f8d73b45d5135f3eee102b0754d6578b39aeda42517b44b1d89958407efb727d",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture.png": {
+      "bytes": 1912540,
+      "sha256": "986faf9cf764b2d32f4c469e6af3253c19a88c72929323b72bb5aa65592b507e",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_metallic-Meshy_AI_Sunforged_Scepter_20261208_texture_roughness.png": {
+      "bytes": 1021868,
+      "sha256": "ad5b58c4b44a60bf1965e569dc4579ddf125ce4ad5b3b04d87376f650928ab3e",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/sunforged_scepter_Meshy_AI_Sunforged_Scepter_20261208_texture_normal.png": {
+      "bytes": 1414032,
+      "sha256": "af056121112d334536d889c3ecfc0c4f46d90d76f569a31ffc2e74b9bf174c96",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture.png": {
+      "bytes": 1204889,
+      "sha256": "758759b6fff9fc5aabbd9de298255b6dca0d6344d3881aa1cccdd0926a6864f5",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_metallic-Meshy_AI_Voidreaver_20261208_texture_roughness.png": {
+      "bytes": 559165,
+      "sha256": "beba4c6799dd33ca57a8a932cdcc3603f8dbccfabe91f78d97d36e2e545db59a",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
+    "godot/mobile_textures/assets/final_character_weapons/voidreaver_greatsword_Meshy_AI_Voidreaver_20261208_texture_normal.png": {
+      "bytes": 863913,
+      "sha256": "228882b88c8f6a1191d41819cfbb31bafb5cb6eba5f65ae9ad85e7a3279161f6",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+    },
     "godot/mobile_textures/assets/hub_v1/farm_cow_source_normal.png": {
-      "bytes": 13804338,
-      "sha256": "6c9bfb9f0577a052dbd8e4bb293071cba435474bc6112a99c21bb2c9f1b3d184",
+      "bytes": 3991537,
+      "sha256": "ebcca4c65b636f498cca1677dbfa057cb98a43f63c8a8bf82105a3f75c841055",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/farm_cow_source_texture_0.png": {
-      "bytes": 53635829,
-      "sha256": "fdd88b9bcc59c8e324ed3571f94e8692805d43e88018de483ec44f04ea0a1af7",
+      "bytes": 4786457,
+      "sha256": "104d996303ec6bf1ec7088d39624668aa631a3582002451954ccde628918b625",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/farm_cow_source_texture_0_metallic_roughness.png": {
-      "bytes": 5403289,
-      "sha256": "c6977d37164958d74a6871e16f85abf008258875b7e1b928c7af2923e755d11a",
+      "bytes": 1424380,
+      "sha256": "cb4cbeb343460604fe10e8f0f9f43fb7f1dd0dc9c785f4fb2cfbba07aebd213c",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/hay_wagon_source_normal.png": {
-      "bytes": 17872167,
-      "sha256": "098e25fe36dd375ffc4b3db146a4eb615cac734461f7df12bbd80c1be5758281",
+      "bytes": 5446917,
+      "sha256": "0473557a899a4bf3234eda850e68b0ab490c4d8333670f8e4ab487d831499aa6",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/hay_wagon_source_texture_0.png": {
-      "bytes": 19974947,
-      "sha256": "216f6a013ddc4353146a4f94cfe68c28a4d8ea0ed5a4a9be9e8d97ddbc6e11ef",
+      "bytes": 6302026,
+      "sha256": "b2fbecca2ca65cf8c07a929b823390463712ef7415bc7ffed6e2020f7717ac8f",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/hay_wagon_source_texture_0_metallic_roughness.png": {
-      "bytes": 5736590,
-      "sha256": "ec4f40ad6f4df9d01c6a898c73b5dbc7e590e31d040e7281997546f97f4a7431",
+      "bytes": 1683831,
+      "sha256": "43709cd710ce8f97fce8e3c2be041fcffe7a384f496e1d961c309d60ace42d18",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/house_Meshy_AI_The_Hearthforge_Inn_20261206_texture.png": {
@@ -1570,18 +1645,18 @@
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/staff_normal.png": {
-      "bytes": 3012382,
-      "sha256": "8b98adc4e6fb37069e60f969d0bad04c2143ddd0ede35289b8f572436c061a67",
+      "bytes": 979847,
+      "sha256": "a7663cf34cc6d67eec67cbd926d1e36d405a3bdfefc7a60a88ba28ed05c1d6c8",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/staff_texture_0.png": {
-      "bytes": 4009754,
-      "sha256": "a53bbe88658aa3b5ba734c483678073f7a4cdc44b5f8d4bbda762ed6801ce574",
+      "bytes": 1145848,
+      "sha256": "cf1ef1e84d76ed09c81fc1e2e9b79618c75f4f82e4487d0dcb4c0d9e45e6479e",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/staff_texture_0_metallic_roughness.png": {
-      "bytes": 1998370,
-      "sha256": "4fd2f45f44c31e2805a37914a39af0267b5fbd290804025c6456d18669111b36",
+      "bytes": 665626,
+      "sha256": "f7546d79fefc9e63939c5f65f23729509a1e90dd8530001cc300468f288a9643",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/straw_training_dummy_Image_0.jpg": {
@@ -1600,8 +1675,8 @@
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/two_handed_maul_base_color.jpg": {
-      "bytes": 10772025,
-      "sha256": "3c4ad9580ca9a63fd5496525f55e0bc3e618749c6fecfcb28954e9aae6d8cf72",
+      "bytes": 762765,
+      "sha256": "bab110201ff1cae65a6dafd150594584a8f503d1ed0f4570ee7a238a08b806b7",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/two_handed_maul_emissive.jpg": {
@@ -1615,8 +1690,8 @@
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/two_handed_maul_normal.jpg": {
-      "bytes": 13606508,
-      "sha256": "41b1885fe72c447f3c38dcc67cd2f3db49e3d3d02bea285b1bb98bcc66587283",
+      "bytes": 564928,
+      "sha256": "07f4e0a95b87f2691a2e4d39ffcaac910862e079d088d57778b2f8d4758b6dd8",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/hub_v1/workshop_Meshy_AI_The_Blacksmith_s_Hearth_20261206_texture.png": {
@@ -1633,6 +1708,26 @@
       "bytes": 3643808,
       "sha256": "b8738af8313297dd432c847f6e285d20d4ac6bc29a9144820025fce8bb9876e7",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/human_adventurer_Image_0.jpg": {
+      "bytes": 600273,
+      "sha256": "1b3f1eaba161bc8a6940341353b4806df416caab859b2783063654269ab1e08c",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/human_adventurer_Image_2.jpg": {
+      "bytes": 215543,
+      "sha256": "9a6a8408f47ff8f1247675af085156dc639ca63e7439724c25a6ca66cadb5ff0",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/human_adventurer_modular_Image_0.jpg": {
+      "bytes": 600273,
+      "sha256": "1b3f1eaba161bc8a6940341353b4806df416caab859b2783063654269ab1e08c",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/human_adventurer_modular_Image_2.jpg": {
+      "bytes": 215543,
+      "sha256": "9a6a8408f47ff8f1247675af085156dc639ca63e7439724c25a6ca66cadb5ff0",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/assets/origin_preview_local/ancient_stone_bench_source_texture_0.png": {
       "bytes": 4711064,
@@ -1763,6 +1858,21 @@
       "bytes": 5012725,
       "sha256": "8bad1cb8097bddc6d1dcd0efd7a282c862c5d46c04be3ec5194260a70d4c0e9c",
       "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=true\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/terrain/ground_patches_color.png": {
+      "bytes": 5395403,
+      "sha256": "cdc74d93afa03fa0d717cfed6e208bb6043019129f9ac1aedfedb69a446b4b0e",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/terrain/ground_patches_normal.png": {
+      "bytes": 3840585,
+      "sha256": "ac94a71857c64b180d88e80ae69c737daa051567754285bd81e5c66166a6e03c",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
+    },
+    "godot/mobile_textures/assets/terrain/ground_patches_orm.png": {
+      "bytes": 1150560,
+      "sha256": "21818739ec2aa3be19d71c54e5d4e3f82deae030af1062a35f115c283f451465",
+      "import_params": "\n\ncompress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\ncompress/uastc_level=0\ncompress/rdo_quality_loss=0.0\ncompress/hdr_compression=1\ncompress/normal_map=0\ncompress/channel_pack=0\nmipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=\"\"\nprocess/channel_remap/red=0\nprocess/channel_remap/green=1\nprocess/channel_remap/blue=2\nprocess/channel_remap/alpha=3\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=1\n"
     },
     "godot/mobile_textures/generated_ground/47_blob_connection_masks.png": {
       "bytes": 22163,
