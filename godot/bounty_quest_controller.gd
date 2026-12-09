@@ -135,8 +135,15 @@ func enter_generated_world()->void:
 	game._persist_world_clock()
 	game._persist_rest_state()
 	game._save_combat_status()
-	ForestLoading.transition_to_scene("res://procedural_expedition.tscn","Generating Eclipsed Wilds")
-	if ForestLoading.loading_scene_target!="res://procedural_expedition.tscn":
+	# Look up the registered loading-screen autoload at runtime. This script
+	# is also compiled as a stand-alone preload in story regression tests.
+	var loading:Node=game.get_node_or_null("/root/ForestLoading")
+	if loading==null:
+		transitioning=false
+		game._show_combat_notice("Loading screen unavailable; cannot open the generated realm.")
+		return
+	loading.call("transition_to_scene","res://procedural_expedition.tscn","Generating Eclipsed Wilds")
+	if str(loading.get("loading_scene_target"))!="res://procedural_expedition.tscn":
 		transitioning=false
 
 func talk_to_vae()->void:
