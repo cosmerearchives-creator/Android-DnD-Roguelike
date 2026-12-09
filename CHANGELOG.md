@@ -795,4 +795,4 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 
 ## Unreleased candidate — 2026-12-09 — Bring Lite performance experiment to main
 
-- Main-compatible working source integrates 159 lighter GLBs and optional hub/expedition 15-second FPS and performance diagnostic toggles. Preserves main Android package ID, original production signing, current gameplay and latest Duskbound assets. **Not yet released**; Godot import, provenance, Android/Windows packaging and device FPS validation pending. Details: `docs/main-lite-performance-integration-2026-12-09.md`.
+- Main-compatible working source integrates 157 lighter GLBs and optional hub/expedition 15-second FPS and performance diagnostic toggles. Preserves main Android package ID, original production signing, current gameplay and latest Duskbound assets. **Not yet released**; Godot import, provenance, Android/Windows packaging and device FPS validation pending. Details: `docs/main-lite-performance-integration-2026-12-09.md`.

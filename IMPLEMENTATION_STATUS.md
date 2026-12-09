@@ -880,5 +880,5 @@ Source changed: `godot/procedural_expedition_world.gd` splits tree/rock/crystal 
 
 ## 2026-12-09 — Mainline Lite optimization migration candidate
 
-- **Implemented locally, not yet published:** 159 Lite-optimized GLBs over the v0.3.299 main baseline; hub/expedition performance overlay and reversible diagnostic controls. Newer Duskbound Aasimar assets and normal package ID preserved. See `docs/main-lite-performance-integration-2026-12-09.md`.
+- **Implemented locally, not yet published:** 157 Lite-optimized GLBs over the v0.3.299 main baseline; hub/expedition performance overlay and reversible diagnostic controls. Newer Duskbound Aasimar assets and normal package ID preserved. See `docs/main-lite-performance-integration-2026-12-09.md`.
 - **Validation pending:** Godot editor import and diagnostic smoke, provenance, local Android/Windows build/sign/test, GitHub one-take publication and physical Android measurements. Initial clean-cache Godot editor import crashed in the executable with `0xC0000005`; investigation in progress. Do not claim a released version or verified FPS improvement.

@@ -546,5 +546,5 @@ No source art, imported GLB rigs, animations, bitmap textures, individual proced
 
 ## 2026-12-09 — Proposed mainline Lite asset substitutions
 
-- 159 existing tracked GLB files replaced **in the isolated integration workspace only** with smaller files from the Lite experiment (total optimized bytes: 381,217,036); source-to-output SHA-256 manifest at `lite-tools/migration_main/optimized_glbs.json` (local-only). No new skeletons or bone maps were created as part of this migration. Verify animation, skinned deformation, material channels and visual fit before release.
+- 157 existing tracked GLB files replaced **in the isolated integration workspace only** with smaller files from the Lite experiment (total optimized bytes: see scripts/release_approved_lite_models_v300.json for the exact optimized-byte total); source-to-output SHA-256 manifest at `lite-tools/migration_main/optimized_glbs.json` (local-only). No new skeletons or bone maps were created as part of this migration. Verify animation, skinned deformation, material channels and visual fit before release.
 - The main v0.3.299 Duskbound Aasimar GLBs are not replaced or deleted. Full-fidelity source assets remain under `G:\ChatGPT Projects\Forests of Hell\ForestsOfHellSource`, unchanged by this migration; tracked originals remain recoverable from main Git history.

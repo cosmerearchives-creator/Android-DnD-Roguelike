@@ -29,7 +29,7 @@ def apply_approved_lite_substitutions(expected, actual):
     if approved.get('schema')!=1 or approved.get('baseline_commit')!='8fbdd5ea992c596834c629ea4e93077cd0924efd':
         raise SystemExit('Invalid approved Lite baseline metadata')
     entries=approved.get('files',{})
-    if len(entries)!=159:raise SystemExit('Approved Lite model count changed unexpectedly')
+    if len(entries)!=157:raise SystemExit('Approved Lite model count changed unexpectedly')
     for key,entry in entries.items():
         if not key.startswith('godot/assets/') or not key.endswith('.glb') or '..' in Path(key).parts:
             raise SystemExit('Unexpected approved Lite path: '+key)

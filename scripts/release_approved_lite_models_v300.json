@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "purpose": "Explicit 2026-12-09 user-approved mainline Lite optimization; retain original v285 provenance and release history",
+  "purpose": "User-authorized mainline Lite optimization; original goblin and Duskbound source models remain full quality and immutable",
   "baseline_commit": "8fbdd5ea992c596834c629ea4e93077cd0924efd",
   "preserved_original_aasimar_source": "godot/assets/origin_preview_local/unknown_aasimar_source.glb",
   "files": {
@@ -542,20 +542,6 @@
       "original_bytes": 14132796,
       "optimized_sha256": "cb4e9b3a1b99ea1f661961cdc675de173ca889f806d406d89e3b1ef0fa6f7c0d",
       "optimized_bytes": 5310332
-    },
-    "godot/assets/quest_creatures/ironclaw_queen.glb": {
-      "original_git_blob": "e0aa581a7854cbbd2b3aeedf780feb5afa111023",
-      "original_sha256": "d5ec30f6bcf8cfbf9a147afc54059fef1c1e417476d78d187c1d8a9ba4e051f1",
-      "original_bytes": 12068780,
-      "optimized_sha256": "44fe3bbacac5824080ffc884795f392afb9acf4a8a261aabd3885453165ba677",
-      "optimized_bytes": 4370140
-    },
-    "godot/assets/quest_creatures/razorclaw.glb": {
-      "original_git_blob": "29c4f3c34b5162c906ebad6c34a1950acf26ed54",
-      "original_sha256": "c6a8f65780dda09c0159b8b46e1e74b01c286093e26e2c8de8f16d41990cd5ca",
-      "original_bytes": 11907276,
-      "optimized_sha256": "e90c3cf638036d87977575d669846b29bd80b4eaa1dae3854c62bc5bf14c4d76",
-      "optimized_bytes": 4390612
     },
     "godot/assets/terrain/dirt.glb": {
       "original_git_blob": "a8b9ffb9a0df856350cdf55d58a2e9d45b31d33b",
@@ -1117,5 +1103,9 @@
       "optimized_sha256": "70d6a95fd2cff4e65a5912aee3d7b263809c3c803ca11bffe1e483c6335aaf7b",
       "optimized_bytes": 1972992
     }
-  }
+  },
+  "preserved_full_quality_quest_creatures": [
+    "godot/assets/quest_creatures/ironclaw_queen.glb",
+    "godot/assets/quest_creatures/razorclaw.glb"
+  ]
 }
