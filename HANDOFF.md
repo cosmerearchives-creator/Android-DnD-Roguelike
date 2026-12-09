@@ -1201,3 +1201,7 @@ Eclipsed Wilds only: `godot/procedural_expedition_world.gd` reduced shadow work 
 ## 2026-12-09 — v0.3.296 FPS & chunk distance handoff
 
 The user asked for live FPS and 9/25/49 sector settings *inside Pause* and main Settings; no scene re-entry. Implemented in `godot/expedition_terrain_settings.gd`, `godot/fps_counter_settings.gd`, `godot/front_menu.gd`, `godot/world_scene_builder.gd`, `godot/pc_pause_menu.gd`, `godot/procedural_expedition_world.gd` and controller. Default Android 49, current desktop 9×9 initial native budget preserved; user-selected 9/25/49 applies in-game on either. Headless tests `terrain_fps_pause_v296_smoke_cli.gd` and `mobile_terrain_fps_pause_v296_smoke_cli.gd` pass. Check one-take tracker for release status rather than assuming published.
+
+## 2026-12-09 — v0.3.297 camera culling handoff
+
+User approved camera-facing rendering optimization for Eclipsed Wilds WITHOUT committing to first-person-only. Source `godot/procedural_expedition_world.gd`: four 32m render cells for each tree/rock/crystal species, one 64m batch for grass/flowers/ferns, conservative perspective field-of-view and distance culling, objects stay loaded with collision, 0.12s visibility updates. Headless PC/mobile direction tests and 9-chunk grass-off test added to local release. Physical phone FPS remains to measure. Read persistent `scripts/one_take_release.py status` for final publish state; details docs/eclipsed-wilds-camera-culling-v297.md.

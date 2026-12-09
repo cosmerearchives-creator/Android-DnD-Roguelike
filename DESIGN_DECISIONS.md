@@ -780,3 +780,7 @@ For the Eclipsed Wilds prototype, reduce shadow-map load without removing sunlig
 ## 2026-12-09 — Live measured graphics tuning
 
 Expose a user-selected detailed-terrain chunk budget (9/25/49), not a model-quality downgrade. Keep it independent of draw distance, existing grass toggle, and 2 km background relief. Provide in-game pause controls and saved user preference. Add off-by-default FPS overlay on Eclipsed Wilds so visual/performance tradeoffs can be assessed on actual hardware, not inferred from Stormfather headless static memory.
+
+## 2026-12-09 — Camera-aware rendering without first-person lock
+
+Eclipsed Wilds terrain streaming and scenery rendering are now separate. Optimize large chunk-level MultiMeshes by dividing complex trees/rocks into 32m cells and rendering only nearby camera-facing cells, but never delete unseen scene objects or change collision, character rig, level assets or existing third-person camera. Camera movement re-enables cached instances. Orthographic mode keeps native Godot frustum culling. Future mobile performance assessment should compare FPS with 9/25/49 sectors at the same location and grass OFF. Full rationale docs/eclipsed-wilds-camera-culling-v297.md.

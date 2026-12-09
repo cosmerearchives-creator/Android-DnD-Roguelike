@@ -768,3 +768,9 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 - Added a persistent **Show FPS Counter** on/off preference, off initially, visible live in Eclipsed Wilds; updates about once per second and works independently of chunk loading.
 - Both controls are available under Main Menu → Settings → Performance, Android in-world Pause, and desktop Pause → Settings. Existing audio, combat, hub return, grass switch and original release options remain.
 - Added isolated PC and simulated Android end-to-end tests for main menu defaults, persistence, pause controls, live 9→49 streaming, real-time FPS visibility and restoration of preferences; other world/grass/spawn tests continue to pass.
+
+## v0.3.297 — 2026-12-09 — Camera-aware Eclipsed Wilds scenery culling
+
+- New **camera-direction scenery culling** in the generated Eclipsed Wilds realm, preserving first- and third-person modes. Trees, rocks and crystals are now GPU-instanced in four 32m spatial groups per species rather than single 64m sector-wide groups, so scenery behind/outside perspective camera view can be skipped without unloading or regenerating it. Dense grass/fern/flower groups stay in 64m groups to control draw-call count.
+- Conservative 0.12s visibility update, near-camera and field-of-view margins, independent rendering ranges (trees 175m; rocks 125m; grass and other small plants 60m). Distant mountain terrain, physics collision, 9/25/49 detailed terrain sectors, shadows, character animations, source meshes, player controls and original hub/quests unchanged.
+- Added PC, simulated-mobile and 9-chunk/grass-off camera-turn tests confirming culling actually toggles batches, restores them on turning back, and does not regenerate terrain. Real Android FPS difference remains unverified until phone testing. See docs/eclipsed-wilds-camera-culling-v297.md.

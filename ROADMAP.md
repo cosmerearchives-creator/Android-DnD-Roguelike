@@ -564,3 +564,7 @@ v0.3.295 lowers expedition shadow casting without changing geometry detail, adds
 ## 2026-12-09 — Instrument, then selectively optimize
 
 v0.3.296 introduces a saved on/off FPS counter and live 9/25/49 detailed terrain budgets in both pause and settings, leaving draw distance/3D grass independent. User can compare phone frame rates under fixed visual conditions. Future tuning should use measurements from actual Android hardware, not default to additional art degradation.
+
+## 2026-12-09 — Camera-direction culling v0.3.297
+
+Implemented for procedural Eclipsed Wilds: 32m visible tree/rock cells, range-limited scenery drawing, 64m grass batches, no camera-triggered load/unload, first- and third-person preserved. Next step is device-side FPS comparison at grass OFF and 9/25/49 chunks, and possible controlled adjustment of cull distances or cell resolution if per-frame CPU/render-call overhead outweighs GPU savings. See docs/eclipsed-wilds-camera-culling-v297.md.

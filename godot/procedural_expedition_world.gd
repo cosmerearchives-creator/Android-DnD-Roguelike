@@ -7,6 +7,15 @@ const QUALITY=preload("res://phone_quality.gd")
 const TERRAIN_OPTIONS=preload("res://expedition_terrain_settings.gd")
 const FOLIAGE=preload("res://procedural_expedition_foliage.gd")
 const CHUNK:float=64.0
+## Camera-oriented rendering only. Terrain and scenery resources remain loaded
+## while the camera turns; no rebuilds or physics changes.
+const SCENERY_BATCH_GRID:int=2
+const SCENERY_VISIBILITY_INTERVAL:float=0.12
+const SCENERY_EDGE_PADDING:float=8.0
+const SCENERY_NEAR_ALWAYS_VISIBLE:float=20.0
+const SCENERY_TREE_RANGE:float=175.0
+const SCENERY_ROCK_RANGE:float=125.0
+const SCENERY_GRASS_RANGE:float=60.0
 var game:Node3D
 var chunks:Dictionary={}
 var queue:Array[Vector2i]=[]
@@ -54,6 +63,10 @@ var spawn_warmup_frames:int=0
 var spawn_ready_at_usec:int=0
 var active_grass_instances:int=0
 var active_tree_count:int=0
+var scenery_batches:Array[Dictionary]=[]
+var scenery_visibility_elapsed:float=0.0
+var scenery_batches_visible:int=0
+var scenery_batches_total:int=0
 
 func _ready()->void:
     name="EclipsedWildsProceduralTerrain"
@@ -86,6 +99,8 @@ func _ready()->void:
     _make_river()
     _create_fixed_landmarks()
     _update_chunk_queue(true)
+    # Never hide scenery during the initial landing preflight. The first
+    # camera visibility update runs only once gameplay is active.
     print("EXPEDITION_WORLD_READY meters=2048 terrain_source=procedural pc_high=",pc_high,
         " grass=",grass_enabled," active_radius=",load_radius," starter_chunks=",chunks.size())
 
@@ -383,6 +398,7 @@ func set_terrain_chunks(chunk_count:int)->bool:
     load_radius=radius
     keep_radius=radius
     _update_chunk_queue(true)
+    _refresh_scenery_visibility(true)
     return true
 
 func _chunk_distance(key:Vector2i,origin:Vector2i)->int:
@@ -399,6 +415,10 @@ func _update_chunk_queue(force:bool=false)->void:
             var old_node=chunks[old] as Node3D
             if is_instance_valid(old_node):old_node.queue_free()
             chunks.erase(old)
+    # Remove references to chunks removed by the terrain slider/travel.
+    scenery_batches=scenery_batches.filter(func(batch:Dictionary)->bool:
+        return is_instance_valid(batch.node) and is_instance_valid(batch.owner) and not batch.owner.is_queued_for_deletion()
+    )
     queue.clear()
     queued.clear()
     for dz in range(-load_radius,load_radius+1):
@@ -474,27 +494,97 @@ func _create_chunk(key:Vector2i)->void:
     generated_count+=1
     peak_chunk_count=maxi(peak_chunk_count,chunks.size())
 
+func _scenery_range(which:String)->float:
+    if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers"]:
+        return SCENERY_GRASS_RANGE
+    if which in ["GeneratedBasaltOutcrops","RunicCrystalClusters"]:
+        return SCENERY_ROCK_RANGE
+    return SCENERY_TREE_RANGE
+
 func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
         transforms:Array[Transform3D],colors:Array[Color]=[],wind_data:Array[Color]=[])->void:
     if transforms.is_empty():return
-    var mm:=MultiMesh.new()
-    mm.transform_format=MultiMesh.TRANSFORM_3D
-    mm.use_colors=not colors.is_empty()
-    mm.use_custom_data=not wind_data.is_empty()
-    mm.mesh=mesh
-    mm.instance_count=transforms.size()
+    # A 64m sector is too large for tree/rock culling. Split trees,
+    # rocks and crystals into four 32m render cells per species.
+    # This retains exactly the same transforms, textures and overall
+    # resident chunk count, with bounded draw-node overhead.
+    # Dense grass and small plants stay in one sector-level batch, rather
+    # than multiplying the Android draw-call count unnecessarily.
+    var grid:int=1 if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers"] else SCENERY_BATCH_GRID
+    var cell_size:float=CHUNK/float(grid)
+    var spatial:Dictionary={}
     for i in transforms.size():
-        mm.set_instance_transform(i,transforms[i])
-        if not colors.is_empty():mm.set_instance_color(i,colors[i])
-        if not wind_data.is_empty():mm.set_instance_custom_data(i,wind_data[i])
-    var instance:=MultiMeshInstance3D.new()
-    instance.name=which
-    instance.multimesh=mm
-    if material!=null:instance.material_override=material
-    # Restrict expensive real shadow casters to the nearest terrain/rocks
-    # and retain unshadowed full-resolution tree/flower silhouettes.
-    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers","DetailedDarkwoodPines","SilverneedlePines","AncientBroadleafTrees","AmberCanopyTrees","GhostwoodTrees","RunicCrystalClusters"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-    node.add_child(instance)
+        var at:Vector3=transforms[i].origin
+        var sx:int=clampi(floori(at.x/cell_size),0,grid-1)
+        var sz:int=clampi(floori(at.z/cell_size),0,grid-1)
+        var key:=Vector2i(sx,sz)
+        if not spatial.has(key):spatial[key]=[]
+        spatial[key].append(i)
+    for cell in spatial.keys():
+        var ids:Array=spatial[cell]
+        var mm:=MultiMesh.new()
+        mm.transform_format=MultiMesh.TRANSFORM_3D
+        mm.use_colors=not colors.is_empty()
+        mm.use_custom_data=not wind_data.is_empty()
+        mm.mesh=mesh
+        mm.instance_count=ids.size()
+        for j in ids.size():
+            var source:int=ids[j]
+            mm.set_instance_transform(j,transforms[source])
+            if not colors.is_empty():mm.set_instance_color(j,colors[source])
+            if not wind_data.is_empty():mm.set_instance_custom_data(j,wind_data[source])
+        var instance:=MultiMeshInstance3D.new()
+        # Preserve the first instance's legacy name so existing scene
+        # diagnostics and HUD tests keep finding the same scenery types.
+        instance.name=which if node.get_node_or_null(which)==null else which+"_Cell_%d_%d" % [cell.x,cell.y]
+        instance.multimesh=mm
+        if material!=null:instance.material_override=material
+        instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in [
+            "WindGrass","ThreeDimensionalFerns","MeadowWildflowers",
+            "DetailedDarkwoodPines","SilverneedlePines","AncientBroadleafTrees",
+            "AmberCanopyTrees","GhostwoodTrees","RunicCrystalClusters"
+        ] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+        node.add_child(instance)
+        # The cell center is representative for frustum decisions; Godot's
+        # own per-MultiMesh bounds still performs the final conservative test.
+        var local_center:=Vector3((float(cell.x)+0.5)*cell_size,
+            0.0,(float(cell.y)+0.5)*cell_size)
+        scenery_batches.append({
+            "node":instance,"owner":node,
+            "center":node.global_position+local_center,
+            "range":_scenery_range(which),
+            "radius":cell_size*0.73+SCENERY_EDGE_PADDING,
+            "kind":which
+        })
+    scenery_batches_total=scenery_batches.size()
+
+func _refresh_scenery_visibility(force:bool=false)->void:
+    if not is_instance_valid(game.camera):return
+    var camera:Camera3D=game.camera
+    var position:Vector3=camera.global_position
+    # A camera's -Z is its forward vector. Wide look-ahead and padding
+    # avoid harsh popping at the edges and when turning quickly.
+    var forward:Vector3=-camera.global_transform.basis.z.normalized()
+    # A conservative wider-than-view cone reduces rapid-turn popping.
+    # Orthographic overview uses the engine's own frustum clipping instead.
+    var direction_cull:bool=camera.projection==Camera3D.PROJECTION_PERSPECTIVE
+    var half_angle:float=deg_to_rad(maxf(camera.fov*0.7,48.0))
+    var visible:int=0
+    for batch in scenery_batches:
+        var item:MultiMeshInstance3D=batch.node
+        if not is_instance_valid(item):continue
+        var to_center:Vector3=batch.center-position
+        var dist:float=to_center.length()
+        var radius:float=batch.radius
+        var max_dist:float=batch.range
+        var within_range:bool=dist<=max_dist+radius
+        var in_front:bool=not direction_cull or dist<=SCENERY_NEAR_ALWAYS_VISIBLE or (
+            forward.dot(to_center)/maxf(dist,0.01)>=cos(half_angle+asin(clampf(radius/maxf(dist,1.0),0.0,1.0))))
+        var should_show:bool=within_range and in_front
+        if item.visible!=should_show or force:item.visible=should_show
+        if should_show:visible+=1
+    scenery_batches_visible=visible
+    scenery_batches_total=scenery_batches.size()
 
 func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     var rng:=RandomNumberGenerator.new()
@@ -639,6 +729,10 @@ func _process(_dt:float)->void:
     if current!=center:
         _update_chunk_queue()
         _update_landmarks()
+    scenery_visibility_elapsed+=_dt
+    if scenery_visibility_elapsed>=SCENERY_VISIBILITY_INTERVAL:
+        scenery_visibility_elapsed=0.0
+        _refresh_scenery_visibility(false)
     var budget:int=2 if pc_high else 1
     for i in budget:
         if queue.is_empty():break
@@ -651,6 +745,8 @@ func report()->Dictionary:
     return {"world_side_m":2048,"resident_chunks":chunks.size(),"created_chunks":generated_count,
         "selected_terrain_chunks":TERRAIN_OPTIONS.chunks_from_radius(load_radius),
         "spawn_preload_ready":spawn_preload_ready,"spawn_preload_built":spawn_preload_built,
+        "scenery_batches_visible":scenery_batches_visible,
+        "scenery_batches_total":scenery_batches_total,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
         "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,
         "mobile":QUALITY.is_phone(),"desktop_visual_fidelity":pc_high}

@@ -57,6 +57,9 @@ TESTS = [
     "tests/procedural_spawn_shadows_v295_smoke_cli.gd",
     "tests/terrain_fps_pause_v296_smoke_cli.gd",
     "tests/mobile_terrain_fps_pause_v296_smoke_cli.gd",
+    "tests/procedural_scenery_culling_v297_smoke_cli.gd",
+    "tests/mobile_scenery_culling_v297_smoke_cli.gd",
+    "tests/mobile_nine_chunk_culling_v297_smoke_cli.gd",
     "tests/procedural_portal_v292_smoke_cli.gd",
 ]
 

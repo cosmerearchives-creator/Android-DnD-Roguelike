@@ -533,3 +533,7 @@ No supplied source 3D meshes, rigs, animations, GLBs or texture maps were modifi
 ## 2026-12-09 — No new graphics assets in v0.3.296
 
 Added only device-local preference classes and menu/detailed-terrain residency/FPS logic. No changes to source GLBs, procedural grass/trees, terrain geometry, texture maps, skeletons, character models, shaders, lighting, materials or release-content packs.
+
+## 2026-12-09 — v0.3.297 scenery render batches only
+
+No source art, imported GLB rigs, animations, bitmap textures, individual procedural tree meshes, shaders or environment objects changed. `godot/procedural_expedition_world.gd` now distributes the existing world-generated instance transforms into smaller per-species MultiMesh render cells (trees/rocks 32m, grass/flowers 64m), allowing per-cell visibility without asset regeneration. No new pack dependencies.

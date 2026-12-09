@@ -647,3 +647,7 @@ Expedition startup now waits for nine 64m sectors, including vegetation and coll
 ## 2026-12-09 — v0.3.296 terrain distance tuning notes
 
 Selecting 9/25/49 changes resident detailed terrain and colliders, not coarse 2 km mountain relief or camera clipping range. Smaller chunk radius may allow visible gaps in detailed foliage at long draw distances, but avoids high detailed-sector residency. Switching to more sectors can cause momentary procedural generation spikes while new sectors load. Initial spawn still preloads nine sectors. The FPS counter samples Godot Engine frame rate roughly once per second; GPU frame time, physical RAM and thermals remain unmeasured until tested on the user's Android device.
+
+## 2026-12-09 — v0.3.297 directional culling tradeoffs
+
+Subdividing MultiMesh tree/rock render groups adds draw nodes and a periodic camera-facing test, which can improve GPU visibility but introduce CPU/draw-call overhead, especially with 49 detailed sectors. The code deliberately leaves grass/flowers/ferns as unsplit batches. The net mobile FPS change is unverified without phone comparison. Render ranges (trees 175m, rocks 125m, grass 60m) may visibly reduce distant details independent of terrain chunks; terrain/collision and mountain relief remain loaded. No first-person mode lock or per-turn world regeneration.
