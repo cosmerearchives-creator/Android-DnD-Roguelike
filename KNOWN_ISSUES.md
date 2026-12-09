@@ -639,3 +639,7 @@ In v0.3.293 the user explicitly chose PC-quality visuals on Android. This raises
 ## 2026-12-09 — v0.3.294 tree geometry tuning outcome
 
 Eclipsed Wilds tree leaf meshes reduced ~79–81% while forest instance density, grass, directional shadows and 620m camera far range stay intentionally high. GPU frame-time improvement is not yet measured on a physical Android phone; high 3D grass density and shadowed trees may still bottleneck. This update changes no other world systems.
+
+## 2026-12-09 — v0.3.295 shadow/startup tradeoffs
+
+Expedition startup now waits for nine 64m sectors, including vegetation and collision, before revealing gameplay; this removes early landing pop-in but can increase loading-screen duration and memory allocated during entry. Initial phone GPU frame-time and real peak RAM have not yet been measured. Reduced tree/decorative cast shadows and 42m directional region should lower shadow rendering work, but the unchanged dense grass, tree silhouette meshes, streaming view and generated lighting remain potential bottlenecks. Other worlds and source assets unchanged.

@@ -850,3 +850,7 @@ SOURCE IMPLEMENTED: Full-fidelity procedural forest/landscape/art on Android and
 ## 2026-12-09 — v0.3.294 tree-only performance pass
 
 SOURCE IMPLEMENTED and DIRECT GODOT MESH TESTED: `godot/procedural_expedition_foliage.gd` reduces five generated tree variants to two-surface branched meshes with pine 7,200 leaf vertices (previous 38,220), broadleaf 2,016 (previous 9,720). Android full-visual regression and separate `procedural_tree_simplification_v294_smoke_cli.gd` test verify these reductions without changing world density/grass. Full signed Android/Windows publication is only complete if one-take tracker reaches `PUBLISHED_VERIFIED`; real hardware FPS unverified.
+
+## 2026-12-09 — v0.3.295 Eclipsed Wilds shadows/landing
+
+SOURCE IMPLEMENTED; Godot headless smoke PASS: 9/9 landing sectors with colliders populated, gameplay remains disabled until the 3-frame warmup and then activates. Short orthogonal 42m directional shadow region, foliage/flowers/crystals no longer cast while rocks continue. Existing Android grass persistence, procedural visuals, portal roundtrip and simplified tree tests pass. Full release PUBLISHED_VERIFIED status must be verified separately with `scripts/one_take_release.py status`, not inferred from this note. Physical Android FPS and startup memory are still unmeasured.

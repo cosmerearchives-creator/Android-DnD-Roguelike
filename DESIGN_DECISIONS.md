@@ -772,3 +772,7 @@ Eclipsed Wilds is now the experimental upper-quality baseline, not a mobile-cons
 ## 2026-12-09 — Tree-only geometry optimization
 
 For Eclipsed Wilds v0.3.294, preserve recognizable branching pine and broadleaf trees but aggressively reduce their triangle count before tuning any other systems. Retain all five tree variants and all remaining PC-quality graphics unchanged. Pin this as an explicit exception to the prior PC-first graphics baseline. Do not change the 3D grass switch or tree population density. Vertex reductions measured on generated meshes: pine 81%, broadleaf 79%.
+
+## 2026-12-09 — Local shadow scope and pre-spawn terrain readiness
+
+For the Eclipsed Wilds prototype, reduce shadow-map load without removing sunlight color/shading, deforming existing meshes or adjusting other world visuals. Dense GPU-instanced trees/grass/flowers do not cast real shadows; keep near-field rocks and short single-region directional shadow (42m). Delay gameplay visibility until exactly the initial 3×3 landing-sector ring has complete generated geometry and physics collision plus three additional render warmup frames. Do not wait for all 49 Android or 81 PC distant sectors. Preserve everything in the original hub and old bounty realm.

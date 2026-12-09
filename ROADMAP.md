@@ -556,3 +556,7 @@ v0.3.293 upgrades mobile/Windows visual parity: procedural detailed branching tr
 ## 2026-12-09 — Targeted tree mesh simplification
 
 v0.3.294 implements the approved 79–81% tree canopy geometry reduction while keeping recognizably branched trees and all other PC-quality Eclipsed Wilds graphics untouched. Next step is user-side Android FPS/visual comparison with v0.3.293; no other detail reductions authorized in this request.
+
+## 2026-12-09 — Scoped Eclipsed Wilds shadow/startup adjustments
+
+v0.3.295 lowers expedition shadow casting without changing geometry detail, adds explicit 3×3 spawn terrain/physics/foliage preload behind loading UI, then continues streaming. Confirm actual Android startup time, pop-in, and frame rate relative to v0.3.294 before further optimization; do not assume the new preload reduces load-screen duration, only initial visible pop-in.

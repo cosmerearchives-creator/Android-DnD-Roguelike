@@ -858,3 +858,7 @@ Run `tests/mobile_desktop_visuals_v293_smoke_cli.gd` with Android simulation: as
 ## 2026-12-09 — v0.3.294 tree-only regression
 
 Run `tests/procedural_tree_simplification_v294_smoke_cli.gd`: five species, bark/leaf surfaces, non-cone real branches, pine 7,200 canopy vertices and broadleaf 2,016, at least 60% fewer than prior 38,220/9,720. Update and run Android test `tests/mobile_desktop_visuals_v293_smoke_cli.gd` to accept 4,500–9,000 pine and 1,500–3,000 broadleaf leaf vertices, and ensure unchanged flora/flower counts, 620 m camera, 49-chunk cap. Run unchanged procedural world, portal and full signed release tests; phone FPS/appearance remains pending hardware acceptance.
+
+## 2026-12-09 — Expedition preload and shadow regression
+
+`tests/procedural_spawn_shadows_v295_smoke_cli.gd` verifies initial gameplay off, 3×3 prebuilt terrain sectors with collider shapes, three post-build renderer warmup frames, subsequent gameplay enable and continued streaming, 42m orthogonal directional shadow, trees/grass/flowers/crystals shadow OFF and rocks shadow ON. Existing `mobile_procedural_expedition_v292_smoke_cli.gd` tests mobile streaming/grass toggle, `mobile_desktop_visuals_v293_smoke_cli.gd` checks original graphics, `procedural_tree_simplification_v294_smoke_cli.gd` checks tree fidelity, and `procedural_portal_v292_smoke_cli.gd` confirms hub↔world and unmodified bounty state. Production APK/Windows signing, installed-game and hosted checks must pass; physical Android frame-time and initial pop-in QA pending.

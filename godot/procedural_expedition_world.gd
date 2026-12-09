@@ -43,6 +43,14 @@ var _river:MeshInstance3D
 var landmarks:Dictionary={}
 var generated_count:int=0
 var peak_chunk_count:int=0
+## Keep portal entry behind the loading screen until a complete local
+## landing ring exists; distant sectors continue to stream normally.
+const SPAWN_PRELOAD_RADIUS:int=1
+const SPAWN_READY_WARMUP_FRAMES:int=3
+var spawn_preload_ready:bool=false
+var spawn_preload_built:int=0
+var spawn_warmup_frames:int=0
+var spawn_ready_at_usec:int=0
 var active_grass_instances:int=0
 var active_tree_count:int=0
 
@@ -221,7 +229,12 @@ func _configure_sky()->void:
     game._sun.rotation_degrees=Vector3(-42,-54,0)
     game._sun.light_color=Color("#ffedcf")
     game._sun.light_energy=1.30
+    # Reduce GPU shadow passes without changing tree count, terrain,
+    # materials, or the natural diffuse lighting.
     game._sun.shadow_enabled=true
+    game._sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+    game._sun.directional_shadow_max_distance=42.0
+    game._sun.shadow_blur=0.4
 
 func _make_distant_mountain_relief()->void:
     # Continuous two-kilometer landscape silhouette, independent of nearby
@@ -469,7 +482,9 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
     instance.name=which
     instance.multimesh=mm
     if material!=null:instance.material_override=material
-    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in ["WindGrass","ThreeDimensionalFerns"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    # Restrict expensive real shadow casters to the nearest terrain/rocks
+    # and retain unshadowed full-resolution tree/flower silhouettes.
+    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers","DetailedDarkwoodPines","SilverneedlePines","AncientBroadleafTrees","AmberCanopyTrees","GhostwoodTrees","RunicCrystalClusters"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     node.add_child(instance)
 
 func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
@@ -573,9 +588,45 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     active_grass_instances+=grass.size()
     active_tree_count+=pines.size()+silver_pines.size()+broadleaf.size()+autumn.size()+ashen.size()
 
+func _spawn_ring_count()->int:
+    var result:int=0
+    for dz in range(-SPAWN_PRELOAD_RADIUS,SPAWN_PRELOAD_RADIUS+1):
+        for dx in range(-SPAWN_PRELOAD_RADIUS,SPAWN_PRELOAD_RADIUS+1):
+            if chunks.has(Vector2i(dx,dz)):result+=1
+    return result
+
 func _process(_dt:float)->void:
     if not is_instance_valid(game) or not is_instance_valid(game.player):return
     var current:Vector2i=DATA.chunk_at(game.player.global_position)
+    if not spawn_preload_ready and current==Vector2i.ZERO:
+        # Nine prebuilt sectors include the complete landing, adjacent ground,
+        # collision, trees and vegetation. Never reveal gameplay at one tile.
+        var built:int=_spawn_ring_count()
+        spawn_preload_built=built
+        if built<9:
+            var priority:Vector2i=Vector2i(999,999)
+            for dz in range(-SPAWN_PRELOAD_RADIUS,SPAWN_PRELOAD_RADIUS+1):
+                for dx in range(-SPAWN_PRELOAD_RADIUS,SPAWN_PRELOAD_RADIUS+1):
+                    var candidate:=Vector2i(dx,dz)
+                    if not chunks.has(candidate) and (priority==Vector2i(999,999) or
+                            _chunk_distance(candidate,Vector2i.ZERO)<_chunk_distance(priority,Vector2i.ZERO)):
+                        priority=candidate
+            if priority!=Vector2i(999,999):_create_chunk(priority)
+            spawn_preload_built=_spawn_ring_count()
+        # Warm up renderer/physics for a few additional real frames after
+        # the ninth sector, without accidentally waiting for the full 49.
+        if spawn_preload_built==9:
+            spawn_warmup_frames+=1
+            if spawn_warmup_frames>=SPAWN_READY_WARMUP_FRAMES:
+                spawn_preload_ready=true
+                spawn_ready_at_usec=Time.get_ticks_usec()
+                print("EXPEDITION_SPAWN_PRELOADED sectors=",spawn_preload_built,
+                    " colliders=9 warmup_frames=",spawn_warmup_frames)
+        if not spawn_preload_ready:
+            if ForestLoading.visible:
+                ForestLoading.report(0.89+0.095*float(spawn_preload_built)/9.0,
+                    "Preparing landing area... %d / 9 terrain sectors" % spawn_preload_built)
+            return
     if current!=center:
         _update_chunk_queue()
         _update_landmarks()
@@ -584,16 +635,12 @@ func _process(_dt:float)->void:
         if queue.is_empty():break
         var key:Vector2i=queue.pop_front()
         if not chunks.has(key):_create_chunk(key)
-    # Show the terrain queue's progress in the loading overlay without
-    # blocking the first playable frame on the entire 2 km continent.
     if ForestLoading.visible and game.procedural_expedition_mode:
-        var completed:int=chunks.size()
-        var needed:int=(load_radius*2+1)*(load_radius*2+1)
-        ForestLoading.report(0.90+0.09*clampf(float(completed)/float(needed),0.0,1.0),
-            "Growing Eclipsed Wilds... %d / %d nearby sectors" % [completed,needed])
+        ForestLoading.report(0.99,"Finishing Eclipsed Wilds...")
 
 func report()->Dictionary:
     return {"world_side_m":2048,"resident_chunks":chunks.size(),"created_chunks":generated_count,
+        "spawn_preload_ready":spawn_preload_ready,"spawn_preload_built":spawn_preload_built,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
         "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,
         "mobile":QUALITY.is_phone(),"desktop_visual_fidelity":pc_high}

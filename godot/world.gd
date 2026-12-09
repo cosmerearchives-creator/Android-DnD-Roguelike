@@ -636,6 +636,25 @@ func _refresh_mobile_scenery(dt:float)->void:
 	scenery_stream._refresh_mobile_scenery(dt)
 
 func _process(_delta: float) -> void:
+	if procedural_expedition_mode:
+		# The landing mesh and all eight neighboring collision/scenery
+		# sectors must be ready before ForestLoading reveals the character.
+		if not is_instance_valid(procedural_expedition) or not procedural_expedition.spawn_preload_ready:
+			_gameplay_active=false
+			if ForestLoading.visible:
+				ForestLoading.report(0.89+0.095*float(procedural_expedition.spawn_preload_built)/9.0
+					if is_instance_valid(procedural_expedition) else 0.89,
+					"Preparing Eclipsed Wilds landing area...")
+			return
+		if not _gameplay_started_once:
+			_startup_note("Eclipsed Wilds landing ready")
+			_gameplay_active=true
+			_gameplay_started_once=true
+			_gameplay_started_at_usec=Time.get_ticks_usec()
+			if ForestLoading.visible:ForestLoading.finish()
+			_sync_pc_mouse_mode()
+		set_process(false)
+		return
 	if combat_arena_mode or bounty_area_mode:
 		if not is_instance_valid(enemies) or not is_instance_valid(player):return
 		if not is_instance_valid(enemies.player):

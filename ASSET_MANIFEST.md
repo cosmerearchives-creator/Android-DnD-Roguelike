@@ -525,3 +525,7 @@ Additional **original code-generated graphics** only: `procedural_expedition_fol
 ## 2026-12-09 — Procedural tree resource geometry optimization v0.3.294
 
 Changed ONLY authored procedural tree mesh generation loops, no GLB source files, UV map textures, imported rigs or animations. Retained pine/silver pine and three broadleaf variants with real branch geometry and two material surfaces. Canopy vertices: pine 38,220→7,200; broadleaf 9,720→2,016; generated shared `ArrayMesh` still instanced by `MultiMesh`, preserving source materials and material naming. All other scenery, mesh density and asset configuration unchanged.
+
+## 2026-12-09 — v0.3.295 render-setting and startup logic only
+
+No supplied source 3D meshes, rigs, animations, GLBs or texture maps were modified. Only procedural runtime shadow-caster flags / directional shadow region and Eclipsed Wilds startup chunk scheduling changed. The existing generated trees remain at v0.3.294 mesh vertex density and original source maps/characters remain intact.

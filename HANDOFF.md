@@ -1193,3 +1193,7 @@ Eclipsed Wilds on Android now intentionally uses full PC visual quality rather t
 ## 2026-12-09 — v0.3.294 tree-only release
 
 User authorized significant simplification of ONLY Eclipsed Wilds tree meshes, not cone replacements. Source `godot/procedural_expedition_foliage.gd` pine leaf verts 38,220→7,200 (81%), broadleaf 9,720→2,016 (79%), all five species and bark/leaf materials preserved. New Godot test `tests/procedural_tree_simplification_v294_smoke_cli.gd`; existing mobile v293 regression threshold adjusted; signed release pipeline gate added. The prior version is v0.3.293/build 314. Determine new publish state through `python scripts/one_take_release.py status` rather than handoff text.
+
+## 2026-12-09 — v0.3.295 landing preload/shadow update
+
+Eclipsed Wilds only: `godot/procedural_expedition_world.gd` reduced shadow work and blocks gameplay until nine 64m spawn sectors with collisions are ready and warmed 3 frames; `godot/world.gd` delays loader finish until that gate. New smoke `godot/tests/procedural_spawn_shadows_v295_smoke_cli.gd`; added to `scripts/local_release.py`. Original hub, portal, bounty and gameplay/grass settings unchanged. Record actual signed release status via persistent `python scripts/one_take_release.py status`. Hardware Android startup FPS and loading duration pending.
