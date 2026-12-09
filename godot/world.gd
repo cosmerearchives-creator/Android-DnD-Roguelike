@@ -5,6 +5,10 @@ extends Node3D
 ## The hub changes the map/NPCs only. Gameplay ownership stays in world.gd.
 @export var hub_mode:bool=false
 @export var bounty_area_mode:bool=false
+## Separate desktop-first, mobile-playable procedural graphics exploration realm.
+@export var procedural_expedition_mode:bool=false
+var procedural_expedition:Node3D
+var expedition_controller:Node
 var quest_controller:Node
 var hub_scenery:Node3D
 var hub_party_controller:Node
@@ -601,6 +605,10 @@ func _ready():
 	quest_controller.name="BountyQuestController"
 	add_child(quest_controller)
 	quest_controller.setup()
+	if procedural_expedition_mode:
+		expedition_controller=preload("res://procedural_expedition_controller.gd").new()
+		expedition_controller.name="ExpeditionReturnController"
+		add_child(expedition_controller)
 	if hub_mode:
 		hub_party_controller=preload("res://hub_party_controller.gd").new()
 		hub_party_controller.name="HubPartyController"
@@ -646,7 +654,7 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		return
 	if scenery_finished:
-		if not pc_mode and not hub_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
+		if not pc_mode and not hub_mode and not procedural_expedition_mode and is_instance_valid(enemies) and not is_instance_valid(enemies.player):
 			if not DIAG_MODE.skip_enemies(diagnostic_mode):
 				_startup_note("enemies scheduling")
 				enemies.setup(player)

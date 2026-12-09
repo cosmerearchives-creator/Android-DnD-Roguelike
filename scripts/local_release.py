@@ -50,6 +50,9 @@ TESTS = [
     "tests/draw_distance_pc_v290_smoke_cli.gd",
     "tests/phone_quality_v238_smoke.gd",
     "tests/android_hub_world_streaming_smoke_cli.gd",
+    "tests/procedural_expedition_v292_smoke_cli.gd",
+    "tests/mobile_procedural_expedition_v292_smoke_cli.gd",
+    "tests/procedural_portal_v292_smoke_cli.gd",
 ]
 
 def announce(*parts):

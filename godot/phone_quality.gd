@@ -36,8 +36,11 @@ static func values(name:String="") -> Dictionary:
 	return VALUES.get(chosen,VALUES[PERFORMANCE]).duplicate()
 
 static func uses_3d_grass_tile(preset:String="") -> bool:
-	# One integrated grass tile on PC and Android Performance or higher.
-	# Super/Ultra Performance retain the same footprint with no blades.
+	# Manual setting has priority over every mobile preset, including Ultra.
+	# Without an override, Performance/Balanced/Quality default to ON.
+	var cfg:=ConfigFile.new()
+	if cfg.load("user://grass_3d.cfg")==OK and cfg.has_section_key("graphics","grass_3d"):
+		return bool(cfg.get_value("graphics","grass_3d",true))
 	if not is_phone():return true
 	var chosen:=current() if preset.is_empty() else preset
 	return chosen in [PERFORMANCE,BALANCED,QUALITY]

@@ -166,7 +166,7 @@ func _process_chunk_queue()->void:
 			chunk_pending_ids.erase(key)
 
 func _refresh_mobile_scenery(dt:float)->void:
-	if game.combat_arena_mode or game.bounty_area_mode or game.hub_mode:return
+	if game.combat_arena_mode or game.bounty_area_mode or game.hub_mode or game.procedural_expedition_mode:return
 	# Despite the legacy name, identical scene streaming is used on PC/Android.
 	if not is_instance_valid(game.player):return
 	chunk_update_left-=dt

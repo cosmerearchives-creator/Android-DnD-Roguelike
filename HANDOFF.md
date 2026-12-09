@@ -1181,3 +1181,7 @@ GitHub Actions run 48043389653 completed with conclusion success; all local gate
 ## 2026-12-08 — Current v0.3.291 release continuation and farm removal
 
 The v0.3.291 LOS/visibility release was stopped during local validation (before signing/upload) to honor the user's added requirement to remove the entire farm. The same version/build 0.3.291/312 is being rebuilt with both changes; the durable `dist/local-first/release-workflow/active.json` and `python scripts/one_take_release.py status` are authoritative for actual completion. Original cow/hay assets remain archived to avoid a large content-pack re-download, but are no longer referenced by the hub runtime. `docs/enemy-visibility-and-memory-v291.md` documents source/test evidence; never treat this note as proof of hosted publication.
+
+## 2026-12-08 — Eclipsed Wilds / v0.3.292 handoff
+
+Current active source feature: `godot/procedural_expedition.tscn` uses existing `world.gd` player/game mechanics and procedural module `procedural_expedition_world.gd`; menu integration via `bounty_quest_controller.gd`, return UI `procedural_expedition_controller.gd`. Desktop tiered instancing/streaming and Android low-memory bounded settings, 3D grass override in `grass_preferences.gd`/phone_quality/front_menu. Source maps and original character assets untouched. See docs/procedural-world-v292.md for acceptance/constraints and tests. Always use `python scripts/one_take_release.py status` to determine whether v0.3.292 has fully published; do not infer from this handoff.

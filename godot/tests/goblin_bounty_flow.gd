@@ -45,7 +45,10 @@ func run()->void:
 	check(not hub.hub_scenery.portal_active,"portal initially off")
 	hub.player.global_position=Vector3(8.5,0,5.0)
 	press_e(hub)
-	check(current_scene==hub and not q.menu_open(),"inactive portal cannot enter")
+	check(current_scene==hub and q.menu_open() and paused and q.destination_bounty_button.disabled,
+		"inactive portal opens destination picker but cannot start an unaccepted bounty")
+	q.close_destinations()
+	check(not q.menu_open() and not paused,"destination cancel restores movement")
 	hub.player.global_position=Vector3(1.1,0,5.5)
 	press_e(hub)
 	check(q.menu_open() and paused,"E opens paused board")
@@ -74,6 +77,9 @@ func run()->void:
 	q.close_board()
 	hub.player.global_position=Vector3(8.5,0,5.0)
 	press_e(hub)
+	check(q.menu_open() and paused and not q.destination_bounty_button.disabled,
+		"accepted bounty appears as an enabled portal destination")
+	q.destination_bounty_button.pressed.emit()
 	var area=await wait_world("res://goblin_bounty_area.tscn")
 	if area==null:quit(1);return
 	area.enemies.set_physics_process(false)

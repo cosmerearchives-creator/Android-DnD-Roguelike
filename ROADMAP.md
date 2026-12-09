@@ -544,3 +544,7 @@ Implemented E board -> creator-styled kill-three bounty -> ON portal -> E entry 
 ## 2026-12-08 — Farm removed from hub
 
 v0.3.291 removes all runtime livestock/pasture structures, original asset files retained for reuse. No farm replacement requested. Remaining work: actual Android RAM/FPS validation and additional hotspot triage if the phone still experiences low-memory terminations. Detailed test evidence in `docs/enemy-visibility-and-memory-v291.md`.
+
+## 2026-12-08 — Procedural graphics showcase (v0.3.292)
+
+Implemented for release verification: Eclipsed Wilds portal destination/return, 2 km square dynamically streamed heightmap, generated visually distinct materials/biomes and ruins, cross-platform 3D grass toggle, fast travel between landmark viewpoints, mobile-bounded geometry and tests. Future candidate work is gated on phone feedback: optimize any slow shader/dense grass path, improve world visual variety, add measured Android GPU/thermal instrumentation and later decide whether enemies/quests belong in this sandbox. Do not merge experimental art back into original hub or require new imported rig/mesh files without a separate request.

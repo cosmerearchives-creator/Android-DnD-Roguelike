@@ -183,6 +183,10 @@ func _build_scene():
 	var shape= CollisionShape3D.new()
 	var box= BoxShape3D.new()
 	box.size = Vector3(40,1,40) if (game.combat_arena_mode or game.bounty_area_mode) else Vector3(609.6,1,609.6) if game.hub_mode else Vector3(220,1,220)
+	if game.procedural_expedition_mode:
+		# Terrain chunks supply real height-mapped collision instead of a flat
+		# 220 m arena floor underneath the 2 km procedural continent.
+		shape.disabled=true
 	shape.shape = box
 	ground.add_child(shape)
 	ground.position.y = -0.5
@@ -203,6 +207,10 @@ func _build_scene():
 			game.hub_scenery.call("configure_stream_distance",game.draw_distance_m)
 		game.hub_scenery.name="HubSceneryOnly"
 		game.add_child(game.hub_scenery)
+		game.scenery_finished=true
+	elif game.procedural_expedition_mode:
+		# Large landscape is generated in bounded chunks after player/camera
+		# setup, not preallocated as the legacy 220 m forest.
 		game.scenery_finished=true
 	else:
 		game.terrain_layer = preload("res://terrain_layer.gd").new()
@@ -283,6 +291,8 @@ func _build_scene():
 	var hero_asset= game._player_asset()
 	if not ResourceLoader.exists(hero_asset): push_error("Human model is missing")
 	game.player = body(Vector3.ZERO,hero_asset,Color.BEIGE)
+	if game.procedural_expedition_mode:
+		game.player.position=Vector3(0.0,0.65,9.5)
 	if game.hub_mode and (OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")=="1") and is_instance_valid(game.hub_scenery):
 		game.hub_scenery.set("stream_target",game.player)
 	game._startup_note("player model initialized")
@@ -299,6 +309,11 @@ func _build_scene():
 		game.enemies.encounter_only=true
 		game.enemies.player=game.player
 		game.enemies.initial_population=true
+	elif game.procedural_expedition_mode:
+		# This first realm is a graphics benchmark, not a new combat balance.
+		# Original player abilities work; mobs/quests remain in their scenes.
+		game.enemies.set_process(false)
+		game.enemies.set_physics_process(false)
 	elif game.hub_mode:
 		# No forest mob spawning in the safe hub; retain object for all existing
 		# combat/HUD/targeting APIs, and do not rewrite those systems.
@@ -355,6 +370,11 @@ func _build_scene():
 	# Distance is a per-device preference, independent of render scale.
 	# Keep the 8m margin to preload geometry before the camera sees it.
 	game.camera.far=game.DRAW_DISTANCE.camera_far(game.draw_distance_m)
+	if game.procedural_expedition_mode:
+		game.camera.far=440.0 if game.pc_mode else maxf(72.0,game.draw_distance_m+12.0)
+		game.procedural_expedition=preload("res://procedural_expedition_world.gd").new()
+		game.procedural_expedition.game=game
+		game.add_child(game.procedural_expedition)
 	if game.first_person: game.set_first_person(true)
 	var ui= CanvasLayer.new()
 	game.add_child(ui)
@@ -411,8 +431,9 @@ func _build_scene():
 	if game.combat_arena_mode or game.bounty_area_mode:
 		var arena_floor=game.find_child("ArenaGroundOnly",true,false) as Node3D
 		if arena_floor:arena_floor.hide()
-	game.add_child(tiles)
-	tiles.refresh(game.player.global_position)
+	if not game.procedural_expedition_mode:
+		game.add_child(tiles)
+		tiles.refresh(game.player.global_position)
 	game.targeting_controller.create_indicators()
 	game._update_combat_hud()
 	# Retain the complete legacy/Android menu and its existing controls;
@@ -465,7 +486,7 @@ func _build_scene():
 		game._apply_gameplay_speed(game._speed_selector.get_item_id(index))
 		game._update_world_clock_label())
 	time_row.add_child(game._speed_selector)
-	if not game.combat_arena_mode and not game.hub_mode and not game.bounty_area_mode:
+	if not game.combat_arena_mode and not game.hub_mode and not game.bounty_area_mode and not game.procedural_expedition_mode:
 		# Live, saved edge-only terrain blending: 0-30 inches per neighboring edge.
 		var blending_row= HBoxContainer.new()
 		menu.add_child(blending_row)

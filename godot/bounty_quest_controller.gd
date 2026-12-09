@@ -13,6 +13,8 @@ var game:Node3D
 var state:Dictionary={}
 var overlay:CanvasLayer
 var panel:Control
+var destinations_panel:Control
+var destination_bounty_button:Button
 var hint:Button
 var objective:Label
 var accept_button:Button
@@ -85,7 +87,7 @@ func save_state()->void:
 	cfg.save(SAVE)
 
 func menu_open()->bool:
-	return is_instance_valid(panel) and panel.visible
+	return (is_instance_valid(panel) and panel.visible) or (is_instance_valid(destinations_panel) and destinations_panel.visible)
 
 func nearby()->String:
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
@@ -105,10 +107,37 @@ func interact()->bool:
 		"vae":talk_to_vae();return true
 		"board":open_board();return true
 		"portal":
-			if str(state.status) in ["accepted","active"]:enter_quest()
-			else:game._show_combat_notice("Accept a bounty at the quest board to activate this portal.")
+			open_destinations()
 			return true
 	return false
+
+func open_destinations()->void:
+	if menu_open() or transitioning:return
+	destination_bounty_button.disabled=str(state.status) not in ["accepted","active"]
+	destinations_panel.show()
+	game.stick=Vector2.ZERO
+	game.get_tree().paused=true
+	game._sync_pc_mouse_mode()
+
+func close_destinations()->void:
+	if not is_instance_valid(destinations_panel):return
+	destinations_panel.hide()
+	game.get_tree().paused=false
+	game._sync_pc_mouse_mode()
+
+func enter_generated_world()->void:
+	if transitioning:return
+	transitioning=true
+	close_destinations()
+	game.get_tree().paused=false
+	# Independent visual test realm. Do not mark a bounty accepted or change
+	# portal loot, Essence, character progression, or story-quest markers.
+	game._persist_world_clock()
+	game._persist_rest_state()
+	game._save_combat_status()
+	ForestLoading.transition_to_scene("res://procedural_expedition.tscn","Generating Eclipsed Wilds")
+	if ForestLoading.loading_scene_target!="res://procedural_expedition.tscn":
+		transitioning=false
 
 func talk_to_vae()->void:
 	var kind:String=STORY.next_vae_dialogue()
@@ -230,11 +259,13 @@ func _process(delta:float)->void:
 	var target=nearby()
 	hint.visible=target!=""
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
+	elif target=="portal":hint.text="E - Portal Destinations" if game.pc_mode else "Portal Destinations"
 	else:hint.text=("E · Bounty Board" if target=="board" else "E · Enter Goblin Bounty" if str(state.status) in ["accepted","active"] else "E · Inactive Portal") if game.pc_mode else ("Bounty Board" if target=="board" else "Enter Portal")
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if menu_open() and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
-		close_board()
+		if is_instance_valid(destinations_panel) and destinations_panel.visible:close_destinations()
+		else:close_board()
 		game.get_viewport().set_input_as_handled()
 
 func style()->StyleBoxFlat:
@@ -308,3 +339,56 @@ func build_ui()->void:
 	close.pressed.connect(close_board)
 	column.add_child(close)
 	panel.hide()
+	_build_portal_destinations()
+
+func _build_portal_destinations()->void:
+	destinations_panel=Control.new()
+	destinations_panel.name="PortalDestinations"
+	destinations_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(destinations_panel)
+	var shade:=ColorRect.new()
+	shade.color=Color(0.0,0.025,0.04,0.83)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	destinations_panel.add_child(shade)
+	var center:=CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	destinations_panel.add_child(center)
+	var card:=PanelContainer.new()
+	card.custom_minimum_size=Vector2(520.0,0.0)
+	card.add_theme_stylebox_override("panel",style())
+	center.add_child(card)
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",16)
+	card.add_child(stack)
+	var title:=Label.new()
+	title.text="ARCANE PORTAL - DESTINATIONS"
+	FANTASY.label(title,25,"title")
+	stack.add_child(title)
+	var description:=Label.new()
+	description.text="Choose an encounter or explore the newly generated realm.\nNo quest progress is changed by the graphics demonstration."
+	FANTASY.label(description,18)
+	stack.add_child(description)
+	destination_bounty_button=Button.new()
+	destination_bounty_button.name="PortalGoblinBounty"
+	destination_bounty_button.text="Goblin Bounty (requires an accepted bounty)"
+	destination_bounty_button.custom_minimum_size.y=50
+	FANTASY.button(destination_bounty_button,18,true)
+	destination_bounty_button.pressed.connect(func()->void:
+		close_destinations()
+		enter_quest()
+	)
+	stack.add_child(destination_bounty_button)
+	var experiment:=Button.new()
+	experiment.name="PortalGeneratedWorld"
+	experiment.text="Explore Eclipsed Wilds - 2 km Generated World"
+	experiment.custom_minimum_size.y=54
+	FANTASY.button(experiment,18,true)
+	experiment.pressed.connect(enter_generated_world)
+	stack.add_child(experiment)
+	var exit:=Button.new()
+	exit.name="ClosePortalDestinations"
+	exit.text="Cancel"
+	FANTASY.button(exit,18)
+	exit.pressed.connect(close_destinations)
+	stack.add_child(exit)
+	destinations_panel.hide()

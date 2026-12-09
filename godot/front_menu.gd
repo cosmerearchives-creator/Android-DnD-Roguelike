@@ -244,6 +244,27 @@ func performance_settings():
 		else:
 			status.text="Could not save performance preference."
 	)
+	_note("3D Grass (Android and PC)")
+	var grass_toggle:=CheckButton.new()
+	grass_toggle.name="Grass3DToggle"
+	grass_toggle.text="Enable 3D Grass"
+	grass_toggle.button_pressed=PHONE_QUALITY.uses_3d_grass_tile()
+	grass_toggle.custom_minimum_size.y=44
+	content.add_child(grass_toggle)
+	var grass_status:=_note("3D grass setting applies on the next world load.")
+	grass_status.name="Grass3DStatus"
+	# Only track a newly selected preset default if grass has not been
+	# manually overridden by the user on this device.
+	selector.item_selected.connect(func(_index:int)->void:
+		if not preload("res://grass_preferences.gd").has_override():
+			grass_toggle.set_pressed_no_signal(PHONE_QUALITY.uses_3d_grass_tile())
+	)
+	grass_toggle.toggled.connect(func(enabled:bool)->void:
+		if preload("res://grass_preferences.gd").save_enabled(enabled):
+			grass_status.text="3D grass %s. Saved for next world load." % ("enabled" if enabled else "disabled")
+		else:
+			grass_status.text="Unable to save 3D grass preference."
+	)
 	_note("Draw Distance (Android and PC)")
 	var distance_slider:=HSlider.new()
 	distance_slider.name="DrawDistanceSlider"

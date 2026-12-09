@@ -1,0 +1,124 @@
+extends Node
+## Optional procedural graphics sandbox. Never mutates bounty/Essence state.
+const HUB:="res://world_hub.tscn"
+var game:Node3D
+var overlay:CanvasLayer
+var exit_button:Button
+var tour_button:Button
+var nearby_button:Button
+var info_label:Label
+var tour_index:int=-1
+const TOUR_STOPS=[
+    {"name":"Moon Arch","at":Vector2(61,-59),"yaw":0.0},
+    {"name":"Ruined Observatory","at":Vector2(-165,-132),"yaw":0.0},
+    {"name":"Silver River","at":Vector2(130,10),"yaw":-1.15},
+    {"name":"Thornspire Circle","at":Vector2(-224,267),"yaw":0.0},
+    {"name":"Mistfall Sanctuary","at":Vector2(95,400),"yaw":0.0},
+    {"name":"Return Gateway","at":Vector2(0,16),"yaw":0.0}
+]
+var transitioning:bool=false
+var ticks:float=0.0
+
+func _ready()->void:
+    game=get_parent()
+    overlay=CanvasLayer.new()
+    overlay.layer=18
+    add_child(overlay)
+    exit_button=Button.new()
+    exit_button.name="ExpeditionReturnHub"
+    exit_button.text="Return to Hub"
+    exit_button.anchor_left=1.0
+    exit_button.anchor_right=1.0
+    exit_button.offset_left=-240.0
+    exit_button.offset_right=-16.0
+    exit_button.offset_top=90.0 if not game.pc_mode else 18.0
+    exit_button.offset_bottom=137.0 if not game.pc_mode else 65.0
+    exit_button.pressed.connect(return_to_hub)
+    overlay.add_child(exit_button)
+    tour_button=Button.new()
+    tour_button.name="ExpeditionNextLandmark"
+    tour_button.text="Tour Landmarks"
+    tour_button.anchor_left=1.0
+    tour_button.anchor_right=1.0
+    tour_button.offset_left=-240.0
+    tour_button.offset_right=-16.0
+    tour_button.offset_top=146.0 if not game.pc_mode else 73.0
+    tour_button.offset_bottom=193.0 if not game.pc_mode else 120.0
+    tour_button.pressed.connect(visit_next_landmark)
+    overlay.add_child(tour_button)
+    nearby_button=Button.new()
+    nearby_button.name="ExpeditionPortalInteraction"
+    nearby_button.text="Return Through Portal"
+    nearby_button.anchor_left=0.5
+    nearby_button.anchor_right=0.5
+    nearby_button.anchor_top=1.0
+    nearby_button.anchor_bottom=1.0
+    nearby_button.offset_left=-148.0
+    nearby_button.offset_right=148.0
+    nearby_button.offset_top=-163.0
+    nearby_button.offset_bottom=-113.0
+    nearby_button.pressed.connect(return_to_hub)
+    overlay.add_child(nearby_button)
+    info_label=Label.new()
+    info_label.name="ProceduralWorldDiagnostics"
+    info_label.anchor_left=0.5
+    info_label.anchor_right=0.5
+    info_label.offset_left=-290.0
+    info_label.offset_right=290.0
+    info_label.offset_top=68.0
+    info_label.offset_bottom=104.0
+    info_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    info_label.add_theme_font_size_override("font_size",14)
+    info_label.add_theme_color_override("font_color",Color("#d6eee0"))
+    info_label.text="ECLIPSED WILDS | 2 km generated world"
+    overlay.add_child(info_label)
+    set_process(true)
+
+func interact()->bool:
+    if transitioning or not is_instance_valid(game.player):return false
+    var pos:Vector3=game.player.global_position
+    if Vector2(pos.x,pos.z).length()>8.5:return false
+    return_to_hub()
+    return true
+
+func visit_next_landmark()->void:
+    if transitioning or not is_instance_valid(game.player):return
+    tour_index=(tour_index+1)%TOUR_STOPS.size()
+    var entry:Dictionary=TOUR_STOPS[tour_index]
+    var at:Vector2=entry.at
+    var height:float=preload("res://procedural_expedition_data.gd").height_at(at.x,at.y)
+    game.player.global_position=Vector3(at.x,height+0.8,at.y)
+    game.player.velocity=Vector3.ZERO
+    game.camera_yaw=float(entry.yaw)
+    game.camera_pitch=deg_to_rad(11.0)
+    game.procedural_expedition._update_chunk_queue(true)
+    game.procedural_expedition._update_landmarks()
+    game.player_camera.update_camera()
+    game._show_combat_notice("Eclipsed Wilds viewpoint: "+str(entry.name))
+
+func return_to_hub()->void:
+    if transitioning:return
+    transitioning=true
+    game.get_tree().paused=false
+    game.stick=Vector2.ZERO
+    game._persist_world_clock()
+    game._persist_rest_state()
+    game._save_combat_status()
+    ForestLoading.transition_to_scene(HUB,"Returning from Eclipsed Wilds")
+    if not ForestLoading.loading_scene_target==HUB:
+        transitioning=false
+
+func _process(delta:float)->void:
+    if not is_instance_valid(game.player):return
+    var at:Vector3=game.player.global_position
+    nearby_button.visible=Vector2(at.x,at.z).length()<8.5 and not transitioning
+    exit_button.disabled=transitioning
+    tour_button.disabled=transitioning
+    ticks+=delta
+    if ticks<1.2:return
+    ticks=0.0
+    if not is_instance_valid(game.procedural_expedition):return
+    var report:Dictionary=game.procedural_expedition.report()
+    info_label.text="ECLIPSED WILDS  |  %d / 2048 m   |   %d terrain chunks   |   3D grass %s" % [
+        roundi(Vector2(at.x,at.z).length()),int(report.resident_chunks),
+        "ON" if bool(report.grass_enabled) else "OFF"]
