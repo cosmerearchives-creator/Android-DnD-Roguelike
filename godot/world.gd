@@ -439,6 +439,7 @@ func _on_equipment_changed(slot: String, item_id: String) -> void:
 
 var status: Label
 var hud: Control
+var performance_diagnostics:CanvasLayer
 var menu_panel: PanelContainer
 var _pc_pause:Control:
 	get:return player_controls._pc_pause

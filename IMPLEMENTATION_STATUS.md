@@ -877,3 +877,8 @@ SOURCE IMPLEMENTED and focused Godot smoke tests PASS: `godot/expedition_terrain
 ## 2026-12-09 — v0.3.297 scenery culling implementation
 
 Source changed: `godot/procedural_expedition_world.gd` splits tree/rock/crystal rendering into 32m per-species cells, batches small grass in 64m sectors, checks camera-visible/nearby groups every 0.12s with conservative field-of-view and distance margins, and retains collision and loaded chunks when camera rotates. New `tests/procedural_scenery_culling_v297_smoke_cli.gd`, `tests/mobile_scenery_culling_v297_smoke_cli.gd`, `tests/mobile_nine_chunk_culling_v297_smoke_cli.gd`; direct PC/mobile camera rotation tests PASS. Production release state must be checked through one-take tracker, not this note; physical Android performance unknown. See docs/eclipsed-wilds-camera-culling-v297.md.
+
+## 2026-12-09 — Mainline Lite optimization migration candidate
+
+- **Implemented locally, not yet published:** 159 Lite-optimized GLBs over the v0.3.299 main baseline; hub/expedition performance overlay and reversible diagnostic controls. Newer Duskbound Aasimar assets and normal package ID preserved. See `docs/main-lite-performance-integration-2026-12-09.md`.
+- **Validation pending:** Godot editor import and diagnostic smoke, provenance, local Android/Windows build/sign/test, GitHub one-take publication and physical Android measurements. Initial clean-cache Godot editor import crashed in the executable with `0xC0000005`; investigation in progress. Do not claim a released version or verified FPS improvement.

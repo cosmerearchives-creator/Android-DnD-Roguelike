@@ -827,3 +827,7 @@ To isolate performance bottlenecks on the Android Eclipsed Wilds graphics showca
 ## 2026-12-09 — APPROVED: Eclipsed Wilds directional scenery optimization
 
 Before considering first-person-only gameplay, retain current first/third-person camera settings and reduce visible 3D rendering costs by spatially subdividing procedural vegetation/rock MultiMesh batches and culling batches outside perspective camera view. Terrain loading/collision must remain independent; turning the camera must never unload/regenerate chunks. Applied 32m cells for tree/rock/crystal types, retained one 64m batch per grass/flower/fern species to limit draw-call overhead, added conservative view margins and separate render ranges. Preserve saved terrain 9/25/49 and FPS settings, and measure physical Android FPS to evaluate benefit. Details docs/eclipsed-wilds-camera-culling-v297.md.
+
+## 2026-12-09 — Adopt Lite performance in production main (approved; publication pending)
+
+- Existing Forests of Hell Android package and Windows build, main branch, signing key, save/updater path and recent Duskbound character remain authoritative. Apply the Lite experiment's smaller model content and optional diagnostic controls to the normal game, preserving original-quality assets locally and in git history. 159 GLB candidates, original protected Aasimar source exempted; strict asset, gameplay, import, device and one-take publication gates apply. See `docs/main-lite-performance-integration-2026-12-09.md`.

@@ -101,7 +101,11 @@ func refresh_diagnostics()->void:
         int(report.selected_terrain_chunks),"ON" if bool(report.grass_enabled) else "OFF"]
 
 func sync_fps_visibility()->void:
-    if is_instance_valid(fps_label):fps_label.visible=FPS_SETTINGS.enabled()
+    if is_instance_valid(fps_label):
+        fps_label.visible=FPS_SETTINGS.enabled()
+        # Retain legacy visibility state for existing settings/tests; LITE uses
+        # its unified 15-second statistics overlay in both hub and expedition.
+        fps_label.modulate.a=0.0
 
 func interact()->bool:
     if transitioning or not is_instance_valid(game.player):return false

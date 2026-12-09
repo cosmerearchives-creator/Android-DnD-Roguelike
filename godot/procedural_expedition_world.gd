@@ -585,6 +585,8 @@ func _refresh_scenery_visibility(force:bool=false)->void:
         var in_front:bool=not direction_cull or dist<=SCENERY_NEAR_ALWAYS_VISIBLE or (
             forward.dot(to_center)/maxf(dist,0.01)>=cos(half_angle+asin(clampf(radius/maxf(dist,1.0),0.0,1.0))))
         var should_show:bool=within_range and in_front
+        if is_instance_valid(game.performance_diagnostics):
+            should_show=should_show and game.performance_diagnostics.allows_scenery(str(batch.kind))
         if item.visible!=should_show or force:item.visible=should_show
         if should_show:visible+=1
     scenery_batches_visible=visible

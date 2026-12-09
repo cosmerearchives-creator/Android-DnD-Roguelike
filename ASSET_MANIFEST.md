@@ -543,3 +543,8 @@ Added only device-local preference classes and menu/detailed-terrain residency/F
 ## 2026-12-09 — v0.3.297 scenery render batches only
 
 No source art, imported GLB rigs, animations, bitmap textures, individual procedural tree meshes, shaders or environment objects changed. `godot/procedural_expedition_world.gd` now distributes the existing world-generated instance transforms into smaller per-species MultiMesh render cells (trees/rocks 32m, grass/flowers 64m), allowing per-cell visibility without asset regeneration. No new pack dependencies.
+
+## 2026-12-09 — Proposed mainline Lite asset substitutions
+
+- 159 existing tracked GLB files replaced **in the isolated integration workspace only** with smaller files from the Lite experiment (total optimized bytes: 381,217,036); source-to-output SHA-256 manifest at `lite-tools/migration_main/optimized_glbs.json` (local-only). No new skeletons or bone maps were created as part of this migration. Verify animation, skinned deformation, material channels and visual fit before release.
+- The main v0.3.299 Duskbound Aasimar GLBs are not replaced or deleted. Full-fidelity source assets remain under `G:\ChatGPT Projects\Forests of Hell\ForestsOfHellSource`, unchanged by this migration; tracked originals remain recoverable from main Git history.

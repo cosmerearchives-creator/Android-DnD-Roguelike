@@ -1,0 +1,1121 @@
+{
+  "schema": 1,
+  "purpose": "Explicit 2026-12-09 user-approved mainline Lite optimization; retain original v285 provenance and release history",
+  "baseline_commit": "8fbdd5ea992c596834c629ea4e93077cd0924efd",
+  "preserved_original_aasimar_source": "godot/assets/origin_preview_local/unknown_aasimar_source.glb",
+  "files": {
+    "godot/assets/appearance/beard_full.glb": {
+      "original_git_blob": "0a0a8358b13402f80f668b7ee98d93020dbcd0c3",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "84c6be92236344bf1b002dc76e0affc357d6085f4be6b954d330a55712711b4d",
+      "optimized_bytes": 1088156
+    },
+    "godot/assets/appearance/ears/ear_collection.glb": {
+      "original_git_blob": "744d77e93a44b76102e57cc3e88f1fa09da5f08f",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "8ba93ac9bd04b33e7654cf3a40fb06e5da5eaed2d57bc6061138dd8310bbec61",
+      "optimized_bytes": 3841676
+    },
+    "godot/assets/appearance/hair_braid.glb": {
+      "original_git_blob": "0c52fb73dfddfb8a176a886c45e4b52e520e581a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "3d948a2d8a63df20aafb652dcf234816c1fd0946c3a8ec8c755a8190afb9fb36",
+      "optimized_bytes": 1346644
+    },
+    "godot/assets/appearance/hair_short.glb": {
+      "original_git_blob": "231a8c468f83362edf357011b57589b6024144de",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "506643bbcd70ffcda18b78449eb787732b2b164c18bf399c6d1f284607137015",
+      "optimized_bytes": 1358844
+    },
+    "godot/assets/appearance/hair_wavy.glb": {
+      "original_git_blob": "a814d0aafbfa9aabefbe0cb264325c803ff65418",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "98000ecd6a0d5f088b15d444d32d21c6f3678e801c44800d64ee65ed97c6127a",
+      "optimized_bytes": 6045924
+    },
+    "godot/assets/appearance/heads/female_goblin_face.glb": {
+      "original_git_blob": "5d881e430fc1e1877b479e3a55ef942eee01b2f0",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "351d77ba23b94e440825085ecee609c0fa36229eab87ea633d93104bd2ef23a5",
+      "optimized_bytes": 3541612
+    },
+    "godot/assets/appearance/heads/female_goblin_head_only.glb": {
+      "original_git_blob": "5995c6f77360fb9a6d52a0e43e087719d6eefa14",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e4a3af77dfdff0410bcf1d385bb1ce49510a3bd729341219d1308784cd899882",
+      "optimized_bytes": 3253916
+    },
+    "godot/assets/appearance/heads/textured/female_dwarf.glb": {
+      "original_git_blob": "41a2f5187b7ed245069d77e922b3a168b03f1cb5",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "7c71f4371f0784903d65d12b2a3a64c2aa79c6f3836aa016dde319438b5a0796",
+      "optimized_bytes": 1093028
+    },
+    "godot/assets/appearance/heads/textured/female_elf.glb": {
+      "original_git_blob": "fc705e9c30b2d3849cd685849a604bb11cbe6a99",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "9fa2025d0b7f1abb4f43b384deb1b5557be16d240c8c417852165cda1c1aca21",
+      "optimized_bytes": 998372
+    },
+    "godot/assets/appearance/heads/textured/female_feline.glb": {
+      "original_git_blob": "b468145868e767267ab9925dac544da2eea0d537",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "34fd5fe52f99b260d10ff6cdcdcd684f2c619838f61f07d6d13afbe09f512169",
+      "optimized_bytes": 932744
+    },
+    "godot/assets/appearance/heads/textured/female_firbolg.glb": {
+      "original_git_blob": "ccb6e8b026cfd86b8e80729c3492eca97d070781",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "a378f8435ba2cdeeb9f12c62ad517e16efa320d72e815bb1344d1d14a757c65a",
+      "optimized_bytes": 1335328
+    },
+    "godot/assets/appearance/heads/textured/female_gith.glb": {
+      "original_git_blob": "5d21354f8ea4ae67f73f689fea78809191d06af3",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "118ac8996d9df0532c0c3bf600f900ed9837a2997957c2137feb33ae770b87d5",
+      "optimized_bytes": 990728
+    },
+    "godot/assets/appearance/heads/textured/female_gnome.glb": {
+      "original_git_blob": "ecee2986d0e2879d12698ebbca5125239f1650ad",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "cc63086ab38c1393d7323fe0b0e8b7e9b8ecf03b2ac750645f770a6864ae875e",
+      "optimized_bytes": 979696
+    },
+    "godot/assets/appearance/heads/textured/female_goblin.glb": {
+      "original_git_blob": "cc99c4e09f92bc597c54ac47a1d9b2e6b88720a3",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d344c78c960ec869dc7d7e9b33f69dfd6a053960e048f4fdcb7b14e902644348",
+      "optimized_bytes": 1276384
+    },
+    "godot/assets/appearance/heads/textured/female_human.glb": {
+      "original_git_blob": "d8719d48542c2ff8f9ee590041fafb5386dded95",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "6a5f4d3b46075d45bd3736d2e018ace93ab6882aabaf3a317380ae546143216b",
+      "optimized_bytes": 1021508
+    },
+    "godot/assets/appearance/heads/textured/female_lupine.glb": {
+      "original_git_blob": "67581be9fa115c9790bc900a6258d6875ef3a01e",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d9d7fad1a0998a4564d049ef055bedc95dea7c91b04e2dc83add10c8150924ec",
+      "optimized_bytes": 1263352
+    },
+    "godot/assets/appearance/heads/textured/female_orc.glb": {
+      "original_git_blob": "3f7be6a30746a78a97817bdb4e2150aae71649c8",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "ae9b67ebd89fdbcf5b762e2da3a2d1da5e7135243a47b39202c9f6bce63ec330",
+      "optimized_bytes": 1239300
+    },
+    "godot/assets/appearance/heads/textured/female_sea_elf.glb": {
+      "original_git_blob": "8e9fd36850c19528995a44c7b9adfa05bb161a9a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "60702bd70979795059f03ef88207af8bdcf0cb527579713d09a07826bc1a3d51",
+      "optimized_bytes": 1346988
+    },
+    "godot/assets/appearance/heads/textured/female_ursine.glb": {
+      "original_git_blob": "945fac18b741c5f0311582cdbfaa71d57b52628c",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "40061a903bddb31891b07a2f74e0d65c9d2c4e5fe5a3218238eb3bd628245a74",
+      "optimized_bytes": 901324
+    },
+    "godot/assets/appearance/heads/textured/male_dwarf.glb": {
+      "original_git_blob": "a9c67349e650926d0ceec77160585950f47a5706",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "5c681a0e3ed9c4d6ce5e9c493ba0a55a204206802ba26712bbf01ac12b4c66b5",
+      "optimized_bytes": 1255096
+    },
+    "godot/assets/appearance/heads/textured/male_elf.glb": {
+      "original_git_blob": "a1d7eaac4cec47272857254ebfb70cae98f28c56",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "2836a837144468b527f9842129fbd257856bd407547e069c025c1ca9523a6394",
+      "optimized_bytes": 1094208
+    },
+    "godot/assets/appearance/heads/textured/male_feline.glb": {
+      "original_git_blob": "6d8d06bf289b206ce6aa3278e1388d68b1bde45e",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "1661fe9daedad03893c223da178f52bd49a33eae496593bef4bedceb5c68742c",
+      "optimized_bytes": 1296428
+    },
+    "godot/assets/appearance/heads/textured/male_firbolg.glb": {
+      "original_git_blob": "b76717d793c842c309e07087b87e8dbcddf86214",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "0c9e4eed7257fdcb88e05595ab4532fe1798b04f1e5edfbc0a6ed5a795d5fe51",
+      "optimized_bytes": 1221236
+    },
+    "godot/assets/appearance/heads/textured/male_gith.glb": {
+      "original_git_blob": "0548e905a7ee970a1e1acd6a7f42bb78f0429713",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "a781e8b6e9d74a3c9107daabca242934cacbd41b70faf4c4b0251bb4dfb44f20",
+      "optimized_bytes": 1142740
+    },
+    "godot/assets/appearance/heads/textured/male_gnome.glb": {
+      "original_git_blob": "480ae1c7f18ec5e89bb6a58e5a227338fac62d3a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "68b761f7deb9f31bbfb2a6fc26b88f803829ec563bd59a9427ab5bc53bb7f705",
+      "optimized_bytes": 973240
+    },
+    "godot/assets/appearance/heads/textured/male_goblin.glb": {
+      "original_git_blob": "3dfc3bbb2c7478ec021d5034a275a4d00427f42e",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "40205e5e9688b52195e5e708aa66c853756b714a06f6df28fe578eeebdb6f97e",
+      "optimized_bytes": 1293168
+    },
+    "godot/assets/appearance/heads/textured/male_human.glb": {
+      "original_git_blob": "480ae1c7f18ec5e89bb6a58e5a227338fac62d3a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "68b761f7deb9f31bbfb2a6fc26b88f803829ec563bd59a9427ab5bc53bb7f705",
+      "optimized_bytes": 973240
+    },
+    "godot/assets/appearance/heads/textured/male_lupine.glb": {
+      "original_git_blob": "63602cc0891a31024c8efa1c6e813a761a77fc47",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "ff15f300bfef19f11ca670613a9f8bfed791e2ece623a059653f97997e457c94",
+      "optimized_bytes": 1025220
+    },
+    "godot/assets/appearance/heads/textured/male_orc.glb": {
+      "original_git_blob": "c34e2b81ce3b3960968ce922508cdb06dd3d0abb",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b432471177cd1b61fb7b80613b44c1caa8aac2d25a17fc14dfc68ee03d8dd0e2",
+      "optimized_bytes": 1392024
+    },
+    "godot/assets/appearance/heads/textured/male_sea_elf.glb": {
+      "original_git_blob": "abefd12a35ab019f42825897d4fcbd6d77af8dd3",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "94ef4c435148914d3bd35eea153a4981a1eb0d466a33205c2e20f88c0c06ef25",
+      "optimized_bytes": 1245556
+    },
+    "godot/assets/appearance/heads/textured/male_ursine.glb": {
+      "original_git_blob": "d3a985f81c6283bd5ad4f4623a95f589494e823d",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "27fac604caff0d130325330c7891088b7cb5b0160cfe4cab538530a678ac04a1",
+      "optimized_bytes": 929616
+    },
+    "godot/assets/armor_preview_local/valkyrie_female_rig_fit_trial.glb": {
+      "original_git_blob": "2411d42ddd20766b485af8c582f4d5f1a0023711",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "30b401fd960c914d3c33fd866e4e2e257739ff2fce6d784fd48de46e263cbcf7",
+      "optimized_bytes": 6470376
+    },
+    "godot/assets/armor_preview_local/valkyrie_original_uv_eight_islands.glb": {
+      "original_git_blob": "e947c2828fdc20038d35aa16415df97db7d17265",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "4537895d84ba8759c68c7c77b3f75a506cc0baf404b95a3564bb39c05b917f34",
+      "optimized_bytes": 4021892
+    },
+    "godot/assets/astral_preview_local/violet_astral_enchantress_source.glb": {
+      "original_git_blob": "b7966aa9e94d398be49ebfa1874a419a29b2dbee",
+      "original_sha256": "bca150bf2c8dce5efcf0ad81532a10c2157a52b50bcdc7bcab356cf1dac8fe4b",
+      "original_bytes": 12969560,
+      "optimized_sha256": "7e5d1b33a7e77656bc1d95caa634012f67f588c4ab2f6ad8fee520c0ae727eaf",
+      "optimized_bytes": 5347768
+    },
+    "godot/assets/campfire/campfire_animated.glb": {
+      "original_git_blob": "54bfd9dc48ba1e691b7dc8a7684f3c5a0ea00e01",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "aed5f772aa3e7136a278b5ed6bf00f18b494dd1e58e8c51d9167ed655485c7db",
+      "optimized_bytes": 2272744
+    },
+    "godot/assets/female_leather_trial.glb": {
+      "original_git_blob": "003ee078597f651e348bd1b846c98a9ff1158a04",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b399e51686b02d8988634b2baef24eaba07ded5b7ee88d30693159baaf42e4f0",
+      "optimized_bytes": 10296556
+    },
+    "godot/assets/female_no_race_base.glb": {
+      "original_git_blob": "809ca045d3d0628cf48ec2308f37979b31664674",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d39d53a1be44ca5f2e8833e6304a965578709256fbcfb2377afb40b23807e79b",
+      "optimized_bytes": 6730680
+    },
+    "godot/assets/female_topology_quad.glb": {
+      "original_git_blob": "f4473da3e12d64c8ef1291d9a0d1c9d7ad4d2b7d",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "894b547c679b062d5b6059c40a23914f519b74f3c55a228fd8358516299b8cda",
+      "optimized_bytes": 2571732
+    },
+    "godot/assets/femalegobsimpleskel.glb": {
+      "original_git_blob": "8f83adda5e69a9704fe9151ce46c9d342e1f71ad",
+      "original_sha256": "80867782a2771d4317db9c34f43891fa6bfd1b3fa6a58965847b5c5a5700e903",
+      "original_bytes": 12213432,
+      "optimized_sha256": "fa6444de8c511c4c08c4bb487d4066b29c2a330b64e83ca37e5a16c9d317a659",
+      "optimized_bytes": 4730848
+    },
+    "godot/assets/final_character_weapons/azure_starforged_cannon.glb": {
+      "original_git_blob": "ad7d5b323e757eafb17190003f7df556b692531e",
+      "original_sha256": "63a198d1dd8001fa0728db234bf2db3d5c1131ee27e743a367bfa4d42de6e838",
+      "original_bytes": 12300372,
+      "optimized_sha256": "b6e4493d173057fdc5c495509567b1a6b345c1314d5059c426eae036c14833f5",
+      "optimized_bytes": 4507548
+    },
+    "godot/assets/final_character_weapons/azuremoon_bow.glb": {
+      "original_git_blob": "c1a7480d3fc03c3584e6566b7e91a2fc558c0c65",
+      "original_sha256": "81efe2dca60e0ea1615690e993f00ef5ce8b589c7c995c8b05affdd1e980726b",
+      "original_bytes": 11433108,
+      "optimized_sha256": "c605f106a476329cacfa818505fcb32dd0e2822e1315d1801b7dfab36e68abf6",
+      "optimized_bytes": 3783308
+    },
+    "godot/assets/final_character_weapons/sunforged_aegis.glb": {
+      "original_git_blob": "05f6dec1af31e309bfe278b9e4a54ac99da69d47",
+      "original_sha256": "21146b2fcad2cdb27a39f249aae555ff821992bc391b51f735243552d64e86a7",
+      "original_bytes": 11772408,
+      "optimized_sha256": "e01a3cab5014b179033235f6445e318a4b909426da806013d0e62518fe9d5d97",
+      "optimized_bytes": 4092872
+    },
+    "godot/assets/final_character_weapons/sunforged_scepter.glb": {
+      "original_git_blob": "b32e68fe3125cbb774c25f33c9c4db508a789e2d",
+      "original_sha256": "1a3bdb4dba8fcce5099e3049bc320c3876fd8f183be0fd68672326c3c74a589c",
+      "original_bytes": 13806136,
+      "optimized_sha256": "adad93226d6907444d94daca956cce727c689b5467907764d3a85b9cc6557ea3",
+      "optimized_bytes": 4570260
+    },
+    "godot/assets/final_character_weapons/voidreaver_greatsword.glb": {
+      "original_git_blob": "161b8d00806d35c262c18f8fb270341674144724",
+      "original_sha256": "2c78f61ff3fb38551d360cdd32c8e7d74a1ba89d85fb7440a0747d270334f9ee",
+      "original_bytes": 9493760,
+      "optimized_sha256": "2bfec641cbb9fdbd03deec5d66eb4ee3d0e99db8693b43ca9e6c31e30696fa2a",
+      "optimized_bytes": 2842976
+    },
+    "godot/assets/fire_beetle.glb": {
+      "original_git_blob": "8e14dbb19f5c97ff61f707a72c4936de5910d99a",
+      "original_sha256": "3ca16f3d6a0f2ea3c3dc0fe2025ead802d06b05ac4a0a68c1b449289e2c483ae",
+      "original_bytes": 6037412,
+      "optimized_sha256": "6c34e13b38b108ac8db1e4bd0215a7cacf67c94ec7bf7537fb486f4749cfe1ef",
+      "optimized_bytes": 3689208
+    },
+    "godot/assets/goblin_warrior.glb": {
+      "original_git_blob": "cf077be7cf2451a690dea5d91da1e64b6c3d7465",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "134899bf787b5fd81a63dd1e48f0d408003fdf2f86b5e25ae3c98ccde7aefd41",
+      "optimized_bytes": 6668068
+    },
+    "godot/assets/ground_cover/debris.glb": {
+      "original_git_blob": "f5e3534851305de43aff969bae2831264685bdb6",
+      "original_sha256": "8ecaeff4b61f483158143429574fcc079a5e39bb85c49b44358f3612a56b0c54",
+      "original_bytes": 4908956,
+      "optimized_sha256": "b7dcd79776f00c32944d4a491f02f6bf5bde4ee09b253755eb9bd8fcf09b544f",
+      "optimized_bytes": 1700520
+    },
+    "godot/assets/ground_cover/elements.glb": {
+      "original_git_blob": "4e41a8e11f0b27eb6ee662718b48958282b603cd",
+      "original_sha256": "98b130d9cb2b7d45e0e64a3eeb83f3df886ca12945b5dcee54f2ebe0e2be0d18",
+      "original_bytes": 11282588,
+      "optimized_sha256": "dd757f14d0d2b17b68ea18c357919f7722fc58d0e8f77e61702eca97cbcd1249",
+      "optimized_bytes": 2714824
+    },
+    "godot/assets/ground_cover/plants.glb": {
+      "original_git_blob": "3b8988f795c65f81e29ad86851db06c4eeed422e",
+      "original_sha256": "e195eb33fff9477a2e8746da593d10eb14f3a1113a685d7e883d70a445f1556a",
+      "original_bytes": 5316720,
+      "optimized_sha256": "1fd49e2ac354624b568c6a5cfaed1f38a5599ebcb623b92d1fc42a389b47e31f",
+      "optimized_bytes": 1756412
+    },
+    "godot/assets/ground_cover/woodland_bonus.glb": {
+      "original_git_blob": "7b90173020da02e54b03f1469a86599353d4738f",
+      "original_sha256": "182d27671fdc4166c8069a20237c67c145efe9ad4c167120dc622c042bf292e2",
+      "original_bytes": 7622896,
+      "optimized_sha256": "59964ffc8dcc54457da0ab60dca83ec2e4cb5af91783bb0b2175c60ce3111352",
+      "optimized_bytes": 1781692
+    },
+    "godot/assets/hub_v1/bounty_board.glb": {
+      "original_git_blob": "28bca2e173a58093c7a1f93be73f1227a6604b9d",
+      "original_sha256": "edd4b7a2d85ebac612d7cf055605172c57b6a71053d5ad3f09686da0b4daf1f4",
+      "original_bytes": 12208632,
+      "optimized_sha256": "4e2603ee20c06837a314bc3565c3baad3d6305761093e71cfabb7e57937cd775",
+      "optimized_bytes": 3791252
+    },
+    "godot/assets/hub_v1/farm_cow_source.glb": {
+      "original_git_blob": "2b43fb539d3a04e72fc3e80b933f914b4f8017a6",
+      "original_sha256": "69301761febb7b22cc484b993c0931cf8e62b19c7387c5b960be131687fa6151",
+      "original_bytes": 74243856,
+      "optimized_sha256": "4c107ea4556f3a4e168591c54a81def958ec46ced1970fb5ec6e389590504011",
+      "optimized_bytes": 4162456
+    },
+    "godot/assets/hub_v1/hay_wagon_source.glb": {
+      "original_git_blob": "6dff2420b09b33ed65da027226f101d7c6a606ca",
+      "original_sha256": "b19d2f2a768883016ba4d7d6027be21ca01533433930dd718fe780aeaa6d6b25",
+      "original_bytes": 43896356,
+      "optimized_sha256": "5d4af45b63ced83dd63baea58f1d700418e3949a7ebf76b38050325b74720663",
+      "optimized_bytes": 4068148
+    },
+    "godot/assets/hub_v1/house.glb": {
+      "original_git_blob": "75b85c70c0b6459b034ba9b1e79ee1e7000905ae",
+      "original_sha256": "b1f7149fb1ad1b4854affe8ea358d5a38e0716e1091cbd5dfeb7538e25c7999c",
+      "original_bytes": 9459844,
+      "optimized_sha256": "ecd77e932e163c4c1e485db01dfed8efdd5f254daa8c6f98511a383ebdfb7d2a",
+      "optimized_bytes": 3256524
+    },
+    "godot/assets/hub_v1/merchant_house_source_pbr.glb": {
+      "original_git_blob": "f32ac5ca9d355b4dbf9e023b47b0cdaf34f16af0",
+      "original_sha256": "12f6f4d930817ca32eab0f75d91f7a8b199a9cdda30df80d79fef764fdfdec2f",
+      "original_bytes": 8119216,
+      "optimized_sha256": "55fdeaea78ec4bdad9e9735998e809977766f49f6180c81515a960293f00068d",
+      "optimized_bytes": 3319792
+    },
+    "godot/assets/hub_v1/minotaur.glb": {
+      "original_git_blob": "10fb996e7dbf95ab5824b278e6acb59c353f9675",
+      "original_sha256": "299eb0c1e4efe0ae012928bd85fe1463f6caac9ecb5a7df804bb8bef5d1eee64",
+      "original_bytes": 13509420,
+      "optimized_sha256": "61d0f85b9a51ce1513e85f35cb8f8a0ce44a54f886f5e02deeafd073693d02c2",
+      "optimized_bytes": 4303820
+    },
+    "godot/assets/hub_v1/minotaur_replacement_20261207.glb": {
+      "original_git_blob": "f24ef5c70ebe5e0ce59910c7a49deb1e446d644f",
+      "original_sha256": "2813c7200fd279769ff256119dc98c5d0d22ba5b2f8b0149a9695737a03c4046",
+      "original_bytes": 14758316,
+      "optimized_sha256": "c83391fddfbf5f75d4206e281a8923ce8cb3b2e557a9eca9ed0a610d49bfab3a",
+      "optimized_bytes": 4819372
+    },
+    "godot/assets/hub_v1/portal_altar_off.glb": {
+      "original_git_blob": "33ab1b562ad34132df32bfed16e084d39c7e20a9",
+      "original_sha256": "5a1d2820677fa9e03c34de3ff07f1290de0c3280f2bae526f137607f3d87f2cb",
+      "original_bytes": 11829176,
+      "optimized_sha256": "23f940d61ca2735300f6925388b922d6e003536e706161d097fb4aa17942019a",
+      "optimized_bytes": 4300392
+    },
+    "godot/assets/hub_v1/portal_altar_on.glb": {
+      "original_git_blob": "e758fe939920ffd38cad9d5c260681489c8bf8de",
+      "original_sha256": "ba7dfe73f66b72b532af37ae84b4376d927160d064b0a65fde58e92ea00305d0",
+      "original_bytes": 12085556,
+      "optimized_sha256": "59676e752d3f58c69eba3ae46d9965257ffa126121dc84fec7cde01b8caedbf4",
+      "optimized_bytes": 4372864
+    },
+    "godot/assets/hub_v1/staff.glb": {
+      "original_git_blob": "4e76dd2663c61a2171865a96b07d38b9c90ff54b",
+      "original_sha256": "133b8d6bbf7da8b747aa252e66337e8792591ce4e6169b9fc262fb03e988123f",
+      "original_bytes": 9119492,
+      "optimized_sha256": "f690f56669ce77258254d2230309409493e324be37de272c77c468eb8e50f0f1",
+      "optimized_bytes": 958664
+    },
+    "godot/assets/hub_v1/straw_training_dummy.glb": {
+      "original_git_blob": "5ec6a49623e8c9930ffe8088b7dc88696036895f",
+      "original_sha256": "6c6c477f8bd5daf30272a101bb942785f259495f9c5da98afeb855d06802a5d1",
+      "original_bytes": 8986496,
+      "optimized_sha256": "50c6f6861de89f09e87e68a575ad115f7dceb37c9cfa115ec544961d4aff000f",
+      "optimized_bytes": 2994676
+    },
+    "godot/assets/hub_v1/two_handed_maul.glb": {
+      "original_git_blob": "5ca3b7b082c4a1fd1daf39f00d2203deddec9be1",
+      "original_sha256": "58eb116b54c7bd08d4a15e4491c4bfc27bd62a7d34dd4aed02c882b49c901d30",
+      "original_bytes": 27562732,
+      "optimized_sha256": "a2062347214c35b317f3c203d1a102374b712bb86ed2218ddc05fd8fdb25cb86",
+      "optimized_bytes": 724916
+    },
+    "godot/assets/hub_v1/workshop.glb": {
+      "original_git_blob": "2f473f456c0752fef4654fe18d666932e73e7a4e",
+      "original_sha256": "4ea418e2c5272db457745369835deaeb8d3a7b83a025b7f52f34536ac18f8a46",
+      "original_bytes": 9004640,
+      "optimized_sha256": "2918b05c26d5769b65a5c3d3cd5da03ffd18cfa5cd7fd1f1a489900cb6f6311b",
+      "optimized_bytes": 3323224
+    },
+    "godot/assets/human_adventurer.glb": {
+      "original_git_blob": "999c032f97eeae19e5fe0ef6234bb3603b567079",
+      "original_sha256": "119496a7536e41fca167b8f1ce6162883cc37bf8d4db775b4322eb59362aac68",
+      "original_bytes": 27416152,
+      "optimized_sha256": "4a87222fe6355bef95a9a31e73877af43f4666c21593d7cce738c41e7d9adb9e",
+      "optimized_bytes": 14937200
+    },
+    "godot/assets/human_adventurer_modular.glb": {
+      "original_git_blob": "e731c2402e03d1871791cb13999675a8e1cff54c",
+      "original_sha256": "88b982e8333f053115be0f0f4f8def6ba275fc79e8407cd7c77fdff23b314cb9",
+      "original_bytes": 44994804,
+      "optimized_sha256": "a1ee633f682742e38fb314122273d6e57b621457fd807036fb6838279e43caa0",
+      "optimized_bytes": 20675592
+    },
+    "godot/assets/male_human.glb": {
+      "original_git_blob": "f7869cfcde589eed5dbbe7083becb19a479de4fa",
+      "original_sha256": "f5211616730dc2fa1a68a35bcf6bf85f31575a9bfff96142a41b1a7d63a64c48",
+      "original_bytes": 6725404,
+      "optimized_sha256": "c9889d57f106a12b8b6e1a592792fb08967080843c3696281cdb54151f327a9f",
+      "optimized_bytes": 2964552
+    },
+    "godot/assets/male_human_leather_armored.glb": {
+      "original_git_blob": "7104722e80ea147e57788a40ca9f73cade1ab091",
+      "original_sha256": "bded82eb29bb937fb5d952b7627ebe265f9ee49658f2e20131a09902f51f1be6",
+      "original_bytes": 8373780,
+      "optimized_sha256": "871526981b2bf412e6a309e1c45d327f93098a12397cfd1f53c8605a3508a493",
+      "optimized_bytes": 4607436
+    },
+    "godot/assets/male_no_race_base.glb": {
+      "original_git_blob": "ab486b631e4a48ce16fbb696eec57b08779987e4",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b5ef35bf9c5422738cc60ac438901dfe4c90a7e80311fd47e17b1c90917c0acc",
+      "optimized_bytes": 4253520
+    },
+    "godot/assets/male_topology_quad.glb": {
+      "original_git_blob": "d53526eb740399f451cb87657108d0d7aa86c440",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "fcbf814a295869eca22535e95ee158f09113243fe8ac9fda436f74fbf474a3f2",
+      "optimized_bytes": 2047152
+    },
+    "godot/assets/origin_preview_local/ancient_stone_bench_source.glb": {
+      "original_git_blob": "1500520353c96f5d598d74ae583d62e501cb7bb9",
+      "original_sha256": "2ed016888c494373fccf14e8433d602d0c698cccb8676d9afb3f35202b2ba3eb",
+      "original_bytes": 7754284,
+      "optimized_sha256": "b8c1be7655ca71197f27681c2dd5a34c782f5dd17ca3674ec95d84d70d8ff85c",
+      "optimized_bytes": 2394232
+    },
+    "godot/assets/origin_preview_local/unknown_gnome_grip.glb": {
+      "original_git_blob": "a920a8ce494de9e21271adb79bd4f3d65d975f28",
+      "original_sha256": "9c1c4e71467a0dc75f189301817f9eb6ec4488b2b7ef5aaf5f4a3e8ce58c590d",
+      "original_bytes": 13864484,
+      "optimized_sha256": "31e9326cf75b43a4f063a93193159f730e46fa0f41cc24056854533fa2128384",
+      "optimized_bytes": 4833272
+    },
+    "godot/assets/origin_preview_local/unknown_gnome_sitting_source.glb": {
+      "original_git_blob": "fd6db2eb369828a45749e3c7ea3a0e6c6f35cb2a",
+      "original_sha256": "9a29bd1b76f014c67705be21ea08e191522bdd641f733cb48f17d7d4404d9c1b",
+      "original_bytes": 14095808,
+      "optimized_sha256": "63f412cec1be5aa652eb9256b236acaf5d72372cca8ac5e6e934186b04981523",
+      "optimized_bytes": 5400304
+    },
+    "godot/assets/origin_preview_local/unknown_gnome_source.glb": {
+      "original_git_blob": "9a8c45c9cc51c2c02f2f3e6e0ee61932441907e7",
+      "original_sha256": "8534c36ae99e443371cf3aba00b6d0bcc7289e5997de4084f4a1b0ac059ce03c",
+      "original_bytes": 13454440,
+      "optimized_sha256": "b6b4eaba95cb845142b59c599b602aba3e2055e8260f4586fac250e17e07b942",
+      "optimized_bytes": 4759360
+    },
+    "godot/assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb": {
+      "original_git_blob": "3f051b3171b3128142e34e8cea39aa214e006c0a",
+      "original_sha256": "ffda266e0d13d84a40150a5d2e7afd0fa2989502c93336e03d26ea7ed3e02412",
+      "original_bytes": 14114724,
+      "optimized_sha256": "1c70aaa959560581e5dea5d2230567bcd9e12b6bea6465b5c545e6c76b5a3ab7",
+      "optimized_bytes": 5300304
+    },
+    "godot/assets/origin_preview_local/unknown_sea_elf_source.glb": {
+      "original_git_blob": "6f1f194b604e2fbf82703f867d652f1fd7171290",
+      "original_sha256": "29e1b18aab2ded767bc29d8f2cac98f217cc317fb3edf4bdb7a77746e1770547",
+      "original_bytes": 13060680,
+      "optimized_sha256": "78d5fb553199b13519907b846a3d758b3d43c20f376e0d3461cd12fc418cd69a",
+      "optimized_bytes": 4478168
+    },
+    "godot/assets/origin_preview_local/unknown_shifter_source.glb": {
+      "original_git_blob": "554d590bdc6a678878db0bb4983fbb8e038d7244",
+      "original_sha256": "09615c0c01ac00213ed8e7e8162ec4fe853c5390e38af992e11430ef5c0a6b9a",
+      "original_bytes": 14798132,
+      "optimized_sha256": "47d6fb7444f7b3b5b53cfd3b3b810ea1f4bb2dca101993b4e053a040885ac0b0",
+      "optimized_bytes": 6448708
+    },
+    "godot/assets/origin_preview_local/unknown_tiefling_paladin_source.glb": {
+      "original_git_blob": "7ec05ab63013500d0da263689e1867cf7c2578d1",
+      "original_sha256": "f52c6f52ad74e6f59db066ee502036178570b1b530c299790736607acd48e541",
+      "original_bytes": 14132796,
+      "optimized_sha256": "cb4e9b3a1b99ea1f661961cdc675de173ca889f806d406d89e3b1ef0fa6f7c0d",
+      "optimized_bytes": 5310332
+    },
+    "godot/assets/quest_creatures/ironclaw_queen.glb": {
+      "original_git_blob": "e0aa581a7854cbbd2b3aeedf780feb5afa111023",
+      "original_sha256": "d5ec30f6bcf8cfbf9a147afc54059fef1c1e417476d78d187c1d8a9ba4e051f1",
+      "original_bytes": 12068780,
+      "optimized_sha256": "44fe3bbacac5824080ffc884795f392afb9acf4a8a261aabd3885453165ba677",
+      "optimized_bytes": 4370140
+    },
+    "godot/assets/quest_creatures/razorclaw.glb": {
+      "original_git_blob": "29c4f3c34b5162c906ebad6c34a1950acf26ed54",
+      "original_sha256": "c6a8f65780dda09c0159b8b46e1e74b01c286093e26e2c8de8f16d41990cd5ca",
+      "original_bytes": 11907276,
+      "optimized_sha256": "e90c3cf638036d87977575d669846b29bd80b4eaa1dae3854c62bc5bf14c4d76",
+      "optimized_bytes": 4390612
+    },
+    "godot/assets/terrain/dirt.glb": {
+      "original_git_blob": "a8b9ffb9a0df856350cdf55d58a2e9d45b31d33b",
+      "original_sha256": "71ef90de60df179e55d952bb8e1f53ebf70a39e7066cab69c511f7e76cd8c9cd",
+      "original_bytes": 8303024,
+      "optimized_sha256": "e5b271696a8a4e4f60e56c6a0908c0907932d1ed40f472f0244839ed999150ae",
+      "optimized_bytes": 1673868
+    },
+    "godot/assets/terrain/grass.glb": {
+      "original_git_blob": "290610d1370870d06e5f0bff306d9b099f55112c",
+      "original_sha256": "ebe40701ac73d59c264f6d8c22c7ed4223f4520039de6be9b93749066126c0d2",
+      "original_bytes": 8467128,
+      "optimized_sha256": "06ef78290b3bf9fd3207be23dfe6213ad5a644201b933096ec1c5fb620b56e16",
+      "optimized_bytes": 1754232
+    },
+    "godot/assets/terrain/leaves.glb": {
+      "original_git_blob": "94cf0f7e60fcac29ff3ea0a1b8fd81820137a3e0",
+      "original_sha256": "57e18e3e2f6df57effa1efe440b1db3ca773c1487f5dba32f62bc494bc98ba43",
+      "original_bytes": 9338268,
+      "optimized_sha256": "fb926349f2c5c956310aacce9672c4f0ba9e761fc4cd3bec5645c82ce7e0331b",
+      "optimized_bytes": 2059776
+    },
+    "godot/assets/terrain/moss.glb": {
+      "original_git_blob": "fc7afd361ba3f6ada476aebfc3bbdfc44311cc54",
+      "original_sha256": "22b5d22eb8a324a76e59cc2398c47ae7e971bafd89d96de08ab29b678c7ad0a7",
+      "original_bytes": 5093596,
+      "optimized_sha256": "4c68b2c51e7ecb5aab0282df6a85dd14d15c58fcd5d0d1d933859ed4ed43e44c",
+      "optimized_bytes": 1095032
+    },
+    "godot/assets/terrain/mud.glb": {
+      "original_git_blob": "0f5ca5fe5f926f658da132617b5d697fc855c94c",
+      "original_sha256": "f8c63d843112688d8c206f8928315f7de484623998f2b75b9838380444ab8441",
+      "original_bytes": 8433028,
+      "optimized_sha256": "28a4556142251856cb71b4f0f86373bdc062b80d9c8a94b05bc7b9b0604e5767",
+      "optimized_bytes": 1768192
+    },
+    "godot/assets/terrain/rocky.glb": {
+      "original_git_blob": "da5ffe982ccef084c1d0753065126b56f7c93371",
+      "original_sha256": "65d415aaf702ad1db21cd7053f135cd8131405b9206641de418ef05ff53fe03d",
+      "original_bytes": 9072844,
+      "optimized_sha256": "30347ddb3b714f80e35da54d1626689a2257853b45740a1b35f241e195dbad78",
+      "optimized_bytes": 2052748
+    },
+    "godot/assets/terrain/tavern_room.glb": {
+      "original_git_blob": "79cf6320f7485a69c76e5c5c520106e8e1278387",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "85bfe42378943ee1aaf2ecf5ad0c20e5dd14fb8d88bf127c42c08f9501490970",
+      "optimized_bytes": 3843640
+    },
+    "godot/assets/twig_blight.glb": {
+      "original_git_blob": "f4617cbad1fa41bfe533e00158f87d46d2839b84",
+      "original_sha256": "db3bbe9500531719f85450b38fa7f0b5317d8e5206ef141bdf127732c43f508f",
+      "original_bytes": 18184880,
+      "optimized_sha256": "69d3ceefc385cd5775f5324308775d68c7d2f4bc692f63c8b1b477145c4c7277",
+      "optimized_bytes": 15458764
+    },
+    "godot/assets/weapon_animations/animation_package.glb": {
+      "original_git_blob": "189abeae8ce553ba725b70132d665d690464dc88",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "853968a85ca9d08b9f54c9d03344b5eeec842589f2a05b8e0614129499547c1a",
+      "optimized_bytes": 9486424
+    },
+    "godot/assets/weapons/battle_axe_1.glb": {
+      "original_git_blob": "cde17c2656442d20d1d27b5e01c41ec713ce74b3",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "5a2248b8c3fcd59f639a231f84dd008724ec247d8b36a853879eb72169cc65b3",
+      "optimized_bytes": 828736
+    },
+    "godot/assets/weapons/battle_axe_2.glb": {
+      "original_git_blob": "da77e1f82f50d13a1092ce6aefedea01abd72734",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "3e2e750f399f9b0897a0a039ac64702c885bb7c76658f4f83abd4c0ee8434966",
+      "optimized_bytes": 605916
+    },
+    "godot/assets/weapons/battle_axe_3.glb": {
+      "original_git_blob": "2579c464b370e8098f3ced15803ab73904e451f4",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "6f320f06f408ce6210a2974c14d09d62c61e43f55cc267ff569649f35df77cab",
+      "optimized_bytes": 659148
+    },
+    "godot/assets/weapons/blowgun.glb": {
+      "original_git_blob": "7dd38e234c234adb4552bbf55db9fe7ee068c2d4",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "39c2edbb8438c4baf565322403506aea7ffae25c08657c0fc15a4ea33120bf49",
+      "optimized_bytes": 1031480
+    },
+    "godot/assets/weapons/blowgun_dart.glb": {
+      "original_git_blob": "015ffb72b116c748cd567a9ae5f4d4baa5226587",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d8cf5772a8445c7bb4b88d90f6f7ed4d81c4df770a96c4c934e6ae08d27c68e6",
+      "optimized_bytes": 1148704
+    },
+    "godot/assets/weapons/club_1.glb": {
+      "original_git_blob": "ae6e7ccfa5dcb94eca710b020e3fcc3a2e046726",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "8eec5da73e59854e0d5bd7cd3fd3c2bd2868f8cddace6f166b320bc48effe4c1",
+      "optimized_bytes": 647936
+    },
+    "godot/assets/weapons/club_2.glb": {
+      "original_git_blob": "13f718e40fa2da4ecf18e7bd50e93711ce8d713f",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b0fbe46f3916bb6f47d600fe617050482f89aaaceefdb4de5c0d044203369d29",
+      "optimized_bytes": 901724
+    },
+    "godot/assets/weapons/club_3.glb": {
+      "original_git_blob": "ae50d4c7a3e4ce786c4cde3f2674b5833852ddeb",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "264d586e58b3529423e44be2f94cc535821a60200ea5432407551642553cb2bd",
+      "optimized_bytes": 837196
+    },
+    "godot/assets/weapons/dagger_1.glb": {
+      "original_git_blob": "116f5f1274aeebaf04189f241fb37b1dc86abab8",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "a5f7ae8a8ce5787861fe124d87636ea2c39df7be4c7243d8765fe413db8bb4d7",
+      "optimized_bytes": 766156
+    },
+    "godot/assets/weapons/dagger_2.glb": {
+      "original_git_blob": "60c845128997f5140824dbee7df4d848021ac1a5",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "0815b65546061771e3676dccb1f6626a8ef2df81afa2c6ba55c8058dad0bb580",
+      "optimized_bytes": 1240836
+    },
+    "godot/assets/weapons/dagger_3.glb": {
+      "original_git_blob": "e73d897ee01f7bf86d40b48a3739a5a005616816",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d14e73d0df930af8f37a354aea298b263d4626dc7cd836617882c84152f0bbb6",
+      "optimized_bytes": 817952
+    },
+    "godot/assets/weapons/flail.glb": {
+      "original_git_blob": "ec4d165bae54363f8f099e7f10e0b710fe38a93e",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "f60f20ae599c2abd57908e77097064586ac546b02ab4dad32b40fbbfc7da0505",
+      "optimized_bytes": 1046308
+    },
+    "godot/assets/weapons/glaive_1.glb": {
+      "original_git_blob": "8bd20e8d2a5e59dd756cd296253726ceb085a8fd",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "2eec645f250e49366034ae7773a1d27f8ec9bfe34ccc5b76b182e30abaf1f2f4",
+      "optimized_bytes": 1286160
+    },
+    "godot/assets/weapons/glaive_2.glb": {
+      "original_git_blob": "7cbf4d5b5907ac95fda9d468a08d6a758ab7c273",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "67dd045201f623a76ddc9084324c723dcfdf6a5a7809a3f00169874af5f5c614",
+      "optimized_bytes": 902540
+    },
+    "godot/assets/weapons/greataxe_1.glb": {
+      "original_git_blob": "6f1c91a1c4f05577190c7bee1dce44aceccce63a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e2ed7e12f1e1f0eefeb975d9b35f3373629ab62151ebe196dfefac89cabca8e3",
+      "optimized_bytes": 760632
+    },
+    "godot/assets/weapons/greataxe_2.glb": {
+      "original_git_blob": "e607df52cbba577b93cd37cfa20482b7f8076b32",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "0b5f57ee6dc8dbf1b1bb1779095dfe70c90ec99dd5b6a3098a94ceb2efc62ab0",
+      "optimized_bytes": 698612
+    },
+    "godot/assets/weapons/greataxe_3.glb": {
+      "original_git_blob": "a2daba9ca593c759382518865569c0e9dd4af2d8",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "9548663577e635671ecc50467633fca7f118892d4982efb3b53963ef01e6afdf",
+      "optimized_bytes": 1555180
+    },
+    "godot/assets/weapons/greatclub_1.glb": {
+      "original_git_blob": "4d0b52d49d94b90a46ea523ecee18c69d82a7685",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "c55f4bccda5ace393d04e89d692e45e9ac2baf222e59cce17e31aeb4a7ac3191",
+      "optimized_bytes": 1453740
+    },
+    "godot/assets/weapons/greatclub_2.glb": {
+      "original_git_blob": "fa84d4c75add399370dee6c432a1ee0c239b727b",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e2367ae8cb97011093e6f364a0388f89cea50ab9773a9dd89c58d3eee7d8b0bf",
+      "optimized_bytes": 873192
+    },
+    "godot/assets/weapons/greatclub_3.glb": {
+      "original_git_blob": "d10cafd32b001bf1aeb3c4d6dbd0c7c702457ee7",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "587aa849f1e2a4a263c5b0a7459c9d257327644ba28c0bd9ff13c53e8b68aefa",
+      "optimized_bytes": 1238844
+    },
+    "godot/assets/weapons/greatsword_1.glb": {
+      "original_git_blob": "24b7ffe6ae21c562f3da01f4fc7e8fc86effa103",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "05cbf00e51f3573ca18faeb1e007d5ac4f542210b25a72a2ee237d6ce2f5db0f",
+      "optimized_bytes": 880656
+    },
+    "godot/assets/weapons/greatsword_2.glb": {
+      "original_git_blob": "342bb922c4f208e944bca93832cd961f32068a27",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "109abb6a90580a756663d260248538184ffa4fc92bf93b3793c9cf0aebd5a81c",
+      "optimized_bytes": 689792
+    },
+    "godot/assets/weapons/greatsword_3.glb": {
+      "original_git_blob": "522a8d0483c9ecf23a0aea4c3f5719f326b3169c",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "168420c1d8e5c523d219371ce8888bd044cd0e640b86f356f429a1b44839226d",
+      "optimized_bytes": 1246372
+    },
+    "godot/assets/weapons/halberd_1.glb": {
+      "original_git_blob": "b4159941f927fde76e43d0b3ebc2516173d14fdd",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "89a43960f204bb40c408374dbfec612cc28af8320fdb69fb4257fa293a5de134",
+      "optimized_bytes": 1150812
+    },
+    "godot/assets/weapons/hand_crossbow_1.glb": {
+      "original_git_blob": "2abf7806882714df2c3af6d6c8d7b75448ddbc17",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "ebda1e7a0cff833b83465b02ae5fda04e9107a1d001a62f5cdc3b31831b2dc71",
+      "optimized_bytes": 3179420
+    },
+    "godot/assets/weapons/hand_crossbow_2.glb": {
+      "original_git_blob": "576ff8b7eddd2250944ba34745dbaef3c1ec0f57",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "650d9c109a996994e339cb1b6c2bbb7131b59001d87f8ff2deb30d69bd5cf82a",
+      "optimized_bytes": 1389104
+    },
+    "godot/assets/weapons/handaxe_1.glb": {
+      "original_git_blob": "b085af4efe18bd02082f9d30f4b78d42c9d07ae2",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "3dfafd01b36134cc2b13c20c131a4406c91f305775d77af23b6d37301b2a1ffe",
+      "optimized_bytes": 1606132
+    },
+    "godot/assets/weapons/handaxe_2.glb": {
+      "original_git_blob": "651d9d8a62cabc180246e3fddc84c213d9558654",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "5f7c8c07e35849a02a724d4b8450901f20cdb4e363ceeae7d1cf03f215a19f6a",
+      "optimized_bytes": 1645856
+    },
+    "godot/assets/weapons/handaxe_3.glb": {
+      "original_git_blob": "1b039d5c8b137521039273daca0ca4f965ad20d9",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "d920871c7fc193961a89d8ea795911c98b5656c28e02179f76f4de8e4427ff31",
+      "optimized_bytes": 776884
+    },
+    "godot/assets/weapons/heavy_croossbow.glb": {
+      "original_git_blob": "335659418a1dd2ec168641400d5fd3d56b9b8bff",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "204816c8c07f69b88c5b7d87651d74e7be816724f0ced70259e96c65796a149f",
+      "optimized_bytes": 1357572
+    },
+    "godot/assets/weapons/javalin_1.glb": {
+      "original_git_blob": "20b00ab190212be58250043a6fefecd68c77aeae",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "7babf56e2ce93dcff294893bb2a0c686cee1aec6ee8c6ade552de7d0955f7e89",
+      "optimized_bytes": 584564
+    },
+    "godot/assets/weapons/lance_1.glb": {
+      "original_git_blob": "fe58575ded8b45abe416c53d99ada46e1f83678a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "2ac1f9c5c0bdcceb66bb1077ad84f285b655cdbbdba04074013d1bd43c248aa8",
+      "optimized_bytes": 1063556
+    },
+    "godot/assets/weapons/light_crossbow_1.glb": {
+      "original_git_blob": "c7d6c9493b39892c69f2702a9ae23da9e4ceca84",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "7ea3e21bd712891dbda72d6936aceeb2bc7de5239eda5f7eb9595566d305f8b1",
+      "optimized_bytes": 673256
+    },
+    "godot/assets/weapons/light_hammer.glb": {
+      "original_git_blob": "900582c0772cef20890c7102daf7efe0df23ce6b",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "5068e472fa9894ec96654e95cf53986e99a2f42b282a5da5b07eb94c1283e25a",
+      "optimized_bytes": 1303220
+    },
+    "godot/assets/weapons/lightr_crossbow_2.glb": {
+      "original_git_blob": "53b535d4a9d779698403ecb0412006ac55cad0f6",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "2dbaca7f69dfa7dfe16b8038cf68a884efd1bd7d62e92e39f49e4a40b2fac4d9",
+      "optimized_bytes": 1309316
+    },
+    "godot/assets/weapons/longbow_1.glb": {
+      "original_git_blob": "5c105e1fdf02db60b5604172e00d835a53321c1a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "fb92bd75442a775f40aab5b8752c147f9164ab53cc446b49b4612af03d6b9738",
+      "optimized_bytes": 916344
+    },
+    "godot/assets/weapons/longbow_2.glb": {
+      "original_git_blob": "e8cab017ff138506ce6e9e7062e71b7280d46afd",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "cd9e19252ba74c81cdfb0f011b91f60c521d7efd7631cc49ade4907f6ac3ee20",
+      "optimized_bytes": 667524
+    },
+    "godot/assets/weapons/longsword_1.glb": {
+      "original_git_blob": "b02cdd8f8d1ced80636dea2466dc8132ee92a0ee",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "433f97e35ccdeb0b63e7900a87390af241f64bc4d3d96f5f558c26bf262e759d",
+      "optimized_bytes": 688924
+    },
+    "godot/assets/weapons/longsword_2.glb": {
+      "original_git_blob": "a98b68611523184b96232af932867005bf0699a0",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e28a95d8f507098b2f13acedc5182d17ce543e124bf1c829e8c54ba8ff4dcced",
+      "optimized_bytes": 765860
+    },
+    "godot/assets/weapons/longsword_3.glb": {
+      "original_git_blob": "cc3d669edfbe333e7dab93311b8b8d897d37b8ef",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "9c2077fd155d930dea88f8c9ac5adf9a57040237306bb20825984be2940d975e",
+      "optimized_bytes": 951344
+    },
+    "godot/assets/weapons/mace_1.glb": {
+      "original_git_blob": "f218a64f0bd8b24f5e8ac5262219e8cbe8382a5d",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "31874dbfe5b7b44a9c2b67fbc18ac1d0ed634134e41e91860f42761073f3eee6",
+      "optimized_bytes": 641748
+    },
+    "godot/assets/weapons/mace_2.glb": {
+      "original_git_blob": "3fc714c52daba05b86896d93386c250ff6631ec5",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e4aebe82e351c608c8f366dba0595e9f82fc2412535c81a086652c1b3cb4eb07",
+      "optimized_bytes": 1073728
+    },
+    "godot/assets/weapons/mace_3.glb": {
+      "original_git_blob": "99bfeb82b545b0c2064259b31bcdc67e4b1368f0",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "969efabd98e0f0627c417f898c12d12dfee5bc200dfd1b13220bd12c06c0fc15",
+      "optimized_bytes": 483956
+    },
+    "godot/assets/weapons/maul_1.glb": {
+      "original_git_blob": "5ca3b7b082c4a1fd1daf39f00d2203deddec9be1",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "a2062347214c35b317f3c203d1a102374b712bb86ed2218ddc05fd8fdb25cb86",
+      "optimized_bytes": 724916
+    },
+    "godot/assets/weapons/net.glb": {
+      "original_git_blob": "d20549bb136479e3e08b5b465fe0423b4ba2c144",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "41b3c98b9272d84710be8bf7c31faa2e0cf5badf7ce1f5c6a208c8bd486a3258",
+      "optimized_bytes": 1426784
+    },
+    "godot/assets/weapons/pike.glb": {
+      "original_git_blob": "a56ce697f3d9d054089f90b7134ef931eb7bd748",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "1449d31dcd8dcfa40f15b9e92bd874f7ad5786f267183f27547b2afe09a2cafd",
+      "optimized_bytes": 865344
+    },
+    "godot/assets/weapons/rapier_1.glb": {
+      "original_git_blob": "9a428f6522ded11d653b0dc62bb92b21a5592ea5",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "8be41e44945cd73816c2836c46422aca1647a3dd64374d0c902ed5e21fe8ccc9",
+      "optimized_bytes": 1167584
+    },
+    "godot/assets/weapons/rapier_2.glb": {
+      "original_git_blob": "e81e633c9814b4beb504c68a7b2c38cd23d41fcb",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "af5aeff6abe83513c818ce85e15bd92bbe9cca007771178f6d2ac2d3087de819",
+      "optimized_bytes": 1259988
+    },
+    "godot/assets/weapons/scimitar_1.glb": {
+      "original_git_blob": "e8d54846af1e9acf30ab0930cef911aaaa5963e1",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "da44296a829cc0dcd7485487b3498a46ae5001b42e51bdb1ff7a7307e5dabf11",
+      "optimized_bytes": 793620
+    },
+    "godot/assets/weapons/scimitar_2.glb": {
+      "original_git_blob": "5d21c12930da288ee8160491c74cf0286b37ef1f",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "60257de472ba905a1cf2609e52ad9234e6567b00e73095999428951227f24eee",
+      "optimized_bytes": 2571168
+    },
+    "godot/assets/weapons/shortbow_1.glb": {
+      "original_git_blob": "4fcd915ce60c28b0e5aed31a3b22369a4d1e06ef",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "80796cfa9f76e4ee9e497b055113f6cb2e75039ef030e1614b2289732eb75c63",
+      "optimized_bytes": 708124
+    },
+    "godot/assets/weapons/shortbow_2.glb": {
+      "original_git_blob": "d14963a8192e1296fdeb30f106e7073976a4e75a",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "98e8cc345bbfcf8914f72688a12282b23bc5148e7380c6df0bfdd8a475162f8d",
+      "optimized_bytes": 992504
+    },
+    "godot/assets/weapons/shortbow_3.glb": {
+      "original_git_blob": "c4e535b748c625a02992e225cfe833714b221cec",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b569953cfd4511c7e1ea8664eba19d050a10f6b13d4a3507d630d6cb52ce83d1",
+      "optimized_bytes": 1421392
+    },
+    "godot/assets/weapons/shortsword_1.glb": {
+      "original_git_blob": "1f8ae204f48cda2a7c9e4f89f3871a725333acc0",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "fa3bfdafbac5267c81dbdd7795f0cc4d3852355d4f11c6f74f5b086e4fea14c4",
+      "optimized_bytes": 686488
+    },
+    "godot/assets/weapons/shortsword_2.glb": {
+      "original_git_blob": "8aefc217e225d6b64519c20a52ab04b71e5b4189",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "c6089dbb3ae3c0a5649b5b7b6c94fed1b6b6c00783605c7439d55497a2405ce8",
+      "optimized_bytes": 423240
+    },
+    "godot/assets/weapons/sickle_1.glb": {
+      "original_git_blob": "42d817c7e8b3c2b42411d03f97e26950ab623cee",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "9fb3c8b4065d6e5a994ecd101444f3559f0d7775a8d91777ceefb6a0f9cbb75b",
+      "optimized_bytes": 524360
+    },
+    "godot/assets/weapons/sickle_2.glb": {
+      "original_git_blob": "d0fd9f7dd68cf0704b95231151dc9e2cc1f25660",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e7d2e01e6607cbaea31603172650c0a5af90a7ed4f46cc5ea41a799e08e0437a",
+      "optimized_bytes": 1253764
+    },
+    "godot/assets/weapons/sling.glb": {
+      "original_git_blob": "db8d7da8d9a8d6af996ea08e42610124762a4351",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "2fc389b9b6f3f66f6ca0900177843147359dc62a37fa75c1e9abb2361a33f95f",
+      "optimized_bytes": 510108
+    },
+    "godot/assets/weapons/spear_1.glb": {
+      "original_git_blob": "a717d291a8354b70b1d3f266ddaef032b9453963",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "218e9e3bfafbed2c0483b89e87d67f19899c39b605e50cba0df675529dc9ccf3",
+      "optimized_bytes": 791724
+    },
+    "godot/assets/weapons/spear_2.glb": {
+      "original_git_blob": "31f5ec23261d136741b7b140356a01cf8f832002",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "ab816e8c539dfd6633533ebe06761a201a205a350b51c540928a10883f4f6206",
+      "optimized_bytes": 784884
+    },
+    "godot/assets/weapons/spear_3.glb": {
+      "original_git_blob": "0daff33df6568f0c00e3adae7272fcc517d227a5",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "e7ae22692018abf2dc0df036334a718bc6f60ec45764302fbe0e21046712f799",
+      "optimized_bytes": 863808
+    },
+    "godot/assets/weapons/staff_1.glb": {
+      "original_git_blob": "264dd7ac09046fbbd028e7dd7cb3f9f1d9f362ba",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "5cf336165015b955c99a3b6be519ab375583689388932167ecfbafe4c0f06793",
+      "optimized_bytes": 712308
+    },
+    "godot/assets/weapons/staff_2.glb": {
+      "original_git_blob": "effdfb79f24c41fa80d75b94cbf3630fee1e89a8",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "b9e145f23aa232686fdbc89c364a6d8c4095adf5e15a3628b72d42cb985b7ba8",
+      "optimized_bytes": 962992
+    },
+    "godot/assets/weapons/staff_3.glb": {
+      "original_git_blob": "4fb06133f53de40a077cd9203706ed5661b11e9b",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "1f86ae351cb245131f9475ed5a5ad922ffcea6f40ba1ac56da35621c8876e84f",
+      "optimized_bytes": 1245284
+    },
+    "godot/assets/weapons/trident_1.glb": {
+      "original_git_blob": "3104416caf9a15db9a24034d3da2f7212a87f08e",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "ee871796b8263de2ba3bad4179f927e98d75e38aeefdb790249531a7c1ca234b",
+      "optimized_bytes": 852216
+    },
+    "godot/assets/weapons/trident_2.glb": {
+      "original_git_blob": "0634c497d25bcc657143265b2690fa30c788aafa",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "f09d156cf3d8fab07b88c7e97d75a4026d9eb36f280b2ae7396af62526b7f7b9",
+      "optimized_bytes": 238264
+    },
+    "godot/assets/weapons/warhammer.glb": {
+      "original_git_blob": "933048545cd995087e63c44a54cb948504c80703",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "7d73c000a17507fdff3c77844e6cf3ea676c98581db83c15b9fb61904b4bb126",
+      "optimized_bytes": 1199680
+    },
+    "godot/assets/weapons/warpick_1.glb": {
+      "original_git_blob": "4410d90f8b0d16815aad40186c0996d69c49d2bf",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "737df1d1cb3abfccb56818f5b677933e9b86c0cae337366424af92fb2e273a3c",
+      "optimized_bytes": 1252072
+    },
+    "godot/assets/weapons/warpick_2.glb": {
+      "original_git_blob": "4632e52a149044f5c278f977d7211a0205625feb",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "aacb4bc76a393a65544d47157425b8712dfb41f73a22bde9f90920662b063497",
+      "optimized_bytes": 1351984
+    },
+    "godot/assets/weapons/whip.glb": {
+      "original_git_blob": "a04539953465e7cf65cd16efde9415e156ac3c63",
+      "original_sha256": null,
+      "original_bytes": null,
+      "optimized_sha256": "594f36538dbb8c7e44ec37c802c72c7c7b12a3fbd6179f65b15c9f74e10e461d",
+      "optimized_bytes": 305272
+    },
+    "godot/assets/wolf_quadruped.glb": {
+      "original_git_blob": "826fe522f629ad87908c373ad5c16c1d7dbe46d1",
+      "original_sha256": "137525d12db941491ba5b7b254ffc0920ce3adbaff15f9d2a2a6dc4e873481c4",
+      "original_bytes": 3319480,
+      "optimized_sha256": "70d6a95fd2cff4e65a5912aee3d7b263809c3c803ca11bffe1e483c6335aaf7b",
+      "optimized_bytes": 1972992
+    }
+  }
+}

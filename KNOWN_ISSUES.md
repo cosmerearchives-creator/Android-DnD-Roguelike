@@ -665,3 +665,8 @@ Selecting 9/25/49 changes resident detailed terrain and colliders, not coarse 2 
 ## 2026-12-09 — v0.3.297 directional culling tradeoffs
 
 Subdividing MultiMesh tree/rock render groups adds draw nodes and a periodic camera-facing test, which can improve GPU visibility but introduce CPU/draw-call overhead, especially with 49 detailed sectors. The code deliberately leaves grass/flowers/ferns as unsplit batches. The net mobile FPS change is unverified without phone comparison. Render ranges (trees 175m, rocks 125m, grass 60m) may visibly reduce distant details independent of terrain chunks; terrain/collision and mountain relief remain loaded. No first-person mode lock or per-turn world regeneration.
+
+## 2026-12-09 — Mainline Lite adoption validation
+
+- Fresh Godot 4.5.1 editor import in the isolated main-compatible workspace crashed with Windows exception `0xC0000005` during early asset reimport. Same fault offset appeared in unrelated Godot runs earlier on Dec 9; cause not isolated. Retry from known-good imported cache, then verify GLBs, imports, diagnostics and release gates before publishing.
+- Lite models' performance/quality on physical Android and upgrade of an already-installed production app are not yet measured. Diagnostic toggles that disable enemies or visibility are for benchmarks and must be reset, not treated as gameplay defaults.

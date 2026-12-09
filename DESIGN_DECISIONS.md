@@ -784,3 +784,7 @@ Expose a user-selected detailed-terrain chunk budget (9/25/49), not a model-qual
 ## 2026-12-09 — Camera-aware rendering without first-person lock
 
 Eclipsed Wilds terrain streaming and scenery rendering are now separate. Optimize large chunk-level MultiMeshes by dividing complex trees/rocks into 32m cells and rendering only nearby camera-facing cells, but never delete unseen scene objects or change collision, character rig, level assets or existing third-person camera. Camera movement re-enables cached instances. Orthographic mode keeps native Godot frustum culling. Future mobile performance assessment should compare FPS with 9/25/49 sectors at the same location and grass OFF. Full rationale docs/eclipsed-wilds-camera-culling-v297.md.
+
+## 2026-12-09 — Approved mainline Lite performance migration
+
+- User expressly requested that the **existing Forests of Hell repository's `main` and normal game** adopt the Lite optimization work, not a distinct app/repository. Preserve the existing production Android package ID, signing identity, save/update compatibility, latest character/gameplay features and original full-quality local source backup. The 159 tracked GLB optimizations are an approved, reversible experiment; rig/bone maps/clips must pass existing release gates. See `docs/main-lite-performance-integration-2026-12-09.md`.

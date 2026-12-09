@@ -130,7 +130,7 @@ func attach_expedition(game:Node3D)->void:
 	_expedition_game=game
 	if not is_instance_valid(_terrain_options):return
 	_terrain_options.visible=game.procedural_expedition_mode
-	_fps_option.visible=game.procedural_expedition_mode
+	_fps_option.visible=game.procedural_expedition_mode or game.hub_mode
 	if game.procedural_expedition_mode:_refresh_graphics_options()
 
 func _refresh_graphics_options()->void:
@@ -203,13 +203,18 @@ func _build()->void:
 	_fps_option=CheckButton.new()
 	_fps_option.name="PauseShowFPS"
 	_fps_option.text="Show FPS Counter"
-	_fps_option.position=Vector2(255,465)
+	_fps_option.position=Vector2(255,463)
 	_fps_option.size=Vector2(350,42)
 	_fps_option.toggled.connect(func(value:bool)->void:
 		if FPS_OPTIONS.save_enabled(value) and is_instance_valid(_expedition_game):
-			_expedition_game.expedition_controller.sync_fps_visibility())
+			if is_instance_valid(_expedition_game.expedition_controller):
+				_expedition_game.expedition_controller.sync_fps_visibility())
 	settings.add_child(_fps_option)
-	_button(settings,"BackToPause","Back",Rect2(150,520,544,65),func():_set_settings_visible(false))
+	_button(settings,"LitePerformanceDiagnostics","Performance Diagnostics",Rect2(140,510,560,60),
+		func():
+			if is_instance_valid(_expedition_game) and is_instance_valid(_expedition_game.performance_diagnostics):
+				_expedition_game.performance_diagnostics.open_panel())
+	_button(settings,"BackToPause","Back",Rect2(150,579,544,58),func():_set_settings_visible(false))
 	_refresh_audio_button()
 	_screens["settings"]=settings
 

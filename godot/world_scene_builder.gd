@@ -532,6 +532,22 @@ func _build_scene():
 		show_fps.toggled.connect(func(value:bool)->void:
 			if fps_pref.save_enabled(value):game.expedition_controller.sync_fps_visibility())
 		menu.add_child(show_fps)
+	if game.hub_mode or game.procedural_expedition_mode:
+		if game.hub_mode:
+			var hub_fps:=CheckButton.new()
+			hub_fps.name="PauseShowFPS"
+			hub_fps.text="Show FPS Counter"
+			hub_fps.button_pressed=preload("res://fps_counter_settings.gd").enabled()
+			hub_fps.toggled.connect(func(value:bool)->void:
+				preload("res://fps_counter_settings.gd").save_enabled(value))
+			menu.add_child(hub_fps)
+		var diagnostic_button:=Button.new()
+		diagnostic_button.name="OpenLiteDiagnostics"
+		diagnostic_button.text="Performance Diagnostics"
+		diagnostic_button.pressed.connect(func()->void:
+			if is_instance_valid(game.performance_diagnostics):
+				game.performance_diagnostics.open_panel())
+		menu.add_child(diagnostic_button)
 	for title in ["Run","Turn","Main Menu","Close"]:
 		var button= Button.new()
 		button.text = title
@@ -586,6 +602,12 @@ func _build_scene():
 		game._pc_pause.main_menu_requested.connect(game._leave_world)
 		# Hub is now the real world controller with scenery-only hub geometry.
 		game._pc_pause.set("hub_enabled",false)
+	# Experimental performance diagnostic overlay lives in both hub and Eclipsed Wilds.
+	# It must be last in the UI stack but it never changes game state until a test toggle is pressed.
+	if game.hub_mode or game.procedural_expedition_mode:
+		game.performance_diagnostics=preload("res://lite_performance_diagnostics.gd").new()
+		game.performance_diagnostics.game=game
+		game.add_child(game.performance_diagnostics)
 	game._build_rest_menu(ui)
 	game._sync_pc_mouse_mode()
 	game._startup_note("scenery placing")
