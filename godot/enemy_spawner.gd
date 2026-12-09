@@ -1117,10 +1117,12 @@ func _physics_process(delta: float) -> void:
 		if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1":
 			var sleeping: bool = bool(mob.get("mobile_anim_sleeping",false))
 			var should_sleep: bool = distance > (mobile_visual_wake_range if sleeping else mobile_visual_range)
+			# Always clear legacy visual sleep hiding, even when a creature
+			# was already sleeping before this frame. Only animation is throttled.
+			var visual := body.get_node_or_null("CharacterVisual") as Node3D
+			if is_instance_valid(visual) and not visual.visible:visual.visible=true
 			if sleeping != should_sleep:
 				mob.mobile_anim_sleeping = should_sleep
-				var visual := body.get_node_or_null("CharacterVisual") as Node3D
-				if is_instance_valid(visual): visual.visible = not should_sleep
 				var track := mob.get("layered",null) as AnimationTree
 				if is_instance_valid(track): track.active = not should_sleep
 				var animation := mob.get("animator",null) as AnimationPlayer

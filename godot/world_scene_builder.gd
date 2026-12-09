@@ -355,8 +355,6 @@ func _build_scene():
 	# Distance is a per-device preference, independent of render scale.
 	# Keep the 8m margin to preload geometry before the camera sees it.
 	game.camera.far=game.DRAW_DISTANCE.camera_far(game.draw_distance_m)
-	if game.hub_mode and is_instance_valid(game.hub_scenery):
-		game.hub_scenery.set("stream_camera",game.camera)
 	if game.first_person: game.set_first_person(true)
 	var ui= CanvasLayer.new()
 	game.add_child(ui)

@@ -727,3 +727,9 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 - Gameplay camera clipping, bounded forest scenery chunks and mobile heavy hub groups respect the distance. Camera-facing group prioritization, preloading beyond visible radius, unloading hysteresis and strict heavy-group residency limits mitigate pop-in while protecting memory.
 - Added mobile/PC settings and streaming tests and updated affected scenery/phone-quality regressions. No source GLB, skeleton or texture changes. See docs/mobile-draw-distance-v290.md.
 - Fixed the persistent release coordinator's overly broad duplicate-builder detection, which mistakenly counted its own `--file scripts/local_release.py` argument as an active build. Added a command-line regression test so future pipeline edits can publish in one operation.
+
+## v0.3.291 — 2026-12-08 — Remove LOS-based enemy hiding; audit hub memory
+
+- Enemy body and mobile visual meshes no longer disappear due to line-of-sight, darkness, stealth or mobile distant animation sleep. Combat targeting/cover rules and reduced distant animation CPU use remain unchanged.
+- Mobile hub heavy scenery is selected by proximity instead of camera facing, while retaining RAM-based group caps and distance streaming. Added Android enemy-visibility and camera-turn regression gates.
+- Asset/memory audit identifies farm cows, large cow textures, hay wagon and maul as high-cost sources; verified previous phone low-memory kill and headless memory measurements. No source asset quality was reduced. Details: docs/enemy-visibility-and-memory-v291.md.

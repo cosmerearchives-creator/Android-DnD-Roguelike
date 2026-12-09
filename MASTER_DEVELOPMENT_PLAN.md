@@ -791,3 +791,7 @@ Approved Voidreaver Greatsword replaces Aasimar Paladin maul; Azuremoon Bow for 
 ## 2026-12-08 — APPROVED: configurable world draw distance
 
 User approved a 20–100 m per-device draw-distance slider, starting about 40 m on a normal mobile Performance preset and higher on PC, with distant preloading and delayed unloading to reduce pop-in. Mobile device memory remains a constraint; use bounded group residency and scalable forest chunks instead of increasing render distance alone. Simplified far-distance LOD models are a later option, **not authorization to reduce source model or texture quality**. Implementation evidence and device-validation limits: docs/mobile-draw-distance-v290.md.
+
+## 2026-12-08 — APPROVED: temporarily disable LOS-based visual hiding
+
+Enemy and object models should not vanish solely due to player sight/occlusion or camera direction. Temporarily bypass the historical rendering visibility filter while retaining separate combat LOS/cover rules and mobile memory-safe distance streaming. Investigate oversized active assets (especially 8K farm cow textures, cow GLB, wagon and maul) with measured evidence before proposing any asset quality changes. See docs/enemy-visibility-and-memory-v291.md.

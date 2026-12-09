@@ -65,6 +65,13 @@ func _run()->void:
         fail("hub streaming not enabled");return
     if not is_equal_approx(float(hub.get("stream_load_radius")),48.0) or int(hub.get("stream_max_groups"))!=1:
         fail("hub still using old fixed 19m streaming distance");return
+    # Turning the camera must never change which group is eligible.
+    # This avoids the old viewport-facing "disappearing buildings" effect.
+    var before_turn:Array=hub.call("_preferred_stream_groups",world.player.position)
+    world.camera.rotation.y+=PI
+    var after_turn:Array=hub.call("_preferred_stream_groups",world.player.position)
+    if before_turn!=after_turn:
+        fail("hub scenery still gated by camera-facing line of sight");return
     hub.call("_stream_distant_hub")
     await process_frame
     hub.call("_stream_distant_hub")

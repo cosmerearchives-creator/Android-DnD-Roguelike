@@ -69,7 +69,6 @@ const DRAW_DISTANCE=preload("res://draw_distance_settings.gd")
 var stream_load_radius:float=STREAM_IN_RADIUS
 var stream_unload_radius:float=STREAM_OUT_RADIUS
 var stream_max_groups:int=1
-var stream_camera:Camera3D
 
 func configure_stream_distance(distance:float)->void:
     # Keep original source assets: change when groups enter the tree, not
@@ -79,12 +78,10 @@ func configure_stream_distance(distance:float)->void:
     stream_max_groups=DRAW_DISTANCE.hub_max_groups(distance)
 
 func _preferred_stream_groups(player_position:Vector3)->Array[String]:
+    # Do not use camera facing or raycast line-of-sight to decide whether a
+    # structure is loaded. Only proximity and the existing mobile RAM cap
+    # govern residency; turning around must not unload a visible building.
     var options:Array[Dictionary]=[]
-    var forward:=Vector3.ZERO
-    if is_instance_valid(stream_camera):
-        forward=-stream_camera.global_basis.z
-        forward.y=0.0
-        forward=forward.normalized()
     for entry in [
         {"id":"blacksmith","position":Vector3(29,0,0)},
         {"id":"merchant","position":Vector3(-29,0,-7)},
@@ -94,11 +91,9 @@ func _preferred_stream_groups(player_position:Vector3)->Array[String]:
         direction.y=0.0
         var distance:float=direction.length()
         if distance>stream_load_radius:continue
-        var score:float=distance
-        if distance<12.0:score-=80.0 # Nearby interactive geometry wins.
-        elif forward.length_squared()>0.01 and distance>0.01:
-            score-=maxf(forward.dot(direction/distance),0.0)*18.0
-        options.append({"id":str(entry.id),"score":score})
+        # Stable nearest-first ordering independently of where the camera
+        # looks. Existing memory tiers still bound the number of heavy groups.
+        options.append({"id":str(entry.id),"score":distance})
     options.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return float(a.score)<float(b.score))
     var selected:Array[String]=[]
     for option in options:

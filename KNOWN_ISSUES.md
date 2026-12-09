@@ -619,3 +619,7 @@ Approved Voidreaver Greatsword replaces Aasimar Paladin maul; Azuremoon Bow for 
 ## 2026-12-08 — Draw-distance memory and phone visual verification
 
 The v0.3.290 draw-distance control offers 20–100 m and trades scenery residency for visibility. Stormfather's headless memory checks verify bounded hub groups (40 m = one resident group, 656 MB reported static usage; isolated low-range farm load = 1,180 MB). Actual Android hardware memory, thermal/FPS behavior and pop-in after rapid camera turns remain unverified. Settings warns users to reduce draw distance on slower phones. No LOD meshes were generated; constrained one-group loading can still cause an abrupt swap at extreme viewing angles. Device-side inspection is a follow-up, not a claim the issue is universally resolved.
+
+## 2026-12-08 — Active mobile farm memory hotspot and visibility follow-up
+
+v0.3.291 removes rendering-only line-of-sight/animation-sleep hiding, not resource-budget group streaming or physically occluded geometry. A prior real Galaxy A15 lmkd killed the game near 1.5 GiB process RSS. In isolated headless hub tests, farm group raised static allocation from about 601 MiB to 1,180 MiB. Farm cow source color texture is 8192×8192; high-cost cow, wagon, maul allocations have been measured, but exact on-device GPU/RSS attribution remains pending. Existing high-quality models are not downscaled. See docs/enemy-visibility-and-memory-v291.md.

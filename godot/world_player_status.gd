@@ -304,10 +304,13 @@ func _nearest_visible_target(max_distance:float)->CharacterBody3D:
 	return nearest
 
 func _refresh_enemy_visibility()->void:
+	# v291: Do not hide creature bodies based on illumination, cover, hidden
+	# state, magical darkness or the player's line of sight. These remain
+	# independent combat/perception rules rather than rendering filters.
 	if not is_instance_valid(game.enemies):return
 	for mob in game.enemies.mobs:
 		var target:CharacterBody3D=mob.get("body",null)
-		if is_instance_valid(target):target.visible=_player_can_see(target)
+		if is_instance_valid(target):target.visible=true
 
 func _line_blocked(observer:CharacterBody3D,target:CharacterBody3D)->bool:
 	if not is_instance_valid(observer) or not is_instance_valid(target):return true

@@ -44,6 +44,7 @@ TESTS = [
     "tests/story_v285_portal_smoke_cli.gd",
     "tests/mobile_v288_first_person_story_cli.gd",
     "tests/mobile_draw_distance_v290_smoke_cli.gd",
+    "tests/mobile_enemy_visibility_v291_smoke_cli.gd",
     "tests/draw_distance_pc_v290_smoke_cli.gd",
     "tests/phone_quality_v238_smoke.gd",
     "tests/android_hub_world_streaming_smoke_cli.gd",
