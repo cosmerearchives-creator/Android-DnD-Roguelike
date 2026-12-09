@@ -9,6 +9,15 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## v0.3.299 — 2026-12-09 — Duskbound Aasimar (original AI-authored visual experiment)
+
+- Rebuilt **Unknown Aasimar** as an original procedural 3D character: angular black/obsidian armor, fractured antique-gold celestial insignia, ash-white face and flowing hair, a broken halo/crown, purple-black raven mantle and split cloak. Added a matching, completely original dark Oathblade. The raven mantle and halo are *cosmetic*, not early Necrotic Shroud/flight powers; Fallen Aasimar Paladin gameplay, origin ID, profile and saves are unchanged.
+- New game assets `godot/assets/origin_preview_local/unknown_aasimar_duskbound.glb` (2,312 triangles; 676,864 bytes) and `godot/assets/final_character_weapons/duskbound_oathblade.glb` (330 triangles; 31,640 bytes). Both use procedural geometry and 10 original PBR materials with no external/source image textures. Generator: `scripts/generate_duskbound_aasimar.py`.
+- **Mandatory original-rig gate:** reused all 28 user-supplied bones, their names, hierarchy, inverse-bind data, unchanged rest transforms, and all five original clips from the backed-up `unknown_aasimar_source.glb`, which remains byte-identical (SHA-256 `aba199e5f73ad8e025d9651903f3116b426e0f42827fe64efb41ed059175260a`). All five 56-track clips are present in Godot, including walking, running and Right_Hand_Sword_Slash. The new mesh is bound to this complete original rig, not an invented skeleton.
+- Updated all active character references in origin selection, creator, hub roster, gameplay model lookup and signature-weapon appearance. The `voidreaver_greatsword` item ID/gameplay stays intact; only this signature art path uses the new Oathblade. Original sword GLB also stays untouched. Imported and visually reviewed front, 3/4 and back frames in Godot 4.5.1 Compatibility/OpenGL on GTX 1080 Ti. New rig/animation/material/weapon smoke passes.
+- Validation and release: Godot local smoke and full one-take Android + Windows test/build/sign/publish gates must pass; do not claim success until status is PUBLISHED_VERIFIED. Physical Android FPS, clipping during attacks, armor/wing motion and visual-style acceptance remain **implemented/unverified**.
+
+
 ## Android optimization (2026-12-09; candidate after v0.3.297)
 
 - Applied the supplied `0001-Mobile-perf-phone-forest-shadows-off-on-low-presets-.patch` through `git am`; re-staged its exact changes so the mandatory one-take publisher could make the final release commit from synchronized `main`. Windows Git long-path handling was enabled locally to accommodate the generated companion `.import` filenames. In Eclipsed Wilds, Android phones disable directional sun shadows on lower-quality presets; only Balanced and Quality keep them, limited to 24 m. PC shadows remain at 42 m.

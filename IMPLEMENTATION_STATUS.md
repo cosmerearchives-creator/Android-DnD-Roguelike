@@ -1,5 +1,12 @@
 # Implementation status
 
+## 2026-12-09 Duskbound Unknown Aasimar experiment
+
+- **Implemented/unverified on device:** Fully new procedural 3D visual art for the same playable Fallen Aasimar Paladin, including 2,312-triangle armored character, shattered golden halo, dark raven mantle, ash-white hair/face, and a matching 330-triangle Oathblade. Source files and the original Voidreaver sword are preserved untouched. No rule/equipment ID/save changes.
+- **Rig gate tested locally:** the new model reuses exact original 28 bones (names, parents, rest transforms) with all five original clips, **56 tracks each** after the original import flags are copied. Source GLB and its textures remain byte-identical. Dedicated Godot smoke verifies walking, sword slash, material independence, full bone mapping and sword attachment. GPU Compatibility screenshots captured in three angles.
+- **Publication requires independent verification:** Run mandatory one-take publisher for Android + Windows and check final PUBLISHED_VERIFIED state. Physical-device FPS, animations, full-body silhouette, first-person/cape intersections and artistic fit are implemented/unverified.
+
+
 ## 2026-12-09 Android-only forest/mobile-texture optimization
 
 - **Implemented locally; device FPS/visual quality unverified:** Forest sun shadow policy changes only on Android: off on low presets, on for Balanced/Quality with 24 m maximum; Windows remains unchanged.

@@ -1,5 +1,12 @@
 # Known issues and verification gaps
 
+## 2026-12-09 Duskbound Aasimar visual experiment
+
+- **Implemented/unverified on physical Android and manual PC play:** New original-art Unknown Aasimar appearance (dark angular armor, fractured halo, raven mantle/cape) and Oathblade. Godot GPU front/three-quarter/back still captures and rig/clip smoke have passed. Verify actual animation posing while running, sitting, attacking, character-portrait framing, first-person head/wing occlusion, hub switching, equipment preview, and mobile performance/quality. Cosmetics do not grant flight or a level-one transformation.
+- **Test harness limitation:** Invoking the older standalone `corrected_tiefling_sea_elf_roster_local.gd` directly as a `SceneTree --script` fails to resolve the project `ForestLoading` autoload. A new normal-project `.tscn` smoke passed all six slots, Aasimar selection and sword-preview activation. Timed headless scene exit still reports dummy-renderer RID cleanup warnings despite exit code zero; do not mistake this for physical-device validation.
+- **Asset provenance preserved:** The original 28-bone GLB and all original animation clips, texture/material source maps and weapon files are intentionally retained untouched; new appearance is a separate skinned geometry asset. No new user-supplied skeleton is required because this uses the verified existing one.
+
+
 ## 2026-12-09 Android performance follow-up
 
 - **Implemented/unverified on physical hardware:** Reduced Android directional forest shadow passes and limited the retained shadow distance to 24 m on Balanced/Quality; other phone presets have no sun shadow. Test real-device FPS, hitching, memory, shadows, and lighting across forest, hub/town and combat with enemies. PC visuals must remain unchanged.

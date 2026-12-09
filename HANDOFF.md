@@ -1,5 +1,9 @@
 # Development handoff Ã¢â‚¬â€ 2026-11-27 documentation-only audit
 
+## 2026-12-09 Duskbound Unknown Aasimar publishing handoff
+
+The active work is a **new generated-graphics Aasimar experiment** after verified v0.3.298. New visuals: `godot/assets/origin_preview_local/unknown_aasimar_duskbound.glb`, `godot/assets/final_character_weapons/duskbound_oathblade.glb`, generated reproducibly by `scripts/generate_duskbound_aasimar.py`; these replace only the active unknown_aasimar visual and signature weapon appearance. User-supplied original GLB and its 28 bones/five 56-track clips remain untouched; new GLB generated using the exact source rig and animation bytes. Source `.import` flags are preserved in new `.glb.import` and an explicit `.gitignore` exception. Godot 4.5.1 front/3/4/back captures saved under `dist/` as local-only review screenshots. Run the dedicated `godot/tests/duskbound_aasimar_visual_smoke_cli.gd`, provenance/scope, and the mandatory `scripts/one_take_release.py launch` with only explicitly changed files. A PUBLISHED_VERIFIED status is required before reporting a completed release; Android hardware motion/visual/FPS review remains pending.
+
 ## Source of truth and resume point
 Repository: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike; working directory on Stormfather: `G:\ChatGPT Projects\Forests of Hell\ForestsOfHellSource`; branch `main`. Before this work: commit `ca48539a876ccf6f9355bbc11f1d89788abd1202`, version `0.3.188`, code `209`. Remote `origin` points to the same GitHub repo. This documentation commit makes **no game, engine, texture, skeleton or gameplay edits**.
 

@@ -2,6 +2,10 @@
 
 **Updated:** 2026-12-02 | **Repository:** `cosmerearchives-creator/Android-DnD-Roguelike` / `main` | **Rules baseline:** 2014 D&D 5e and approved 2014-era supplements.
 
+## 2026-12-09 — Approved Unknown Aasimar appearance experiment
+
+**APPROVED for publishing:** User requests replacing Unknown Aasimar's visuals completely with original AI-authored 3D graphics, matching the game's dark-fantasy style as closely as practical. Deliver a distinct fallen-celestial armor, halo, raven mantle and sword silhouette, with no gameplay/stat/save changes; preserve user-supplied complete 28-bone skeleton, all bone-map relationships, source clips, originals and signing. **IMPLEMENTED locally / physical-device unverified:** new Duskbound character + Oathblade assets. Do not treat cosmetic raven mantle or halo as a level-one Necrotic Shroud or flight ability. Follow the one-take full publishing workflow and count only PUBLISHED_VERIFIED as published.
+
 ## How to use this document (mandatory before proposing work)
 
 This is the **single index of approved gameplay planning** across chats. Read this file, `AGENTS.md`, `HANDOFF.md`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md`, `DESIGN_DECISIONS.md` and relevant topic documentation **before planning or development**. Search existing approved entries first; do not ask to reapprove settled decisions, and do not restart completed work. Append a dated decision here during each approved planning session. User preference: **get a playable level-one game working; avoid exhaustive edge cases and repeated individual approval of minor racial/environmental traits**.

@@ -12,4 +12,7 @@ SIGNING_KEYSTORE_BASE64.txt
 *.import
 # Keep Android-only companion texture import parameters reproducible.
 !godot/mobile_textures/assets/**/*.import
+# Duskbound uses source-matched import flags to retain all 56 tracks/clip.
+!godot/assets/origin_preview_local/unknown_aasimar_duskbound.glb.import
+!godot/assets/final_character_weapons/duskbound_oathblade.glb.import
 blender/__pycache__/

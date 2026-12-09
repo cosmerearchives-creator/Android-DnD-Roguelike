@@ -1,6 +1,10 @@
 # Forests of Hell — consolidated development roadmap
 Status baseline: documentation audit 2026-11-27; checkout `ca48539` / `versionName=0.3.188`. **Source evidence is not a live device acceptance test.** Detailed historical plans remain in [docs/roadmap-world.md](docs/roadmap-world.md) and [docs/roadmap-asset-pipeline.md](docs/roadmap-asset-pipeline.md).
 
+## 2026-12-09 Aasimar art follow-up
+
+After the user tests v0.3.299, review Duskbound Aasimar artistic fit and animation clipping in origin selection, hub, full combat and first-person mode. The all-new geometry keeps the verified 28-bone source rig and five original clips. Any further original-mesh/rig changes or permanent flight mechanics require separate approval; this release is strictly a cosmetic experiment.
+
 ## Priorities and gates
 1. **Mandatory asset validation — blocked on user input where required.** Catalog all user-provided skeletons and complete bone maps; validate compatibility and actual texture import fidelity for every character/creature. Do not create or substitute skeletons; stop development if the appropriate skeleton is missing/incomplete/incompatible. Acceptance: traceable user-provided source, full mapping, material dependency and runtime visual checks; no quality loss without approval.
 2. **Release and PC experience — implemented in source; device/release confirmation pending.** Verify v0.3.188 Windows release, auto-update, mouse-look, F11 fullscreen and first-entry loading with actual builds. See [PC v0.3.186](docs/pc-free-mouse-look-startup-v0.3.186.md) and `godot/pc_fullscreen.gd`, `godot/pc_release_updates.gd`, `godot/forest_loading.gd`. Acceptance: end-to-end PC and Android regression, update detection, version/signature consistency.

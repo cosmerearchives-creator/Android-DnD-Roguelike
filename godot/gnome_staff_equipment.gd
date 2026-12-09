@@ -15,7 +15,7 @@ static func asset_for_origin(origin:String)->String:
     if origin=="unknown_shifter":return SHIFTER_MODEL
     match origin:
         "unknown_tiefling":return "res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"
-        "unknown_aasimar":return "res://assets/origin_preview_local/unknown_aasimar_source.glb"
+        "unknown_aasimar":return "res://assets/origin_preview_local/unknown_aasimar_duskbound.glb"
         "unknown_sea_elf_archer":return "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"
         "unknown_sea_elf":return "res://assets/origin_preview_local/unknown_sea_elf_source.glb"
     return ""

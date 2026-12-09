@@ -2,7 +2,7 @@ extends RefCounted
 ## Original unrigged character weapons, mounted to the original 28-bone assets.
 ## No skeleton or character animation replacement. No custom damage bonuses.
 const PATHS={
-    "voidreaver_greatsword":"res://assets/final_character_weapons/voidreaver_greatsword.glb",
+    "voidreaver_greatsword":"res://assets/final_character_weapons/duskbound_oathblade.glb",
     "azuremoon_bow":"res://assets/final_character_weapons/azuremoon_bow.glb",
     "sunforged_scepter":"res://assets/final_character_weapons/sunforged_scepter.glb",
     "sunforged_aegis":"res://assets/final_character_weapons/sunforged_aegis.glb",
