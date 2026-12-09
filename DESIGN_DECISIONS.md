@@ -776,3 +776,7 @@ For Eclipsed Wilds v0.3.294, preserve recognizable branching pine and broadleaf 
 ## 2026-12-09 — Local shadow scope and pre-spawn terrain readiness
 
 For the Eclipsed Wilds prototype, reduce shadow-map load without removing sunlight color/shading, deforming existing meshes or adjusting other world visuals. Dense GPU-instanced trees/grass/flowers do not cast real shadows; keep near-field rocks and short single-region directional shadow (42m). Delay gameplay visibility until exactly the initial 3×3 landing-sector ring has complete generated geometry and physics collision plus three additional render warmup frames. Do not wait for all 49 Android or 81 PC distant sectors. Preserve everything in the original hub and old bounty realm.
+
+## 2026-12-09 — Live measured graphics tuning
+
+Expose a user-selected detailed-terrain chunk budget (9/25/49), not a model-quality downgrade. Keep it independent of draw distance, existing grass toggle, and 2 km background relief. Provide in-game pause controls and saved user preference. Add off-by-default FPS overlay on Eclipsed Wilds so visual/performance tradeoffs can be assessed on actual hardware, not inferred from Stormfather headless static memory.

@@ -1197,3 +1197,7 @@ User authorized significant simplification of ONLY Eclipsed Wilds tree meshes, n
 ## 2026-12-09 — v0.3.295 landing preload/shadow update
 
 Eclipsed Wilds only: `godot/procedural_expedition_world.gd` reduced shadow work and blocks gameplay until nine 64m spawn sectors with collisions are ready and warmed 3 frames; `godot/world.gd` delays loader finish until that gate. New smoke `godot/tests/procedural_spawn_shadows_v295_smoke_cli.gd`; added to `scripts/local_release.py`. Original hub, portal, bounty and gameplay/grass settings unchanged. Record actual signed release status via persistent `python scripts/one_take_release.py status`. Hardware Android startup FPS and loading duration pending.
+
+## 2026-12-09 — v0.3.296 FPS & chunk distance handoff
+
+The user asked for live FPS and 9/25/49 sector settings *inside Pause* and main Settings; no scene re-entry. Implemented in `godot/expedition_terrain_settings.gd`, `godot/fps_counter_settings.gd`, `godot/front_menu.gd`, `godot/world_scene_builder.gd`, `godot/pc_pause_menu.gd`, `godot/procedural_expedition_world.gd` and controller. Default Android 49, current desktop 9×9 initial native budget preserved; user-selected 9/25/49 applies in-game on either. Headless tests `terrain_fps_pause_v296_smoke_cli.gd` and `mobile_terrain_fps_pause_v296_smoke_cli.gd` pass. Check one-take tracker for release status rather than assuming published.

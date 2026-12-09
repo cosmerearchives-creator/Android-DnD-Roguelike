@@ -508,6 +508,30 @@ func _build_scene():
 			game.terrain_layer.set_blend_inches(value)
 			game.terrain_blend_label.text = "Terrain edges: %d in" % roundi(value))
 		blending_row.add_child(blending_slider)
+	if game.procedural_expedition_mode:
+		var graphics:=preload("res://expedition_terrain_settings.gd")
+		var fps_pref:=preload("res://fps_counter_settings.gd")
+		var terrain_label:=Label.new()
+		terrain_label.text="Terrain Loading Distance"
+		menu.add_child(terrain_label)
+		var terrain_selector:=OptionButton.new()
+		terrain_selector.name="PauseTerrainLoadingDistance"
+		terrain_selector.custom_minimum_size.y=48
+		for count in graphics.CHOICES:
+			terrain_selector.add_item("%d chunks" % count,int(count))
+		terrain_selector.select(graphics.CHOICES.find(graphics.current_chunks()))
+		terrain_selector.item_selected.connect(func(index:int)->void:
+			var count:int=terrain_selector.get_item_id(index)
+			if game.procedural_expedition.set_terrain_chunks(count):
+				game.expedition_controller.refresh_diagnostics())
+		menu.add_child(terrain_selector)
+		var show_fps:=CheckButton.new()
+		show_fps.name="PauseShowFPS"
+		show_fps.text="Show FPS Counter"
+		show_fps.button_pressed=fps_pref.enabled()
+		show_fps.toggled.connect(func(value:bool)->void:
+			if fps_pref.save_enabled(value):game.expedition_controller.sync_fps_visibility())
+		menu.add_child(show_fps)
 	for title in ["Run","Turn","Main Menu","Close"]:
 		var button= Button.new()
 		button.text = title
@@ -554,6 +578,7 @@ func _build_scene():
 		game._pc_pause=preload("res://pc_pause_menu.gd").new()
 		game._pc_pause.set("current_speed",game.world_clock.speed)
 		ui.add_child(game._pc_pause)
+		game._pc_pause.attach_expedition(game)
 		game._pc_pause.resume_requested.connect(func():game._set_pause_visible(false))
 		game._pc_pause.speed_requested.connect(func(rate:int):game._apply_gameplay_speed(rate))
 		game._pc_pause.settings_requested.connect(func():game._pc_pause.open_settings())

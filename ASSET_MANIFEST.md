@@ -529,3 +529,7 @@ Changed ONLY authored procedural tree mesh generation loops, no GLB source files
 ## 2026-12-09 — v0.3.295 render-setting and startup logic only
 
 No supplied source 3D meshes, rigs, animations, GLBs or texture maps were modified. Only procedural runtime shadow-caster flags / directional shadow region and Eclipsed Wilds startup chunk scheduling changed. The existing generated trees remain at v0.3.294 mesh vertex density and original source maps/characters remain intact.
+
+## 2026-12-09 — No new graphics assets in v0.3.296
+
+Added only device-local preference classes and menu/detailed-terrain residency/FPS logic. No changes to source GLBs, procedural grass/trees, terrain geometry, texture maps, skeletons, character models, shaders, lighting, materials or release-content packs.

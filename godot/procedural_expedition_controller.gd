@@ -1,12 +1,14 @@
 extends Node
 ## Optional procedural graphics sandbox. Never mutates bounty/Essence state.
 const HUB:="res://world_hub.tscn"
+const FPS_SETTINGS=preload("res://fps_counter_settings.gd")
 var game:Node3D
 var overlay:CanvasLayer
 var exit_button:Button
 var tour_button:Button
 var nearby_button:Button
 var info_label:Label
+var fps_label:Label
 var tour_index:int=-1
 const TOUR_STOPS=[
     {"name":"Moon Arch","at":Vector2(61,-59),"yaw":0.0},
@@ -75,7 +77,31 @@ func _ready()->void:
     info_label.add_theme_color_override("font_color",Color("#d6eee0"))
     info_label.text="ECLIPSED WILDS | 2 km generated world"
     overlay.add_child(info_label)
+    fps_label=Label.new()
+    fps_label.name="ExpeditionFpsCounter"
+    fps_label.anchor_left=0.5
+    fps_label.anchor_right=0.5
+    fps_label.offset_left=-290.0
+    fps_label.offset_right=290.0
+    fps_label.offset_top=105.0
+    fps_label.offset_bottom=132.0
+    fps_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    fps_label.add_theme_font_size_override("font_size",16)
+    fps_label.add_theme_color_override("font_color",Color("#f0e2b3"))
+    overlay.add_child(fps_label)
+    sync_fps_visibility()
     set_process(true)
+
+func refresh_diagnostics()->void:
+    if not is_instance_valid(game.procedural_expedition):return
+    var at:Vector3=game.player.global_position
+    var report:Dictionary=game.procedural_expedition.report()
+    info_label.text="ECLIPSED WILDS  |  %d / 2048 m   |   %d / %d terrain chunks   |   3D grass %s" % [
+        roundi(Vector2(at.x,at.z).length()),int(report.resident_chunks),
+        int(report.selected_terrain_chunks),"ON" if bool(report.grass_enabled) else "OFF"]
+
+func sync_fps_visibility()->void:
+    if is_instance_valid(fps_label):fps_label.visible=FPS_SETTINGS.enabled()
 
 func interact()->bool:
     if transitioning or not is_instance_valid(game.player):return false
@@ -121,7 +147,6 @@ func _process(delta:float)->void:
     if ticks<1.2:return
     ticks=0.0
     if not is_instance_valid(game.procedural_expedition):return
-    var report:Dictionary=game.procedural_expedition.report()
-    info_label.text="ECLIPSED WILDS  |  %d / 2048 m   |   %d terrain chunks   |   3D grass %s" % [
-        roundi(Vector2(at.x,at.z).length()),int(report.resident_chunks),
-        "ON" if bool(report.grass_enabled) else "OFF"]
+    sync_fps_visibility()
+    if fps_label.visible:fps_label.text="FPS: %d" % Engine.get_frames_per_second()
+    refresh_diagnostics()

@@ -854,3 +854,7 @@ SOURCE IMPLEMENTED and DIRECT GODOT MESH TESTED: `godot/procedural_expedition_fo
 ## 2026-12-09 — v0.3.295 Eclipsed Wilds shadows/landing
 
 SOURCE IMPLEMENTED; Godot headless smoke PASS: 9/9 landing sectors with colliders populated, gameplay remains disabled until the 3-frame warmup and then activates. Short orthogonal 42m directional shadow region, foliage/flowers/crystals no longer cast while rocks continue. Existing Android grass persistence, procedural visuals, portal roundtrip and simplified tree tests pass. Full release PUBLISHED_VERIFIED status must be verified separately with `scripts/one_take_release.py status`, not inferred from this note. Physical Android FPS and startup memory are still unmeasured.
+
+## 2026-12-09 — v0.3.296 performance settings
+
+SOURCE IMPLEMENTED and focused Godot smoke tests PASS: `godot/expedition_terrain_settings.gd` (saved 9/25/49 option), `godot/fps_counter_settings.gd` (saved FPS on/off), `godot/procedural_expedition_world.gd` (live sector eviction/addition on menu change), `godot/procedural_expedition_controller.gd` (FPS and selected/loaded overlay), `godot/front_menu.gd`, `godot/world_scene_builder.gd` (mobile Pause controls), `godot/pc_pause_menu.gd` (desktop Pause Settings controls). `terrain_fps_pause_v296_smoke_cli.gd` and `mobile_terrain_fps_pause_v296_smoke_cli.gd` pass (main menu saved options, live in-game controls 9↔49, FPS toggle). Prior grass and spawn tests pass. Signed/public release status only after verified one-take workflow; actual phone FPS remains to measure.

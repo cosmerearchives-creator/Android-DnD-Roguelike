@@ -643,3 +643,7 @@ Eclipsed Wilds tree leaf meshes reduced ~79–81% while forest instance density,
 ## 2026-12-09 — v0.3.295 shadow/startup tradeoffs
 
 Expedition startup now waits for nine 64m sectors, including vegetation and collision, before revealing gameplay; this removes early landing pop-in but can increase loading-screen duration and memory allocated during entry. Initial phone GPU frame-time and real peak RAM have not yet been measured. Reduced tree/decorative cast shadows and 42m directional region should lower shadow rendering work, but the unchanged dense grass, tree silhouette meshes, streaming view and generated lighting remain potential bottlenecks. Other worlds and source assets unchanged.
+
+## 2026-12-09 — v0.3.296 terrain distance tuning notes
+
+Selecting 9/25/49 changes resident detailed terrain and colliders, not coarse 2 km mountain relief or camera clipping range. Smaller chunk radius may allow visible gaps in detailed foliage at long draw distances, but avoids high detailed-sector residency. Switching to more sectors can cause momentary procedural generation spikes while new sectors load. Initial spawn still preloads nine sectors. The FPS counter samples Godot Engine frame rate roughly once per second; GPU frame time, physical RAM and thermals remain unmeasured until tested on the user's Android device.

@@ -10,6 +10,8 @@ signal main_menu_requested
 
 const FRAME=preload("res://pc_pause_frame.gd")
 const FONT=preload("res://hud_serif.ttf")
+const TERRAIN_OPTIONS=preload("res://expedition_terrain_settings.gd")
+const FPS_OPTIONS=preload("res://fps_counter_settings.gd")
 const INK=Color("#f8ecd0")
 const GOLD=Color("#f0d7a1")
 const DIM=Color("#bc9e67")
@@ -22,6 +24,9 @@ var _screens:Dictionary={}
 var _main_buttons:Array[Button]=[]
 var _main_view_nodes:Array[Control]=[]
 var _mute_button:Button
+var _terrain_options:OptionButton
+var _fps_option:CheckButton
+var _expedition_game:Node3D
 
 func _init()->void:
 	name="PCPauseMenu"
@@ -121,6 +126,19 @@ func _button(parent:Control,name:String,caption:String,rect:Rect2,callback:Calla
 	parent.add_child(button)
 	return button
 
+func attach_expedition(game:Node3D)->void:
+	_expedition_game=game
+	if not is_instance_valid(_terrain_options):return
+	_terrain_options.visible=game.procedural_expedition_mode
+	_fps_option.visible=game.procedural_expedition_mode
+	if game.procedural_expedition_mode:_refresh_graphics_options()
+
+func _refresh_graphics_options()->void:
+	if is_instance_valid(_terrain_options):
+		_terrain_options.select(TERRAIN_OPTIONS.CHOICES.find(TERRAIN_OPTIONS.current_chunks()))
+	if is_instance_valid(_fps_option):
+		_fps_option.set_pressed_no_signal(FPS_OPTIONS.enabled())
+
 func _build()->void:
 	# User-supplied mockup: 1600x900, gold title and long horizontal rules.
 	_rule(_canvas,Vector2(89,116),Vector2(505,3))
@@ -170,9 +188,28 @@ func _build()->void:
 			_refresh_audio_button())
 	_button(settings,"AdvancedOptions","Advanced: Rest, Wait & World Options",Rect2(104,300,636,76),
 		func():advanced_requested.emit())
-	_label(settings,"SettingsHelp","Additional graphics and update options are also available in the Main Menu.",
-		Rect2(30,388,784,50),21)
-	_button(settings,"BackToPause","Back",Rect2(150,456,544,85),func():_set_settings_visible(false))
+	_label(settings,"SettingsHelp","Eclipsed Wilds graphics controls apply immediately.",
+		Rect2(30,364,784,35),21)
+	_terrain_options=OptionButton.new()
+	_terrain_options.name="PauseTerrainLoadingDistance"
+	_terrain_options.position=Vector2(202,408)
+	_terrain_options.size=Vector2(440,49)
+	for count in TERRAIN_OPTIONS.CHOICES:
+		_terrain_options.add_item("Terrain: %d chunks" % count,int(count))
+	_terrain_options.item_selected.connect(func(index:int)->void:
+		if is_instance_valid(_expedition_game) and is_instance_valid(_expedition_game.procedural_expedition):
+			_expedition_game.procedural_expedition.set_terrain_chunks(_terrain_options.get_item_id(index)))
+	settings.add_child(_terrain_options)
+	_fps_option=CheckButton.new()
+	_fps_option.name="PauseShowFPS"
+	_fps_option.text="Show FPS Counter"
+	_fps_option.position=Vector2(255,465)
+	_fps_option.size=Vector2(350,42)
+	_fps_option.toggled.connect(func(value:bool)->void:
+		if FPS_OPTIONS.save_enabled(value) and is_instance_valid(_expedition_game):
+			_expedition_game.expedition_controller.sync_fps_visibility())
+	settings.add_child(_fps_option)
+	_button(settings,"BackToPause","Back",Rect2(150,520,544,65),func():_set_settings_visible(false))
 	_refresh_audio_button()
 	_screens["settings"]=settings
 
@@ -192,7 +229,9 @@ func set_speed(speed:int)->void:
 func _set_settings_visible(open:bool)->void:
 	_screens["settings"].visible=open
 	for node in _main_view_nodes:node.visible=not open
-	if open:_refresh_audio_button()
+	if open:
+		_refresh_audio_button()
+		_refresh_graphics_options()
 
 func open_pause()->void:
 	_set_settings_visible(false)

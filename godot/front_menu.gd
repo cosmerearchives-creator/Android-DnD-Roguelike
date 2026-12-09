@@ -285,6 +285,28 @@ func performance_settings():
 			distance_status.text="Could not save draw distance."
 	)
 	_note("Longer distances can use more memory. Lower this if the phone slows or crashes.")
+	_note("Eclipsed Wilds Terrain Loading Distance")
+	var chunks:=preload("res://expedition_terrain_settings.gd")
+	var chunk_selector:=OptionButton.new()
+	chunk_selector.name="TerrainLoadingDistance"
+	chunk_selector.custom_minimum_size.y=48
+	for count in chunks.CHOICES:
+		chunk_selector.add_item("%d terrain chunks" % count,int(count))
+	chunk_selector.select(chunks.CHOICES.find(chunks.current_chunks()))
+	content.add_child(chunk_selector)
+	var chunk_status:=_note("Sets detailed terrain around the player; distant mountains remain visible. Changes apply live in Eclipsed Wilds.")
+	chunk_selector.item_selected.connect(func(index:int)->void:
+		var count:int=chunk_selector.get_item_id(index)
+		chunk_status.text="Saved %d terrain chunks. Applies live in Eclipsed Wilds." % count if chunks.save_chunks(count) else "Could not save terrain setting."
+	)
+	_note("Performance Counter")
+	var fps_option:=CheckButton.new()
+	fps_option.name="ShowFPSCounter"
+	fps_option.text="Show FPS Counter"
+	fps_option.button_pressed=preload("res://fps_counter_settings.gd").enabled()
+	fps_option.custom_minimum_size.y=44
+	content.add_child(fps_option)
+	fps_option.toggled.connect(func(value:bool)->void:preload("res://fps_counter_settings.gd").save_enabled(value))
 	button("Back to Settings",settings)
 
 func dev_menu():

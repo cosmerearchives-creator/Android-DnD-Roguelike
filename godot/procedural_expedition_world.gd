@@ -4,6 +4,7 @@ extends Node3D
 ## only the existing user-supplied playable character is reused by world.gd.
 const DATA=preload("res://procedural_expedition_data.gd")
 const QUALITY=preload("res://phone_quality.gd")
+const TERRAIN_OPTIONS=preload("res://expedition_terrain_settings.gd")
 const FOLIAGE=preload("res://procedural_expedition_foliage.gd")
 const CHUNK:float=64.0
 var game:Node3D
@@ -62,7 +63,7 @@ func _ready()->void:
     grass_enabled=QUALITY.uses_3d_grass_tile()
     # Preserve bounded streaming, not low-poly phone art. The smaller Android
     # resident radius controls peak memory without downgrading each chunk.
-    load_radius=3 if QUALITY.is_phone() else 4
+    load_radius=TERRAIN_OPTIONS.radius_from_chunks(TERRAIN_OPTIONS.current_chunks()) if QUALITY.is_phone() else 4
     keep_radius=load_radius
     terrain_material=ShaderMaterial.new()
     terrain_material.shader=preload("res://procedural_expedition_terrain.gdshader")
@@ -376,6 +377,14 @@ func _update_landmarks()->void:
             entry.erase("node")
             landmarks[id]=entry
 
+func set_terrain_chunks(chunk_count:int)->bool:
+    var radius:int=TERRAIN_OPTIONS.radius_from_chunks(chunk_count)
+    if radius<1 or not TERRAIN_OPTIONS.save_chunks(chunk_count):return false
+    load_radius=radius
+    keep_radius=radius
+    _update_chunk_queue(true)
+    return true
+
 func _chunk_distance(key:Vector2i,origin:Vector2i)->int:
     return absi(key.x-origin.x)+absi(key.y-origin.y)
 
@@ -640,6 +649,7 @@ func _process(_dt:float)->void:
 
 func report()->Dictionary:
     return {"world_side_m":2048,"resident_chunks":chunks.size(),"created_chunks":generated_count,
+        "selected_terrain_chunks":TERRAIN_OPTIONS.chunks_from_radius(load_radius),
         "spawn_preload_ready":spawn_preload_ready,"spawn_preload_built":spawn_preload_built,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
         "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,

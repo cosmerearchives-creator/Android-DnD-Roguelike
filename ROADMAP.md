@@ -560,3 +560,7 @@ v0.3.294 implements the approved 79–81% tree canopy geometry reduction while k
 ## 2026-12-09 — Scoped Eclipsed Wilds shadow/startup adjustments
 
 v0.3.295 lowers expedition shadow casting without changing geometry detail, adds explicit 3×3 spawn terrain/physics/foliage preload behind loading UI, then continues streaming. Confirm actual Android startup time, pop-in, and frame rate relative to v0.3.294 before further optimization; do not assume the new preload reduces load-screen duration, only initial visible pop-in.
+
+## 2026-12-09 — Instrument, then selectively optimize
+
+v0.3.296 introduces a saved on/off FPS counter and live 9/25/49 detailed terrain budgets in both pause and settings, leaving draw distance/3D grass independent. User can compare phone frame rates under fixed visual conditions. Future tuning should use measurements from actual Android hardware, not default to additional art degradation.
