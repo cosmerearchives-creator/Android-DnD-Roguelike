@@ -635,3 +635,7 @@ v0.3.292's generated world is a graphics exploration sandbox, not a new combat/q
 ## 2026-12-09 — Deliberately overspec'd Eclipsed Wilds Android graphics
 
 In v0.3.293 the user explicitly chose PC-quality visuals on Android. This raises per-chunk geometry and GPU usage dramatically (branching trees, full shadows, 12,000 grass candidates, many flower/fern instances, long camera view) and could cause substantial stuttering, thermal throttling or Android low-memory kills. Phone resident detail capped at 49 chunks (PC 81) with constant 2km coarse relief; actual phone GPU memory and frame rate not measured by Stormfather's headless static-memory logs. On affected phones the manual 3D grass toggle is the least invasive first reduction, but it does not independently disable tree branch geometry or shadows. Documented device failure evidence and next selective optimization decisions: docs/eclipsed-wilds-pc-quality-v293.md.
+
+## 2026-12-09 — v0.3.294 tree geometry tuning outcome
+
+Eclipsed Wilds tree leaf meshes reduced ~79–81% while forest instance density, grass, directional shadows and 620m camera far range stay intentionally high. GPU frame-time improvement is not yet measured on a physical Android phone; high 3D grass density and shadowed trees may still bottleneck. This update changes no other world systems.

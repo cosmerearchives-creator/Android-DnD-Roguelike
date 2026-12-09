@@ -41,8 +41,12 @@ func _run()->void:
     var broad:Mesh=terrain.broadleaf_model
     if pine==null or broad==null or pine.get_surface_count()!=2 or broad.get_surface_count()!=2:
         fail("branching foliage material surfaces missing");return
-    if pine.surface_get_array_len(1)<10000 or broad.surface_get_array_len(1)<5000:
-        fail("generated tree canopy is still the simplified old geometry");return
+    # v294 intentionally lowers only tree geometry, preserving real bark
+    # branches and shaped foliage (never cone/blob placeholder models).
+    var pine_leaves:int=pine.surface_get_array_len(1)
+    var broad_leaves:int=broad.surface_get_array_len(1)
+    if pine_leaves<4500 or pine_leaves>9000 or broad_leaves<1500 or broad_leaves>3000:
+        fail("tree canopy did not retain the expected reduced but branched mesh: pine="+str(pine_leaves)+" broad="+str(broad_leaves));return
     if terrain.flower_mesh==null or terrain.flower_mesh.surface_get_array_len(0)<20:
         fail("generated wildflower mesh missing");return
     var biome:Node3D=terrain.chunks.get(Vector2i.ZERO)

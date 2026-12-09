@@ -768,3 +768,7 @@ The second destination is a deliberately exploratory, desktop-first procedural g
 ## 2026-12-09 — Graphics-first Android showcase and later selective rollback
 
 Eclipsed Wilds is now the experimental upper-quality baseline, not a mobile-constrained content source. Mobile and desktop share the same generated mesh and material fidelity, real directional shadows, dense instance fields, sky and river; only the bounded streaming radius differs to avoid loading the whole 2km landscape at once. The user wants to discover the performance ceiling first, then back off selectively if needed. Existing 3D grass toggle remains separate and per-device. This decision does not authorize quality reductions in the hub, character models, texture maps, combat systems or saved progress. Details: docs/eclipsed-wilds-pc-quality-v293.md.
+
+## 2026-12-09 — Tree-only geometry optimization
+
+For Eclipsed Wilds v0.3.294, preserve recognizable branching pine and broadleaf trees but aggressively reduce their triangle count before tuning any other systems. Retain all five tree variants and all remaining PC-quality graphics unchanged. Pin this as an explicit exception to the prior PC-first graphics baseline. Do not change the 3D grass switch or tree population density. Vertex reductions measured on generated meshes: pine 81%, broadleaf 79%.

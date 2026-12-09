@@ -552,3 +552,7 @@ Implemented for release verification: Eclipsed Wilds portal destination/return, 
 ## 2026-12-09 — Eclipsed Wilds high-detail trial
 
 v0.3.293 upgrades mobile/Windows visual parity: procedural detailed branching trees, five species variants, bark/leaf shaders, 12k grass per 64m chunk, 540 flowers, 260 ferns, alpine relief/sky clouds, foam river and enlarged enchanted ruins. Next decisions depend on physical Android feedback: whether the phone can load, how FPS/thermals respond, which individual features (grass, shadows, streaming radius, expensive tree meshes) are worth trimming, and whether to add more generated architecture or ecological biomes. Avoid blindly cutting fidelity before measuring.
+
+## 2026-12-09 — Targeted tree mesh simplification
+
+v0.3.294 implements the approved 79–81% tree canopy geometry reduction while keeping recognizably branched trees and all other PC-quality Eclipsed Wilds graphics untouched. Next step is user-side Android FPS/visual comparison with v0.3.293; no other detail reductions authorized in this request.

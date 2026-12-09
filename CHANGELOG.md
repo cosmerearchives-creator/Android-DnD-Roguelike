@@ -749,3 +749,9 @@ User-approved baseline published to main and stable v0.3.281 (code 302), release
 - Replaced simple tree cones and spheres with five richly branched tree variants, separate shaded bark/leaf materials, large GPU-instanced 3D grass, ferns, bright meadow flowers, jagged basalt, detailed soil/leaf-litter shaders, and moving river foam. Added a procedurally generated cloud cover and mountain ranges up to 140m, plus a continuous low-cost distant relief terrain beneath high-resolution walkable chunks.
 - Expanded existing magical ruins with intricate masonry and inlays, and added three distant sites to the tour: Stormglass Watchtower, Ancient Highland Citadel, Veiled Silver Falls.
 - Added an Android full-fidelity regression; updated mobile streaming tests for the larger 49-chunk detail budget. Physical Android FPS/RAM/thermal testing remains intentionally pending; this is an ambitious graphics experiment, not a promise the phone can sustain it. See docs/eclipsed-wilds-pc-quality-v293.md.
+
+## v0.3.294 — 2026-12-09 — Major Eclipsed Wilds tree geometry reduction
+
+- Simplified ONLY original generated pine and broadleaf tree branching/leaf meshes in `procedural_expedition_foliage.gd`: pine/silver pine canopy vertices 38,220 → 7,200 (**81% less**); broadleaf/autumn/ashen 9,720 → 2,016 (**79% less**). Real tapered trunks, radial boughs, side twigs, leaf-shaped triangles, colors and both material surfaces remain—not cone placeholders.
+- Tree count, randomized tree placement, 3D grass toggle/density, rocks, flowers, terrain detail, water, sky, 620 m viewing range, lighting/shadows, portal/bounty logic, character assets and chunk budgets remain unchanged.
+- Updated mobile visual regression to assert the new mesh bounds and added a direct five-tree geometry regression to signed release tests. Hardware FPS improvements are a hypothesis until measured.

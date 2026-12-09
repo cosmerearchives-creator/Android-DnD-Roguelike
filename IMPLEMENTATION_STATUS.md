@@ -846,3 +846,7 @@ SOURCE CONNECTED, PC GPU RENDER REVIEWED, AND PC/SIMULATED-MOBILE SMOKE TESTED: 
 ## 2026-12-09 — PC-quality visuals for Android (v0.3.293)
 
 SOURCE IMPLEMENTED: Full-fidelity procedural forest/landscape/art on Android and PC; 620m camera sight distance, native 2km mountain silhouette, organic 3D tree branches/canopies, shaded bark/leaves, enhanced terrain/water/sky, grass/flowers, updated arcane ruins and 3 new landmarks. Local headless Godot `mobile_desktop_visuals_v293_smoke_cli.gd` passes, checking 38,220 pine leaf vertices, broadleaf leaves, 12k grass candidate density, flowers, cloud sky and mobile 49-chunk cap; real phone FPS/RSS unverified. The release's final publication status must be read from one-take tracker, not this source note. Full evidence docs/eclipsed-wilds-pc-quality-v293.md.
+
+## 2026-12-09 — v0.3.294 tree-only performance pass
+
+SOURCE IMPLEMENTED and DIRECT GODOT MESH TESTED: `godot/procedural_expedition_foliage.gd` reduces five generated tree variants to two-surface branched meshes with pine 7,200 leaf vertices (previous 38,220), broadleaf 2,016 (previous 9,720). Android full-visual regression and separate `procedural_tree_simplification_v294_smoke_cli.gd` test verify these reductions without changing world density/grass. Full signed Android/Windows publication is only complete if one-take tracker reaches `PUBLISHED_VERIFIED`; real hardware FPS unverified.

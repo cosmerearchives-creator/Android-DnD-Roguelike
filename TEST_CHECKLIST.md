@@ -854,3 +854,7 @@ Check `tests/procedural_expedition_v292_smoke_cli.gd` for PC world area 2048 m, 
 ## 2026-12-09 — High-detail Eclipsed Wilds visual test
 
 Run `tests/mobile_desktop_visuals_v293_smoke_cli.gd` with Android simulation: assert desktop-quality geometry on mobile, 620m camera, 160×160 coarse terrain relief, cloud sky, 38k+ pine leaf vertices, 9k+ broadleaf leaf vertices, 12k grass candidates / chunk, floral scatter, 8+ procedural landmarks and bounded 49-chunk residency. Also run `mobile_procedural_expedition_v292_smoke_cli.gd` (grass toggle ON/OFF saved, jump streaming), `procedural_expedition_v292_smoke_cli.gd`, `procedural_portal_v292_smoke_cli.gd` (hub roundtrip without bounty state changes), existing bounty/character/phone tests, GPU render on Stormfather and full local export/sign/publish/manifest verification. Physically check Android load-time/FPS/VRAM and grass enabled/disabled behavior before future tuning.
+
+## 2026-12-09 — v0.3.294 tree-only regression
+
+Run `tests/procedural_tree_simplification_v294_smoke_cli.gd`: five species, bark/leaf surfaces, non-cone real branches, pine 7,200 canopy vertices and broadleaf 2,016, at least 60% fewer than prior 38,220/9,720. Update and run Android test `tests/mobile_desktop_visuals_v293_smoke_cli.gd` to accept 4,500–9,000 pine and 1,500–3,000 broadleaf leaf vertices, and ensure unchanged flora/flower counts, 620 m camera, 49-chunk cap. Run unchanged procedural world, portal and full signed release tests; phone FPS/appearance remains pending hardware acceptance.

@@ -1189,3 +1189,7 @@ Current active source feature: `godot/procedural_expedition.tscn` uses existing 
 ## 2026-12-09 — v0.3.293 quality-first procedural realm
 
 Eclipsed Wilds on Android now intentionally uses full PC visual quality rather than mobile simplified geometry. Key code: `godot/procedural_expedition_world.gd`, `procedural_expedition_foliage.gd`, `procedural_expedition_landmarks.gd`, generated bark/leaves/flowers/terrain/water shaders; world camera far 620m on Android/PC via `godot/world_scene_builder.gd`. Generated 2km relief, mountains/clouds, detailed forest and 3 new ruins. Android retains 7×7 region streaming to avoid unbounded memory; saved 3D grass toggle preserved. Source/test evidence at docs/eclipsed-wilds-pc-quality-v293.md; only the one-take tracker identifies whether published signed artifacts exist.
+
+## 2026-12-09 — v0.3.294 tree-only release
+
+User authorized significant simplification of ONLY Eclipsed Wilds tree meshes, not cone replacements. Source `godot/procedural_expedition_foliage.gd` pine leaf verts 38,220→7,200 (81%), broadleaf 9,720→2,016 (79%), all five species and bark/leaf materials preserved. New Godot test `tests/procedural_tree_simplification_v294_smoke_cli.gd`; existing mobile v293 regression threshold adjusted; signed release pipeline gate added. The prior version is v0.3.293/build 314. Determine new publish state through `python scripts/one_take_release.py status` rather than handoff text.
