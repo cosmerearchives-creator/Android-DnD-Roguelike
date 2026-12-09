@@ -548,3 +548,7 @@ v0.3.291 removes all runtime livestock/pasture structures, original asset files 
 ## 2026-12-08 — Procedural graphics showcase (v0.3.292)
 
 Implemented for release verification: Eclipsed Wilds portal destination/return, 2 km square dynamically streamed heightmap, generated visually distinct materials/biomes and ruins, cross-platform 3D grass toggle, fast travel between landmark viewpoints, mobile-bounded geometry and tests. Future candidate work is gated on phone feedback: optimize any slow shader/dense grass path, improve world visual variety, add measured Android GPU/thermal instrumentation and later decide whether enemies/quests belong in this sandbox. Do not merge experimental art back into original hub or require new imported rig/mesh files without a separate request.
+
+## 2026-12-09 — Eclipsed Wilds high-detail trial
+
+v0.3.293 upgrades mobile/Windows visual parity: procedural detailed branching trees, five species variants, bark/leaf shaders, 12k grass per 64m chunk, 540 flowers, 260 ferns, alpine relief/sky clouds, foam river and enlarged enchanted ruins. Next decisions depend on physical Android feedback: whether the phone can load, how FPS/thermals respond, which individual features (grass, shadows, streaming radius, expensive tree meshes) are worth trimming, and whether to add more generated architecture or ecological biomes. Avoid blindly cutting fidelity before measuring.

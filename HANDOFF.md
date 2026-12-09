@@ -1185,3 +1185,7 @@ The v0.3.291 LOS/visibility release was stopped during local validation (before 
 ## 2026-12-08 — Eclipsed Wilds / v0.3.292 handoff
 
 Current active source feature: `godot/procedural_expedition.tscn` uses existing `world.gd` player/game mechanics and procedural module `procedural_expedition_world.gd`; menu integration via `bounty_quest_controller.gd`, return UI `procedural_expedition_controller.gd`. Desktop tiered instancing/streaming and Android low-memory bounded settings, 3D grass override in `grass_preferences.gd`/phone_quality/front_menu. Source maps and original character assets untouched. See docs/procedural-world-v292.md for acceptance/constraints and tests. Always use `python scripts/one_take_release.py status` to determine whether v0.3.292 has fully published; do not infer from this handoff.
+
+## 2026-12-09 — v0.3.293 quality-first procedural realm
+
+Eclipsed Wilds on Android now intentionally uses full PC visual quality rather than mobile simplified geometry. Key code: `godot/procedural_expedition_world.gd`, `procedural_expedition_foliage.gd`, `procedural_expedition_landmarks.gd`, generated bark/leaves/flowers/terrain/water shaders; world camera far 620m on Android/PC via `godot/world_scene_builder.gd`. Generated 2km relief, mountains/clouds, detailed forest and 3 new ruins. Android retains 7×7 region streaming to avoid unbounded memory; saved 3D grass toggle preserved. Source/test evidence at docs/eclipsed-wilds-pc-quality-v293.md; only the one-take tracker identifies whether published signed artifacts exist.

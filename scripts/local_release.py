@@ -52,6 +52,7 @@ TESTS = [
     "tests/android_hub_world_streaming_smoke_cli.gd",
     "tests/procedural_expedition_v292_smoke_cli.gd",
     "tests/mobile_procedural_expedition_v292_smoke_cli.gd",
+    "tests/mobile_desktop_visuals_v293_smoke_cli.gd",
     "tests/procedural_portal_v292_smoke_cli.gd",
 ]
 

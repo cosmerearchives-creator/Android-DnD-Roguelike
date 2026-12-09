@@ -4,6 +4,7 @@ extends Node3D
 ## only the existing user-supplied playable character is reused by world.gd.
 const DATA=preload("res://procedural_expedition_data.gd")
 const QUALITY=preload("res://phone_quality.gd")
+const FOLIAGE=preload("res://procedural_expedition_foliage.gd")
 const CHUNK:float=64.0
 var game:Node3D
 var chunks:Dictionary={}
@@ -16,6 +17,16 @@ var load_radius:int=1
 var keep_radius:int=2
 var terrain_material:ShaderMaterial
 var grass_material:ShaderMaterial
+var leaves_material:ShaderMaterial
+var bark_shader_material:ShaderMaterial
+var flower_material:ShaderMaterial
+var large_pine_mesh:ArrayMesh
+var silver_pine_mesh:ArrayMesh
+var broadleaf_model:ArrayMesh
+var autumn_model:ArrayMesh
+var ashen_model:ArrayMesh
+var undergrowth_mesh:ArrayMesh
+var flower_mesh:ArrayMesh
 var water_material:ShaderMaterial
 var stone_material:ShaderMaterial
 var bark_material:StandardMaterial3D
@@ -25,7 +36,7 @@ var crystal_material:StandardMaterial3D
 var trunk_mesh:CylinderMesh
 var foliage_mesh:CylinderMesh
 var broadleaf_mesh:SphereMesh
-var rock_mesh:SphereMesh
+var rock_mesh:Mesh
 var fern_mesh:ArrayMesh
 var crystal_mesh:CylinderMesh
 var _river:MeshInstance3D
@@ -37,10 +48,14 @@ var active_tree_count:int=0
 
 func _ready()->void:
     name="EclipsedWildsProceduralTerrain"
-    pc_high=not QUALITY.is_phone()
+    # Desktop-first deliberately applies the same detailed materials,
+    # geometry and vegetation to Android. The player can disable 3D grass.
+    pc_high=true
     grass_enabled=QUALITY.uses_3d_grass_tile()
-    load_radius=clampi(ceili(game.draw_distance_m/32.0),2,4) if pc_high else clampi(ceili(game.draw_distance_m/44.0),1,2)
-    keep_radius=load_radius+1
+    # Preserve bounded streaming, not low-poly phone art. The smaller Android
+    # resident radius controls peak memory without downgrading each chunk.
+    load_radius=3 if QUALITY.is_phone() else 4
+    keep_radius=load_radius
     terrain_material=ShaderMaterial.new()
     terrain_material.shader=preload("res://procedural_expedition_terrain.gdshader")
     stone_material=ShaderMaterial.new()
@@ -49,9 +64,16 @@ func _ready()->void:
     water_material.shader=preload("res://procedural_expedition_water.gdshader")
     grass_material=ShaderMaterial.new()
     grass_material.shader=preload("res://procedural_expedition_grass.gdshader")
+    leaves_material=ShaderMaterial.new()
+    leaves_material.shader=preload("res://procedural_expedition_leaves.gdshader")
+    bark_shader_material=ShaderMaterial.new()
+    bark_shader_material.shader=preload("res://procedural_expedition_bark.gdshader")
+    flower_material=ShaderMaterial.new()
+    flower_material.shader=preload("res://procedural_expedition_flowers.gdshader")
     _make_shared_meshes()
     _configure_sky()
     _make_world_bounds()
+    _make_distant_mountain_relief()
     _make_river()
     _create_fixed_landmarks()
     _update_chunk_queue(true)
@@ -74,6 +96,14 @@ func _make_shared_meshes()->void:
     canopy_material.vertex_color_use_as_albedo=true
     rock_material=_material(Color("#415354"))
     crystal_material=_material(Color("#6bcdd2"),0.22,true)
+    # Detail models are authored once, then GPU-instanced through MultiMesh.
+    large_pine_mesh=FOLIAGE.pine(bark_shader_material,leaves_material,0)
+    silver_pine_mesh=FOLIAGE.pine(bark_shader_material,leaves_material,1)
+    broadleaf_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,0)
+    autumn_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,1)
+    ashen_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,2)
+    undergrowth_mesh=FOLIAGE.fern(leaves_material)
+    flower_mesh=FOLIAGE.wildflowers(flower_material)
     trunk_mesh=CylinderMesh.new()
     trunk_mesh.top_radius=0.13
     trunk_mesh.bottom_radius=0.22
@@ -89,17 +119,37 @@ func _make_shared_meshes()->void:
     broadleaf_mesh.height=2.0
     broadleaf_mesh.radial_segments=12
     broadleaf_mesh.rings=7
-    rock_mesh=SphereMesh.new()
-    rock_mesh.radius=1.0
-    rock_mesh.height=2.0
-    rock_mesh.radial_segments=9
-    rock_mesh.rings=5
+    rock_mesh=_make_boulder_mesh()
     crystal_mesh=CylinderMesh.new()
     crystal_mesh.top_radius=0.03
     crystal_mesh.bottom_radius=0.52
     crystal_mesh.height=1.0
     crystal_mesh.radial_segments=6
     fern_mesh=_make_blade_mesh()
+
+func _make_boulder_mesh()->ArrayMesh:
+    # Real jagged silhouette instead of default smooth gray spheres. Shared
+    # shape is generated once; large groups are rendered via MultiMesh.
+    var sphere:=SphereMesh.new()
+    sphere.radius=1.0
+    sphere.height=2.0
+    sphere.radial_segments=13
+    sphere.rings=8
+    var arrays:Array=sphere.surface_get_arrays(0)
+    var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+    var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+    for i in vertices.size():
+        var v:Vector3=vertices[i]
+        var jagged:float=1.0+0.16*sin(v.x*7.1+v.z*3.1)*cos(v.y*8.3)
+        jagged+=0.10*sin(v.z*12.0+v.y*6.6)
+        v=Vector3(v.x*jagged,v.y*jagged*0.78,v.z*jagged)
+        vertices[i]=v
+        normals[i]=Vector3(v.x,v.y*1.3,v.z).normalized()
+    arrays[Mesh.ARRAY_VERTEX]=vertices
+    arrays[Mesh.ARRAY_NORMAL]=normals
+    var rock:=ArrayMesh.new()
+    rock.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+    return rock
 
 func _make_blade_mesh()->ArrayMesh:
     var verts:=PackedVector3Array()
@@ -127,30 +177,94 @@ func _make_blade_mesh()->ArrayMesh:
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
     return mesh
 
+func _create_cloud_cover()->ImageTexture:
+    # One 512x256 texture instead of an expensive cloud-volume renderer.
+    # Fractal vapor fields create proper wispy clouds in the procedural sky.
+    var noise:=FastNoiseLite.new()
+    noise.seed=991428
+    noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    noise.fractal_type=FastNoiseLite.FRACTAL_FBM
+    noise.fractal_octaves=5
+    noise.frequency=0.018
+    var image_cloud:=Image.create(512,256,false,Image.FORMAT_RGBA8)
+    for y in 256:
+        for x in 512:
+            var n:float=noise.get_noise_2d(float(x),float(y))
+            var secondary:float=noise.get_noise_2d(float(x)*1.8+43.0,float(y)*1.8-29.0)
+            var alpha:float=smoothstep(-0.04,0.52,n+secondary*0.20)
+            alpha*=smoothstep(0.0,13.0,float(y))*(1.0-smoothstep(235.0,255.0,float(y)))
+            image_cloud.set_pixel(x,y,Color(0.87+alpha*0.12,0.91+alpha*0.07,0.99,alpha))
+    return ImageTexture.create_from_image(image_cloud)
+
 func _configure_sky()->void:
     # Compatibility renderer can show a procedurally generated sunrise sky.
     var sky_mat:=ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color=Color("#142137")
-    sky_mat.sky_horizon_color=Color("#526a7a")
-    sky_mat.ground_horizon_color=Color("#435565")
+    sky_mat.sky_top_color=Color("#2c485c")
+    sky_mat.sky_horizon_color=Color("#92a4a4")
+    sky_mat.ground_horizon_color=Color("#607a79")
     sky_mat.ground_bottom_color=Color("#202938")
     sky_mat.sun_angle_max=24.0
+    sky_mat.sky_cover=_create_cloud_cover()
+    sky_mat.sky_cover_modulate=Color(0.90,0.94,0.96,0.72)
     var sky:=Sky.new()
     sky.sky_material=sky_mat
     var environment:Environment=game._world_environment.environment
     environment.background_mode=Environment.BG_SKY
     environment.sky=sky
     environment.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
-    environment.ambient_light_energy=0.62
+    environment.ambient_light_energy=0.87
     environment.reflected_light_source=Environment.REFLECTION_SOURCE_BG
     environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
     environment.fog_enabled=true
-    environment.fog_light_color=Color("#455b68")
-    environment.fog_density=0.0021 if pc_high else 0.0041
+    environment.fog_light_color=Color("#859c98")
+    environment.fog_density=0.00125
     game._sun.rotation_degrees=Vector3(-42,-54,0)
-    game._sun.light_color=Color("#f4d4b8")
-    game._sun.light_energy=0.96
-    game._sun.shadow_enabled=pc_high
+    game._sun.light_color=Color("#ffedcf")
+    game._sun.light_energy=1.30
+    game._sun.shadow_enabled=true
+
+func _make_distant_mountain_relief()->void:
+    # Continuous two-kilometer landscape silhouette, independent of nearby
+    # mesh streaming. Detailed 1.6–2.5m chunks draw 0.7m above this modest
+    # shared 12.8m background grid. Prevents the horizon disappearing on
+    # Android when the camera sees beyond the resident detail chunks.
+    var cells:int=160
+    var tile:float=DATA.HALF*2.0/float(cells)
+    var points:=PackedVector3Array()
+    var normals:=PackedVector3Array()
+    var colors:=PackedColorArray()
+    var indices:=PackedInt32Array()
+    for z in range(cells+1):
+        for x in range(cells+1):
+            var px:float=-DATA.HALF+float(x)*tile
+            var pz:float=-DATA.HALF+float(z)*tile
+            var height:float=DATA.height_at(px,pz)-0.7
+            points.append(Vector3(px,height,pz))
+            var derivative_x:float=DATA.height_at(px+4.0,pz)-DATA.height_at(px-4.0,pz)
+            var derivative_z:float=DATA.height_at(px,pz+4.0)-DATA.height_at(px,pz-4.0)
+            normals.append(Vector3(-derivative_x*0.125,1.0,-derivative_z*0.125).normalized())
+            colors.append(Color(DATA.moisture_at(px,pz),minf(DATA.slope_at(px,pz),1.0),
+                clampf((height+8.0)/32.0,0.0,1.0)))
+    for z in cells:
+        for x in cells:
+            var a:int=z*(cells+1)+x
+            var b:int=a+1
+            var c:int=a+cells+1
+            indices.append_array(PackedInt32Array([a,b,c,b,c+1,c]))
+    var surface:Array=[]
+    surface.resize(Mesh.ARRAY_MAX)
+    surface[Mesh.ARRAY_VERTEX]=points
+    surface[Mesh.ARRAY_NORMAL]=normals
+    surface[Mesh.ARRAY_COLOR]=colors
+    surface[Mesh.ARRAY_INDEX]=indices
+    var mesh:=ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surface)
+    var mountains:=MeshInstance3D.new()
+    mountains.name="GeneratedDistantMountainRelief"
+    mountains.mesh=mesh
+    mountains.material_override=terrain_material
+    mountains.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(mountains)
 
 func _make_world_bounds()->void:
     # Prevent walking off the generated 2 km terrain, using only four
@@ -172,17 +286,20 @@ func _make_river()->void:
     var normals:=PackedVector3Array()
     var uv:=PackedVector2Array()
     var indices:=PackedInt32Array()
-    var segment_count:int=128
+    var segment_count:int=512
     for i in range(segment_count+1):
         var z:float=-DATA.HALF+float(i)*2.0*DATA.HALF/float(segment_count)
         var x:float=DATA.river_x(z)
         for side in [-1.0,1.0]:
-            vertices.append(Vector3(x+side*13.0,-1.5,z))
+            # Surface follows the actual riverbed instead of floating on
+            # a fixed world-Y plane at different elevations.
+            var water_y:float=DATA.height_at(x,z)+1.45
+            vertices.append(Vector3(x+side*13.0,water_y,z))
             normals.append(Vector3.UP)
             uv.append(Vector2(float(i)*0.4,side))
     for i in segment_count:
         var a:int=i*2
-        indices.append_array(PackedInt32Array([a,a+2,a+1,a+1,a+2,a+3]))
+        indices.append_array(PackedInt32Array([a,a+1,a+2,a+1,a+3,a+2]))
     var arrays:Array=[]
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX]=vertices
@@ -205,7 +322,10 @@ func _create_fixed_landmarks()->void:
         {"name":"SunkenMoonArch","kind":"arch","pos":Vector2(66.0,-86.0)},
         {"name":"RuinedObservatory","kind":"observatory","pos":Vector2(-180.0,-178.0)},
         {"name":"ThornspireCircle","kind":"circle","pos":Vector2(-228.0,222.0)},
-        {"name":"MistfallSanctuary","kind":"sanctuary","pos":Vector2(98.0,365.0)}
+        {"name":"MistfallSanctuary","kind":"sanctuary","pos":Vector2(98.0,365.0)},
+        {"name":"StormglassWatchtower","kind":"spire","pos":Vector2(480.0,-510.0)},
+        {"name":"AncientHighlandCitadel","kind":"citadel","pos":Vector2(-570.0,505.0)},
+        {"name":"VeiledSilverFalls","kind":"falls","pos":Vector2(165.0,665.0)}
     ]
     for point in fixed:
         landmarks[str(point.name)]=point
@@ -274,7 +394,8 @@ func _update_chunk_queue(force:bool=false)->void:
 func _create_chunk(key:Vector2i)->void:
     if chunks.has(key):return
     var origin:=Vector2(float(key.x)*CHUNK,float(key.y)*CHUNK)
-    var step:float=2.0 if pc_high and _chunk_distance(key,center)<=1 else 4.0
+    # Full tessellation on Android as well as Windows.
+    var step:float=1.6 if _chunk_distance(key,center)<=1 else 2.5
     var count:int=roundi(CHUNK/step)
     var verts:=PackedVector3Array()
     var norms:=PackedVector3Array()
@@ -347,56 +468,55 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
     var instance:=MultiMeshInstance3D.new()
     instance.name=which
     instance.multimesh=mm
-    instance.material_override=material
-    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which=="WindGrass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    if material!=null:instance.material_override=material
+    instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in ["WindGrass","ThreeDimensionalFerns"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     node.add_child(instance)
 
 func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     var rng:=RandomNumberGenerator.new()
     rng.seed=int(abs(key.x*202499+key.y*95561+DATA.SEED))
-    var trunks:Array[Transform3D]=[]
-    var canopy:Array[Transform3D]=[]
-    var leaf_colors:Array[Color]=[]
+    var pines:Array[Transform3D]=[]
+    var silver_pines:Array[Transform3D]=[]
     var broadleaf:Array[Transform3D]=[]
-    var broad_colors:Array[Color]=[]
+    var autumn:Array[Transform3D]=[]
+    var ashen:Array[Transform3D]=[]
+    var ferns:Array[Transform3D]=[]
+    var flowers:Array[Transform3D]=[]
     var rocks:Array[Transform3D]=[]
     var crystals:Array[Transform3D]=[]
     var grass:Array[Transform3D]=[]
     var wind:Array[Color]=[]
-    var amount:int=40 if pc_high else 16
+    var amount:int=92
     for i in amount:
         var px:float=origin.x+rng.randf_range(0.5,CHUNK-0.5)
         var pz:float=origin.y+rng.randf_range(0.5,CHUNK-0.5)
         if rng.randf()>DATA.tree_probability(px,pz):continue
-        var tree_height:float=rng.randf_range(5.6,11.0)
+        var tree_height:float=rng.randf_range(7.5,16.8)
         var base_y:float=DATA.height_at(px,pz)
-        var thickness:float=rng.randf_range(0.8,1.35)
-        var trunk_scale:=Vector3(thickness,tree_height*0.74,thickness)
-        trunks.append(Transform3D(Basis.IDENTITY.scaled(trunk_scale),
-            Vector3(px-origin.x,base_y+tree_height*0.37,pz-origin.y)))
         var species:float=rng.randf()
-        var green:Color=Color("#284a41").lerp(Color("#5e8a6c"),rng.randf())
-        if species>0.70:
-            var autumn:Color=Color("#956c56").lerp(Color("#a9a372"),rng.randf())
-            if species>0.90:autumn=Color("#3d6c71").lerp(Color("#78a3a1"),rng.randf())
-            for head in 3:
-                var offset:float=float(head)-1.0
-                var sphere_width:float=tree_height*(0.25 if head==0 else 0.21)
-                var basis:=Basis(Vector3.UP,rng.randf()*TAU).scaled(
-                    Vector3(sphere_width,tree_height*0.20,sphere_width))
-                broadleaf.append(Transform3D(basis,Vector3(px-origin.x+offset*tree_height*0.12,
-                    base_y+tree_height*(0.80+0.025*float(head)),pz-origin.y+tree_height*0.09*offset)))
-                broad_colors.append(autumn.lightened(float(head)*0.035))
+        var yaw:float=rng.randf()*TAU
+        var factor:float=tree_height/10.5
+        if species<0.53:
+            pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
+                Vector3(factor*rng.randf_range(0.85,1.16),factor,factor)),
+                Vector3(px-origin.x,base_y,pz-origin.y)))
+        elif species<0.67:
+            silver_pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
+                Vector3(factor,factor*rng.randf_range(0.86,1.17),factor)),
+                Vector3(px-origin.x,base_y,pz-origin.y)))
+        elif species<0.84:
+            broadleaf.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
+                Vector3(factor*1.2,factor*1.05,factor*1.2)),
+                Vector3(px-origin.x,base_y,pz-origin.y)))
+        elif species<0.93:
+            autumn.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
+                Vector3(factor*1.1,factor*1.13,factor*1.1)),
+                Vector3(px-origin.x,base_y,pz-origin.y)))
         else:
-            for tier in 3:
-                var s:float=1.0-float(tier)*0.20
-                var radius:float=tree_height*0.28*s
-                var vertical:float=tree_height*0.41*s
-                var basis:=Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(radius,vertical,radius))
-                canopy.append(Transform3D(basis,Vector3(px-origin.x,
-                    base_y+tree_height*(0.59+float(tier)*0.15),pz-origin.y)))
-                leaf_colors.append(green.lightened(float(tier)*0.045))
-    var rock_attempts:int=45 if pc_high else 16
+            ashen.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
+                Vector3(factor,factor*1.24,factor)),
+                Vector3(px-origin.x,base_y,pz-origin.y)))
+    var rock_attempts:int=125
     for i in rock_attempts:
         var px:float=origin.x+rng.randf_range(0.0,CHUNK)
         var pz:float=origin.y+rng.randf_range(0.0,CHUNK)
@@ -411,7 +531,7 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
                 Vector3(scale*0.45,scale*2.4,scale*0.45)),
                 Vector3(px-origin.x,DATA.height_at(px,pz)+scale*1.2,pz-origin.y)))
     if grass_enabled:
-        var quantity:int=2500 if pc_high else (650 if QUALITY.current() in [QUALITY.QUALITY,QUALITY.BALANCED] else 340)
+        var quantity:int=12000
         for i in quantity:
             var px:float=origin.x+rng.randf_range(0,CHUNK)
             var pz:float=origin.y+rng.randf_range(0,CHUNK)
@@ -422,14 +542,36 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             grass.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(width,tall,width)),Vector3(px-origin.x,DATA.height_at(px,pz)+0.04,pz-origin.y)))
             wind.append(Color(rng.randf(),rng.randf(),0.0,1.0))
-    _make_instanced(node,"ForestTrunks",trunk_mesh,bark_material,trunks)
-    _make_instanced(node,"LayeredTreeCrowns",foliage_mesh,canopy_material,canopy,leaf_colors)
-    _make_instanced(node,"GeneratedSilverleafCrowns",broadleaf_mesh,canopy_material,broadleaf,broad_colors)
+    _make_instanced(node,"DetailedDarkwoodPines",large_pine_mesh,null,pines)
+    _make_instanced(node,"SilverneedlePines",silver_pine_mesh,null,silver_pines)
+    _make_instanced(node,"AncientBroadleafTrees",broadleaf_model,null,broadleaf)
+    _make_instanced(node,"AmberCanopyTrees",autumn_model,null,autumn)
+    _make_instanced(node,"GhostwoodTrees",ashen_model,null,ashen)
     _make_instanced(node,"GeneratedBasaltOutcrops",rock_mesh,stone_material,rocks)
     _make_instanced(node,"RunicCrystalClusters",crystal_mesh,crystal_material,crystals)
+    if grass_enabled:
+        for flower in 540:
+            var fx:float=origin.x+rng.randf()*CHUNK
+            var fz:float=origin.y+rng.randf()*CHUNK
+            if DATA.is_water(fx,fz) or DATA.slope_at(fx,fz)>0.58:continue
+            var size:float=rng.randf_range(0.55,1.05)
+            flowers.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
+                Vector3(size,size,size)),Vector3(fx-origin.x,DATA.height_at(fx,fz)+0.045,fz-origin.y)))
+        _make_instanced(node,"MeadowWildflowers",flower_mesh,null,flowers)
+    if grass_enabled:
+        # Separate fern understorey and meadow grass use original dense meshes.
+        for j in 260:
+            var fx:float=origin.x+rng.randf()*CHUNK
+            var fz:float=origin.y+rng.randf()*CHUNK
+            if DATA.is_water(fx,fz) or DATA.slope_at(fx,fz)>0.62:continue
+            if Vector2(fx,fz).length()<29.0:continue
+            var size:float=rng.randf_range(0.22,0.64)
+            ferns.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
+                Vector3(size,size,size)),Vector3(fx-origin.x,DATA.height_at(fx,fz),fz-origin.y)))
+        _make_instanced(node,"ThreeDimensionalFerns",undergrowth_mesh,null,ferns)
     if grass_enabled:_make_instanced(node,"WindGrass",fern_mesh,grass_material,grass,[],wind)
     active_grass_instances+=grass.size()
-    active_tree_count+=trunks.size()
+    active_tree_count+=pines.size()+silver_pines.size()+broadleaf.size()+autumn.size()+ashen.size()
 
 func _process(_dt:float)->void:
     if not is_instance_valid(game) or not is_instance_valid(game.player):return
@@ -454,4 +596,4 @@ func report()->Dictionary:
     return {"world_side_m":2048,"resident_chunks":chunks.size(),"created_chunks":generated_count,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
         "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,
-        "mobile":not pc_high}
+        "mobile":QUALITY.is_phone(),"desktop_visual_fidelity":pc_high}

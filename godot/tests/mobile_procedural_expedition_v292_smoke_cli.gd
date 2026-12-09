@@ -66,20 +66,26 @@ func _run()->void:
     var expedition:Node3D=world.procedural_expedition
     if not expedition.grass_enabled or expedition.get_node_or_null("ReturnPortal")==null:
         fail("3D grass override or return portal missing");return
+    # Deliberately run the full desktop visual assets on Android; only
+    # streaming radius is bounded for RAM. This is not a mobile LOD preset.
+    if not expedition.pc_high or world.camera.far<600.0:
+        fail("Android is still using simplified graphics or short draw range");return
+    if expedition.get_node_or_null("GeneratedDistantMountainRelief")==null:
+        fail("continuous procedural mountain horizon missing");return
     var layers:Dictionary=expedition.chunks
-    if layers.size()>25:
+    if layers.size()>49:
         fail("unbounded mobile terrain chunks: "+str(layers.size()));return
     var before:int=expedition.generated_count
     world.player.global_position=Vector3(110,10,110)
     for i in 15:await process_frame
-    if expedition.generated_count<=before or expedition.chunks.size()>25:
+    if expedition.generated_count<=before or expedition.chunks.size()>49:
         fail("mobile terrain streaming failed or exceeded budget");return
     # Quick sight-seeing jumps must not accumulate distant GLB scenes,
     # terrain colliders or 3D grass outside the bounded mobile residency.
     for checkpoint in 8:
         world.expedition_controller.visit_next_landmark()
         for j in 5:await process_frame
-        if expedition.chunks.size()>25:
+        if expedition.chunks.size()>49:
             fail("rapid mobile landmark jump retained excess terrain chunks");return
     if not GRASS.save_enabled(false):fail("cannot save off");return
     if change_scene_to_file(WORLD_PATH)!=OK:fail("cannot reload generated world");return
@@ -90,5 +96,5 @@ func _run()->void:
         fail("saved off-toggle ignored on reload");return
     var memory_mib:int=roundi(OS.get_static_memory_usage()/1048576.0)
     if memory_mib>1800:fail("mobile static memory > 1800 MiB: "+str(memory_mib));return
-    print("MOBILE_EXPEDITION_V292_OK grass_override=true off_and_on=true mobile_chunk_cap=25 static_MiB=",memory_mib)
+    print("MOBILE_EXPEDITION_V292_OK grass_override=true off_and_on=true mobile_chunk_cap=49 static_MiB=",memory_mib)
     quit(0)

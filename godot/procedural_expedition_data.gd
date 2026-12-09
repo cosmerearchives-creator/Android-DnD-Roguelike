@@ -16,8 +16,19 @@ static func height_at(x:float,z:float)->float:
     var ridge:float=12.0*pow(maxf(0.0,sin(x*0.006+z*0.002-0.4)),4.0)
     var river:float=exp(-pow((x-river_x(z))/23.0,2.0))*8.5
     var h:float=(swell+far_hills+ridge-river)*smooth
-    # Walkable portal landing stays level with the normal world controls.
-    return clampf(h,-8.0,24.0)
+    # Broad mountain arcs create distant silhouettes and believable ravines
+    # around the expedition forest. The portal valley remains walkable.
+    var mountain_envelope:float=smoothstep(210.0,440.0,distance)
+    var northern_peak:float=exp(-pow((x+240.0)/240.0,2.0)-pow((z+590.0)/200.0,2.0))
+    var western_peak:float=exp(-pow((x+690.0)/200.0,2.0)-pow((z-10.0)/310.0,2.0))
+    var eastern_peak:float=exp(-pow((x-620.0)/240.0,2.0)-pow((z+360.0)/270.0,2.0))
+    var spine:float=maxf(0.0,sin(x*0.014+z*0.004))
+    h+=mountain_envelope*(northern_peak*96.0+western_peak*106.0+eastern_peak*74.0+
+        pow(spine,5.0)*18.0)
+    # Fine erosion adds genuine surface silhouette instead of shader noise
+    # alone, without destabilizing the near-flat starting plateau.
+    h+=smooth*0.60*sin(x*0.12+sin(z*0.07))*sin(z*0.13)
+    return clampf(h,-8.0,140.0)
 
 static func slope_at(x:float,z:float)->float:
     return Vector2(height_at(x+2.0,z)-height_at(x-2.0,z),height_at(x,z+2.0)-height_at(x,z-2.0)).length()*0.25

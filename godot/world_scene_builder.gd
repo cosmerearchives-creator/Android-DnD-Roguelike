@@ -371,7 +371,9 @@ func _build_scene():
 	# Keep the 8m margin to preload geometry before the camera sees it.
 	game.camera.far=game.DRAW_DISTANCE.camera_far(game.draw_distance_m)
 	if game.procedural_expedition_mode:
-		game.camera.far=440.0 if game.pc_mode else maxf(72.0,game.draw_distance_m+12.0)
+		# Full PC-quality sight range on Android as requested; distant land
+		# uses a shared low-cost relief mesh while detailed chunks stream.
+		game.camera.far=620.0
 		game.procedural_expedition=preload("res://procedural_expedition_world.gd").new()
 		game.procedural_expedition.game=game
 		game.add_child(game.procedural_expedition)

@@ -145,4 +145,94 @@ static func create(kind:String,desktop:bool)->Node3D:
                 _mesh(result,"ObeliskRunelight",_crystal(),glow,at+Vector3.UP*12,Vector3(0.55,2.2,0.55))
             _mesh(result,"SanctuaryHoveringHalo",_ring(7.0,6.74),glow,Vector3(0,10.4,0),Vector3.ONE,Vector3(25,14,0))
             _light(result,Vector3(0,9,0),Color("#82d9f8"),desktop)
+        "spire":
+            _mesh(result,"StormglassFoundation",_column(11.2,1.1,24),stone,Vector3(0,0.4,0))
+            for tier in 5:
+                var rise:float=float(tier)*6.0
+                var radius:float=4.2-float(tier)*0.52
+                _mesh(result,"AscendingSpireTier",_column(radius,6.3,12,0.86),dark,
+                    Vector3(0,4.2+rise,0))
+                _mesh(result,"GoldInlaidSpireBand",_ring(radius+0.2,radius),gold,
+                    Vector3(0,1.2+rise,0))
+                for vane in 4:
+                    var angle:float=TAU*float(vane)/4.0+float(tier)*0.08
+                    _mesh(result,"FloatingSpireButtress",_column(0.25,4.4,7,0.34),stone,
+                        Vector3(cos(angle)*radius*1.38,5.0+rise,sin(angle)*radius*1.38),
+                        Vector3.ONE,Vector3(0,0,15))
+            _mesh(result,"StormglassCrown",_crystal(),glow,Vector3(0,37.5,0),
+                Vector3(3.2,9.0,3.2))
+            _mesh(result,"SpireSkyHalo",_ring(7.4,7.11),gold,Vector3(0,34.0,0),
+                Vector3.ONE,Vector3(70,0,18))
+            _light(result,Vector3(0,34,0),Color("#6ee5dd"),desktop)
+        "citadel":
+            _mesh(result,"RuinCourtyard",_cube(Vector3(48.0,1.2,44.0)),stone,
+                Vector3(0,0.3,0))
+            for i in 4:
+                var angle:float=TAU*float(i)/4.0
+                var x:float=cos(angle)*20.5
+                var z:float=sin(angle)*19.0
+                _mesh(result,"AncientCitadelBastion",_column(3.7,19.0,10,0.81),dark,
+                    Vector3(x,9.5,z))
+                _mesh(result,"BronzeBastionCrown",_ring(4.1,3.7),gold,
+                    Vector3(x,18.9,z))
+                _mesh(result,"CitadelGuardianPrism",_crystal(),glow,
+                    Vector3(x,23.0,z),Vector3(1.3,4.6,1.3))
+                _collider(result,"CitadelBastionCollision",Vector3(x,9.5,z),Vector3(5,19,5))
+            for side in [-1.0,1.0]:
+                _mesh(result,"SouthNorthBrokenRampart",_cube(Vector3(39.0,9.0,2.7)),dark,
+                    Vector3(0,4.5,side*19.0))
+                _mesh(result,"EastWestBrokenRampart",_cube(Vector3(2.6,8.0,36.0)),dark,
+                    Vector3(side*21.0,4.0,0))
+            _mesh(result,"CitadelHeartObelisk",_column(3.0,24.0,7,0.0),stone,
+                Vector3(0,13.0,0))
+            _mesh(result,"CitadelHeartRune",_ring(6.7,6.35),glow,
+                Vector3(0,15.0,0),Vector3.ONE,Vector3(42,21,0))
+            _light(result,Vector3(0,18.0,0),Color("#9cd4ef"),desktop)
+        "falls":
+            _mesh(result,"MistfallCliffBase",_cube(Vector3(31.0,17.0,11.0)),stone,
+                Vector3(0,5.0,-10.5),Vector3.ONE,Vector3(0,0,8))
+            _mesh(result,"MistfallCliffRidge",_cube(Vector3(25.0,4.0,8.0)),dark,
+                Vector3(0,15.4,-9.0))
+            var cascade:=PlaneMesh.new()
+            cascade.size=Vector2(14.0,17.0)
+            var cascading_water:=ShaderMaterial.new()
+            cascading_water.shader=preload("res://procedural_expedition_water.gdshader")
+            _mesh(result,"FlowingArcaneWaterfall",cascade,cascading_water,
+                Vector3(0,8.5,-4.15),Vector3.ONE,Vector3(-90,0,0))
+            for side in [-1.0,1.0]:
+                _mesh(result,"MistfallStandingStones",_column(1.2,10.5,9,0.38),stone,
+                    Vector3(side*10.0,5.5,0))
+                _mesh(result,"MistfallWaterPrism",_crystal(),glow,
+                    Vector3(side*10.0,11.5,0),Vector3(0.9,2.2,0.9))
+            _light(result,Vector3(0,9.0,-2),Color("#72d2e0"),desktop)
+    _engraved_masonry(result,kind,stone,gold,glow,rng)
     return result
+
+static func _engraved_masonry(parent:Node3D,kind:String,stone:Material,
+        bronze:Material,glow:Material,rng:RandomNumberGenerator)->void:
+    var outer:float=4.1 if kind=="portal" else 12.0 if kind=="observatory" else 9.7
+    var ring_count:int=32 if kind=="portal" else 48
+    for i in ring_count:
+        var angle:float=TAU*float(i)/float(ring_count)
+        var at:=Vector3(cos(angle)*outer,0,sin(angle)*outer)
+        var piece:float=rng.randf_range(0.45,1.0)
+        _mesh(parent,"WeatheredStoneEdging",_cube(Vector3(piece,0.32,0.50)),
+            stone,at+Vector3.UP*0.08,Vector3.ONE,Vector3(0,-rad_to_deg(angle),rng.randf_range(-5.0,5.0)))
+        if i%4==0:
+            var inner_at:Vector3=at*(0.77 if kind=="portal" else 0.62)
+            _mesh(parent,"LuminousRunicInlay",_cube(Vector3(0.13,0.04,0.86)),glow,
+                inner_at+Vector3.UP*0.31,Vector3.ONE,Vector3(0,-rad_to_deg(angle),0))
+        if kind!="portal" and i%6==0:
+            _mesh(parent,"BronzeArcaneStud",_column(0.13,0.26,8),bronze,
+                at+Vector3.UP*0.38)
+    if kind in ["arch","observatory","citadel","spire"]:
+        for piece in 22:
+            var a:float=rng.randf()*TAU
+            var radial:float=rng.randf_range(4.0,outer+2.0)
+            var at:=Vector3(cos(a)*radial,rng.randf_range(-0.05,0.20),
+                            sin(a)*radial)
+            _mesh(parent,"AncientRubbleShard",_cube(Vector3(
+                rng.randf_range(0.35,1.1),rng.randf_range(0.25,0.8),
+                rng.randf_range(0.30,0.9))),stone,
+                at,Vector3.ONE,Vector3(rng.randf_range(-18.0,18.0),
+                rng.randf()*360.0,rng.randf_range(-25.0,25.0)))

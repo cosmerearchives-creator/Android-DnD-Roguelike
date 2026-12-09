@@ -14,6 +14,9 @@ const TOUR_STOPS=[
     {"name":"Silver River","at":Vector2(130,10),"yaw":-1.15},
     {"name":"Thornspire Circle","at":Vector2(-224,267),"yaw":0.0},
     {"name":"Mistfall Sanctuary","at":Vector2(95,400),"yaw":0.0},
+    {"name":"Stormglass Watchtower","at":Vector2(472,-463),"yaw":0.0},
+    {"name":"Ancient Highland Citadel","at":Vector2(-555,552),"yaw":0.0},
+    {"name":"Veiled Silver Falls","at":Vector2(161,695),"yaw":0.0},
     {"name":"Return Gateway","at":Vector2(0,16),"yaw":0.0}
 ]
 var transitioning:bool=false
