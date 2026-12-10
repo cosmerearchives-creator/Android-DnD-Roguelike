@@ -9,6 +9,11 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — No more unnecessary content-pack downloads
+
+- v0.3.308 and v0.3.309 each re-published the ~400 MB character pack although no art changed: one extracted texture was not rewritten during the v0.3.308 build.
+- Releases now reuse a matching pack from any recent release, and stop if a pack looks changed while no model, texture or import setting was edited.
+
 ## Unreleased — 2026-12-10 — Phone inventory close button; hub portal facing
 
 - Vae has a new relaxed standing idle in the hub and cutscenes (`vae_idle.gd`, generated on her own rig), replacing the crouched stance borrowed from the Shifter.

@@ -2,7 +2,13 @@
 from pathlib import Path
 import subprocess
 import tempfile
-from plan_content_reuse_v221 import same_committed_pack_inputs, PACK_INPUT_PATHS
+from plan_content_reuse_v221 import (same_committed_pack_inputs, PACK_INPUT_PATHS,
+                                    find_matching_pack, refuse_unexplained_rebuild)
+
+def blocked(commit, root):
+    try:refuse_unexplained_rebuild("characters","v0.0.1",commit,root)
+    except SystemExit:return True
+    return False
 
 def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args],
@@ -43,4 +49,16 @@ with tempfile.TemporaryDirectory(prefix="foh-pack-migration-gate-") as dirname:
     assert not same_committed_pack_inputs(anchor,root), "Different Godot import version incorrectly reused"
     workflow.write_text("      V=4.5.1\n",encoding="utf-8")
     assert same_committed_pack_inputs(anchor,root)
+    # Build-time texture rewrites are not source edits: a pack that suddenly
+    # looks different must stop the release instead of being re-downloaded.
+    asset.write_bytes(b"re-extracted during build")
+    assert blocked(anchor,root), "Unexplained pack change was not stopped"
+    git(root, "add", "godot/assets")
+    git(root, "commit", "-qm", "real art change")
+    assert not blocked(anchor,root), "A real art change was blocked"
+# An odd previous build must not hide an identical pack from the one before it.
+odd=({"characters":"odd-pack"},{"characters":{"sha256":"b"}})
+good=({"characters":"good-pack"},{"characters":{"sha256":"a"}})
+assert find_matching_pack("characters","a",[odd,good])=="good-pack"
+assert find_matching_pack("characters","c",[odd,good]) is None
 print("PORTABLE_PACK_MIGRATION_OK unaffected gameplay reuses; modified model/import engine fails closed")

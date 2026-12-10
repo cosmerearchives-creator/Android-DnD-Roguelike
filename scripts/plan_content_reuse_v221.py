@@ -179,8 +179,12 @@ PACK_INPUT_PATHS=(
 )
 WORKFLOW_PATH=".github/workflows/godot-android.yml"
 
-def same_committed_pack_inputs(source_commit,root=ROOT):
-    """Fail closed unless tracked source assets and import/export rules match."""
+def same_committed_pack_inputs(source_commit,root=ROOT,check_worktree=True):
+    """Fail closed unless tracked source assets and import/export rules match.
+
+    check_worktree=False compares commits only: during a build Godot's reimport
+    rewrites extracted textures in the worktree, which are not source edits.
+    """
     if not re.fullmatch(r"[a-f0-9]{40}",source_commit):return False
     git=["git","-C",str(root)]
     if subprocess.run(git+["cat-file","-e",source_commit+"^{commit}"],
@@ -188,7 +192,7 @@ def same_committed_pack_inputs(source_commit,root=ROOT):
         return False
     # Reject worktree edits too: only a published, checked-in source tree is safe.
     dirty=subprocess.check_output(git+["status","--porcelain","--untracked-files=no","--",*PACK_INPUT_PATHS],text=True)
-    if dirty.strip():return False
+    if check_worktree and dirty.strip():return False
     changed=subprocess.run(git+["diff","--quiet",source_commit,"HEAD","--",*PACK_INPUT_PATHS],
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if changed.returncode!=0:return False
@@ -201,6 +205,40 @@ def same_committed_pack_inputs(source_commit,root=ROOT):
     old_version=re.search(pinned,old_workflow)
     new_version=re.search(pinned,new_workflow)
     return bool(old_version and new_version and old_version.group(1)==new_version.group(1))
+
+# How far back to look for an already-published pack with identical sources.
+# One odd build must not force a re-download in it AND in the build after it.
+LOOKBACK_RELEASES=12
+
+def older_releases(previous_tag):
+    """Published releases older than previous_tag, newest first."""
+    listed=read_json(API.removesuffix("/tags/")+"?per_page="+str(LOOKBACK_RELEASES+4))
+    published=[r for r in listed if not r.get("draft") and not r.get("prerelease")]
+    tags=[r["tag_name"] for r in published]
+    if previous_tag not in tags:return []
+    start=tags.index(previous_tag)+1
+    return published[start:start+LOOKBACK_RELEASES]
+
+def find_matching_pack(group,sha256,candidates):
+    """First (newest) candidate whose published source fingerprint is identical.
+
+    candidates yields (packs_by_id, fingerprints_by_group) pairs.
+    """
+    for by_id,sigs in candidates:
+        if group in by_id and sigs.get(group,{}).get("sha256")==sha256:
+            return by_id[group]
+    return None
+
+def refuse_unexplained_rebuild(group,previous_tag,previous_commit,root=ROOT):
+    """Stop a release that would make players re-download unchanged content."""
+    if os.environ.get("FOH_ALLOW_PACK_REBUILD")=="1":return
+    if not same_committed_pack_inputs(previous_commit,root,check_worktree=False):return
+    raise SystemExit(
+        "NO_REDOWNLOAD_RELEASE_BLOCKED: the '"+group+"' pack looks changed, but no model, "
+        "texture or import setting was edited since "+previous_tag+". Godot most likely "
+        "re-extracted textures differently on this PC; compare this build's "
+        "import-regenerated-restored.txt (or git status on godot/assets) with the previous "
+        "build's list, then rebuild. Set FOH_ALLOW_PACK_REBUILD=1 only to publish a new pack on purpose.")
 
 def prior_release(version):
     return read_json(API+version)
@@ -265,6 +303,16 @@ def build(previous_tag):
             print("PACK_SOURCE_EQUIVALENCE_UNPROVEN", "android", "characters",flush=True)
     reuse={}
     source_commit=str(release.get("target_commitish",""))
+    history=[]
+    def earlier_candidates(platform):
+        """Fetch older manifests only when the newest release does not match."""
+        if not history:history.append(older_releases(previous_tag))
+        for older in history[0]:
+            names={a["name"] for a in older["assets"]}
+            if not {"content-source-fingerprints.json","content-"+platform+".json"}<=names:continue
+            tag=older["tag_name"]
+            older_sigs=read_json(f"{REPO}/releases/download/{tag}/content-source-fingerprints.json").get("groups",{})
+            yield {str(row["id"]):row for row in prior_manifest(older,platform)["packs"]},older_sigs
     prior_verification={}
     def ensure_verified_old(entry):
         ref=str(entry["release"])
@@ -292,6 +340,10 @@ def build(previous_tag):
                     if (a.get("sha256")==sigs[group]["sha256"]) or (not candidate_sigs and _unchanged_from_first_release(group,candidate_commit)):
                         matching=by_id[group]
                         break
+            if matching is None:
+                matching=find_matching_pack(group,sigs[group]["sha256"],earlier_candidates(platform))
+            if matching is None and group in old_sigs:
+                refuse_unexplained_rebuild(group,previous_tag,source_commit)
             if matching is not None:
                 assert matching["url"]==f"{REPO}/releases/download/{matching['release']}/{matching['file']}"
                 assert re.fullmatch("[a-f0-9]{64}",matching["sha256"])
