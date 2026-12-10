@@ -220,10 +220,13 @@ func _build()->void:
 	gear_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	actions_panel=ACTIONS_PANEL.new()
 	actions_panel.name="CombatActionsPanel"
+	actions_panel.touch_friendly=not preload("res://platform_layout.gd").is_pc()
 	actions_panel.position=Vector2(580,155)
 	actions_panel.size=Vector2(1006,588)
 	actions_panel.visible=false
-	actions_panel.selected_action.connect(func(id:String):action_selected.emit(id))
+	actions_panel.selected_action.connect(func(id:String):
+		action_selected.emit(id)
+		_show_chosen_action(id))
 	actions_panel.shortcut_assigned.connect(func(id:String,digit:int):shortcut_assigned.emit(id,digit))
 	actions_panel.casting_mode_changed.connect(func(id:String,mode:String):casting_mode_changed.emit(id,mode))
 	canvas.add_child(actions_panel)
@@ -244,6 +247,12 @@ func _build()->void:
 	# Touch has no Esc or I key, so the screen needs its own way back. Added
 	# last so nothing else on the canvas can cover it.
 	_button(canvas,"CloseInventory","×",Vector2(1478,76),Vector2(108,66),func():closed.emit(),44)
+
+## The action icon on this screen's HUD follows the pick straight away.
+func _show_chosen_action(id:String)->void:
+	if not is_instance_valid(hud_preview):return
+	var weapon_id:String=data.equipped_id("Main Hand") if id=="Weapon Attack" else ""
+	hud_preview.set_primary_action(id,weapon_id)
 
 func set_action_data(available:Array,owner_key:String,active:String="")->void:
 	action_data=available.duplicate(true)

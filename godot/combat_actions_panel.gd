@@ -29,6 +29,8 @@ var detail_fields:Dictionary={}
 var casting_box:OptionButton
 var _hovered:String=""
 var _grid:Control
+# Phones look exactly like desktop; only the touch handling differs.
+var touch_friendly:bool=false
 
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_PASS
@@ -104,6 +106,10 @@ func _build()->void:
 	viewport.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	viewport.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	viewport.tooltip_text="Scroll to view every available class spell and action"
+	if touch_friendly:
+		viewport.tooltip_text=""
+		# A finger that moves this far is scrolling; less than that is a tap.
+		viewport.scroll_deadzone=18
 	add_child(viewport)
 	_grid=_frame(viewport,Rect2(0,0,950,238),"AbilityGrid")
 	_grid.custom_minimum_size=Vector2(950,238)
@@ -190,9 +196,19 @@ func _refresh()->void:
 		btn.pressed.connect(_choose.bind(id))
 		btn.mouse_entered.connect(func():_hovered=id)
 		btn.mouse_exited.connect(_leave_hover.bind(id))
-		_add_ability_art(btn,id,str(ability.get("kind","general")),Rect2(15,4,42,42),str(ability.get("weapon_id","")))
+		var inset:=Vector2.ZERO
+		if touch_friendly:
+			# The tap area fills the whole grid cell, so a finger landing
+			# between icons still picks one. PASS lets a swipe scroll the grid,
+			# and no tooltip pops up to cover the neighbouring icons.
+			inset=Vector2(8,5)
+			btn.position-=inset
+			btn.size=Vector2(91,68)
+			btn.mouse_filter=Control.MOUSE_FILTER_PASS
+			btn.tooltip_text=""
+		_add_ability_art(btn,id,str(ability.get("kind","general")),Rect2(Vector2(15,4)+inset,Vector2(42,42)),str(ability.get("weapon_id","")))
 		var number:String=preferences.key_for(id)
-		if number!="":_caption(btn,number,Rect2(52,35,17,17),13,true)
+		if number!="":_caption(btn,number,Rect2(Vector2(52,35)+inset,Vector2(17,17)),13,true)
 		if highlight:
 			var frame:Control=tile
 			frame.active=true

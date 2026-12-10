@@ -9,6 +9,11 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Touch handling on the Actions screen
+
+- Phones: the inventory's Actions page looks the same as desktop, but the icon grid now scrolls with a finger swipe, tap areas fill the gaps between icons, and hover tooltips no longer appear.
+- The action icon at the bottom of the inventory now changes as soon as a different action is picked.
+
 ## Unreleased — 2026-12-10 — Phone combat controls, generated cottage
 
 - Tactical Strike on phones: drag to look around and turn without moving; tap to pick a target. Hint, Cancel and STRIKE no longer overlap other readouts.
