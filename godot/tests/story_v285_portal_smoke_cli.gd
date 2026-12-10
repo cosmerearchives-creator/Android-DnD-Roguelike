@@ -25,7 +25,7 @@ func _run()->void:
 	var quest:Node=hub.quest_controller
 	quest.accept_quest()
 	if not STORY.flag("first_portal_activated") or str(quest.state.status)!="accepted":
-		_fail("quest acceptance did not activate portal");return
+		_fail("quest acceptance did not record first activation");return
 	quest.enter_quest()
 	if not STORY.flag("first_quest_entered") or not FileAccess.file_exists("user://forests_portal_snapshot_combat_status.cfg"):
 		_fail("no entry save snapshot");return

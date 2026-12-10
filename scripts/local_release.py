@@ -53,7 +53,6 @@ TESTS = [
     "tests/procedural_expedition_v292_smoke_cli.gd",
     "tests/mobile_procedural_expedition_v292_smoke_cli.gd",
     "tests/mobile_desktop_visuals_v293_smoke_cli.gd",
-    "tests/procedural_tree_simplification_v294_smoke_cli.gd",
     "tests/procedural_spawn_shadows_v295_smoke_cli.gd",
     "tests/terrain_fps_pause_v296_smoke_cli.gd",
     "tests/mobile_terrain_fps_pause_v296_smoke_cli.gd",

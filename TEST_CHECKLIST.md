@@ -870,3 +870,16 @@ Run `tests/terrain_fps_pause_v296_smoke_cli.gd` and `tests/mobile_terrain_fps_pa
 ## 2026-12-09 — v0.3.297 scenery culling gates
 
 Run `tests/procedural_scenery_culling_v297_smoke_cli.gd` and `tests/mobile_scenery_culling_v297_smoke_cli.gd`: verify populated spatial render cells, camera half-turn changes visible cells, return restores exactly, terrain chunk count unchanged, shadow flags preserved, and 9/25/49 terrain control still works. Run `tests/mobile_nine_chunk_culling_v297_smoke_cli.gd`: grass OFF and 9 chunk test, reasonable instance count and no regeneration on turn. Retest original `mobile_desktop_visuals_v293_smoke_cli.gd`, `procedural_spawn_shadows_v295_smoke_cli.gd`, `mobile_terrain_fps_pause_v296_smoke_cli.gd`, and portal return. Then full signed local exports and independent hosted check. Physical Android FPS unverified.
+
+## Release gate cleanup — 2026-12-10
+
+Gate tests check behaviour, not tuned values, so a deliberate design change doesn't block a release.
+- `story_v285_preflight`: dialogue must exist for each story beat (no fixed line counts).
+- `mobile_v288_first_person_story`: Vae must roughly face the cinematic camera (within about 45°).
+- `mobile_draw_distance_v290` / `draw_distance_pc_v290`: defaults must be within 20–100 m and rise with quality; the slider shows the saved distance. Exact default metres aren't pinned.
+- `mobile_procedural_expedition_v292`: per-preset 3D grass defaults aren't pinned; saved on/off choices are.
+- `mobile_desktop_visuals_v293`: the tree canopy must exist. Tree cost is guarded by `mobile_tree_lod`.
+- `mobile_v284_ui`: no list of removed controls; overlap, hitbox and dispatch checks stay.
+- `procedural_tree_simplification_v294` is no longer a release gate (one-time reduction check, superseded by `mobile_tree_lod`). Run it by hand if needed.
+- `mobile_terrain_fps_pause_v296` and `mobile_scenery_culling_v297` are one-line aliases of their PC versions. The release runs scripts named "mobile" in phone simulation, so one file covers both modes.
+- `hub_v1_smoke` (local scene test, not a gate) is stale: it describes the old blacksmith (Heavy_Hammer_Swing, HammerAtAnvil idle, equipped maul). The 2026-12-07 replacement Minotaur has none of these, so the test needs rewriting before it's useful again.

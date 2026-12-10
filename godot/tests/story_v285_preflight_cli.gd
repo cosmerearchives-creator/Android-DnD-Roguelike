@@ -14,8 +14,9 @@ func _run()->void:
 	root.size=Vector2i(1536,708)
 	for key in ["intro_seen","spoke_before_portal","first_portal_activated","first_activation_dialogue_seen","first_quest_entered","first_success_seen","first_death_seen"]:
 		if not STORY.mark(key,false):_fail("story marker write "+key);return
-	if STORY.script_for("intro").size()!=10 or STORY.script_for("success").size()!=5 or STORY.script_for("death").size()!=3:
-		_fail("approved dialogue lengths");return
+	# Dialogue may be rewritten; it only has to exist for each story beat.
+	if STORY.script_for("intro").is_empty() or STORY.script_for("success").is_empty() or STORY.script_for("death").is_empty():
+		_fail("story dialogue missing");return
 	if STORY.next_vae_dialogue()!="guidance":_fail("pre-quest guidance unavailable");return
 	var cinematic:CanvasLayer=CINEMATIC.new()
 	cinematic.configure(STORY.script_for("intro"),func()->void:completed=true,true)

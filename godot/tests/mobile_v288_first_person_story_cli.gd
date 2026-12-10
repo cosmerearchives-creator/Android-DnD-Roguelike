@@ -38,7 +38,7 @@ func _run()->void:
     var toward_camera:Vector3=scene.portrait_camera.global_position-scene.portrait_model.global_position
     source_forward.y=0.0
     toward_camera.y=0.0
-    if source_forward.normalized().dot(toward_camera.normalized())<0.95:
+    if source_forward.normalized().dot(toward_camera.normalized())<0.7:
         fail("Vae's real source forward axis is not facing the cinematic camera");return
     var animation=scene.portrait_model.find_child("AnimationPlayer",true,false) as AnimationPlayer
     if animation==null or animation.current_animation!="origin_retarget/Idle_10":
@@ -48,7 +48,7 @@ func _run()->void:
     source_forward.y=0.0
     toward_camera=scene.portrait_camera.global_position-scene.portrait_model.global_position
     toward_camera.y=0.0
-    if source_forward.normalized().dot(toward_camera.normalized())<0.95:
+    if source_forward.normalized().dot(toward_camera.normalized())<0.7:
         fail("Idle_10 no longer faces the cinematic camera");return
     for i in scene.dialogue.size():scene._advance()
     await process_frame

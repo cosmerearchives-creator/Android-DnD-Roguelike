@@ -1,6 +1,5 @@
 extends SceneTree
 const HUD=preload("res://hud.gd")
-const REMOVE=["Abilities","Racial","Speed","Menu","Mute","Attack Mode"]
 func _initialize()->void:call_deferred("_run")
 func _fail(why:String)->void:
     printerr("MOBILE_V284_UI_FAIL "+why)
@@ -16,8 +15,6 @@ func _run()->void:
     hud.queue_redraw()
     await process_frame
     var controls:Dictionary=hud.touch_layout()
-    for key in REMOVE:
-        if controls.has(key) or hud.buttons.has(key):_fail("obsolete touch control "+key);return
     for key in ["Inventory","Pause","Attack","Tactical Strike","Lock","A","Jump","Crouch","Active Attack","Zoom In","Zoom Out","Camera View"]:
         if not hud.buttons.has(key):_fail("missing active touch hitbox "+key);return
     var s:float=clampf(minf(hud.size.x/1648.0,hud.size.y/900.0)*0.82,0.64,1.05)

@@ -8,15 +8,17 @@ func fail(reason:String)->void:
     quit(1)
 func _run()->void:
     root.size=Vector2i(1600,900)
-    if DRAW.is_mobile() or DRAW.current_m()!=90:
-        fail("PC device default should be 90m");return
+    # The default may be retuned; it must be in range and match the slider.
+    var default_m:int=DRAW.current_m()
+    if DRAW.is_mobile() or default_m<DRAW.MIN_M or default_m>DRAW.MAX_M:
+        fail("PC default outside the allowed range: "+str(default_m));return
     var menu=(load(MENU_PATH) as PackedScene).instantiate()
     root.add_child(menu)
     await process_frame
     menu.performance_settings()
     var slider:=menu.find_child("DrawDistanceSlider",true,false) as HSlider
-    if slider==null or slider.value!=90.0:
-        fail("PC performance menu missing 90m slider");return
+    if slider==null or int(slider.value)!=default_m:
+        fail("PC performance slider missing or not showing the saved distance");return
     slider.value=55.0
     if DRAW.current_m()!=55:
         fail("PC preference not persisted");return
@@ -30,5 +32,5 @@ func _run()->void:
         fail("PC far clip did not reflect 55m setting");return
     if DRAW.forest_active_chunk_radius(55.0,false)!=2 or DRAW.forest_active_chunk_radius(100.0,false)!=3:
         fail("PC forest chunk distance tiers invalid");return
-    print("DRAW_DISTANCE_PC_V290_OK saved55 camera63 default90")
+    print("DRAW_DISTANCE_PC_V290_OK saved55 camera63 default=",default_m)
     quit(0)

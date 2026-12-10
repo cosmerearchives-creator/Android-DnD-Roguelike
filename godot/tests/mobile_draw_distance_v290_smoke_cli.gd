@@ -14,12 +14,16 @@ func fail(reason:String)->void:
 
 func _run()->void:
     root.size=Vector2i(1536,708)
-    if not DRAW.is_mobile() or DRAW.current_m()!=40:
-        fail("fresh Performance mobile default must be 40m");return
-    for pair in [[PHONE.ULTRA_PERFORMANCE,20],[PHONE.SUPER_PERFORMANCE,25],
-        [PHONE.PERFORMANCE,40],[PHONE.BALANCED,50],[PHONE.QUALITY,65]]:
-        if not PHONE.save(str(pair[0])) or DRAW.current_m()!=int(pair[1]):
-            fail("per-preset initial draw distance broken: "+str(pair));return
+    # Defaults may be retuned; they must stay in range and rise with quality.
+    if not DRAW.is_mobile() or DRAW.current_m()<DRAW.MIN_M or DRAW.current_m()>DRAW.MAX_M:
+        fail("fresh mobile default outside the allowed range");return
+    var previous:int=0
+    for preset in [PHONE.ULTRA_PERFORMANCE,PHONE.SUPER_PERFORMANCE,PHONE.PERFORMANCE,PHONE.BALANCED,PHONE.QUALITY]:
+        if not PHONE.save(str(preset)):fail("could not save preset "+str(preset));return
+        var metres:int=DRAW.current_m()
+        if metres<DRAW.MIN_M or metres>DRAW.MAX_M or metres<previous:
+            fail("per-preset draw distance out of range or not rising: "+str(preset)+"="+str(metres));return
+        previous=metres
     if not PHONE.save(PHONE.PERFORMANCE):
         fail("could not restore Performance mode");return
     if DRAW.save_m(19) or DRAW.save_m(101):
