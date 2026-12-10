@@ -125,7 +125,9 @@ func run()->void:
 	var hub=await wait_world("res://world_hub.tscn")
 	if hub==null:quit(1);return
 	hub.quest_controller.accept_quest()
-	check(hub.hub_scenery.portal_active,"accepted portal on")
+	check(not hub.hub_scenery.portal_active,"accepted bounty leaves portal dark until the pedestal")
+	hub.quest_controller.select_destination("bounty")
+	check(hub.hub_scenery.portal_active,"pedestal choice lights portal")
 	hub.quest_controller.enter_quest()
 	var area=await wait_world("res://goblin_bounty_area.tscn")
 	if area==null:quit(1);return
