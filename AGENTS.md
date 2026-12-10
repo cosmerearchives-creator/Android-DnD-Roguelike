@@ -30,6 +30,7 @@ The user says which mode to use. If they haven't said, use **Local**.
 
 ### Git mode — handled through GitHub
 - Commit each finished change and push it to `main` on GitHub (or to the branch the user names). Commit messages should say what changed.
+- Before a build, make sure the version in `version.properties` and `godot/release-version.json` (both `versionCode` and `versionName`) is higher than the latest published release; bump it if not. The workflow refuses to build a version that is already published, even for a test build.
 - Builds run on GitHub Actions, not this machine: the manual **Godot Android and Windows** workflow (`.github/workflows/godot-android.yml`). Run it with `publish` off for a test build, and with `publish` on only when the user asks for a release. Pushing alone doesn't trigger a build.
 - Report the commit and the workflow run link, and whether the run passed.
 
