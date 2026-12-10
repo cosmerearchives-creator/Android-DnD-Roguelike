@@ -9,6 +9,14 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Generated hub portal, pedestal and bounty board; rock detail
+
+- Hub: replace the supplied portal altar and bounty board GLBs with generated Eclipsed Wilds style versions (stone plinth, basalt pillars, bronze ring). The GLBs stay in `assets/hub_v1` as untouched backups. Vae moves 0.7 m west, clear of the wider base.
+- The portal has OFF (dormant runes, no swirl) and ON (glowing runes, swirl membrane, light) states. A matching pedestal beside it opens the destination picker (Goblin Bounty once accepted, or Eclipsed Wilds). Choosing one lights the portal. Accepting a bounty no longer lights it.
+- Travel happens only when the player walks through the ring between the pillars, not when they step onto the platform. The hub platform is walkable in two steps under the 0.305 m step-up limit. The landing point moves in front of the platform.
+- Eclipsed Wilds: the return portal gets the same pedestal, and walking through it returns to the hub, replacing the on-platform "Return Through Portal" button. The "Return to Hub" corner button stays.
+- Eclipsed Wilds: remove the white runic crystal spikes (and their colliders) without moving any rock. The procedural basalt shader adds grain, banding, fine cracks, moss on upward faces, lichen and lighting relief, with fine detail fading out at distance.
+
 ## v0.3.304 candidate — 2026-12-10 — Eclipsed Wilds tree/rock collision; Duskbound rollback
 
 - Trees, rocks and crystals in Eclipsed Wilds now block movement. Trunks use capsules (about 1 m-high radius ×0.92, up to 4 m tall; canopies never collide). Rocks and crystals use convex hulls baked per instance, inset 6 cm. Stones under 0.5 m are walked through. Colliders exist only in the 3×3 sectors around the player (~1,060 shapes) and are built one sector per frame while travelling. Phone near/far tree LODs share the same trunk sizes, so colliders match on both platforms.

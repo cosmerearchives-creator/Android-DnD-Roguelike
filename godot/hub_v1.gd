@@ -12,9 +12,7 @@ const WORKSHOP_PATH="res://assets/hub_v1/workshop.glb"
 const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const HOUSE_PATH="res://assets/hub_v1/house.glb"
 const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
-const PORTAL_OFF_PATH="res://assets/hub_v1/portal_altar_off.glb"
-const PORTAL_ON_PATH="res://assets/hub_v1/portal_altar_on.glb"
-const BOUNTY_BOARD_PATH="res://assets/hub_v1/bounty_board.glb"
+const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 const ELF_PATH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
 const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
 const GNOME_PATH="res://assets/origin_preview_local/unknown_gnome_source.glb"
@@ -48,6 +46,7 @@ var workshop:Node3D
 var elf_actor:Node3D
 var portal_off_model:Node3D
 var portal_on_model:Node3D
+var portal_pedestal:Node3D
 var portal_active:bool=false
 var loading_ready:=false
 ## Environment-only mode is used by the EXISTING world.gd gameplay runtime.
@@ -346,7 +345,7 @@ func _blacksmith()->void:
 func _elf_staff()->void:
     elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D
     elf_actor.name="VaelithAstralElf"
-    elf_actor.position=Vector3(4.2,0,1.5)
+    elf_actor.position=Vector3(3.5,0,1.5) # clear of the portal's stone base
     elf_actor.rotation_degrees.y=165
     add_child(elf_actor)
     var skeleton:=_find_skinned_rig(elf_actor)
@@ -376,61 +375,49 @@ func _elf_staff()->void:
     print("HUB_VAELITH_ORIGINAL_IDLE_RETARGET_OK bones=",skeleton.get_bone_count())
 
 func _portal_and_bounty()->void:
-    # The two supplied portal models share identical geometry but have distinct
-    # authored OFF/ON PBR appearances. Keep both intact and switch visibility.
-    var portal:=Node3D.new()
+    # Generated portal in the Eclipsed Wilds style (stone plinth, basalt
+    # pillars, bronze ring). The supplied portal_altar and bounty_board GLBs
+    # stay in assets/hub_v1 as untouched backups but are no longer placed.
+    var portal:Node3D=LANDMARKS.create("portal",not OS.has_feature("android"))
     portal.name="ArcanePortalNearVaelith"
     portal.position=Vector3(8.5,0,1.5)
-    # The authored portal is approximately 3 m tall. Scale only its parent
-    # transform to add 2 m without rewriting either supplied GLB.
-    portal.scale=Vector3(1.0,5.0/3.0,1.0)
-    portal.rotation_degrees.y=180.0
     add_child(portal)
-    portal_off_model=(load(PORTAL_OFF_PATH) as PackedScene).instantiate() as Node3D
-    portal_off_model.name="PortalOffState"
-    portal.add_child(portal_off_model)
-    portal_on_model=(load(PORTAL_ON_PATH) as PackedScene).instantiate() as Node3D
-    portal_on_model.name="PortalOnState"
-    portal_on_model.visible=false
-    portal.add_child(portal_on_model)
-    # Bake collision from the exact supplied OFF geometry, including each stair.
-    # Keep the collision independent of OFF/ON visibility and nonuniform scaling.
-    var faces:=PackedVector3Array()
-    for part in portal_off_model.find_children("*","MeshInstance3D",true,false):
-        for vertex in part.mesh.get_faces():
-            faces.append(global_transform.affine_inverse()*part.global_transform*vertex)
-    var portal_body:=StaticBody3D.new()
-    portal_body.name="PortalGeometryCollision"
-    var shape:=ConcavePolygonShape3D.new()
-    shape.set_faces(faces)
-    var collision:=CollisionShape3D.new()
-    collision.shape=shape
-    portal_body.add_child(collision)
-    add_child(portal_body)
-    # Preserve the existing solid gateway on both states, behind the landing.
-    _static_box(portal,"PortalSurfaceCollision",Vector3(0.0,1.65,-0.65),Vector3(2.15,2.0,0.16))
-    _portal_dirt_foundation()
+    portal_off_model=portal.get_node("PortalOffState") as Node3D
+    portal_on_model=portal.get_node("PortalOnState") as Node3D
+    portal_pedestal=portal.get_node("PortalDestinationPedestal") as Node3D
+    # Walkable two-step platform: the square base, then the round plinth.
+    # Each rise is under the 0.305 m step-up limit.
+    var platform:=StaticBody3D.new()
+    platform.name="PortalPlatformCollision"
+    portal.add_child(platform)
+    var base_shape:=BoxShape3D.new()
+    base_shape.size=LANDMARKS.PORTAL_BASE_SIZE
+    var base_collision:=CollisionShape3D.new()
+    base_collision.shape=base_shape
+    base_collision.position=Vector3(0,0.08,0)
+    platform.add_child(base_collision)
+    var plinth_shape:=CylinderShape3D.new()
+    plinth_shape.radius=4.0
+    plinth_shape.height=0.55
+    var plinth_collision:=CollisionShape3D.new()
+    plinth_collision.shape=plinth_shape
+    plinth_collision.position=Vector3(0,0.28,0)
+    platform.add_child(plinth_collision)
     set_portal_active(false)
 
-    # The cartographer's shrine serves as the bounty board, immediately beside
-    # Vaelith's standing area and facing the approach from the playable clearing.
-    var board:Node3D=(load(BOUNTY_BOARD_PATH) as PackedScene).instantiate() as Node3D
+    # Matching notice shrine; it faces the approach from the clearing (+Z).
+    var board:Node3D=LANDMARKS.create("bounty_board",not OS.has_feature("android"))
     board.name="BountyBoardCartographersShrine"
     board.position=Vector3(1.1,0,3.45)
-    board.rotation_degrees.y=0.0
     add_child(board)
-    # The board is a solid world prop; keep the collision separate from the
-    # imported mesh/materials so its source asset remains untouched.
-    _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.0,2.5,1.0))
+    _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.2,2.5,0.9))
     print("HUB_PORTAL_BOUNTY_READY portal_off_default=true portal_pos=",portal.position,
         " bounty_board_pos=",board.position)
 
 func set_portal_active(active:bool)->void:
     portal_active=active
-    if is_instance_valid(portal_off_model):
-        portal_off_model.visible=not active
-    if is_instance_valid(portal_on_model):
-        portal_on_model.visible=active
+    var portal:=get_node_or_null("ArcanePortalNearVaelith") as Node3D
+    if portal:LANDMARKS.set_portal_state(portal,active)
 
 func _gnome_player()->void:
     gnome_actor=CharacterBody3D.new()
@@ -763,26 +750,3 @@ func _training_dummies()->void:
         dummy.rotation_degrees.y=90
         group.add_child(dummy)
 
-func _portal_dirt_foundation()->void:
-    var surface:=SurfaceTool.new()
-    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var points:Array[Vector3]=[]
-    for i in 40:
-        var angle:=TAU*float(i)/40.0
-        var irregular:=1.0+0.055*sin(angle*5.0)+0.035*cos(angle*9.0)
-        points.append(Vector3(cos(angle)*3.0*irregular,0.004,sin(angle)*2.45*irregular))
-    for i in points.size():
-        for p in [Vector3(0,0.004,0),points[(i+1)%points.size()],points[i]]:
-            surface.set_normal(Vector3.UP)
-            surface.set_uv(Vector2(p.x,p.z)/1.524)
-            surface.add_vertex(p)
-    var mesh:=MeshInstance3D.new()
-    mesh.name="PortalDirtFoundation"
-    mesh.mesh=surface.commit()
-    var dirt:=StandardMaterial3D.new()
-    dirt.albedo_texture=preload("res://generated_ground/dirt.png")
-    dirt.roughness=1.0
-    dirt.cull_mode=BaseMaterial3D.CULL_DISABLED
-    mesh.material_override=dirt
-    mesh.position=Vector3(8.5,0,1.5)
-    add_child(mesh)

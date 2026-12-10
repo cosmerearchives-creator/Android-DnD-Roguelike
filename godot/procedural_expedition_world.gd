@@ -21,7 +21,7 @@ const SCENERY_GRASS_RANGE:float=60.0
 ## stops a cell flickering between the two at the boundary.
 const TREE_LOD_DISTANCE:float=64.0
 const TREE_LOD_MARGIN:float=6.0
-# Tree, rock and crystal colliders sit on their own physics layer (layer 3)
+# Tree and rock colliders sit on their own physics layer (layer 3)
 # so they block movement only. Line-of-sight, light and spell cover rays
 # leave this layer out; player and enemy bodies add it to their masks.
 const SCENERY_COLLISION_LAYER:int=4
@@ -68,13 +68,11 @@ var stone_material:ShaderMaterial
 var bark_material:StandardMaterial3D
 var canopy_material:StandardMaterial3D
 var rock_material:StandardMaterial3D
-var crystal_material:StandardMaterial3D
 var trunk_mesh:CylinderMesh
 var foliage_mesh:CylinderMesh
 var broadleaf_mesh:SphereMesh
 var rock_mesh:Mesh
 var fern_mesh:ArrayMesh
-var crystal_mesh:CylinderMesh
 var _river:MeshInstance3D
 var landmarks:Dictionary={}
 var generated_count:int=0
@@ -94,7 +92,6 @@ var scenery_visibility_elapsed:float=0.0
 var scenery_batches_visible:int=0
 var scenery_batches_total:int=0
 var boulder_hull_points:PackedVector3Array
-var crystal_hull_points:PackedVector3Array
 var scenery_collider_queue:Array[Vector2i]=[]
 var scenery_shapes_active:int=0
 
@@ -149,7 +146,6 @@ func _make_shared_meshes()->void:
     canopy_material=_material(Color.WHITE)
     canopy_material.vertex_color_use_as_albedo=true
     rock_material=_material(Color("#415354"))
-    crystal_material=_material(Color("#6bcdd2"),0.22,true)
     # Detail models are authored once, then GPU-instanced through MultiMesh.
     large_pine_mesh=FOLIAGE.pine(bark_shader_material,leaves_material,0)
     silver_pine_mesh=FOLIAGE.pine(bark_shader_material,leaves_material,1)
@@ -186,18 +182,8 @@ func _make_shared_meshes()->void:
     broadleaf_mesh.radial_segments=12
     broadleaf_mesh.rings=7
     rock_mesh=_make_boulder_mesh()
-    crystal_mesh=CylinderMesh.new()
-    crystal_mesh.top_radius=0.03
-    crystal_mesh.bottom_radius=0.52
-    crystal_mesh.height=1.0
-    crystal_mesh.radial_segments=6
     fern_mesh=_make_blade_mesh()
     boulder_hull_points=_unique_points(rock_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-    crystal_hull_points=PackedVector3Array()
-    for i in crystal_mesh.radial_segments:
-        var a:float=TAU*float(i)/float(crystal_mesh.radial_segments)
-        crystal_hull_points.append(Vector3(cos(a)*crystal_mesh.bottom_radius,-0.5,sin(a)*crystal_mesh.bottom_radius))
-        crystal_hull_points.append(Vector3(cos(a)*crystal_mesh.top_radius,0.5,sin(a)*crystal_mesh.top_radius))
 
 func _unique_points(source:PackedVector3Array)->PackedVector3Array:
     # Sphere seams repeat vertices; the hull only needs each point once.
@@ -429,6 +415,11 @@ func _create_fixed_landmarks()->void:
             node.name=id
             node.position=Vector3(at.x,DATA.height_at(at.x,at.y),at.y)
             add_child(node)
+            # Seat the destination pedestal on the terrain beside the portal.
+            var pedestal:=node.get_node_or_null("PortalDestinationPedestal") as Node3D
+            if pedestal:
+                var p:Vector3=node.position+pedestal.position
+                pedestal.position.y=DATA.height_at(p.x,p.z)-node.position.y
             entry["node"]=node
             landmarks[id]=entry
     _update_landmarks()
@@ -581,7 +572,7 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
         lod:String="")->void:
     if transforms.is_empty():return
     # A 64m sector is too large for tree/rock culling. Split trees,
-    # rocks and crystals into four 32m render cells per species.
+    # rocks into four 32m render cells per species.
     # This retains exactly the same transforms, textures and overall
     # resident chunk count, with bounded draw-node overhead.
     # Dense grass and small plants stay in one sector-level batch, rather
@@ -686,7 +677,6 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     var ferns:Array[Transform3D]=[]
     var flowers:Array[Transform3D]=[]
     var rocks:Array[Transform3D]=[]
-    var crystals:Array[Transform3D]=[]
     var grass:Array[Transform3D]=[]
     var wind:Array[Color]=[]
     # Movement obstacles, recorded alongside the visuals and turned into
@@ -736,11 +726,9 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             rocks.append(rock)
             obstacles.append({"kind":"boulder","xform":rock,"ground":DATA.height_at(px,pz)})
         elif rng.randf()<0.2:
-            var crystal:=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
-                Vector3(scale*0.45,scale*2.4,scale*0.45)),
-                Vector3(px-origin.x,DATA.height_at(px,pz)+scale*1.2,pz-origin.y))
-            crystals.append(crystal)
-            obstacles.append({"kind":"crystal","xform":crystal,"ground":DATA.height_at(px,pz)})
+            # Runic crystal spikes were removed (2026-12-10). Consume the same
+            # random value they used so every rock keeps its placement.
+            rng.randf()
     if grass_enabled:
         var quantity:int=12000
         for i in quantity:
@@ -759,7 +747,6 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     _make_trees(node,"AmberCanopyTrees",autumn_model,autumn)
     _make_trees(node,"GhostwoodTrees",ashen_model,ashen)
     _make_instanced(node,"GeneratedBasaltOutcrops",rock_mesh,stone_material,rocks)
-    _make_instanced(node,"RunicCrystalClusters",crystal_mesh,crystal_material,crystals)
     if grass_enabled:
         for flower in 540:
             var fx:float=origin.x+rng.randf()*CHUNK
@@ -819,7 +806,7 @@ func _build_scenery_collider(node:Node3D)->void:
             at=Transform3D(Basis.IDENTITY,(entry.at as Vector3)+Vector3.UP*(capsule.height*0.5-0.5))
         else:
             var xform:Transform3D=entry.xform
-            var points:=_hull_points(boulder_hull_points if entry.kind=="boulder" else crystal_hull_points,xform)
+            var points:=_hull_points(boulder_hull_points,xform)
             var top:float=-INF
             for p in points:top=maxf(top,p.y)
             # Knee-high stones are stepped through rather than snagging feet.

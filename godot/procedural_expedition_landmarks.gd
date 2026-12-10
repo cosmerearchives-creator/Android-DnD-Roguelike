@@ -1,5 +1,10 @@
 extends RefCounted
 ## Entirely generated fantasy architecture. No GLB, texture, or external rig.
+const PEDESTAL_OFFSET:=Vector3(5.7,0.0,2.9)
+## Square step around the round plinth; each rise stays under 0.305 m.
+const PORTAL_BASE_SIZE:=Vector3(9.2,0.35,9.2)
+const PORTAL_PASS_HALF_WIDTH:float=2.2
+const PORTAL_PASS_HEIGHT:float=5.4
 
 static func _mat(hex:String,glow:bool=false)->StandardMaterial3D:
     var m:=StandardMaterial3D.new()
@@ -82,19 +87,69 @@ static func create(kind:String,desktop:bool)->Node3D:
         "portal":
             _mesh(result,"AncientThresholdPlinth",_column(4.0,0.55,20),stone,Vector3(0,0.28,0))
             _mesh(result,"EtchedBronzeRim",_ring(2.72,2.40),gold,Vector3(0,3.25,0),Vector3.ONE,Vector3(90,0,0))
-            _mesh(result,"LuminousRunicCircle",_ring(2.54,2.40),glow,Vector3(0,3.25,0.025),Vector3.ONE,Vector3(90,0,0))
+            for side in [-1.0,1.0]:
+                var x:float=side*2.80
+                _mesh(result,"MonolithGatePillar",_column(0.56,5.1,9,0.65),dark,Vector3(x,2.55,0.0))
+                _collider(result,"ThresholdPillarCollider",Vector3(x,2.5,0),Vector3(0.9,5.0,0.9))
+            # Same top height (0.255 m) with a deep footing so slopes never show a gap.
+            _mesh(result,"ThresholdPedestal",_cube(Vector3(PORTAL_BASE_SIZE.x,1.4,PORTAL_BASE_SIZE.z)),stone,Vector3(0,-0.445,0))
+            # OFF: dormant runes, no membrane. ON: glowing runes, swirl, light.
+            var dormant:=_mat("#3b4b55")
+            var off_state:=Node3D.new()
+            off_state.name="PortalOffState"
+            result.add_child(off_state)
+            _mesh(off_state,"DormantRunicCircle",_ring(2.54,2.40),dormant,Vector3(0,3.25,0.025),Vector3.ONE,Vector3(90,0,0))
+            var on_state:=Node3D.new()
+            on_state.name="PortalOnState"
+            result.add_child(on_state)
+            _mesh(on_state,"LuminousRunicCircle",_ring(2.54,2.40),glow,Vector3(0,3.25,0.025),Vector3.ONE,Vector3(90,0,0))
             var gate:=PlaneMesh.new()
             gate.size=Vector2(4.6,4.6)
             var shader:=ShaderMaterial.new()
             shader.shader=preload("res://procedural_expedition_portal.gdshader")
-            _mesh(result,"FlowingPortalMembrane",gate,shader,Vector3(0,3.25,-0.02),Vector3.ONE,Vector3(90,0,0))
+            _mesh(on_state,"FlowingPortalMembrane",gate,shader,Vector3(0,3.25,-0.02),Vector3.ONE,Vector3(90,0,0))
             for side in [-1.0,1.0]:
-                var x:float=side*2.80
-                _mesh(result,"MonolithGatePillar",_column(0.56,5.1,9,0.65),dark,Vector3(x,2.55,0.0))
-                _mesh(result,"EtherealPrism",_crystal(),glow,Vector3(x,5.62,0),Vector3(0.6,1.4,0.6))
-                _collider(result,"ThresholdPillarCollider",Vector3(x,2.5,0),Vector3(0.9,5.0,0.9))
-            _mesh(result,"ThresholdPedestal",_cube(Vector3(7.5,0.35,6.5)),stone,Vector3(0,0.08,0))
-            _light(result,Vector3(0,3.4,1.0),Color("#4bdac9"),desktop)
+                _mesh(off_state,"DormantPrism",_crystal(),dormant,Vector3(side*2.80,5.62,0),Vector3(0.6,1.4,0.6))
+                _mesh(on_state,"EtherealPrism",_crystal(),glow,Vector3(side*2.80,5.62,0),Vector3(0.6,1.4,0.6))
+            _light(on_state,Vector3(0,3.4,1.0),Color("#4bdac9"),desktop)
+            var pedestal:=create("pedestal",desktop)
+            pedestal.name="PortalDestinationPedestal"
+            pedestal.position=PEDESTAL_OFFSET
+            pedestal.rotation_degrees.y=-20.0
+            result.add_child(pedestal)
+            set_portal_state(result,true)
+        "pedestal":
+            # Waist-high lectern in the portal's stone, basalt and bronze.
+            _mesh(result,"PedestalFootStone",_column(0.62,0.24,8),stone,Vector3(0,0.12,0))
+            _mesh(result,"PedestalBasaltShaft",_column(0.30,0.92,8,0.72),dark,Vector3(0,0.70,0))
+            _mesh(result,"PedestalBronzeCollar",_column(0.36,0.10,8),gold,Vector3(0,1.17,0))
+            _mesh(result,"PedestalReadingSlab",_cube(Vector3(0.92,0.09,0.68)),stone,Vector3(0,1.30,0),Vector3.ONE,Vector3(24,0,0))
+            _mesh(result,"PedestalBronzeEdge",_cube(Vector3(0.98,0.05,0.07)),gold,Vector3(0,1.16,0.33),Vector3.ONE,Vector3(24,0,0))
+            _mesh(result,"PedestalRuneSigil",_column(0.20,0.02,18,1.0),glow,Vector3(0,1.352,0.02),Vector3.ONE,Vector3(24,0,0))
+            for side in [-1.0,1.0]:
+                _mesh(result,"PedestalFocusPrism",_crystal(),glow,Vector3(side*0.40,1.42,-0.20),Vector3(0.16,0.34,0.16))
+            _collider(result,"PedestalCollider",Vector3(0,0.65,0),Vector3(0.9,1.3,0.9))
+        "bounty_board":
+            # Notice shrine in the same family as the portal.
+            _mesh(result,"BoardFootStone",_cube(Vector3(3.4,0.26,1.1)),stone,Vector3(0,0.13,0))
+            for side in [-1.0,1.0]:
+                _mesh(result,"BoardMonolithPost",_column(0.24,2.85,9,0.78),dark,Vector3(side*1.42,1.66,0))
+                _mesh(result,"BoardPostPrism",_crystal(),glow,Vector3(side*1.42,3.30,0),Vector3(0.22,0.5,0.22))
+            _mesh(result,"BoardBasaltBacking",_cube(Vector3(2.55,1.55,0.14)),dark,Vector3(0,1.55,-0.02))
+            _mesh(result,"BoardStoneFrameTop",_cube(Vector3(2.75,0.16,0.24)),stone,Vector3(0,2.40,0))
+            _mesh(result,"BoardStoneFrameBottom",_cube(Vector3(2.75,0.16,0.24)),stone,Vector3(0,0.72,0))
+            _mesh(result,"BoardBronzeTrim",_cube(Vector3(2.62,0.05,0.06)),gold,Vector3(0,2.30,0.11))
+            _mesh(result,"BoardStoneLintel",_cube(Vector3(3.35,0.30,0.46)),stone,Vector3(0,2.98,0))
+            _mesh(result,"BoardBronzeCrest",_ring(0.34,0.27),gold,Vector3(0,3.38,0),Vector3.ONE,Vector3(90,0,0))
+            _mesh(result,"BoardCrestRune",_column(0.25,0.03,18,1.0),glow,Vector3(0,3.38,0),Vector3.ONE,Vector3(90,0,0))
+            var parchment:=_mat("#b7a37a")
+            var notices:=[[-0.80,1.72,0.46,0.62,-4.0],[-0.16,1.60,0.52,0.70,3.0],
+                [0.55,1.78,0.44,0.58,-2.0],[0.30,1.08,0.60,0.36,5.0],[-0.66,1.06,0.40,0.42,-6.0]]
+            for n in notices:
+                _mesh(result,"BountyNotice",_cube(Vector3(n[2],n[3],0.015)),parchment,
+                    Vector3(n[0],n[1],0.065),Vector3.ONE,Vector3(0,0,n[4]))
+                _mesh(result,"BountyNoticeSeal",_column(0.045,0.02,8,1.0),gold,
+                    Vector3(n[0],n[1]+n[3]*0.5-0.07,0.08),Vector3.ONE,Vector3(90,0,0))
         "arch":
             _mesh(result,"FallenGatewayDais",_column(9.5,0.7,24),stone,Vector3(0,0.15,0))
             for side in [-1.0,1.0]:
@@ -205,8 +260,23 @@ static func create(kind:String,desktop:bool)->Node3D:
                 _mesh(result,"MistfallWaterPrism",_crystal(),glow,
                     Vector3(side*10.0,11.5,0),Vector3(0.9,2.2,0.9))
             _light(result,Vector3(0,9.0,-2),Color("#72d2e0"),desktop)
-    _engraved_masonry(result,kind,stone,gold,glow,rng)
+    if kind not in ["pedestal","bounty_board"]:
+        _engraved_masonry(result,kind,stone,gold,glow,rng)
     return result
+
+## Portal plane is local z=0 between the pillars; ON shows swirl and glow.
+static func set_portal_state(portal:Node3D,on:bool)->void:
+    var off_state:=portal.get_node_or_null("PortalOffState") as Node3D
+    var on_state:=portal.get_node_or_null("PortalOnState") as Node3D
+    if off_state:off_state.visible=not on
+    if on_state:on_state.visible=on
+
+## True when a point moving from a to b (portal-local) passed through the ring.
+static func crossed_portal(a:Vector3,b:Vector3)->bool:
+    if (a.z>0.0)==(b.z>0.0):return false
+    var t:float=a.z/(a.z-b.z)
+    var hit:Vector3=a.lerp(b,t)
+    return absf(hit.x)<=PORTAL_PASS_HALF_WIDTH and hit.y>-0.2 and hit.y<PORTAL_PASS_HEIGHT
 
 static func _engraved_masonry(parent:Node3D,kind:String,stone:Material,
         bronze:Material,glow:Material,rng:RandomNumberGenerator)->void:

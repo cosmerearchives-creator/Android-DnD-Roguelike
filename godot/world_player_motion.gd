@@ -7,7 +7,7 @@ func _ready()->void:
 
 func _step_up_portal(motion:Vector3)->void:
 	if motion.length_squared()<0.000001 or game.player.velocity.y>0.0:return
-	if Vector2(game.player.position.x-8.5,game.player.position.z-1.5).length()>3.5:return
+	if Vector2(game.player.position.x-8.5,game.player.position.z-1.5).length()>5.2:return
 	if not game.player.test_move(game.player.global_transform,motion):return
 	var lift=Vector3.UP*0.31
 	if game.player.test_move(game.player.global_transform,lift):return

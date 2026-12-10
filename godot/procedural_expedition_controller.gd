@@ -6,7 +6,8 @@ var game:Node3D
 var overlay:CanvasLayer
 var exit_button:Button
 var tour_button:Button
-var nearby_button:Button
+var last_portal_local:Variant=null
+const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 var info_label:Label
 var fps_label:Label
 var tour_index:int=-1
@@ -51,19 +52,6 @@ func _ready()->void:
     tour_button.offset_bottom=193.0 if not game.pc_mode else 120.0
     tour_button.pressed.connect(visit_next_landmark)
     overlay.add_child(tour_button)
-    nearby_button=Button.new()
-    nearby_button.name="ExpeditionPortalInteraction"
-    nearby_button.text="Return Through Portal"
-    nearby_button.anchor_left=0.5
-    nearby_button.anchor_right=0.5
-    nearby_button.anchor_top=1.0
-    nearby_button.anchor_bottom=1.0
-    nearby_button.offset_left=-148.0
-    nearby_button.offset_right=148.0
-    nearby_button.offset_top=-163.0
-    nearby_button.offset_bottom=-113.0
-    nearby_button.pressed.connect(return_to_hub)
-    overlay.add_child(nearby_button)
     info_label=Label.new()
     info_label.name="ProceduralWorldDiagnostics"
     info_label.anchor_left=0.5
@@ -111,8 +99,23 @@ func interact()->bool:
     if transitioning or not is_instance_valid(game.player):return false
     var pos:Vector3=game.player.global_position
     if Vector2(pos.x,pos.z).length()>8.5:return false
-    return_to_hub()
+    game._show_combat_notice("The portal is open to the hub. Walk through it to return.")
     return true
+
+## Walking through the always-open return portal sends the player home.
+func _check_portal_crossing()->void:
+    var portal:Node3D=null
+    if is_instance_valid(game.procedural_expedition):
+        portal=game.procedural_expedition.get_node_or_null("ReturnPortal") as Node3D
+    if portal==null:
+        last_portal_local=null
+        return
+    var now:Vector3=portal.to_local(game.player.global_position)
+    if last_portal_local!=null and LANDMARKS.crossed_portal(last_portal_local,now):
+        last_portal_local=null
+        return_to_hub()
+        return
+    last_portal_local=now if Vector2(now.x,now.z).length()<8.0 else null
 
 func visit_next_landmark()->void:
     if transitioning or not is_instance_valid(game.player):return
@@ -143,8 +146,7 @@ func return_to_hub()->void:
 
 func _process(delta:float)->void:
     if not is_instance_valid(game.player):return
-    var at:Vector3=game.player.global_position
-    nearby_button.visible=Vector2(at.x,at.z).length()<8.5 and not transitioning
+    if not transitioning:_check_portal_crossing()
     exit_button.disabled=transitioning
     tour_button.disabled=transitioning
     ticks+=delta

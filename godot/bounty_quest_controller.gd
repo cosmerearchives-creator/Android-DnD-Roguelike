@@ -8,7 +8,9 @@ const AREA="res://goblin_bounty_area.tscn"
 const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
-const LANDING=Vector3(8.5,0,5.1)
+# In front of the portal platform, facing the ring.
+const LANDING=Vector3(8.5,0,6.9)
+const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 var game:Node3D
 var state:Dictionary={}
 var overlay:CanvasLayer
@@ -20,6 +22,9 @@ var objective:Label
 var accept_button:Button
 var return_left:float=-1.0
 var transitioning:bool=false
+## Where the hub portal leads once attuned at its pedestal: "", "bounty" or "wilds".
+var portal_destination:String=""
+var last_portal_local:Variant=null
 var rng=RandomNumberGenerator.new()
 
 func _ready()->void:
@@ -49,7 +54,8 @@ func setup()->void:
 			save_state()
 			STORY.checkpoint(game,self,"hub-return")
 			STORY.clear_entry_snapshot()
-		game.hub_scenery.set_portal_active(str(state.status) in ["accepted","active"])
+		# The portal stays dark until a destination is chosen at the pedestal.
+		game.hub_scenery.set_portal_active(false)
 	else:
 		if str(state.status) not in ["accepted","active","returning"]:
 			# Direct scene entry is not an alternate way to accept a bounty.
@@ -98,15 +104,15 @@ func nearby()->String:
 		var vae_distance:float=game.enemies.flat_distance(game.player.global_position,vae.global_position)
 		if vae_distance<=2.6 and vae_distance<board_distance:return "vae"
 	if board_distance<=3.0:return "board"
-	var portal:Node3D=game.hub_scenery.get_node("ArcanePortalNearVaelith")
-	if game.enemies.flat_distance(game.player.global_position,portal.global_position)<=3.6:return "portal"
+	var pedestal:Node3D=game.hub_scenery.get("portal_pedestal") as Node3D
+	if is_instance_valid(pedestal) and game.enemies.flat_distance(game.player.global_position,pedestal.global_position)<=2.3:return "pedestal"
 	return ""
 
 func interact()->bool:
 	match nearby():
 		"vae":talk_to_vae();return true
 		"board":open_board();return true
-		"portal":
+		"pedestal":
 			open_destinations()
 			return true
 	return false
@@ -124,6 +130,34 @@ func close_destinations()->void:
 	destinations_panel.hide()
 	game.get_tree().paused=false
 	game._sync_pc_mouse_mode()
+
+## Pedestal choice: remember the destination and light the portal.
+func select_destination(kind:String)->void:
+	if kind=="bounty" and str(state.status) not in ["accepted","active"]:return
+	close_destinations()
+	portal_destination=kind
+	last_portal_local=null
+	game.hub_scenery.set_portal_active(true)
+	var place:String="the Goblin Bounty" if kind=="bounty" else "the Eclipsed Wilds"
+	game._show_combat_notice("Portal attuned to "+place+". Walk through the portal to travel.")
+
+func travel_through_portal()->void:
+	match portal_destination:
+		"bounty":enter_quest()
+		"wilds":enter_generated_world()
+
+## Travel only when the player passes through the ring, not on the platform.
+func _check_portal_crossing()->void:
+	var portal:Node3D=game.hub_scenery.get_node_or_null("ArcanePortalNearVaelith") as Node3D
+	if portal==null or portal_destination=="" or not bool(game.hub_scenery.portal_active):
+		last_portal_local=null
+		return
+	var now:Vector3=portal.to_local(game.player.global_position)
+	if last_portal_local!=null and LANDMARKS.crossed_portal(last_portal_local,now):
+		last_portal_local=null
+		travel_through_portal()
+		return
+	last_portal_local=now if Vector2(now.x,now.z).length()<8.0 else null
 
 func enter_generated_world()->void:
 	if transitioning:return
@@ -181,9 +215,8 @@ func accept_quest()->void:
 	state={"status":"accepted","defeated":[],"variants":variants,"land_at_portal":false}
 	if not STORY.flag("first_portal_activated"):STORY.mark("first_portal_activated")
 	save_state()
-	game.hub_scenery.set_portal_active(true)
 	close_board()
-	game._show_combat_notice("Goblin bounty accepted. Enter the active portal.")
+	game._show_combat_notice("Goblin bounty accepted. Choose it at the portal pedestal.")
 
 func enter_quest()->void:
 	if transitioning or str(state.status) not in ["accepted","active"]:return
@@ -263,11 +296,16 @@ func _process(delta:float)->void:
 	if game._simulation_blocked():
 		hint.hide()
 		return
+	if game.hub_mode:
+		_check_portal_crossing()
+		if transitioning:
+			hint.hide()
+			return
 	var target=nearby()
 	hint.visible=target!=""
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
-	elif target=="portal":hint.text="E - Portal Destinations" if game.pc_mode else "Portal Destinations"
-	else:hint.text=("E · Bounty Board" if target=="board" else "E · Enter Goblin Bounty" if str(state.status) in ["accepted","active"] else "E · Inactive Portal") if game.pc_mode else ("Bounty Board" if target=="board" else "Enter Portal")
+	elif target=="pedestal":hint.text="E - Portal Pedestal" if game.pc_mode else "Portal Pedestal"
+	else:hint.text="E · Bounty Board" if game.pc_mode else "Bounty Board"
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if menu_open() and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
@@ -331,7 +369,7 @@ func build_ui()->void:
 	FANTASY.label(name_label,24,"heading")
 	column.add_child(name_label)
 	var description=Label.new()
-	description.text="Defeat 3 goblins in the combat area.\n\nAccept this bounty to activate the hub portal.\nApproach the portal and interact to begin.\n\nOnce all three fall, return here after 3 seconds."
+	description.text="Defeat 3 goblins in the combat area.\n\nAccept this bounty, then choose it at the portal pedestal.\nWalk through the lit portal to begin.\n\nOnce all three fall, return here after 3 seconds."
 	FANTASY.label(description,20)
 	column.add_child(description)
 	accept_button=Button.new()
@@ -368,11 +406,11 @@ func _build_portal_destinations()->void:
 	stack.add_theme_constant_override("separation",16)
 	card.add_child(stack)
 	var title:=Label.new()
-	title.text="ARCANE PORTAL - DESTINATIONS"
+	title.text="PORTAL PEDESTAL - CHOOSE DESTINATION"
 	FANTASY.label(title,25,"title")
 	stack.add_child(title)
 	var description:=Label.new()
-	description.text="Choose an encounter or explore the newly generated realm.\nNo quest progress is changed by the graphics demonstration."
+	description.text="Choose where the portal leads. It lights up once attuned;\nwalk through it to travel. Exploring the Wilds changes no quest progress."
 	FANTASY.label(description,18)
 	stack.add_child(description)
 	destination_bounty_button=Button.new()
@@ -380,17 +418,14 @@ func _build_portal_destinations()->void:
 	destination_bounty_button.text="Goblin Bounty (requires an accepted bounty)"
 	destination_bounty_button.custom_minimum_size.y=50
 	FANTASY.button(destination_bounty_button,18,true)
-	destination_bounty_button.pressed.connect(func()->void:
-		close_destinations()
-		enter_quest()
-	)
+	destination_bounty_button.pressed.connect(select_destination.bind("bounty"))
 	stack.add_child(destination_bounty_button)
 	var experiment:=Button.new()
 	experiment.name="PortalGeneratedWorld"
 	experiment.text="Explore Eclipsed Wilds - 2 km Generated World"
 	experiment.custom_minimum_size.y=54
 	FANTASY.button(experiment,18,true)
-	experiment.pressed.connect(enter_generated_world)
+	experiment.pressed.connect(select_destination.bind("wilds"))
 	stack.add_child(experiment)
 	var exit:=Button.new()
 	exit.name="ClosePortalDestinations"

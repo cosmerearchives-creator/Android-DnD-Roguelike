@@ -167,26 +167,26 @@ func run()->void:
 	hub.position.y=5.0
 	add_child(hub)
 	await get_tree().physics_frame
-	check(hub.has_node("PortalDirtFoundation") and hub.has_node("PortalGeometryCollision"),"portal foundation and exact geometry collision")
+	check(hub.get_node_or_null("ArcanePortalNearVaelith/PortalPlatformCollision")!=null,"portal platform collision")
 	hub.set_portal_active(true)
 	check(hub.portal_on_model.visible and not hub.portal_off_model.visible,"portal on preserved")
 	hub.set_portal_active(false)
 	var heights:Array[float]=[]
-	for z in [0.20,0.43,0.80]:
+	for z in [5.0,4.5,3.0]:
 		var ray:=PhysicsRayQueryParameters3D.create(Vector3(8.5,6.0,z),Vector3(8.5,4.9,z),1)
 		var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
-		check(not hit.is_empty(),"stair collision at "+str(z))
+		check(not hit.is_empty(),"platform collision at "+str(z))
 		if not hit.is_empty():heights.append(hit.position.y)
-	print("PORTAL_STAIR_HEIGHTS ",heights)
+	print("PORTAL_STEP_HEIGHTS ",heights)
 	room.hub_mode=true
-	room.player.position=Vector3(8.5,5.04,-0.6)
+	room.player.position=Vector3(8.5,5.04,6.6)
 	for i in 125:
 		await get_tree().physics_frame
-		room.player.velocity=Vector3(0,-0.5,1.2)
-		room._step_up_portal(Vector3(0,0,1.2/60.0))
+		room.player.velocity=Vector3(0,-0.5,-1.2)
+		room._step_up_portal(Vector3(0,0,-1.2/60.0))
 		room.player.move_and_slide()
 	print("STAIR_WALK_END ",room.player.position)
-	check(room.player.position.y>5.70 and room.player.position.z>0.65,"walk up supplied portal stairs")
+	check(room.player.position.y>5.50 and room.player.position.z<5.0,"walk up generated portal platform")
 	room.camera.global_position=Vector3(13,8,-4)
 	room.camera.look_at(Vector3(8.5,6.3,1.5))
 	await capture("portal-stairs")

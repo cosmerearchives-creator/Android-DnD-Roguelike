@@ -43,10 +43,10 @@ func run()->void:
 	if hub==null:quit(1);return
 	var q=hub.quest_controller
 	check(not hub.hub_scenery.portal_active,"portal initially off")
-	hub.player.global_position=Vector3(8.5,0,5.0)
+	hub.player.global_position=hub.hub_scenery.portal_pedestal.global_position+Vector3(0,0,1.2)
 	press_e(hub)
 	check(current_scene==hub and q.menu_open() and paused and q.destination_bounty_button.disabled,
-		"inactive portal opens destination picker but cannot start an unaccepted bounty")
+		"pedestal opens destination picker but cannot start an unaccepted bounty")
 	q.close_destinations()
 	check(not q.menu_open() and not paused,"destination cancel restores movement")
 	hub.player.global_position=Vector3(1.1,0,5.5)
@@ -58,7 +58,7 @@ func run()->void:
 	check(not paused and not q.menu_open(),"board cancel restores controls")
 	press_e(hub)
 	q.accept_button.pressed.emit()
-	check(hub.hub_scenery.portal_active and q.state.status=="accepted" and current_scene==hub,"accept activates portal without entering")
+	check(not hub.hub_scenery.portal_active and q.state.status=="accepted" and current_scene==hub,"accept leaves portal dark until the pedestal")
 	check(not q.menu_open() and not paused,"accept closes modal")
 	var selected:Array=q.state.variants.duplicate()
 	check(selected.size()==3 and selected.all(func(v):return v in [0,1]),"three random authorized variants")
@@ -70,16 +70,27 @@ func run()->void:
 	hub=await wait_world("res://world_hub.tscn")
 	if hub==null:quit(1);return
 	q=hub.quest_controller
-	check(hub.hub_scenery.portal_active and q.state.variants==selected,"acceptance and random selection survive reload")
+	check(q.state.status=="accepted" and q.state.variants==selected,"acceptance and random selection survive reload")
 	hub.player.global_position=Vector3(1.1,0,5.5)
 	press_e(hub)
 	check(q.accept_button.disabled,"duplicate acceptance disabled")
 	q.close_board()
-	hub.player.global_position=Vector3(8.5,0,5.0)
+	hub.player.global_position=hub.hub_scenery.portal_pedestal.global_position+Vector3(0,0,1.2)
 	press_e(hub)
 	check(q.menu_open() and paused and not q.destination_bounty_button.disabled,
 		"accepted bounty appears as an enabled portal destination")
 	q.destination_bounty_button.pressed.emit()
+	check(hub.hub_scenery.portal_active and not paused and current_scene==hub and q.portal_destination=="bounty",
+		"choosing the bounty lights the portal without travelling")
+	var gate:Node3D=hub.hub_scenery.get_node("ArcanePortalNearVaelith")
+	hub.player.global_position=gate.to_global(Vector3(0,0.6,1.4))
+	q._process(0.016)
+	hub.player.global_position=gate.to_global(Vector3(0,0.6,0.4))
+	q._process(0.016)
+	check(current_scene==hub and not q.transitioning,"standing on the platform does not travel")
+	hub.player.global_position=gate.to_global(Vector3(0,0.6,-0.5))
+	q._process(0.016)
+	check(q.transitioning,"walking through the ring starts the bounty")
 	var area=await wait_world("res://goblin_bounty_area.tscn")
 	if area==null:quit(1);return
 	area.enemies.set_physics_process(false)
