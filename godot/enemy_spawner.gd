@@ -61,6 +61,10 @@ var mobile_corpse_limit := CORPSE_LIMIT_MOBILE
 var mobile_enemy_anim_fps:float = 0.0
 const SPAWN_MIN := 14.0
 const SPAWN_MAX := 30.0
+const SCENERY_COLLISION_LAYER := 4
+# After walking head-on into a tree or rock, step around it for this long.
+const SCENERY_DETOUR_SECONDS := 0.7
+const SCENERY_DETOUR_ANGLE := 1.2217 # 70 degrees
 var world_lighting:Node3D
 var gameplay_speed:int=1
 # Dedicated low-cost combat arena: same combat AI with <=3 supplied humanoids.
@@ -199,6 +203,26 @@ func random_hostile_weapon() -> Dictionary:
 	var id: String = choices[rng.randi_range(0,choices.size()-1)]
 	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1),"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 
+func _detour_if_blocked_by_scenery(mob:Dictionary,body:CharacterBody3D,direction:Vector3,prior:Vector3,intended:float)->void:
+	# Enemies walk straight at their goal. Glancing contacts already slide
+	# along a trunk; a head-on stop picks a side and walks around it.
+	if intended<0.001 or float(mob.get("detour_left",0.0))>0.0:return
+	var moved:Vector3=body.global_position-prior
+	moved.y=0.0
+	if moved.length()>intended*0.35:return
+	for i in body.get_slide_collision_count():
+		var hit:KinematicCollision3D=body.get_slide_collision(i)
+		var other:=hit.get_collider() as CollisionObject3D
+		if other==null or (other.collision_layer & SCENERY_COLLISION_LAYER)==0:continue
+		var away:Vector3=hit.get_normal()
+		away.y=0.0
+		var left:Vector3=direction.rotated(Vector3.UP,SCENERY_DETOUR_ANGLE)
+		var right:Vector3=direction.rotated(Vector3.UP,-SCENERY_DETOUR_ANGLE)
+		var lean:float=left.dot(away)-right.dot(away)
+		mob["detour_sign"]=(1.0 if lean>0.0 else -1.0) if absf(lean)>0.05 else (1.0 if rng.randf()<0.5 else -1.0)
+		mob["detour_left"]=SCENERY_DETOUR_SECONDS
+		return
+
 func _spawn(path: String, kind: String) -> void:
 	if mobs.size() >= (1 if single_enemy_test else 3 if arena_mode else MAX_ENEMIES) or not is_instance_valid(player): return
 	if not scenes.has(path):
@@ -211,7 +235,8 @@ func _spawn(path: String, kind: String) -> void:
 	var body := CharacterBody3D.new()
 	body.name = "Enemy_" + kind.replace(" ","_")
 	body.collision_layer = 2
-	body.collision_mask = 1
+	# Layer 3 (value 4) holds Eclipsed Wilds trees and rocks.
+	body.collision_mask = 1 | SCENERY_COLLISION_LAYER
 	# Spawn out of sight from the start, inside the 110m forest floor,
 	# and separated from existing enemy bodies.
 	var spawn_point := Vector3.ZERO
@@ -1261,11 +1286,16 @@ func _physics_process(delta: float) -> void:
 			mob["standing_left"]=maxf(0.0,float(mob.standing_left)-tick_delta*float(gameplay_speed))
 			walking_factor=0.0
 			if float(mob.standing_left)<=0.0:mob["conditions"]=CONDITIONS.remove_condition(condition_state,"prone")
+		var detour_left:float=float(mob.get("detour_left",0.0))
+		if detour_left>0.0 and direction.length_squared()>0.01:
+			mob["detour_left"]=detour_left-tick_delta
+			direction=direction.rotated(Vector3.UP,float(mob.get("detour_sign",1.0))*SCENERY_DETOUR_ANGLE)
 		body.velocity.x = direction.x*float(mob.speed)*walking_factor
 		body.velocity.z = direction.z*float(mob.speed)*walking_factor
 		body.velocity.y = -0.5 if body.is_on_floor() else body.velocity.y-9.8*tick_delta
 		var prior_position:Vector3=body.global_position
 		body.move_and_slide()
+		_detour_if_blocked_by_scenery(mob,body,direction,prior_position,float(mob.speed)*walking_factor*tick_delta)
 		if on_player_opportunity.is_valid() and not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible") and float((mob.get("actions",{}) as Dictionary).get("disengage",0.0))<=0.0:
 			var player_reach:float=5.0*FOOT
 			if flat_distance(prior_position,player.global_position)<=player_reach and flat_distance(body.global_position,player.global_position)>player_reach:

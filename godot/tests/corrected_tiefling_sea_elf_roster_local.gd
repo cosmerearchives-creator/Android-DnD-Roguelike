@@ -1,6 +1,6 @@
 extends SceneTree
 const SELECT=preload("res://origin_character_select.tscn")
-const EXPECT:={0:{"id":"unknown_tiefling","name":"Unknown Tiefling","type":"Paladin placeholder","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb","clips":["Walking","Running","Axe_Spin_Attack"]},1:{"id":"unknown_aasimar","name":"Unknown Assimar","model":"res://assets/origin_preview_local/unknown_aasimar_duskbound.glb","clips":["Walking","Running","Right_Hand_Sword_Slash"]},2:{"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","type":"Archer placeholder","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb","clips":["Walking","Running","hand_crossbow","Archery_Shot","Archery_Shot_1","Archery_Shot_2"]},3:{"id":"unknown_gnome"},4:{"id":"unknown_shifter"},5:{"id":"unknown_sea_elf"}}
+const EXPECT:={0:{"id":"unknown_tiefling","name":"Unknown Tiefling","type":"Paladin placeholder","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb","clips":["Walking","Running","Axe_Spin_Attack"]},1:{"id":"unknown_aasimar","name":"Unknown Assimar","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb","clips":["Walking","Running","Right_Hand_Sword_Slash"]},2:{"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","type":"Archer placeholder","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb","clips":["Walking","Running","hand_crossbow","Archery_Shot","Archery_Shot_1","Archery_Shot_2"]},3:{"id":"unknown_gnome"},4:{"id":"unknown_shifter"},5:{"id":"unknown_sea_elf"}}
 func _initialize()->void:call_deferred("_run")
 func _fail(reason:String)->void:
     printerr("CORRECTED_ROSTER_FAIL ",reason)
@@ -48,6 +48,6 @@ func _run()->void:
         _fail("Male Sea Elf placeholder accidentally gameplay-enabled");return
     selector._select(1)
     if selector.action_button.text!="Preview Sword Slash" or selector.action_button.disabled:
-        _fail("Aasimar sword-preview behavior regressed");return
-    print("CORRECTED_ROSTER_PASS six slots preserved; Aasimar Duskbound visual active; original 28-bone rig and source clips retained")
+        _fail("Aasimar placeholder was changed");return
+    print("CORRECTED_ROSTER_PASS John=>Tiefling Vaelith=>MaleSeaElf Jane=>Aasimar unchanged; Gnome Shifter unchanged; bones=28 all source clips retained")
     quit(0)

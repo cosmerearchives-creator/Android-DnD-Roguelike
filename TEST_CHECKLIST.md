@@ -1,14 +1,6 @@
 # Forests of Hell â€” validation and release checklist
 Each item must be marked PASS / FAIL / NOT RUN with command, device, version and evidence before claiming a release complete. This documentation-only audit did **not** run game smoke tests.
 
-## 2026-12-09 Aasimar original art validation gates
-
-- Verify `python scripts/one_take_release.py status` reports no unfinished release before new work.
-- Check original Aasimar GLB SHA-256, 28 original bones/hierarchy/rest/inverse bind, all five original animation clips, and `unknown_aasimar_duskbound.glb.import` immutable-track setting; **fail on mismatch**.
-- Run `godot/tests/duskbound_aasimar_visual_smoke_cli.gd` and existing selection/hub/combat tests; verify original right-hand sword attack and signature equipment, material/color independence, screenshot render, and no save/rule changes.
-- Run provenance (`scripts/verify_release_provenance.py`), active release scope, full local Godot suite, Android signed export, Windows executable, GitHub hosted artifact SHA/update manifests. Stage no unrelated files. Only PUBLISHED_VERIFIED is done.
-- Physical-device animation/appearance/first-person occlusion/mobile FPS: **NOT RUN — implemented/unverified**, never claim as PASS.
-
 ## Before editing
 - [ ] Read `AGENTS.md` and `HANDOFF.md`; inspect `git status`, `git log`, current `version.properties`.
 - [ ] Confirm feature is not already implemented; record acceptance criteria and dependencies.

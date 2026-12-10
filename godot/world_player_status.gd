@@ -317,6 +317,7 @@ func _line_blocked(observer:CharacterBody3D,target:CharacterBody3D)->bool:
 	var origin:Vector3=observer.global_position+Vector3.UP*1.2
 	var destination:Vector3=target.global_position+Vector3.UP*1.2
 	var query=PhysicsRayQueryParameters3D.create(origin,destination)
+	query.collision_mask&=~4 # trees/rocks (layer 3) block movement only
 	query.exclude=[observer.get_rid(),target.get_rid()]
 	return not game.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

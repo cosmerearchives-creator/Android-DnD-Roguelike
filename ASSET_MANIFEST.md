@@ -1,11 +1,7 @@
 # Asset manifest â€” verified repository paths, unresolved provenance
 Baseline 2026-11-27, `main` `ca48539`. This is an **initial catalog of tracked GLBs**, not an assertion that every supplied source, skeleton, map, animation or texture is validated. Originals and untracked files have not been altered. User-provided compatible skeleton and **every** bone map are mandatory; stop all development until missing/incompatible skeletons are resolved.
 
-## 2026-12-09 — Original Duskbound Aasimar art
 
-- New `godot/assets/origin_preview_local/unknown_aasimar_duskbound.glb` is **entirely newly generated visible geometry** by `scripts/generate_duskbound_aasimar.py` (2,312 triangles). It inherits the existing user's complete `unknown_aasimar_source.glb` source rig and animation buffers (28 joints, unchanged node hierarchy/inverse bind/rest data, five clips, 56 animation tracks each). The original GLB SHA-256 is `aba199e5f73ad8e025d9651903f3116b426e0f42827fe64efb41ed059175260a` and stays unchanged. Original texture files and channels are not reused/altered; new procedural PBR material colors have no image-map dependencies. The exact `.glb.import` settings matching the source are versioned to prevent Godot from dropping immutable source tracks.
-- New `godot/assets/final_character_weapons/duskbound_oathblade.glb` is a 330-triangle original unrigged weapon visual attached through the existing supplied right-hand bone; original `voidreaver_greatsword.glb` remains as a source backup, unchanged. Item ID and combat rules unchanged.
-- Visual design is experimental and **physical Android / prolonged PC gameplay appearance remains unverified**; static GPU review and rigid source-compatibility gates pass locally. No unrelated skeleton, omitted source bone, substituted animation or converted original texture.
 
 | Tracked game-ready file | Family / evidence | Skeleton and bone maps | Texture/material verification | Gate |
 |---|---|---|---|---|

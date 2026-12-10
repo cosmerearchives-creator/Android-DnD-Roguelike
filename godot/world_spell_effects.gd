@@ -34,6 +34,7 @@ func _nearby_magic(visible_only:bool)->Array[String]:
 		if game.player.global_position.distance_to(body.global_position)>radius:continue
 		var trace=PhysicsRayQueryParameters3D.create(game.player.global_position+Vector3.UP,body.global_position+Vector3.UP*0.4)
 		trace.exclude=[game.player.get_rid()]
+		trace.collision_mask&=~4 # trees/rocks (layer 3) block movement only
 		if not game.get_world_3d().direct_space_state.intersect_ray(trace).is_empty():continue
 		if visible_only and not game.LIGHTING.visible(game._light_at(body.global_position),body.global_position.distance_to(game.player.global_position)/game.FOOT,game.player_racial_profile,false):continue
 		matches.append("weapon on a corpse")

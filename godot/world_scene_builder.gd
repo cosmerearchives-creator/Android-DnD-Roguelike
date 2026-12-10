@@ -32,6 +32,8 @@ func ground_visual(model: Node3D):
 
 func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> CharacterBody3D:
 	var b= CharacterBody3D.new()
+	# Layer 3 (value 4) holds Eclipsed Wilds trees and rocks: walk into them.
+	b.collision_mask = 1 | 4
 	game.add_child(b)
 	b.position = pos
 	var c= CollisionShape3D.new()

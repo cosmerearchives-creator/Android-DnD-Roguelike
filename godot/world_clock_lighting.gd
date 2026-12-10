@@ -135,6 +135,7 @@ func _sync_spell_light()->void:
 
 func _illumination_blocked(origin:Vector3,target:Vector3,exclude_player:bool=false)->bool:
 	var ray=PhysicsRayQueryParameters3D.create(origin+Vector3.UP*0.4,target+Vector3.UP*0.4)
+	ray.collision_mask&=~4 # trees/rocks (layer 3) block movement only
 	if exclude_player and is_instance_valid(game.player):ray.exclude=[game.player.get_rid()]
 	return not game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 

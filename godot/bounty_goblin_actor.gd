@@ -28,7 +28,7 @@ static func spawn(enemies:Node3D,variant:int,at:Vector3,slot:int)->CharacterBody
 	var body=CharacterBody3D.new()
 	body.name="BountyGoblin%d" % slot
 	body.collision_layer=2
-	body.collision_mask=1
+	body.collision_mask=1|4 # layer 3: Eclipsed Wilds trees and rocks
 	body.set_meta("bounty_slot",slot)
 	enemies.add_child(body)
 	body.position=at

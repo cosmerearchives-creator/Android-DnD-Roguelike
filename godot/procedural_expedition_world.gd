@@ -21,6 +21,25 @@ const SCENERY_GRASS_RANGE:float=60.0
 ## stops a cell flickering between the two at the boundary.
 const TREE_LOD_DISTANCE:float=64.0
 const TREE_LOD_MARGIN:float=6.0
+# Tree, rock and crystal colliders sit on their own physics layer (layer 3)
+# so they block movement only. Line-of-sight, light and spell cover rays
+# leave this layer out; player and enemy bodies add it to their masks.
+const SCENERY_COLLISION_LAYER:int=4
+# Movement colliders exist only in the 3x3 sectors around the player.
+const SCENERY_COLLISION_RADIUS:int=1
+# Rocks whose top is lower than this above the ground are stepped through.
+const SCENERY_MIN_BLOCK_HEIGHT:float=0.5
+# Shapes sit slightly inside the visual: brushing bark is fine, being
+# stopped short of a rock is not.
+const SCENERY_TRUNK_INSET:float=0.92
+const SCENERY_HULL_INSET_M:float=0.06
+const SCENERY_TRUNK_COLLISION_HEIGHT:float=4.0
+# Trunk radius about 1 m up the authored FOLIAGE models at scale 1 (they
+# taper from 0.31 and 0.39 at the base), and each trunk's authored length.
+const PINE_TRUNK_RADIUS:float=0.28
+const BROADLEAF_TRUNK_RADIUS:float=0.34
+const PINE_TRUNK_LENGTH:float=10.5
+const BROADLEAF_TRUNK_LENGTH:float=6.1
 var game:Node3D
 var chunks:Dictionary={}
 var queue:Array[Vector2i]=[]
@@ -74,6 +93,10 @@ var scenery_batches:Array[Dictionary]=[]
 var scenery_visibility_elapsed:float=0.0
 var scenery_batches_visible:int=0
 var scenery_batches_total:int=0
+var boulder_hull_points:PackedVector3Array
+var crystal_hull_points:PackedVector3Array
+var scenery_collider_queue:Array[Vector2i]=[]
+var scenery_shapes_active:int=0
 
 func _ready()->void:
     name="EclipsedWildsProceduralTerrain"
@@ -169,6 +192,23 @@ func _make_shared_meshes()->void:
     crystal_mesh.height=1.0
     crystal_mesh.radial_segments=6
     fern_mesh=_make_blade_mesh()
+    boulder_hull_points=_unique_points(rock_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+    crystal_hull_points=PackedVector3Array()
+    for i in crystal_mesh.radial_segments:
+        var a:float=TAU*float(i)/float(crystal_mesh.radial_segments)
+        crystal_hull_points.append(Vector3(cos(a)*crystal_mesh.bottom_radius,-0.5,sin(a)*crystal_mesh.bottom_radius))
+        crystal_hull_points.append(Vector3(cos(a)*crystal_mesh.top_radius,0.5,sin(a)*crystal_mesh.top_radius))
+
+func _unique_points(source:PackedVector3Array)->PackedVector3Array:
+    # Sphere seams repeat vertices; the hull only needs each point once.
+    var seen:Dictionary={}
+    var result:=PackedVector3Array()
+    for v in source:
+        var key:=Vector3i(roundi(v.x*1000.0),roundi(v.y*1000.0),roundi(v.z*1000.0))
+        if seen.has(key):continue
+        seen[key]=true
+        result.append(v)
+    return result
 
 func _make_boulder_mesh()->ArrayMesh:
     # Real jagged silhouette instead of default smooth gray spheres. Shared
@@ -436,7 +476,9 @@ func _update_chunk_queue(force:bool=false)->void:
         var key:Vector2i=old
         if maxi(absi(key.x-center.x),absi(key.y-center.y))>keep_radius:
             var old_node=chunks[old] as Node3D
-            if is_instance_valid(old_node):old_node.queue_free()
+            if is_instance_valid(old_node):
+                _free_scenery_collider(old_node)
+                old_node.queue_free()
             chunks.erase(old)
     # Remove references to chunks removed by the terrain slider/travel.
     scenery_batches=scenery_batches.filter(func(batch:Dictionary)->bool:
@@ -455,6 +497,7 @@ func _update_chunk_queue(force:bool=false)->void:
     # A collision tile under the player exists before the first physics frame.
     if not chunks.has(center):
         _create_chunk(center)
+    _sync_scenery_colliders()
 
 func _create_chunk(key:Vector2i)->void:
     if chunks.has(key):return
@@ -512,6 +555,7 @@ func _create_chunk(key:Vector2i)->void:
     collision.shape=mesh.create_trimesh_shape()
     physics.add_child(collision)
     _populate_chunk(node,key,origin)
+    if _wants_scenery_collider(key):_build_scenery_collider(node)
     chunks[key]=node
     queued.erase(key)
     generated_count+=1
@@ -645,6 +689,9 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     var crystals:Array[Transform3D]=[]
     var grass:Array[Transform3D]=[]
     var wind:Array[Color]=[]
+    # Movement obstacles, recorded alongside the visuals and turned into
+    # colliders only while this sector is next to the player.
+    var obstacles:Array[Dictionary]=[]
     var amount:int=92
     for i in amount:
         var px:float=origin.x+rng.randf_range(0.5,CHUNK-0.5)
@@ -655,26 +702,27 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
         var species:float=rng.randf()
         var yaw:float=rng.randf()*TAU
         var factor:float=tree_height/10.5
+        var scale:Vector3
+        var local_at:=Vector3(px-origin.x,base_y,pz-origin.y)
         if species<0.53:
-            pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
-                Vector3(factor*rng.randf_range(0.85,1.16),factor,factor)),
-                Vector3(px-origin.x,base_y,pz-origin.y)))
+            scale=Vector3(factor*rng.randf_range(0.85,1.16),factor,factor)
+            pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(scale),local_at))
         elif species<0.67:
-            silver_pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
-                Vector3(factor,factor*rng.randf_range(0.86,1.17),factor)),
-                Vector3(px-origin.x,base_y,pz-origin.y)))
+            scale=Vector3(factor,factor*rng.randf_range(0.86,1.17),factor)
+            silver_pines.append(Transform3D(Basis(Vector3.UP,yaw).scaled(scale),local_at))
         elif species<0.84:
-            broadleaf.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
-                Vector3(factor*1.2,factor*1.05,factor*1.2)),
-                Vector3(px-origin.x,base_y,pz-origin.y)))
+            scale=Vector3(factor*1.2,factor*1.05,factor*1.2)
+            broadleaf.append(Transform3D(Basis(Vector3.UP,yaw).scaled(scale),local_at))
         elif species<0.93:
-            autumn.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
-                Vector3(factor*1.1,factor*1.13,factor*1.1)),
-                Vector3(px-origin.x,base_y,pz-origin.y)))
+            scale=Vector3(factor*1.1,factor*1.13,factor*1.1)
+            autumn.append(Transform3D(Basis(Vector3.UP,yaw).scaled(scale),local_at))
         else:
-            ashen.append(Transform3D(Basis(Vector3.UP,yaw).scaled(
-                Vector3(factor,factor*1.24,factor)),
-                Vector3(px-origin.x,base_y,pz-origin.y)))
+            scale=Vector3(factor,factor*1.24,factor)
+            ashen.append(Transform3D(Basis(Vector3.UP,yaw).scaled(scale),local_at))
+        var pine:bool=species<0.67
+        obstacles.append({"kind":"trunk","at":local_at,
+            "radius":(PINE_TRUNK_RADIUS if pine else BROADLEAF_TRUNK_RADIUS)*minf(scale.x,scale.z)*SCENERY_TRUNK_INSET,
+            "length":(PINE_TRUNK_LENGTH if pine else BROADLEAF_TRUNK_LENGTH)*scale.y})
     var rock_attempts:int=125
     for i in rock_attempts:
         var px:float=origin.x+rng.randf_range(0.0,CHUNK)
@@ -682,13 +730,17 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
         if Vector2(px,pz).length()<20.0:continue
         var scale:float=rng.randf_range(0.35,2.4)
         if rng.randf()<0.72:
-            rocks.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
+            var rock:=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(scale,scale*rng.randf_range(0.35,0.8),scale*1.17)),
-                Vector3(px-origin.x,DATA.height_at(px,pz)+scale*0.13,pz-origin.y)))
+                Vector3(px-origin.x,DATA.height_at(px,pz)+scale*0.13,pz-origin.y))
+            rocks.append(rock)
+            obstacles.append({"kind":"boulder","xform":rock,"ground":DATA.height_at(px,pz)})
         elif rng.randf()<0.2:
-            crystals.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
+            var crystal:=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(scale*0.45,scale*2.4,scale*0.45)),
-                Vector3(px-origin.x,DATA.height_at(px,pz)+scale*1.2,pz-origin.y)))
+                Vector3(px-origin.x,DATA.height_at(px,pz)+scale*1.2,pz-origin.y))
+            crystals.append(crystal)
+            obstacles.append({"kind":"crystal","xform":crystal,"ground":DATA.height_at(px,pz)})
     if grass_enabled:
         var quantity:int=12000
         for i in quantity:
@@ -731,6 +783,82 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
     if grass_enabled:_make_instanced(node,"WindGrass",fern_mesh,grass_material,grass,[],wind)
     active_grass_instances+=grass.size()
     active_tree_count+=pines.size()+silver_pines.size()+broadleaf.size()+autumn.size()+ashen.size()
+    node.set_meta("scenery_obstacles",obstacles)
+
+func _hull_points(source:PackedVector3Array,xform:Transform3D)->PackedVector3Array:
+    # Bake each rock's own squash, stretch and yaw into its hull points;
+    # physics shapes must not be given a non-uniform node scale.
+    var result:=PackedVector3Array()
+    result.resize(source.size())
+    for i in source.size():
+        var p:Vector3=xform.basis*source[i]
+        var length:float=p.length()
+        if length>0.001:p*=maxf(0.85,(length-SCENERY_HULL_INSET_M)/length)
+        result[i]=p
+    return result
+
+func _build_scenery_collider(node:Node3D)->void:
+    if not is_instance_valid(node) or node.has_node("SceneryCollider"):return
+    var obstacles:Array=node.get_meta("scenery_obstacles",[])
+    var body:=StaticBody3D.new()
+    body.name="SceneryCollider"
+    body.collision_layer=SCENERY_COLLISION_LAYER
+    body.collision_mask=0
+    var shapes:int=0
+    for item in obstacles:
+        var entry:Dictionary=item
+        var shape:Shape3D
+        var at:Transform3D
+        if entry.kind=="trunk":
+            # Trunk capsule from just under the root flare to head height;
+            # canopies never collide. Sinking it 0.5 m covers slope gaps.
+            var capsule:=CapsuleShape3D.new()
+            capsule.radius=float(entry.radius)
+            capsule.height=maxf(minf(SCENERY_TRUNK_COLLISION_HEIGHT,float(entry.length))+0.5,capsule.radius*2.0)
+            shape=capsule
+            at=Transform3D(Basis.IDENTITY,(entry.at as Vector3)+Vector3.UP*(capsule.height*0.5-0.5))
+        else:
+            var xform:Transform3D=entry.xform
+            var points:=_hull_points(boulder_hull_points if entry.kind=="boulder" else crystal_hull_points,xform)
+            var top:float=-INF
+            for p in points:top=maxf(top,p.y)
+            # Knee-high stones are stepped through rather than snagging feet.
+            if xform.origin.y+top-float(entry.ground)<SCENERY_MIN_BLOCK_HEIGHT:continue
+            var hull:=ConvexPolygonShape3D.new()
+            hull.points=points
+            shape=hull
+            at=Transform3D(Basis.IDENTITY,xform.origin)
+        var owner_id:int=body.create_shape_owner(body)
+        body.shape_owner_add_shape(owner_id,shape)
+        body.shape_owner_set_transform(owner_id,at)
+        shapes+=1
+    body.set_meta("shape_count",shapes)
+    node.add_child(body)
+    scenery_shapes_active+=shapes
+
+func _free_scenery_collider(node:Node3D)->void:
+    if not is_instance_valid(node):return
+    var body:=node.get_node_or_null("SceneryCollider")
+    if body==null:return
+    scenery_shapes_active-=int(body.get_meta("shape_count",0))
+    node.remove_child(body)
+    body.queue_free()
+
+func _wants_scenery_collider(key:Vector2i)->bool:
+    return maxi(absi(key.x-center.x),absi(key.y-center.y))<=SCENERY_COLLISION_RADIUS
+
+func _sync_scenery_colliders()->void:
+    # Sectors leaving the 3x3 drop their obstacles at once; sectors entering
+    # it are queued and built one per frame (they start 64 m away).
+    scenery_collider_queue.clear()
+    for key in chunks.keys():
+        var node:Node3D=chunks[key]
+        if _wants_scenery_collider(key):
+            if is_instance_valid(node) and not node.has_node("SceneryCollider"):
+                if key==center:_build_scenery_collider(node)
+                else:scenery_collider_queue.append(key)
+        else:
+            _free_scenery_collider(node)
 
 func _spawn_ring_count()->int:
     var result:int=0
@@ -783,6 +911,11 @@ func _process(_dt:float)->void:
         if queue.is_empty():break
         var key:Vector2i=queue.pop_front()
         if not chunks.has(key):_create_chunk(key)
+    while not scenery_collider_queue.is_empty():
+        var pending:Vector2i=scenery_collider_queue.pop_front()
+        if chunks.has(pending) and _wants_scenery_collider(pending):
+            _build_scenery_collider(chunks[pending])
+            break
     if ForestLoading.visible and game.procedural_expedition_mode:
         ForestLoading.report(0.99,"Finishing Eclipsed Wilds...")
 
@@ -793,5 +926,5 @@ func report()->Dictionary:
         "scenery_batches_visible":scenery_batches_visible,
         "scenery_batches_total":scenery_batches_total,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
-        "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,
+        "tree_instances_added":active_tree_count,"scenery_collision_shapes":scenery_shapes_active,"grass_instances_added":active_grass_instances,
         "mobile":QUALITY.is_phone(),"phone_tree_lod":not phone_tree_lods.is_empty(),"desktop_visual_fidelity":pc_high}
