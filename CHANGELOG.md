@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Generated training dummy; distinct Gnome spell effects
+
+- Hub training dummy: replaced with a generated padded dummy (stone footing, oak post, canvas torso with rope lashings and a red target face, crossbar arms with padded fists, strapped head). On a hit it flashes, wobbles away from the attacker and sheds straw. Collision, hit counting and damage numbers are unchanged. The supplied `straw_training_dummy.glb` stays in `assets/hub_v1` as an untouched backup.
+- Spell effects: all 27 Forest Gnome Wizard spells (10 cantrips and 17 first-level spells) now have their own look, in the new `godot/spell_signature_vfx.gd`. Examples: a flaming comet with embers for Fire Bolt, a lobbed glob and puddle for Acid Splash, a ghostly grasping hand for Chill Touch, three curving darts for Magic Missile, a frost beam and ring for Ray of Frost, a fan of flame tongues for Burning Hands, a cube shockwave for Thunderwave, drifting motes for Sleep, a glossy slick for Grease, orbiting blades for Blade Ward, hex plates for Mage Armor, a bubble and rim for Shield, a rune circle for Protection from Evil and Good, footprints for Longstrider, rising rings for Jump, and a sonar ring with an eye for Detect Magic. Area spells keep their footprint outline. Cleric and other spells keep the previous effects.
+- Visuals only: no spell rules, damage, ranges or timings changed. Every effect still ends within 0.75 s.
+
 ## Unreleased — 2026-12-10 — Generated hub portal, pedestal and bounty board; rock detail
 
 - Hub: replace the supplied portal altar and bounty board GLBs with generated Eclipsed Wilds style versions (stone plinth, basalt pillars, bronze ring). The GLBs stay in `assets/hub_v1` as untouched backups. Vae moves 0.7 m west, clear of the wider base.

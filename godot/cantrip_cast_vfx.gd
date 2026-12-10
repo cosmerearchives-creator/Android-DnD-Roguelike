@@ -6,6 +6,7 @@ var start_point:Vector3=Vector3.ZERO
 var end_point:Vector3=Vector3.ZERO
 var has_target:bool=false
 const IMPACT_SECONDS=0.5
+const SIGNATURE=preload("res://spell_signature_vfx.gd")
 const TRAVEL_SECONDS=0.24
 const TYPES={"fire":"#ff7b25","necrotic":"#a78ac5","poison":"#85be38","cold":"#8adfff","lightning":"#75baff","acid":"#b4de43","radiant":"#ffe09a","force":"#b8a1ff","thunder":"#b2d7ed"}
 var damage_type:String=""
@@ -28,7 +29,12 @@ func _ready()->void:
     if detail.has("heal"):tint=Color("#80e6b2")
     if spell_id in ["Shield","Shield of Faith","Blade Ward","Mage Armor","Bless","Guidance","Resistance","Light","Divine Favor","Sanctuary"]:tint=Color("#f0d38a")
     if spell_id in ["Create or Destroy Water","Fog Cloud"]:tint=Color("#a1d2ef")
-    if area_radius>0.0:
+    if SIGNATURE.handles(spell_id):
+        # Wizard and Forest Gnome spells each have their own look; area
+        # spells keep the outline so the affected ground stays readable.
+        if area_radius>0.0:_area_burst(tint)
+        SIGNATURE.build(self,spell_id,tint)
+    elif area_radius>0.0:
         _area_burst(tint)
     else:
         match spell_id:
