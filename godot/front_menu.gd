@@ -158,7 +158,7 @@ func _note(value:String) -> Label:
 
 func main_menu():
 	clear()
-	heading("FORESTS OF HELL",34)
+	heading("THE AMNESIA DIMENSION",34)
 	_note("MAIN MENU")
 	button("New Character",_enter_character_select)
 	button("Enter Hub",_enter_hub)

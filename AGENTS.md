@@ -1,41 +1,41 @@
-# Forests of Hell — permanent development contract
+# Forests of Hell — agent guide
 
-Repository: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike; branch `main`; existing Godot project in `godot/`; Android and Windows PC. Rules: 2014 D&D 5e except explicitly approved custom rules. Do not recreate the game, change its application ID `com.cosmerearchives.dndroguelike`, or change signing identity. These instructions supersede older recommendations in historical docs where they conflict, without erasing history.
+Godot project in `godot/`, targeting Android and Windows PC. Repository: https://github.com/cosmerearchives-creator/Android-DnD-Roguelike, branch `main`.
 
-## Modes and authorization
-Only **Planning** (discuss, no implementation) and **Publishing** (implement, test, commit, version, build, release and verify). An instruction to add, fix, modify or implement authorizes execution. Do not repeatedly request permission. Never claim work was done if it was only discussed. Respect tooling and permission restrictions.
+## Working style
+- A request to add, fix, change or implement something is permission to do it. Don't ask again for each step.
+- If the request is only a discussion or plan, don't implement anything.
+- Read project docs only when they bear on the task at hand; there's no required reading list.
+- Report honestly: say what changed, what you tested, and what you skipped or couldn't verify. Never claim untested or unbuilt work as done.
 
-## Mandatory asset gates — stop work on failures
-- **User supplies every necessary skeleton/rig. Authorized repair and retargeting are permitted.** ChatGPT may modify, repair, retarget, and adjust existing user-supplied skeletons, bone weights, and rest poses when necessary to make user-supplied assets compatible with Forests of Hell, including the approved male/female leather armor extraction. Preserve the complete original skeletons, source models, bone maps and original asset files unchanged as backups. Retain every supplied bone, joint name, bone map, hierarchy reference and source mapping; validate the full set and do not silently discard bones or mappings. Creating a completely new skeleton or substituting an unrelated skeleton still requires separate explicit authorization. Check original and adjusted rig identities, rest poses, skin weights, deformation, scale, animation and equipped-item compatibility before integration. An absent or incomplete user-supplied skeleton, missing mandatory bone maps, or incompatibility that cannot be repaired within this authorization remains a blocker; do not publish incomplete assets.
-- **Always import every provided bone map in full.** Preserve names, all bones (even presently unused), mappings, hierarchy and source references. Validate the complete import. Missing mappings are blockers, not grounds to omit bones.
-- Preserve every supplied animation. Reuse an existing animation only after verifying compatibility with the correct user-supplied skeleton. Do not invent replacement clips to disguise missing assets.
-- **All textures arrive at development quality.** Import and retain the original source files, resolution, material channels and fidelity. Do not compress, transcode with quality loss, downscale, resize or downgrade textures unless the user specifically authorizes that optimization. Audit Godot's actual import configuration and generated results, not only source files. Do not silently omit normal, metallic/roughness, alpha, emission or other material maps. Missing material dependencies block the asset's completion.
-- Check actual geometry, scale, feet, rig, all bone maps, animations, textures/materials and in-game appearance. Never publish incomplete asset integrations. Historical generated rigs and compression tooling are **not** permission to run them again.
+## Hard constraints
+- Don't change the application ID `com.cosmerearchives.dndroguelike` or the signing identity. Never commit credentials.
+- Rules default to 2014 D&D 5e. Mechanics that are accurate to 2014 5e are pre-approved; custom rules, balance changes and adaptations need the user's approval. Don't silently simplify a rule or feature.
+- Stage only the files you meant to change. Leave unrelated tracked or untracked files alone.
 
-## Continuity and implementation
-Inspect `MASTER_DEVELOPMENT_PLAN.md`, `HANDOFF.md`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md`, `DESIGN_DECISIONS.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`, recent commits, and relevant `docs/` BEFORE proposing new planning or making changes. The master plan is the index of already-approved gameplay decisions across conversations: search it first, never ask for duplicate approval, and add newly approved decisions there before resuming other work. Treat APPROVED, SOURCE-CONNECTED, TESTED, RELEASE-VERIFIED and DEFERRED as distinct statuses. Keep planning focused on reaching a playable level-one game, not exhaustive edge-case catalogs. The repository and measured tests govern **implementation**, confirmed GitHub artifacts govern **publication**; neither old conversation claims nor historical docs automatically prove the current state. Reconcile discrepancies without discarding history.
-Preserve established mechanics, approved visuals, save compatibility, existing assets, PC/Android controls, camera, combat, enemies, inventory, races, clock/lighting, updater and release pipeline. Reuse code and verified-compatible assets instead of recreating functioning features. Implement all connections (UI, gameplay, state, tests), not just database entries or demonstrations.
-Use 2014 5e as default and explicitly record any real-time/test-only deviations. Never silently simplify an ability, rule or player-facing feature.
+## Assets
+- Keep original user-supplied files (models, skeletons, bone maps, animations, textures) unchanged as backups. Repairing or retargeting a supplied rig is allowed; creating an entirely new skeleton needs approval.
+- Keep every supplied bone, bone mapping and animation, even ones not used yet.
+- Don't downscale, compress or otherwise reduce texture quality unless the user asks. Keep all material maps (normal, roughness/metallic, alpha, emission).
+- If an asset is missing something it needs, report the gap and carry on with other work rather than faking a substitute.
 
-## Testing and publication
-For each change: define acceptance criteria; validate affected Godot scene/script imports and applicable smoke/regression tests; review affected device-specific behavior. Failures and incomplete tests must be disclosed. Optimize architecture, caching and loading before quality reduction. No asset quality reduction without explicit authorization.
-In Publishing mode commit to `main` only; increment `version.properties` on gameplay releases, use existing CI/signing secrets, verify APK and PC ZIP and update manifests on the published release, and verify auto-update/downgrade paths where applicable. Never commit credentials. A commit, green local command or workflow trigger alone is **not** a verified published release. A documentation-only task explicitly limited to docs does not require a new binary release.
-Update all relevant persistent records after each session. Mark proposed, approved, in development, partially implemented, implemented/unverified, tested, published or blocked **separately**. Distinguish source presence, local smoke tests, device validation and release confirmation.
+## Working modes
+The user says which mode to use. If they haven't said, use **Local**.
 
-## Blockers and completion reports
-Investigate failures and perform permitted repairs without repeated approval requests; stop all development for the mandatory skeleton blocker. Otherwise continue unaffected authorized work, subject to restrictions. Never fake tests, access or builds. Summarize exactly what changed, evidence/tests run or skipped, commit/release/versions, unresolved blockers, regressions, and links to builds or local launchers when available. Preserve pre-existing local untracked files; stage only intentional files.
+### Local mode — handled on the user's computer (Stormfather)
+- Edit files in this checkout, and test and build on this machine.
+- Don't commit or push unless the user asks.
+- Test build (no upload): `powershell -File scripts/local_release.ps1 -Mode Build`.
+- Release, only when the user asks for one: `python scripts/one_take_release.py launch --goal "..." --file <path> ... --message "..."` (see `docs/one-take-release-workflow.md`). This commits, pushes, builds, signs and publishes from this machine. Run `python scripts/one_take_release.py status` first so two releases don't run at once.
 
-## Documentation contract
-`AGENTS.md` rules; `ROADMAP.md` priorities and acceptance; `IMPLEMENTATION_STATUS.md` evidence-qualified status; `DESIGN_DECISIONS.md` approved decisions; `ASSET_MANIFEST.md` per-asset source/rig/maps/material and gates; `CHANGELOG.md` chronological releases; `KNOWN_ISSUES.md` actionable defects; `TEST_CHECKLIST.md` gates; `HANDOFF.md` verified resume point. Existing `docs/` are historical and topic-specific references, not to be deleted or rewritten indiscriminately.
+### Git mode — handled through GitHub
+- Commit each finished change and push it to `main` on GitHub (or to the branch the user names). Commit messages should say what changed.
+- Builds run on GitHub Actions, not this machine: the manual **Godot Android and Windows** workflow (`.github/workflows/godot-android.yml`). Run it with `publish` off for a test build, and with `publish` on only when the user asks for a release. Pushing alone doesn't trigger a build.
+- Report the commit and the workflow run link, and whether the run passed.
 
+### Both modes
+- A release counts as done only once its builds are published and verified (`PUBLISHED_VERIFIED` in Local mode, a passing publish run plus the release page in Git mode). Anything else is in progress or blocked; report it as such.
+- Bump `version.properties` on gameplay releases (the Local release script does this automatically).
 
-## 2026-12-03 — Standing planning authorization
-User explicitly authorizes automatic approval of mechanics fully accurate to 2014 D&D 5e. Record each individually in permanent documentation without requesting confirmation. Continue requesting approval for meaningful adaptations, custom rules, balance changes and unresolved design choices. Preserve existing approvals; track unsupported dependencies separately. This does not authorize gameplay implementation or publication by itself.
-
-## Mandatory one-take publishing workflow (2026-12-08)
-
-**Before implementing a new request**, inspect `python scripts/one_take_release.py status` on Stormfather. An unfinished release takes priority. Do not independently start another publisher while one is already running. Record all user-requested acceptance goals for the active release. Follow `docs/one-take-release-workflow.md`.
-
-**After implementing**, use `python scripts/one_take_release.py launch --goal "..." --file <each intended changed path> --message "..."` to commit, push, run all local tests, build and sign Android/Windows, publish on GitHub and independently verify hosted artifacts as one on-device process. If the source is already committed/pushed and the checkout is clean, omit `--file`/`--message`. The coordinator automatically increments previously published versions when required, but never stages unrelated tracked/untracked changes. Use `run` instead of `launch` when foreground output is preferable. Do not bypass this command by manually splitting ordinary releases into commit, build and upload requests; the underlying publisher remains `scripts/local_release.ps1` and is invoked automatically.
-
-Treat only `PUBLISHED_VERIFIED` as completed. Other stages (including `SOURCE_PUSHED`, `BUILDING`, `PUBLISHING`, and a detached process ID) are intermediate. Inspect and recover `BLOCKED` failures rather than telling the user the work is complete. When a connection or conversational context is lost, read `dist/local-first/release-workflow/active.json` or execute `python scripts/one_take_release.py status` and resume the same version. Do not claim later notification: the on-device detached process persists independently, but this assistant must check and report current status during the same task. Explicitly disclose unresolved physical-device verification and any actual blocking condition.
+## Reference docs
+Look these up as needed: `ROADMAP.md` (priorities), `DESIGN_DECISIONS.md` and `MASTER_DEVELOPMENT_PLAN.md` (approved decisions), `IMPLEMENTATION_STATUS.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`, `TEST_CHECKLIST.md`, `CHANGELOG.md`, `HANDOFF.md`. `docs/` holds older topic notes; don't delete them.
