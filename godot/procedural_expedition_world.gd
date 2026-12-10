@@ -16,6 +16,11 @@ const SCENERY_NEAR_ALWAYS_VISIBLE:float=20.0
 const SCENERY_TREE_RANGE:float=175.0
 const SCENERY_ROCK_RANGE:float=125.0
 const SCENERY_GRASS_RANGE:float=60.0
+## Phones only: tree render cells whose centre is nearer than this use the
+## lighter phone tree; farther cells use the distant stand-in. The margin
+## stops a cell flickering between the two at the boundary.
+const TREE_LOD_DISTANCE:float=64.0
+const TREE_LOD_MARGIN:float=6.0
 var game:Node3D
 var chunks:Dictionary={}
 var queue:Array[Vector2i]=[]
@@ -35,6 +40,8 @@ var silver_pine_mesh:ArrayMesh
 var broadleaf_model:ArrayMesh
 var autumn_model:ArrayMesh
 var ashen_model:ArrayMesh
+## Phone-only tree meshes: [near, far] per species, keyed by scenery name.
+var phone_tree_lods:Dictionary={}
 var undergrowth_mesh:ArrayMesh
 var flower_mesh:ArrayMesh
 var water_material:ShaderMaterial
@@ -126,6 +133,18 @@ func _make_shared_meshes()->void:
     broadleaf_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,0)
     autumn_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,1)
     ashen_model=FOLIAGE.broadleaf(bark_shader_material,leaves_material,2)
+    if QUALITY.is_phone():
+        # Phones draw a lighter tree up close and a ~50-triangle stand-in
+        # beyond TREE_LOD_DISTANCE. Desktop keeps the full trees above.
+        var b:Material=bark_shader_material
+        var l:Material=leaves_material
+        phone_tree_lods={
+            "DetailedDarkwoodPines":[FOLIAGE.pine(b,l,0,1),FOLIAGE.pine_far(b,l,0)],
+            "SilverneedlePines":[FOLIAGE.pine(b,l,1,1),FOLIAGE.pine_far(b,l,1)],
+            "AncientBroadleafTrees":[FOLIAGE.broadleaf(b,l,0,1),FOLIAGE.broadleaf_far(b,l,0)],
+            "AmberCanopyTrees":[FOLIAGE.broadleaf(b,l,1,1),FOLIAGE.broadleaf_far(b,l,1)],
+            "GhostwoodTrees":[FOLIAGE.broadleaf(b,l,2,1),FOLIAGE.broadleaf_far(b,l,2)],
+        }
     undergrowth_mesh=FOLIAGE.fern(leaves_material)
     flower_mesh=FOLIAGE.wildflowers(flower_material)
     trunk_mesh=CylinderMesh.new()
@@ -505,8 +524,17 @@ func _scenery_range(which:String)->float:
         return SCENERY_ROCK_RANGE
     return SCENERY_TREE_RANGE
 
+func _make_trees(node:Node3D,which:String,full_mesh:Mesh,transforms:Array[Transform3D])->void:
+    if not phone_tree_lods.has(which):
+        _make_instanced(node,which,full_mesh,null,transforms)
+        return
+    var lods:Array=phone_tree_lods[which]
+    _make_instanced(node,which,lods[0],null,transforms,[],[],"near")
+    _make_instanced(node,which,lods[1],null,transforms,[],[],"far")
+
 func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
-        transforms:Array[Transform3D],colors:Array[Color]=[],wind_data:Array[Color]=[])->void:
+        transforms:Array[Transform3D],colors:Array[Color]=[],wind_data:Array[Color]=[],
+        lod:String="")->void:
     if transforms.is_empty():return
     # A 64m sector is too large for tree/rock culling. Split trees,
     # rocks and crystals into four 32m render cells per species.
@@ -540,7 +568,8 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
         var instance:=MultiMeshInstance3D.new()
         # Preserve the first instance's legacy name so existing scene
         # diagnostics and HUD tests keep finding the same scenery types.
-        instance.name=which if node.get_node_or_null(which)==null else which+"_Cell_%d_%d" % [cell.x,cell.y]
+        var base_name:String=which+"_Far" if lod=="far" else which
+        instance.name=base_name if node.get_node_or_null(base_name)==null else base_name+"_Cell_%d_%d" % [cell.x,cell.y]
         instance.multimesh=mm
         if material!=null:instance.material_override=material
         instance.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if which in [
@@ -558,8 +587,11 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
             "center":node.global_position+local_center,
             "range":_scenery_range(which),
             "radius":cell_size*0.73+SCENERY_EDGE_PADDING,
-            "kind":which
+            "kind":which,
+            "lod":lod
         })
+        # Until the first camera pass picks a level, show only the near trees.
+        if lod=="far":instance.visible=false
     scenery_batches_total=scenery_batches.size()
 
 func _refresh_scenery_visibility(force:bool=false)->void:
@@ -585,6 +617,13 @@ func _refresh_scenery_visibility(force:bool=false)->void:
         var in_front:bool=not direction_cull or dist<=SCENERY_NEAR_ALWAYS_VISIBLE or (
             forward.dot(to_center)/maxf(dist,0.01)>=cos(half_angle+asin(clampf(radius/maxf(dist,1.0),0.0,1.0))))
         var should_show:bool=within_range and in_front
+        var lod:String=str(batch.get("lod",""))
+        if lod!="":
+            var near_active:bool=bool(batch.get("near_active",dist<TREE_LOD_DISTANCE))
+            if near_active and dist>TREE_LOD_DISTANCE+TREE_LOD_MARGIN:near_active=false
+            elif not near_active and dist<TREE_LOD_DISTANCE-TREE_LOD_MARGIN:near_active=true
+            batch["near_active"]=near_active
+            should_show=should_show and (near_active if lod=="near" else not near_active)
         if is_instance_valid(game.performance_diagnostics):
             should_show=should_show and game.performance_diagnostics.allows_scenery(str(batch.kind))
         if item.visible!=should_show or force:item.visible=should_show
@@ -662,11 +701,11 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             grass.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(width,tall,width)),Vector3(px-origin.x,DATA.height_at(px,pz)+0.04,pz-origin.y)))
             wind.append(Color(rng.randf(),rng.randf(),0.0,1.0))
-    _make_instanced(node,"DetailedDarkwoodPines",large_pine_mesh,null,pines)
-    _make_instanced(node,"SilverneedlePines",silver_pine_mesh,null,silver_pines)
-    _make_instanced(node,"AncientBroadleafTrees",broadleaf_model,null,broadleaf)
-    _make_instanced(node,"AmberCanopyTrees",autumn_model,null,autumn)
-    _make_instanced(node,"GhostwoodTrees",ashen_model,null,ashen)
+    _make_trees(node,"DetailedDarkwoodPines",large_pine_mesh,pines)
+    _make_trees(node,"SilverneedlePines",silver_pine_mesh,silver_pines)
+    _make_trees(node,"AncientBroadleafTrees",broadleaf_model,broadleaf)
+    _make_trees(node,"AmberCanopyTrees",autumn_model,autumn)
+    _make_trees(node,"GhostwoodTrees",ashen_model,ashen)
     _make_instanced(node,"GeneratedBasaltOutcrops",rock_mesh,stone_material,rocks)
     _make_instanced(node,"RunicCrystalClusters",crystal_mesh,crystal_material,crystals)
     if grass_enabled:
@@ -755,4 +794,4 @@ func report()->Dictionary:
         "scenery_batches_total":scenery_batches_total,
         "peak_resident":peak_chunk_count,"grass_enabled":grass_enabled,
         "tree_instances_added":active_tree_count,"grass_instances_added":active_grass_instances,
-        "mobile":QUALITY.is_phone(),"desktop_visual_fidelity":pc_high}
+        "mobile":QUALITY.is_phone(),"phone_tree_lod":not phone_tree_lods.is_empty(),"desktop_visual_fidelity":pc_high}
