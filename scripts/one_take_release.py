@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / "dist" / "local-first" / "release-workflow"
@@ -102,6 +103,25 @@ def checked(args: list[str], *, cwd=ROOT) -> str:
         raise RuntimeError("Command failed: " + args[0] + " " + " ".join(args[1:4]) +
                            " :: " + (result.stderr or result.stdout)[-900:])
     return result.stdout.strip()
+
+
+def remote_main_sha(attempts: int = 4, timeout: int = 60) -> str:
+    # A stalled HTTPS connection to GitHub must neither hang the release nor
+    # end it on one transient failure: time-box each try and back off.
+    last = ""
+    for attempt in range(attempts):
+        try:
+            result = subprocess.run(["git", "ls-remote", "origin", "refs/heads/main"], cwd=ROOT,
+                                    text=True, capture_output=True, encoding="utf-8",
+                                    errors="replace", timeout=timeout)
+            if result.returncode == 0 and result.stdout.split():
+                return result.stdout.split()[0]
+            last = (result.stderr or result.stdout).strip()[-300:]
+        except subprocess.TimeoutExpired:
+            last = f"timed out after {timeout}s"
+        if attempt < attempts - 1:
+            time.sleep(2 ** (attempt + 1))
+    raise RuntimeError(f"Could not read GitHub main after {attempts} tries: {last}")
 
 
 def version() -> tuple[str, int]:
@@ -245,7 +265,7 @@ def preflight_explicit_paths(files: list[str]) -> None:
     if git("branch", "--show-current") != "main":
         raise RuntimeError("Publishing requires main branch")
     local = git("rev-parse", "HEAD")
-    remote = checked(["git", "ls-remote", "origin", "refs/heads/main"]).split()[0]
+    remote = remote_main_sha()
     if local != remote:
         raise RuntimeError("Local main differs from GitHub main; reconcile before modifying versions")
     modified = set(git("diff", "--name-only").splitlines())
@@ -282,7 +302,7 @@ def ensure_git_safe(files: list[str], message: str) -> str:
     if git("branch", "--show-current") != "main":
         raise RuntimeError("Publishing requires main branch")
     head = git("rev-parse", "HEAD")
-    remote = checked(["git", "ls-remote", "origin", "refs/heads/main"]).split()[0]
+    remote = remote_main_sha()
     if head != remote:
         raise RuntimeError("Local main and GitHub main differ; reconcile before releasing")
     dirty = git("status", "--porcelain", "--untracked-files=no")
@@ -295,7 +315,13 @@ def ensure_git_safe(files: list[str], message: str) -> str:
             target = (ROOT / file).resolve()
             if not target.is_relative_to(ROOT.resolve()):
                 raise RuntimeError("Explicit staged path escapes repository: " + file)
-            git("add", "--", file)
+            if target.exists():
+                git("add", "--", file)
+            else:
+                # A deleted file: `git add` fails once its deletion is already
+                # staged, while `git rm --cached --ignore-unmatch` stages the
+                # deletion either way (and is a no-op if it is already staged).
+                git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", file)
         staged = git("diff", "--cached", "--name-only")
         if not staged:
             raise RuntimeError("Requested files have no staged source changes")
@@ -401,7 +427,7 @@ def do_run(args) -> None:
             state["head"] = head
             update(state, "PUSHING", head)
             git("push", "origin", "main")
-            actual = checked(["git", "ls-remote", "origin", "refs/heads/main"]).split()[0]
+            actual = remote_main_sha()
             if head != actual:
                 raise RuntimeError("GitHub main does not match published source commit")
             update(state, "SOURCE_PUSHED", head)

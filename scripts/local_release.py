@@ -148,13 +148,28 @@ def check_inputs(env):
                GODOT=str(GODOT),PATH=str(JAVA/"bin")+os.pathsep+env["PATH"])
     settings_ready()
 
+def remote_main_sha(attempts=4,timeout=60):
+    # A stalled HTTPS connection to GitHub must neither hang the release nor
+    # end it on one transient failure: time-box each try and back off.
+    last=""
+    for attempt in range(attempts):
+        try:
+            result=subprocess.run(["git","ls-remote","origin","refs/heads/main"],cwd=ROOT,
+                                  capture_output=True,text=True,timeout=timeout)
+            if result.returncode==0 and result.stdout.split():return result.stdout.split()[0]
+            last=(result.stderr or result.stdout).strip()[-300:]
+        except subprocess.TimeoutExpired:
+            last="timed out after %ds" % timeout
+        if attempt<attempts-1:time.sleep(2**(attempt+1))
+    raise RuntimeError("Could not read GitHub main after %d tries: %s" % (attempts,last))
+
 def prep_publish_guard(name):
     branch=subprocess.check_output(["git","branch","--show-current"],cwd=ROOT,text=True).strip()
     if branch!="main":raise RuntimeError("Publishing requires main branch")
     tracked=subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=ROOT,text=True).strip()
     if tracked:raise RuntimeError("Commit source changes before publishing: "+tracked[:180])
     head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
-    remote=subprocess.check_output(["git","ls-remote","origin","refs/heads/main"],cwd=ROOT,text=True).split()[0]
+    remote=remote_main_sha()
     if head!=remote:raise RuntimeError("Commit must be pushed to GitHub main before publishing")
     tag="v"+name
     present=subprocess.run(["gh","release","view",tag],cwd=ROOT,capture_output=True,text=True)
@@ -204,9 +219,30 @@ def validate_apk(env,logdir,name,code):
     if not 100_000<size<350_000_000:raise RuntimeError("Unexpected signed APK size")
     announce("PRODUCTION_APK_VERIFIED",size,"bytes",CERT)
 
+# Godot's reimport re-extracts textures embedded in GLBs (and adds new default
+# keys to .import files). When the committed extracted copies differ from what
+# the committed GLBs contain, every local build rewrites them and the publish
+# guard then refuses a "dirty" tree. Those rewrites are build by-products, so
+# they are put back to the committed state once the exports are finished.
+IMPORT_ARTIFACT=re.compile(r"(?i)^godot/.+\.(png|jpe?g|webp|tga|bmp|exr|hdr|import)$")
+
+def tracked_changes():
+    out=subprocess.check_output(["git","status","--porcelain","--untracked-files=no","-z"],cwd=ROOT)
+    return {entry[3:].decode("utf-8") for entry in out.split(b"\0") if len(entry)>3}
+
+def restore_import_artifacts(dirty_before,logdir):
+    regenerated=sorted(p for p in tracked_changes()-dirty_before if IMPORT_ARTIFACT.match(p))
+    if not regenerated:return
+    listing=logdir/"import-regenerated-restored.txt"
+    listing.write_text("\n".join(regenerated)+"\n",encoding="utf-8")
+    subprocess.run(["git","checkout","--pathspec-from-file="+str(listing),"--"],cwd=ROOT,check=True)
+    announce("IMPORT_REGENERATED_RESTORED",len(regenerated),"LIST",listing)
+
 def run_build(env,name,code,logdir,previous_tag=""):
     orig_files=[GAME/"export_presets.cfg", GAME/"content-manifest.json"]
     original={p:p.read_bytes() if p.exists() else None for p in orig_files}
+    # Only files that were unmodified before the build may be restored after it.
+    dirty_before=tracked_changes()
     outputs_archive()
     try:
         # The locally tracked editor preset can lag version.properties. Pin
@@ -301,6 +337,7 @@ def run_build(env,name,code,logdir,previous_tag=""):
                 if file.exists():file.unlink()
             else:file.write_bytes(previous)
         announce("EDITOR_PRESETS_RESTORED")
+        restore_import_artifacts(dirty_before,logdir)
 
 def publish(name,candidate,metadata,names,env,logdir):
     sha=prep_publish_guard(name)
