@@ -76,6 +76,33 @@ jobs:
           path.write_text(re.sub(r"^version/name=.*$", f'version/name="{version}"', content, flags=re.M))
           (root / "godot/release-version.json").write_text(__import__("json").dumps({"versionCode": int(code), "versionName": version}))
           PYTHON
+      # Reuse Godot's import output between runs. The key covers the pinned
+      # engine version, project.godot and every importable asset or .import
+      # file under godot/ (by git blob ID, so it costs nothing to compute). On a key miss the newest older cache
+      # is restored and Godot re-imports only the files that changed.
+      # Restored after the provenance check, which must see no generated
+      # .import files. Tracked Android .import files are never overwritten.
+      - name: Compute Godot import cache key
+        id: import-key
+        run: |
+          set -euo pipefail
+          engine=$(grep -oE '\bV=[0-9]+\.[0-9]+\.[0-9]+' .github/workflows/godot-android.yml | head -1 | cut -d= -f2)
+          assets=$(git ls-tree -r HEAD godot | grep -iE '\.(png|jpe?g|webp|svg|glb|gltf|fbx|blend|obj|exr|hdr|mp3|ogg|wav|ttf|otf|import)$|godot/project\.godot$' | sha256sum | cut -c1-32)
+          echo "key=godot-import-v1-$engine-$assets" >> "$GITHUB_OUTPUT"
+          echo "prefix=godot-import-v1-$engine-" >> "$GITHUB_OUTPUT"
+      - name: Restore Godot import cache
+        id: import-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            godot/.godot
+            godot/**/*.import
+            !godot/mobile_textures/**/*.import
+          key: ${{ steps.import-key.outputs.key }}
+          restore-keys: ${{ steps.import-key.outputs.prefix }}
+      - name: Keep committed .import files authoritative
+        # Some .import files are tracked; an older cache must not replace them.
+        run: git checkout -- ':(glob)godot/**/*.import'
       - name: Import and export both platforms
         timeout-minutes: 35
         run: |
@@ -87,7 +114,7 @@ jobs:
           test -s godot/audio/menu_song.mp3
           test -s godot/audio/adventure_song_1.mp3
           start_import=$SECONDS
-          echo '::notice::GODOT_CI_IMPORT_BEGIN (15-minute limit)'
+          echo '::notice::GODOT_CI_IMPORT_BEGIN (15-minute limit, cache: ${{ steps.import-cache.outputs.cache-matched-key || 'none' }})'
           timeout -k 30s 900s godot --headless --path godot --editor --import
           echo "::notice::GODOT_CI_IMPORT_OK seconds=$((SECONDS-start_import))"
           start_tests=$SECONDS
@@ -121,6 +148,15 @@ jobs:
           run_godot tests/story_v285_preflight_cli.gd
           run_godot tests/story_v285_portal_smoke_cli.gd
           echo '::notice::GODOT_CI_CURRENT_BASELINE_OK'
+      - name: Save Godot import cache
+        if: steps.import-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            godot/.godot
+            godot/**/*.import
+            !godot/mobile_textures/**/*.import
+          key: ${{ steps.import-key.outputs.key }}
       - name: Export downloadable content packs and compact installers
         env:
           GH_TOKEN: ${{ github.token }}
