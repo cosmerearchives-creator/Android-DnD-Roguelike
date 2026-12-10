@@ -145,6 +145,32 @@ func _select_combat_action(id:String)->void:
 	game._update_active_attack_display()
 	game._show_combat_notice("Selected: "+id)
 
+var quick_picker:Control
+
+func open_quick_actions()->void:
+	if is_instance_valid(quick_picker) or is_instance_valid(game.targeting_overlay) or game.get_tree().paused:return
+	game.stick=Vector2.ZERO
+	game.hud.set_process_input(false)
+	quick_picker=preload("res://quick_action_picker.gd").new()
+	quick_picker.configure(_action_definitions(),active_combat_action)
+	quick_picker.picked.connect(func(id:String):
+		close_quick_actions()
+		_select_combat_action(id))
+	quick_picker.closed.connect(close_quick_actions)
+	game.hud.get_parent().add_child(quick_picker)
+	game.get_tree().paused=true
+
+func close_quick_actions()->void:
+	if not is_instance_valid(quick_picker):return
+	quick_picker.queue_free()
+	quick_picker=null
+	game.get_tree().paused=false
+	# The finger that was steering may have lifted while input was off.
+	game.hud.finger=-1
+	game.hud.stick=Vector2.ZERO
+	game.hud.set_process_input(true)
+	game.hud.queue_redraw()
+
 func _execute_active_action()->void:
 	if not game.pc_mode:
 		# The phone attack button uses the action chosen on the Actions page,
@@ -194,6 +220,8 @@ func _execute_action_direct(id:String)->void:
 				var target:CharacterBody3D=game._selected_enemy(15.0*game.FOOT)
 				var direction=game._spell_direction(target.global_position) if is_instance_valid(target) else Vector2.ZERO
 				game._cast_class_spell(id,"",direction)
+			elif id=="Magic Missile" and not game.pc_mode:
+				_launch_magic_missile()
 			elif id in ["Shield","Magic Missile","Bane","Acid Splash","Create or Destroy Water","Thaumaturgy","Chromatic Orb","Command"]:
 				# Reuse existing resolver/choice dialogs rather than bypassing
 				# spell-specific mechanics or material requirements.
@@ -208,6 +236,17 @@ func _execute_action_direct(id:String)->void:
 			else:
 				game._cast_class_spell(id)
 
+## Phone attack button: every dart flies at the current target, no pop-up.
+func _launch_magic_missile()->void:
+	var blocker:String=game._cast_blocker("Magic Missile")
+	var target:CharacterBody3D=game._selected_enemy(120.0*game.FOOT)
+	if blocker!="" or not is_instance_valid(target):
+		game._show_combat_notice(blocker if blocker!="" else "Magic Missile: no visible target in range")
+		return
+	game.missile_targets.clear()
+	for dart in 2+maxi(1,game._spell_slot_level("Magic Missile")):
+		game._assign_magic_missile(target)
+
 func hud_action(name: String):
 	if name=="Mute":
 		ForestLoading.toggle_mute()
@@ -220,7 +259,10 @@ func hud_action(name: String):
 	if name == "Menu":
 		_set_pause_visible(not (_pc_pause.visible if game.pc_mode and is_instance_valid(_pc_pause) else game.menu_panel.visible))
 	elif name == "Attack": _execute_active_action()
-	elif name == "Active Attack": _execute_active_action()
+	elif name == "Active Attack":
+		# On a phone this icon switches actions; the Attack button uses them.
+		if game.pc_mode:_execute_active_action()
+		else:open_quick_actions()
 	elif name == "Abilities":
 		if game.pending_ground_spell!="":game._cancel_ground_spell()
 		game._open_general_abilities()

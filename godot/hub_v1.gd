@@ -10,10 +10,10 @@ const METAL=Color("#42464d")
 const MINOTAUR_PATH="res://assets/hub_v1/minotaur_replacement_20261207.glb"
 const WORKSHOP_PATH="res://assets/hub_v1/workshop.glb"
 const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
-const HOUSE_PATH="res://assets/hub_v1/house.glb"
 const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 const VAE_IDLE=preload("res://vae_idle.gd")
+const GENERATED_HOUSE=preload("res://generated_house.gd")
 const ELF_PATH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
 const GNOME_PATH="res://assets/origin_preview_local/unknown_gnome_source.glb"
 const SHIFTER_SOURCE_PATH="res://assets/origin_preview_local/unknown_shifter_source.glb"
@@ -70,7 +70,7 @@ var stream_max_groups:int=1
 # 8 m beyond the view distance, so the short wait is out of sight. No
 # read-ahead past that radius: at the 20 m setting the spawn point is only
 # 1 m outside the blacksmith's radius and must not hold its files.
-const STREAM_GROUP_PATHS:={"blacksmith":[WORKSHOP_PATH,HOUSE_PATH,MINOTAUR_PATH],"merchant":[MERCHANT_HOUSE_PATH]}
+const STREAM_GROUP_PATHS:={"blacksmith":[WORKSHOP_PATH,MINOTAUR_PATH],"merchant":[MERCHANT_HOUSE_PATH]}
 var _stream_requested:Dictionary={}
 
 func configure_stream_distance(distance:float)->void:
@@ -290,12 +290,12 @@ func _buildings()->void:
     add_child(workshop)
     # Match the rotated workshop back wall; avoid blocking the open workshop entrance.
     _static_box(self,"WorkshopBackWallCollider",Vector3(29,1.5,-12.4),Vector3(5.55,3.0,0.27))
-    var home:Node3D=(load(HOUSE_PATH) as PackedScene).instantiate() as Node3D
+    # Cottage generated in code. The supplied house.glb stays in assets/hub_v1
+    # as an untouched backup but is no longer placed.
+    var home:Node3D=GENERATED_HOUSE.create()
     home.name="BlacksmithHouse"
     home.position=Vector3(29,0,11.5)
-    home.rotation_degrees.y=-90
-    # The supplied house gains two metres over its original 4.6m widest span.
-    home.scale=Vector3.ONE*(6.6/4.6)
+    home.rotation_degrees.y=180 # door faces the path
     add_child(home)
     _static_box(self,"BlacksmithHouseCollider",Vector3(29,2.30,11.5),Vector3(6.386,4.591,5.954))
 
@@ -352,7 +352,7 @@ func _blacksmith()->void:
 func _elf_staff()->void:
     elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D
     elf_actor.name="VaelithAstralElf"
-    elf_actor.position=Vector3(3.5,0,1.5) # clear of the portal's stone base
+    elf_actor.position=Vector3(3.5,0,5.0) # clear of the portal's stone base
     elf_actor.rotation_degrees.y=-105 # looks toward the town centre
     add_child(elf_actor)
     var skeleton:=_find_skinned_rig(elf_actor)
@@ -370,7 +370,7 @@ func _portal_and_bounty()->void:
     # stay in assets/hub_v1 as untouched backups but are no longer placed.
     var portal:Node3D=LANDMARKS.create("portal",not OS.has_feature("android"))
     portal.name="ArcanePortalNearVaelith"
-    portal.position=Vector3(8.5,0,1.5)
+    portal.position=Vector3(8.5,0,5.0) # stone base stays off the dirt path
     portal.rotation_degrees.y=180.0 # front, and the pedestal, face -Z
     add_child(portal)
     portal_off_model=portal.get_node("PortalOffState") as Node3D
@@ -399,7 +399,7 @@ func _portal_and_bounty()->void:
     # Matching notice shrine; its notices face the same way as the portal (-Z).
     var board:Node3D=LANDMARKS.create("bounty_board",not OS.has_feature("android"))
     board.name="BountyBoardCartographersShrine"
-    board.position=Vector3(1.1,0,3.45)
+    board.position=Vector3(1.1,0,6.95)
     board.rotation_degrees.y=180.0
     add_child(board)
     _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.2,2.5,0.9))

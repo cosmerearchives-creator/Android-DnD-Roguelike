@@ -190,7 +190,7 @@ func _select_book_spell(spell: String) -> void:
 	_dispatch_book_spell(spell)
 
 func _dispatch_book_spell(spell: String) -> void:
-	if spell in ["Magic Missile", "Bane", "Chromatic Orb", "Command", "Create or Destroy Water", "Thaumaturgy", "Acid Splash"] and not game._abilities_popup.visible:
+	if spell in ["Magic Missile", "Bane", "Chromatic Orb", "Command", "Create or Destroy Water", "Thaumaturgy"] and not game._abilities_popup.visible:
 		game._abilities_popup.popup_centered()
 	match spell:
 		"Magic Missile": game._begin_magic_missile()

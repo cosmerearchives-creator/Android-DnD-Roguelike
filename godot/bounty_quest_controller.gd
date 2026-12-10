@@ -9,7 +9,7 @@ const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
 # In front of the portal platform, facing the ring.
-const LANDING=Vector3(8.5,0,-3.9)
+const LANDING=Vector3(8.5,0,-0.4)
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 var game:Node3D
 var state:Dictionary={}

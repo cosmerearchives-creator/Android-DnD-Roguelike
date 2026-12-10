@@ -21,30 +21,24 @@ func _magic_missile_targets(range_ft:float=120.0)->Array[CharacterBody3D]:
 func _acid_target_eligible(target:CharacterBody3D)->bool:
 	return game.enemies.target_is_alive(target) and game.enemies.flat_distance(game.player.global_position,target.global_position)<=60.0*game.FOOT and game._player_can_see(target)
 
+## Launches at once: the current target, plus the closest second creature
+## standing within 5 feet of it, as the cantrip allows.
 func _begin_acid_splash()->void:
+	var blocker:String=game._cast_blocker("Acid Splash")
 	var first=game._selected_enemy(60.0*game.FOOT)
-	if not _acid_target_eligible(first):return
-	for child in game._abilities_list.get_children():
-		game._abilities_list.remove_child(child)
-		child.queue_free()
-	var solo=Button.new()
-	solo.text="Cast at selected target"
-	solo.pressed.connect(_cast_acid_splash.bind(first,null))
-	game._abilities_list.add_child(solo)
-	var index=0
+	if blocker!="" or not is_instance_valid(first) or not _acid_target_eligible(first):
+		game._show_combat_notice(blocker if blocker!="" else "Acid Splash: no visible target within 60 feet")
+		return
+	var second:CharacterBody3D=null
+	var nearest:float=5.0*game.FOOT
 	for mob in game.enemies.mobs:
-		var second:CharacterBody3D=mob.body
-		if first==second or not _acid_target_eligible(second):continue
-		if first.global_position.distance_to(second.global_position)>5.0*game.FOOT:continue
-		index+=1
-		var pair=Button.new()
-		pair.text="Also target %s %d" % [str(mob.kind),index]
-		pair.pressed.connect(_cast_acid_splash.bind(first,second))
-		game._abilities_list.add_child(pair)
-	var cancel=Button.new()
-	cancel.text="Cancel"
-	cancel.pressed.connect(game._open_class_spells)
-	game._abilities_list.add_child(cancel)
+		var other:CharacterBody3D=mob.body
+		if first==other or not _acid_target_eligible(other) or not game._can_attack_target(other):continue
+		var gap:float=first.global_position.distance_to(other.global_position)
+		if gap<=nearest:
+			second=other
+			nearest=gap
+	_cast_acid_splash(first,second)
 
 func _cast_acid_splash(first:CharacterBody3D,second:CharacterBody3D)->void:
 	if game._cast_blocker("Acid Splash")!="" or not _acid_target_eligible(first) or not game._can_attack_target(first):return

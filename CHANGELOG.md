@@ -9,6 +9,14 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Phone combat controls, generated cottage
+
+- Tactical Strike on phones: drag to look around and turn without moving; tap to pick a target. Hint, Cancel and STRIKE no longer overlap other readouts.
+- Phones: the action icon above the health bar (now labelled CHANGE) opens a large named action picker. One tap switches; attacks are listed first.
+- Acid Splash casts immediately at the current target, and also hits the nearest second creature within 5 feet of it. Magic Missile from the phone attack button sends all darts at the current target.
+- Hub portal, pedestal and bounty board moved back off the dirt path.
+- The house at the end of the path is now a cottage generated in code (`generated_house.gd`). The supplied `house.glb` is kept unchanged.
+
 ## Unreleased — 2026-12-10 — No more unnecessary content-pack downloads
 
 - v0.3.308 and v0.3.309 each re-published the ~400 MB character pack although no art changed: one extracted texture was not rewritten during the v0.3.308 build.

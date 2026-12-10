@@ -20,6 +20,11 @@ var hint:Label
 var confirm_button:Button
 var action_picker:OptionButton
 var cancel_button:Button
+# Phone: one finger either drags to look around or taps to pick a target.
+const TAP_SLOP:=16.0
+var _look_finger:int=-1
+var _look_from:Vector2
+var _looking:bool=false
 
 func begin(world:Node3D,action:String,mode:String,range_feet:float=60.0,area:bool=false)->void:
 	game=world
@@ -84,6 +89,17 @@ func _configure_mobile_controls()->void:
 	confirm_button.position=rect.position
 	confirm_button.size=rect.size
 	confirm_button.text="STRIKE"
+	# Solid, so the Tactical Strike button underneath does not show through.
+	for state in ["normal","hover","pressed","disabled"]:
+		var fill:=StyleBoxFlat.new()
+		fill.bg_color=Color("#262020") if state=="disabled" else Color("#7a2f22")
+		fill.border_color=Color("#c8a57f")
+		fill.set_border_width_all(3)
+		fill.set_corner_radius_all(10)
+		confirm_button.add_theme_stylebox_override(state,fill)
+	confirm_button.add_theme_font_size_override("font_size",28)
+	var banner:=hint.get_parent() as Control
+	banner.position=Vector2(get_viewport_rect().size.x*0.5-225.0,126.0)
 	action_picker.visible=true
 	action_picker.position=Vector2(get_viewport_rect().size.x*0.5-153.0,68.0)
 	action_picker.custom_minimum_size=Vector2(306.0,50.0)
@@ -101,7 +117,7 @@ func _configure_mobile_controls()->void:
 		action_picker.select(maxi(0,chosen))
 		if chosen<0:_mobile_action_changed(0)
 	cancel_button.visible=true
-	cancel_button.position=Vector2(get_viewport_rect().size.x-176.0,80.0)
+	cancel_button.position=Vector2(get_viewport_rect().size.x-176.0,126.0)
 	cancel_button.size=Vector2(148.0,48.0)
 
 func _mobile_action_changed(index:int)->void:
@@ -125,7 +141,7 @@ func _mobile_action_changed(index:int)->void:
 func _set_hint()->void:
 	if is_instance_valid(hint):
 		if target_mode=="Mobile":
-			hint.text="TACTICAL STRIKE: choose action and tap a target or ground"
+			hint.text="TACTICAL STRIKE: drag to look, tap a target, then STRIKE"
 		elif target_mode in ["Hold","QT"]:
 			hint.text=selected_action+"  |  Release to cast  |  Esc cancels"
 		else:
@@ -190,13 +206,21 @@ func _preview(position:Vector2)->void:
 
 func _gui_input(event:InputEvent)->void:
 	if target_mode=="Mobile":
-		if event is InputEventScreenTouch and event.pressed:
-			if not _touch_is_on_controls(event.position):_preview(event.position)
+		if event is InputEventScreenTouch:
+			if event.pressed and _look_finger<0 and not _touch_is_on_controls(event.position):
+				_look_finger=event.index
+				_look_from=event.position
+				_looking=false
+			elif not event.pressed and event.index==_look_finger:
+				_look_finger=-1
+				if not _looking:_preview(event.position)
 			accept_event()
 		elif event is InputEventScreenDrag:
-			if not _touch_is_on_controls(event.position):_preview(event.position)
+			if event.index==_look_finger:
+				if not _looking and event.position.distance_to(_look_from)>TAP_SLOP:_looking=true
+				if _looking:look(event.relative)
 			accept_event()
-		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
 			if not _touch_is_on_controls(event.position):_preview(event.position)
 			accept_event()
 		return
@@ -217,6 +241,22 @@ func _gui_input(event:InputEvent)->void:
 		elif event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
 			_cancel()
 			accept_event()
+
+## Turn the view and the character while time is stopped. No movement.
+func look(drag:Vector2)->void:
+	if not is_instance_valid(game) or not is_instance_valid(game.camera):return
+	var turn:float=-drag.x*game.MOUSE_SENSITIVITY
+	if game.first_person:
+		game.camera_yaw+=turn
+		game.camera_pitch=clampf(game.camera_pitch+drag.y*game.MOUSE_SENSITIVITY,deg_to_rad(-75),deg_to_rad(85))
+		game.player.rotation.y=game.camera_yaw+PI
+	else:
+		game.yaw+=turn
+		game.player.rotation.y+=turn
+	game.player_camera.update_camera()
+	# Closing targeting restores the camera: keep the direction now faced.
+	game.tactical_camera_restore=game.camera.global_transform
+	queue_redraw()
 
 func _touch_is_on_controls(position:Vector2)->bool:
 	return (is_instance_valid(confirm_button) and confirm_button.get_global_rect().has_point(position)) or (is_instance_valid(action_picker) and action_picker.get_global_rect().has_point(position)) or (is_instance_valid(cancel_button) and cancel_button.get_global_rect().has_point(position))

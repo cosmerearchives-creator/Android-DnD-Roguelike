@@ -54,7 +54,7 @@ func _test()->void:
         _fail("Vaelith's existing bone-mapped Shifter idle not active");return
     var workshop=hub.get_node_or_null("BlacksmithWorkshop") as Node3D
     var house=hub.get_node_or_null("BlacksmithHouse") as Node3D
-    if absf(workshop.scale.x-1.5)>0.0001 or absf(house.scale.x-(6.6/4.6))>0.0001:
+    if absf(workshop.scale.x-1.5)>0.0001 or house.get_node_or_null("HouseStructure")==null:
         _fail("Blacksmith building uniform size changes missing");return
     if hub.hub_camera==null or hub.get_node_or_null("HubUI")==null:
         _fail("Navigation missing");return

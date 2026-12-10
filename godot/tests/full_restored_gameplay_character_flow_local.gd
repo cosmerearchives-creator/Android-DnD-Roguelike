@@ -120,7 +120,7 @@ func _run()->void:
         _fail("Monk starts with a weapon or shared staff ownership is missing");return
     var shop:Node3D=terrain.get_node_or_null("BlacksmithWorkshop") as Node3D
     var home:Node3D=terrain.get_node_or_null("BlacksmithHouse") as Node3D
-    if shop==null or home==null or absf(shop.scale.x-1.5)>0.001 or absf(home.scale.x-(6.6/4.6))>0.001:
+    if shop==null or home==null or absf(shop.scale.x-1.5)>0.001 or home.get_node_or_null("HouseStructure")==null:
         _fail("Hub structures missing +1m/+2m uniform enlargement");return
     var vae:Node3D=terrain.get_node_or_null("VaelithAstralElf") as Node3D
     var vae_anim:=vae.find_child("AnimationPlayer",true,false) as AnimationPlayer if vae!=null else null

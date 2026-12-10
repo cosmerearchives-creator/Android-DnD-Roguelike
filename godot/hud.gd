@@ -254,16 +254,22 @@ func _draw_shared_hud() -> void:
 	if pc_mode: buttons={}
 	for index in 4:
 		var r:=Rect2(cursor,icon_y,widths[index],icon_h)
+		# The phone's action switcher is taller and wider, easy to hit.
+		if index==0 and not pc_mode:r=Rect2(cursor-52*s,icon_y-62*s,122*s,icon_h+62*s)
 		_minimal_plate(r,10*s)
 		match index:
 			0:
 				var art:Texture2D=primary_icon()
+				var art_box:=Rect2(r.position+Vector2(12*s,2*s),Vector2(46*s,39*s))
+				if not pc_mode:
+					art_box=Rect2(r.position+Vector2(29*s,8*s),Vector2(64*s,60*s))
+					_minimal_text("CHANGE",Rect2(r.position+Vector2(0,72*s),Vector2(r.size.x,28*s)),20*s,GOLD)
 				if art!=null:
-					draw_texture_rect(art,Rect2(r.position+Vector2(12*s,2*s),Vector2(46*s,39*s)),false)
+					draw_texture_rect(art,art_box,false)
 				elif primary_action in ["Sacred Flame","Fire Bolt","Guiding Bolt","Burning Hands"]:
-					_draw_flame_icon(r.get_center(),23*s)
+					_draw_flame_icon(art_box.get_center(),23*s)
 				else:
-					_minimal_text("✦",r,31*s)
+					_minimal_text("✦",art_box,31*s)
 				buttons["Active Attack"]=r
 			1:
 				draw_circle(r.position+Vector2(28*s,21.5*s),11*s,Color("#eee5d0"))
@@ -276,7 +282,7 @@ func _draw_shared_hud() -> void:
 				_draw_run_icon(r.get_center(),22*s)
 		cursor+=widths[index]+gaps
 	if not combat_notice.is_empty():
-		var notice_rect:=Rect2((w-480*s)*0.5,icon_y-54*s,480*s,38*s)
+		var notice_rect:=Rect2((w-480*s)*0.5,icon_y-(54 if pc_mode else 108)*s,480*s,38*s)
 		_minimal_text(combat_notice,notice_rect,20*s,Color("#efdcb8"))
 
 func _input(event):
