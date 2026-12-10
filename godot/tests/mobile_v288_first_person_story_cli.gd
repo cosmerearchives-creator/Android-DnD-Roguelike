@@ -32,24 +32,19 @@ func _run()->void:
     await process_frame
     if scene.portrait_model==null or scene.portrait_camera==null:
         fail("Vae portrait unavailable");return
-    # Her source rig faces +X, not the +Z implied by a zero yaw. Check the
-    # actual forward vector against the camera, rather than a bare angle.
-    var source_forward:Vector3=scene.portrait_model.global_basis*Vector3.RIGHT
-    var toward_camera:Vector3=scene.portrait_camera.global_position-scene.portrait_model.global_position
-    source_forward.y=0.0
-    toward_camera.y=0.0
-    if source_forward.normalized().dot(toward_camera.normalized())<0.7:
-        fail("Vae's real source forward axis is not facing the cinematic camera");return
     var animation=scene.portrait_model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if animation==null or animation.current_animation!="origin_retarget/Idle_10":
-        fail("Vae not using Idle_10");return
+    if animation==null or animation.current_animation!="vae/Idle":
+        fail("Vae not using her standing idle");return
     animation.seek(1.0,true)
-    source_forward=scene.portrait_model.global_basis*Vector3.RIGHT
-    source_forward.y=0.0
-    toward_camera=scene.portrait_camera.global_position-scene.portrait_model.global_position
+    # Check where her face actually points once posed, not a bare yaw angle.
+    var rig:=scene.portrait_model.find_child("Skeleton3D",true,false) as Skeleton3D
+    var face:Vector3=rig.to_global(rig.get_bone_global_pose(rig.find_bone("headfront")).origin) \
+        -rig.to_global(rig.get_bone_global_pose(rig.find_bone("mixamorig_Head")).origin)
+    var toward_camera:Vector3=scene.portrait_camera.global_position-scene.portrait_model.global_position
+    face.y=0.0
     toward_camera.y=0.0
-    if source_forward.normalized().dot(toward_camera.normalized())<0.7:
-        fail("Idle_10 no longer faces the cinematic camera");return
+    if face.normalized().dot(toward_camera.normalized())<0.7:
+        fail("Vae is not facing the cinematic camera");return
     for i in scene.dialogue.size():scene._advance()
     await process_frame
     if change_scene_to_file("res://world_hub.tscn")!=OK:fail("hub scene unavailable");return
@@ -80,5 +75,5 @@ func _run()->void:
     world.player_camera.update_camera()
     if world.first_person or world.camera.projection!=Camera3D.PROJECTION_ORTHOGONAL:
         fail("third-person mode failed to restore");return
-    print("MOBILE_V288_OK new_game_day1 story_reset vae_face_idle10 first_person_touch_toggle")
+    print("MOBILE_V288_OK new_game_day1 story_reset vae_face_idle first_person_touch_toggle")
     quit(0)

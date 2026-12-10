@@ -2,8 +2,7 @@ extends CanvasLayer
 ## First-person consciousness is addressed by human-form Vae. Story scenes
 ## run on a high-priority overlay while gameplay remains fully paused.
 const VAELITH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
-const SHIFTER="res://assets/origin_preview_local/unknown_shifter_source.glb"
-const RETARGET=preload("res://origin_idle_retarget.gd")
+const VAE_IDLE=preload("res://vae_idle.gd")
 const GOLD=Color("#d2ae74")
 var dialogue:Array[String]=[]
 var ending:Callable
@@ -118,10 +117,7 @@ func _create_vae_portrait()->void:
 	portrait_model=(load(VAELITH) as PackedScene).instantiate() as Node3D
 	portrait_model.name="ExistingHumanFormVae"
 	view.add_child(portrait_model)
-	# The original Vae GLB faces toward local +X, not +Z. Eight GPU-rendered
-	# angle samples confirm -90 degrees brings her face toward the +Z camera.
-	# Keep the rotation on the scene root so Idle_10 and the original rig stay intact.
-	portrait_model.rotation_degrees.y=-90.0
+	# Vae's idle keeps the rig's rest facing, +Z, toward the portrait camera.
 	var head:=Vector3(0,1.6,0)
 	var skeleton:=portrait_model.find_child("Skeleton3D",true,false) as Skeleton3D
 	if skeleton!=null:
@@ -131,13 +127,7 @@ func _create_vae_portrait()->void:
 				var position:Vector3=skeleton.to_global(skeleton.get_bone_global_pose(i).origin)
 				if position.y>0.5 and position.y<3.5:head=position
 				break
-	var shifter:Node3D=(load(SHIFTER) as PackedScene).instantiate()
-	view.add_child(shifter)
-	var report:Dictionary=RETARGET.install(portrait_model,shifter)
-	shifter.queue_free()
-	if bool(report.get("ok",false)):
-		var anim:=portrait_model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-		if anim!=null and anim.has_animation("origin_retarget/Idle_10"):anim.play("origin_retarget/Idle_10")
+	VAE_IDLE.install(portrait_model)
 	portrait_camera=Camera3D.new()
 	portrait_camera.name="StoryPortraitCamera"
 	portrait_camera.current=true

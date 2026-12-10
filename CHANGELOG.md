@@ -11,6 +11,7 @@
 
 ## Unreleased — 2026-12-10 — Phone inventory close button; hub portal facing
 
+- Vae has a new relaxed standing idle in the hub and cutscenes (`vae_idle.gd`, generated on her own rig), replacing the crouched stance borrowed from the Shifter.
 - Phones had no way to leave the inventory: added a × button, and the FPS box hides while the inventory is open.
 - Turned the hub portal, its pedestal and the bounty board to face the other way; the return landing spot moved to the new front. Standing between Vaelith and the pedestal now picks whichever is closer.
 

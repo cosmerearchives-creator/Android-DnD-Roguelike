@@ -13,8 +13,8 @@ const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const HOUSE_PATH="res://assets/hub_v1/house.glb"
 const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
+const VAE_IDLE=preload("res://vae_idle.gd")
 const ELF_PATH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
-const IDLE_RETARGET=preload("res://origin_idle_retarget.gd")
 const GNOME_PATH="res://assets/origin_preview_local/unknown_gnome_source.glb"
 const SHIFTER_SOURCE_PATH="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const SHARED_GRASS=preload("res://shared_hub_grass_material.gd")
@@ -353,33 +353,16 @@ func _elf_staff()->void:
     elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D
     elf_actor.name="VaelithAstralElf"
     elf_actor.position=Vector3(3.5,0,1.5) # clear of the portal's stone base
-    elf_actor.rotation_degrees.y=165
+    elf_actor.rotation_degrees.y=-105 # looks toward the town centre
     add_child(elf_actor)
     var skeleton:=_find_skinned_rig(elf_actor)
     if skeleton==null:
         push_error("HUB_ASSET_GATE: Elf source skeleton missing")
         return
-    var animator:=elf_actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if animator==null or skeleton.get_bone_count()!=28:
-        push_error("HUB_ASSET_GATE: Vaelith original 28-bone rig or animator missing")
+    if not VAE_IDLE.install(elf_actor):
+        push_error("HUB_ASSET_GATE: Vaelith idle could not be built")
         return
-    # Vaelith's supplied GLB has Running/Walking/Skating, no source idle.
-    # Use the already-authorized 28-bone rest-aware source Shifter retarget,
-    # preserving all supplied 28 bones and Vae's original source animations.
-    var idle_reference:Node3D=(load(SHIFTER_SOURCE_PATH) as PackedScene).instantiate() as Node3D
-    idle_reference.name="TemporaryShifterIdleReference"
-    add_child(idle_reference)
-    var report:Dictionary=IDLE_RETARGET.install(elf_actor,idle_reference)
-    idle_reference.free()
-    if not bool(report.get("ok",false)) or not animator.has_animation("origin_retarget/Idle_10"):
-        push_error("HUB_ASSET_GATE: Vaelith original-source idle retarget failed "+str(report))
-        return
-    for mapped in report.get("reports",[]):
-        if not mapped.get("unmapped_track_bones",[]).is_empty():
-            push_error("HUB_ASSET_GATE: Vaelith idle source bone map incomplete")
-            return
-    animator.play("origin_retarget/Idle_10")
-    print("HUB_VAELITH_ORIGINAL_IDLE_RETARGET_OK bones=",skeleton.get_bone_count())
+    print("HUB_VAELITH_IDLE_OK bones=",skeleton.get_bone_count())
 
 func _portal_and_bounty()->void:
     # Generated portal in the Eclipsed Wilds style (stone plinth, basalt
