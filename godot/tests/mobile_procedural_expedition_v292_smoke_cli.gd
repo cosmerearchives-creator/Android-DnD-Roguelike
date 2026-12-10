@@ -48,7 +48,9 @@ func _run()->void:
         fail("unbounded mobile terrain chunks: "+str(layers.size()));return
     var before:int=expedition.generated_count
     world.player.global_position=Vector3(110,10,110)
-    for i in 15:await process_frame
+    # Sectors are generated on worker threads; wait in time, not frames.
+    var deadline:int=Time.get_ticks_msec()+10000
+    while expedition.generated_count<=before and Time.get_ticks_msec()<deadline:await process_frame
     if expedition.generated_count<=before or expedition.chunks.size()>49:
         fail("mobile terrain streaming failed or exceeded budget");return
     # Quick sight-seeing jumps must not accumulate distant GLB scenes,

@@ -8,6 +8,13 @@ func _fail(reason:String)->void:
     quit(1)
 func _frames(n:int)->void:
     for i in n:await process_frame
+# Streamed groups load their source files in the background, so keep
+# updating until no read is outstanding (or ~15 s pass).
+func _settle(target:Node)->void:
+    for i in 900:
+        target._stream_distant_hub()
+        await process_frame
+        if i>=3 and target._stream_requested.is_empty():return
 func _run()->void:
     if OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")!="1":
         _fail("isolated mobile streaming switch not enabled")
@@ -43,27 +50,18 @@ func _run()->void:
     var initial_mb=roundi(OS.get_static_memory_usage()/1048576.0)
     print("WORLD_HUB_STREAM_INITIAL_MB=",initial_mb)
     world.player.global_position=Vector3(29,0,-4)
-    scenery._stream_distant_hub()
-    await _frames(2)
-    scenery._stream_distant_hub()
-    await _frames(2)
+    await _settle(scenery)
     if scenery.get_node_or_null("BlacksmithWorkshop")==null or scenery.hammer!=null or scenery.blacksmith_rig==null:
         _fail("native blacksmith zone failed")
         return
     print("WORLD_HUB_STREAM_BLACKSMITH_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     world.player.global_position=Vector3(-29,0,-7)
-    scenery._stream_distant_hub()
-    await _frames(2)
-    scenery._stream_distant_hub()
-    await _frames(2)
+    await _settle(scenery)
     if scenery.get_node_or_null("BlacksmithWorkshop")!=null or scenery.get_node_or_null("MerchantHouse")==null:
         _fail("native merchant load or blacksmith unload failed")
         return
     world.player.global_position=Vector3(-8,0,29)
-    scenery._stream_distant_hub()
-    await _frames(2)
-    scenery._stream_distant_hub()
-    await _frames(2)
+    await _settle(scenery)
     # The entire former livestock farm was removed; approaching its old
     # coordinates must never instantiate cows, fences, hay or farm ground.
     if scenery.get_node_or_null("CattleFarmland")!=null or scenery.get_node_or_null("MerchantHouse")!=null:
@@ -74,10 +72,7 @@ func _run()->void:
         return
     print("WORLD_HUB_STREAM_FARM_REMOVED_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     world.player.global_position=Vector3.ZERO
-    scenery._stream_distant_hub()
-    await _frames(2)
-    scenery._stream_distant_hub()
-    await _frames(2)
+    await _settle(scenery)
     if scenery.get_node_or_null("CattleFarmland")!=null:
         _fail("removed farm reappeared after returning to spawn")
         return

@@ -78,7 +78,7 @@ func _run()->void:
     realm._update_chunk_queue(true)
     for i in 200:
         await process_frame
-        if realm.scenery_collider_queue.is_empty() and realm.queue.is_empty():break
+        if realm.scenery_collider_queue.is_empty() and realm.queue.is_empty() and realm.pending.is_empty():break
     for key in realm.chunks.keys():
         var has:bool=realm.chunks[key].get_node_or_null("SceneryCollider")!=null
         if has!=realm._wants_scenery_collider(key):

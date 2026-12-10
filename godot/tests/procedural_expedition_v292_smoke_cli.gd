@@ -34,7 +34,9 @@ func _run()->void:
         _fail("first generated viewpoint not reached");return
     var before:int=int(report.resident_chunks)
     world.player.global_position=Vector3(160,preload("res://procedural_expedition_data.gd").height_at(160,160)+1.5,160)
-    for i in 20:await process_frame
+    # Sectors are generated on worker threads; wait in time, not frames.
+    var deadline:int=Time.get_ticks_msec()+10000
+    while int(terrain.report().created_chunks)<=before and Time.get_ticks_msec()<deadline:await process_frame
     var after:Dictionary=terrain.report()
     if int(after.created_chunks)<=before:
         _fail("streaming failed when player walked away");return

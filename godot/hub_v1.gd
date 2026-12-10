@@ -65,6 +65,13 @@ const DRAW_DISTANCE=preload("res://draw_distance_settings.gd")
 var stream_load_radius:float=STREAM_IN_RADIUS
 var stream_unload_radius:float=STREAM_OUT_RADIUS
 var stream_max_groups:int=1
+# Source files of each streamed group are read on a background thread once
+# the group is wanted; it enters the tree when they are ready. Groups load
+# 8 m beyond the view distance, so the short wait is out of sight. No
+# read-ahead past that radius: at the 20 m setting the spawn point is only
+# 1 m outside the blacksmith's radius and must not hold its files.
+const STREAM_GROUP_PATHS:={"blacksmith":[WORKSHOP_PATH,HOUSE_PATH,MINOTAUR_PATH],"merchant":[MERCHANT_HOUSE_PATH]}
+var _stream_requested:Dictionary={}
 
 func configure_stream_distance(distance:float)->void:
     # Keep original source assets: change when groups enter the tree, not
@@ -577,6 +584,38 @@ func _release_distant_group(names:Array[String])->void:
             remove_child(node)
             node.queue_free()
 
+func _drop_abandoned_loads(desired:Array[String])->void:
+    # A group the player walked away from before its files finished: take
+    # and discard them once done, so they are not held in memory.
+    for path in _stream_requested.keys():
+        if desired.has(_stream_requested[path]):continue
+        var status:int=ResourceLoader.load_threaded_get_status(path)
+        if status!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+            if status==ResourceLoader.THREAD_LOAD_LOADED:ResourceLoader.load_threaded_get(path)
+            _stream_requested.erase(path)
+
+## Returns the group's loaded source scenes (held so the following load()
+## calls hit the cache), or an empty array while they are still loading.
+func _take_stream_group(id:String)->Array:
+    var waiting:bool=false
+    for path in STREAM_GROUP_PATHS[id]:
+        if _stream_requested.has(path):
+            if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:waiting=true
+        elif not ResourceLoader.has_cached(path):
+            if ResourceLoader.load_threaded_request(path)==OK:
+                _stream_requested[path]=id
+                waiting=true
+    if waiting:return []
+    var held:Array=[]
+    for path in STREAM_GROUP_PATHS[id]:
+        var res:Resource=null
+        if _stream_requested.has(path):
+            if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_LOADED:
+                res=ResourceLoader.load_threaded_get(path)
+            _stream_requested.erase(path)
+        held.append(res if res!=null else load(path))
+    return held
+
 func _stream_distant_hub()->void:
     if not is_instance_valid(stream_target):
         return
@@ -604,15 +643,20 @@ func _stream_distant_hub()->void:
     # opening another group's high-resolution source textures.
     if released_previous_group:
         return
+    _drop_abandoned_loads(desired)
     # At most one distant group enters the tree per update, reducing peak
     # decoded texture and mesh allocations without changing source fidelity.
     if not _blacksmith_loaded and desired.has("blacksmith"):
+        var held:Array=_take_stream_group("blacksmith")
+        if held.is_empty():return
         _buildings()
         _blacksmith()
         _blacksmith_loaded=true
         print("HUB_MOBILE_LOAD blacksmith static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))
         return
     if not _merchant_loaded and desired.has("merchant"):
+        var held:Array=_take_stream_group("merchant")
+        if held.is_empty():return
         _merchant_house()
         _merchant_loaded=true
         print("HUB_MOBILE_LOAD merchant static_mb=",roundi(OS.get_static_memory_usage()/1048576.0))

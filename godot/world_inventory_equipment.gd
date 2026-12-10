@@ -132,17 +132,17 @@ func toggle_inventory(tab: String = "") -> void:
 	overlay.set_model(str(game.player_character.get("origin_id",game._origin_visual_id())))
 	overlay.set_goblin_kills(game.quest_goblin_kills)
 	overlay.set_character_summary(_character_sheet_summary())
-	if game.pc_mode:
-		overlay.set_action_data(game._action_definitions(),str(game.action_preferences.owner),game.active_combat_action)
-		overlay.action_selected.connect(func(id:String):
-			game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
-			game._select_combat_action(id))
-		overlay.shortcut_assigned.connect(func(_id:String,_digit:int):
-			game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
-			game._update_active_attack_display())
-		overlay.casting_mode_changed.connect(func(_id:String,_mode:String):
-			game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
-			game._update_active_attack_display())
+	# Phones and PC share the same unlocked Actions / Bonus Actions list.
+	overlay.set_action_data(game._action_definitions(),str(game.action_preferences.owner),game.active_combat_action)
+	overlay.action_selected.connect(func(id:String):
+		game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
+		game._select_combat_action(id))
+	overlay.shortcut_assigned.connect(func(_id:String,_digit:int):
+		game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
+		game._update_active_attack_display())
+	overlay.casting_mode_changed.connect(func(_id:String,_mode:String):
+		game.action_preferences=game.ACTION_PREFERENCES.new(game.action_preferences.owner)
+		game._update_active_attack_display())
 	if tab != "": overlay._select_tab(tab)
 	overlay.closed.connect(_inventory_closed)
 	game._sync_pc_mouse_mode()

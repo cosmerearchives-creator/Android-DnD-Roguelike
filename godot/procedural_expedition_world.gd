@@ -44,6 +44,10 @@ var game:Node3D
 var chunks:Dictionary={}
 var queue:Array[Vector2i]=[]
 var queued:Dictionary={}
+# Sectors being generated on worker threads: key -> {task, holder}.
+var pending:Dictionary={}
+const MAX_PENDING_PHONE:int=2
+const MAX_PENDING_PC:int=3
 var center:Vector2i=Vector2i(999,999)
 var pc_high:bool=false
 var grass_enabled:bool=true
@@ -481,7 +485,7 @@ func _update_chunk_queue(force:bool=false)->void:
         for dx in range(-load_radius,load_radius+1):
             var key:Vector2i=center+Vector2i(dx,dz)
             if absf(float(key.x)*CHUNK)>DATA.HALF or absf(float(key.y)*CHUNK)>DATA.HALF:continue
-            if chunks.has(key):continue
+            if chunks.has(key) or pending.has(key):continue
             queue.append(key)
             queued[key]=true
     queue.sort_custom(func(a:Vector2i,b:Vector2i)->bool:return _chunk_distance(a,center)<_chunk_distance(b,center))
@@ -491,10 +495,52 @@ func _update_chunk_queue(force:bool=false)->void:
     _sync_scenery_colliders()
 
 func _create_chunk(key:Vector2i)->void:
+    # Synchronous build, used for the landing preload and the sector under
+    # the player. Streaming builds go through _start_chunk_task instead.
     if chunks.has(key):return
-    var origin:=Vector2(float(key.x)*CHUNK,float(key.y)*CHUNK)
+    _finish_chunk(key,_chunk_data(key,_chunk_step(key),grass_enabled))
+
+func _chunk_step(key:Vector2i)->float:
     # Full tessellation on Android as well as Windows.
-    var step:float=1.6 if _chunk_distance(key,center)<=1 else 2.5
+    return 1.6 if _chunk_distance(key,center)<=1 else 2.5
+
+func _start_chunk_task(key:Vector2i)->void:
+    # The worker only runs _chunk_data (terrain formulas and seeded random
+    # placement); it never touches the scene tree. It writes its result to
+    # its own one-slot array, which the main thread reads after completion.
+    var holder:Array=[null]
+    var step:float=_chunk_step(key)
+    var with_grass:bool=grass_enabled
+    var task:int=WorkerThreadPool.add_task(func():holder[0]=_chunk_data(key,step,with_grass),
+        false,"EclipsedWildsSector")
+    pending[key]={"task":task,"holder":holder}
+
+func _stream_chunks()->void:
+    var limit:int=MAX_PENDING_PC if pc_high else MAX_PENDING_PHONE
+    while pending.size()<limit and not queue.is_empty():
+        var key:Vector2i=queue.pop_front()
+        if chunks.has(key) or pending.has(key):continue
+        _start_chunk_task(key)
+    # Turn at most one finished sector into nodes per frame.
+    for key in pending.keys():
+        var job:Dictionary=pending[key]
+        if not WorkerThreadPool.is_task_completed(job.task):continue
+        WorkerThreadPool.wait_for_task_completion(job.task)
+        pending.erase(key)
+        var still_wanted:bool=maxi(absi(key.x-center.x),absi(key.y-center.y))<=keep_radius
+        if still_wanted and not chunks.has(key) and job.holder[0] is Dictionary:
+            _finish_chunk(key,job.holder[0])
+            break
+
+func _exit_tree()->void:
+    for key in pending.keys():
+        WorkerThreadPool.wait_for_task_completion(pending[key].task)
+    pending.clear()
+
+## Pure data for one sector: terrain arrays, collision faces, scenery
+## batches and obstacles. Safe on a worker thread.
+func _chunk_data(key:Vector2i,step:float,with_grass:bool)->Dictionary:
+    var origin:=Vector2(float(key.x)*CHUNK,float(key.y)*CHUNK)
     var count:int=roundi(CHUNK/step)
     var verts:=PackedVector3Array()
     var norms:=PackedVector3Array()
@@ -513,6 +559,7 @@ func _create_chunk(key:Vector2i)->void:
             norms.append(normal)
             cols.append(Color(DATA.moisture_at(wx,wz),minf(1.0,slope),clampf((h+8.0)/32.0,0.0,1.0)))
             uv.append(Vector2(wx,wz)*0.12)
+    var faces:=PackedVector3Array()
     for z in count:
         for x in count:
             var a:int=z*(count+1)+x
@@ -521,13 +568,21 @@ func _create_chunk(key:Vector2i)->void:
             var dd:int=c+1
             # Godot 4 front-facing triangles use this winding for +Y.
             indices.append_array(PackedInt32Array([a,b,c,b,dd,c]))
+            faces.append_array(PackedVector3Array([verts[a],verts[b],verts[c],verts[b],verts[dd],verts[c]]))
+    var data:={"verts":verts,"norms":norms,"cols":cols,"uv":uv,"indices":indices,"faces":faces}
+    _populate_data(data,key,origin,with_grass)
+    return data
+
+func _finish_chunk(key:Vector2i,data:Dictionary)->void:
+    if chunks.has(key):return
+    var origin:=Vector2(float(key.x)*CHUNK,float(key.y)*CHUNK)
     var arrays:Array=[]
     arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX]=verts
-    arrays[Mesh.ARRAY_NORMAL]=norms
-    arrays[Mesh.ARRAY_COLOR]=cols
-    arrays[Mesh.ARRAY_TEX_UV]=uv
-    arrays[Mesh.ARRAY_INDEX]=indices
+    arrays[Mesh.ARRAY_VERTEX]=data.verts
+    arrays[Mesh.ARRAY_NORMAL]=data.norms
+    arrays[Mesh.ARRAY_COLOR]=data.cols
+    arrays[Mesh.ARRAY_TEX_UV]=data.uv
+    arrays[Mesh.ARRAY_INDEX]=data.indices
     var mesh:=ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
     var node:=Node3D.new()
@@ -543,9 +598,24 @@ func _create_chunk(key:Vector2i)->void:
     physics.name="TerrainCollider"
     node.add_child(physics)
     var collision:=CollisionShape3D.new()
-    collision.shape=mesh.create_trimesh_shape()
+    var shape:=ConcavePolygonShape3D.new()
+    shape.set_faces(data.faces)
+    collision.shape=shape
     physics.add_child(collision)
-    _populate_chunk(node,key,origin)
+    var batches:Dictionary=data.batches
+    _place_trees(node,"DetailedDarkwoodPines",large_pine_mesh,batches.DetailedDarkwoodPines)
+    _place_trees(node,"SilverneedlePines",silver_pine_mesh,batches.SilverneedlePines)
+    _place_trees(node,"AncientBroadleafTrees",broadleaf_model,batches.AncientBroadleafTrees)
+    _place_trees(node,"AmberCanopyTrees",autumn_model,batches.AmberCanopyTrees)
+    _place_trees(node,"GhostwoodTrees",ashen_model,batches.GhostwoodTrees)
+    _add_batches(node,"GeneratedBasaltOutcrops",rock_mesh,stone_material,batches.GeneratedBasaltOutcrops)
+    if batches.has("MeadowWildflowers"):
+        _add_batches(node,"MeadowWildflowers",flower_mesh,null,batches.MeadowWildflowers)
+        _add_batches(node,"ThreeDimensionalFerns",undergrowth_mesh,null,batches.ThreeDimensionalFerns)
+        _add_batches(node,"WindGrass",fern_mesh,grass_material,batches.WindGrass)
+    active_grass_instances+=int(data.grass_count)
+    active_tree_count+=int(data.tree_count)
+    node.set_meta("scenery_obstacles",data.obstacles)
     if _wants_scenery_collider(key):_build_scenery_collider(node)
     chunks[key]=node
     queued.erase(key)
@@ -559,22 +629,20 @@ func _scenery_range(which:String)->float:
         return SCENERY_ROCK_RANGE
     return SCENERY_TREE_RANGE
 
-func _make_trees(node:Node3D,which:String,full_mesh:Mesh,transforms:Array[Transform3D])->void:
+func _place_trees(node:Node3D,which:String,full_mesh:Mesh,cells:Array)->void:
     if not phone_tree_lods.has(which):
-        _make_instanced(node,which,full_mesh,null,transforms)
+        _add_batches(node,which,full_mesh,null,cells)
         return
     var lods:Array=phone_tree_lods[which]
-    _make_instanced(node,which,lods[0],null,transforms,[],[],"near")
-    _make_instanced(node,which,lods[1],null,transforms,[],[],"far")
+    _add_batches(node,which,lods[0],null,cells,"near")
+    _add_batches(node,which,lods[1],null,cells,"far")
 
-func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
-        transforms:Array[Transform3D],colors:Array[Color]=[],wind_data:Array[Color]=[],
-        lod:String="")->void:
-    if transforms.is_empty():return
+## Splits instances into render cells and packs each cell's MultiMesh buffer
+## (12 transform floats, plus 4 custom floats for wind). Worker-thread safe.
+static func _batch_cells(which:String,transforms:Array[Transform3D],wind_data:Array[Color]=[])->Array:
+    if transforms.is_empty():return []
     # A 64m sector is too large for tree/rock culling. Split trees,
     # rocks into four 32m render cells per species.
-    # This retains exactly the same transforms, textures and overall
-    # resident chunk count, with bounded draw-node overhead.
     # Dense grass and small plants stay in one sector-level batch, rather
     # than multiplying the Android draw-call count unnecessarily.
     var grid:int=1 if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers"] else SCENERY_BATCH_GRID
@@ -587,19 +655,42 @@ func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
         var key:=Vector2i(sx,sz)
         if not spatial.has(key):spatial[key]=[]
         spatial[key].append(i)
+    var custom:bool=not wind_data.is_empty()
+    var stride:int=16 if custom else 12
+    var cells:Array=[]
     for cell in spatial.keys():
         var ids:Array=spatial[cell]
+        var buffer:=PackedFloat32Array()
+        buffer.resize(ids.size()*stride)
+        var o:int=0
+        for source in ids:
+            var t:Transform3D=transforms[source]
+            buffer[o]=t.basis.x.x;buffer[o+1]=t.basis.y.x;buffer[o+2]=t.basis.z.x;buffer[o+3]=t.origin.x
+            buffer[o+4]=t.basis.x.y;buffer[o+5]=t.basis.y.y;buffer[o+6]=t.basis.z.y;buffer[o+7]=t.origin.y
+            buffer[o+8]=t.basis.x.z;buffer[o+9]=t.basis.y.z;buffer[o+10]=t.basis.z.z;buffer[o+11]=t.origin.z
+            if custom:
+                var w:Color=wind_data[source]
+                buffer[o+12]=w.r;buffer[o+13]=w.g;buffer[o+14]=w.b;buffer[o+15]=w.a
+            o+=stride
+        cells.append({"cell":cell,"count":ids.size(),"custom":custom,"buffer":buffer})
+    return cells
+
+func _make_instanced(node:Node3D,which:String,mesh:Mesh,material:Material,
+        transforms:Array[Transform3D],wind_data:Array[Color]=[],lod:String="")->void:
+    _add_batches(node,which,mesh,material,_batch_cells(which,transforms,wind_data),lod)
+
+func _add_batches(node:Node3D,which:String,mesh:Mesh,material:Material,cells:Array,lod:String="")->void:
+    if cells.is_empty():return
+    var grid:int=1 if which in ["WindGrass","ThreeDimensionalFerns","MeadowWildflowers"] else SCENERY_BATCH_GRID
+    var cell_size:float=CHUNK/float(grid)
+    for entry in cells:
+        var cell:Vector2i=entry.cell
         var mm:=MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
-        mm.use_colors=not colors.is_empty()
-        mm.use_custom_data=not wind_data.is_empty()
+        mm.use_custom_data=bool(entry.custom)
         mm.mesh=mesh
-        mm.instance_count=ids.size()
-        for j in ids.size():
-            var source:int=ids[j]
-            mm.set_instance_transform(j,transforms[source])
-            if not colors.is_empty():mm.set_instance_color(j,colors[source])
-            if not wind_data.is_empty():mm.set_instance_custom_data(j,wind_data[source])
+        mm.instance_count=int(entry.count)
+        mm.buffer=entry.buffer
         var instance:=MultiMeshInstance3D.new()
         # Preserve the first instance's legacy name so existing scene
         # diagnostics and HUD tests keep finding the same scenery types.
@@ -666,7 +757,8 @@ func _refresh_scenery_visibility(force:bool=false)->void:
     scenery_batches_visible=visible
     scenery_batches_total=scenery_batches.size()
 
-func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
+func _populate_data(data:Dictionary,key:Vector2i,origin:Vector2,with_grass:bool)->void:
+    # Worker-thread safe: seeded placement only, no nodes.
     var rng:=RandomNumberGenerator.new()
     rng.seed=int(abs(key.x*202499+key.y*95561+DATA.SEED))
     var pines:Array[Transform3D]=[]
@@ -729,7 +821,7 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             # Runic crystal spikes were removed (2026-12-10). Consume the same
             # random value they used so every rock keeps its placement.
             rng.randf()
-    if grass_enabled:
+    if with_grass:
         var quantity:int=12000
         for i in quantity:
             var px:float=origin.x+rng.randf_range(0,CHUNK)
@@ -741,13 +833,15 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             grass.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(width,tall,width)),Vector3(px-origin.x,DATA.height_at(px,pz)+0.04,pz-origin.y)))
             wind.append(Color(rng.randf(),rng.randf(),0.0,1.0))
-    _make_trees(node,"DetailedDarkwoodPines",large_pine_mesh,pines)
-    _make_trees(node,"SilverneedlePines",silver_pine_mesh,silver_pines)
-    _make_trees(node,"AncientBroadleafTrees",broadleaf_model,broadleaf)
-    _make_trees(node,"AmberCanopyTrees",autumn_model,autumn)
-    _make_trees(node,"GhostwoodTrees",ashen_model,ashen)
-    _make_instanced(node,"GeneratedBasaltOutcrops",rock_mesh,stone_material,rocks)
-    if grass_enabled:
+    var batches:={
+        "DetailedDarkwoodPines":_batch_cells("DetailedDarkwoodPines",pines),
+        "SilverneedlePines":_batch_cells("SilverneedlePines",silver_pines),
+        "AncientBroadleafTrees":_batch_cells("AncientBroadleafTrees",broadleaf),
+        "AmberCanopyTrees":_batch_cells("AmberCanopyTrees",autumn),
+        "GhostwoodTrees":_batch_cells("GhostwoodTrees",ashen),
+        "GeneratedBasaltOutcrops":_batch_cells("GeneratedBasaltOutcrops",rocks),
+    }
+    if with_grass:
         for flower in 540:
             var fx:float=origin.x+rng.randf()*CHUNK
             var fz:float=origin.y+rng.randf()*CHUNK
@@ -755,8 +849,7 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             var size:float=rng.randf_range(0.55,1.05)
             flowers.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(size,size,size)),Vector3(fx-origin.x,DATA.height_at(fx,fz)+0.045,fz-origin.y)))
-        _make_instanced(node,"MeadowWildflowers",flower_mesh,null,flowers)
-    if grass_enabled:
+        batches["MeadowWildflowers"]=_batch_cells("MeadowWildflowers",flowers)
         # Separate fern understorey and meadow grass use original dense meshes.
         for j in 260:
             var fx:float=origin.x+rng.randf()*CHUNK
@@ -766,11 +859,12 @@ func _populate_chunk(node:Node3D,key:Vector2i,origin:Vector2)->void:
             var size:float=rng.randf_range(0.22,0.64)
             ferns.append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(
                 Vector3(size,size,size)),Vector3(fx-origin.x,DATA.height_at(fx,fz),fz-origin.y)))
-        _make_instanced(node,"ThreeDimensionalFerns",undergrowth_mesh,null,ferns)
-    if grass_enabled:_make_instanced(node,"WindGrass",fern_mesh,grass_material,grass,[],wind)
-    active_grass_instances+=grass.size()
-    active_tree_count+=pines.size()+silver_pines.size()+broadleaf.size()+autumn.size()+ashen.size()
-    node.set_meta("scenery_obstacles",obstacles)
+        batches["ThreeDimensionalFerns"]=_batch_cells("ThreeDimensionalFerns",ferns)
+        batches["WindGrass"]=_batch_cells("WindGrass",grass,wind)
+    data["batches"]=batches
+    data["grass_count"]=grass.size()
+    data["tree_count"]=pines.size()+silver_pines.size()+broadleaf.size()+autumn.size()+ashen.size()
+    data["obstacles"]=obstacles
 
 func _hull_points(source:PackedVector3Array,xform:Transform3D)->PackedVector3Array:
     # Bake each rock's own squash, stretch and yaw into its hull points;
@@ -893,11 +987,7 @@ func _process(_dt:float)->void:
     if scenery_visibility_elapsed>=SCENERY_VISIBILITY_INTERVAL:
         scenery_visibility_elapsed=0.0
         _refresh_scenery_visibility(false)
-    var budget:int=2 if pc_high else 1
-    for i in budget:
-        if queue.is_empty():break
-        var key:Vector2i=queue.pop_front()
-        if not chunks.has(key):_create_chunk(key)
+    _stream_chunks()
     while not scenery_collider_queue.is_empty():
         var pending:Vector2i=scenery_collider_queue.pop_front()
         if chunks.has(pending) and _wants_scenery_collider(pending):

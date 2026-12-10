@@ -76,10 +76,11 @@ func _run()->void:
     var after_turn:Array=hub.call("_preferred_stream_groups",world.player.position)
     if before_turn!=after_turn:
         fail("hub scenery still gated by camera-facing line of sight");return
-    hub.call("_stream_distant_hub")
-    await process_frame
-    hub.call("_stream_distant_hub")
-    await process_frame
+    # Groups load their files in the background; update until settled.
+    for i in 900:
+        hub.call("_stream_distant_hub")
+        await process_frame
+        if i>=3 and hub._stream_requested.is_empty():break
     var present:int=0
     for name in ["BlacksmithWorkshop","MerchantHouse","CattleFarmland"]:
         if hub.get_node_or_null(name)!=null:present+=1

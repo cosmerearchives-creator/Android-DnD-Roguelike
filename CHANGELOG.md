@@ -9,6 +9,13 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Phone Actions page; streaming stutter fixes
+
+- Phones: the inventory's Actions / Bonus Actions page now lists the hero's unlocked actions (it was filled only on PC). Choosing an action makes it the attack button's action. Spells auto-target like PC Instant mode; weapon attacks are unchanged. New test `tests/mobile_actions_page_smoke_cli.gd`.
+- Eclipsed Wilds: each new terrain sector was built in one frame on the main thread (about 350 ms on a desktop PC, longer on phones), which caused the periodic freezes while walking. The terrain, tree, rock and grass data is now computed on worker threads; the main thread only creates the nodes, about 7 ms per sector in the same measurement. Placement is unchanged: names, instance counts, terrain heights and obstacles match across all 81 resident sectors.
+- Phone hub: the blacksmith and merchant groups load their files on a background thread once wanted, then enter the scene, instead of freezing while reading from storage. They still load 8 m beyond the view distance, and the one-heavy-group memory limit is unchanged (memory at the end of the streaming test is the same 396 MB). Streaming tests now wait for the background load.
+- Unverified: frame pacing on a physical phone.
+
 ## Unreleased — 2026-12-10 — Generated training dummy; distinct Gnome spell effects
 
 - Hub training dummy: replaced with a generated padded dummy (stone footing, oak post, canvas torso with rope lashings and a red target face, crossbar arms with padded fists, strapped head). On a hit it flashes, wobbles away from the attacker and sheds straw. Collision, hit counting and damage numbers are unchanged. The supplied `straw_training_dummy.glb` stays in `assets/hub_v1` as an untouched backup.

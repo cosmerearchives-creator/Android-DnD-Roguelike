@@ -147,7 +147,14 @@ func _select_combat_action(id:String)->void:
 
 func _execute_active_action()->void:
 	if not game.pc_mode:
-		action("Attack")
+		# The phone attack button uses the action chosen on the Actions page,
+		# auto-targeting like PC Instant mode; a plain swing is the fallback.
+		var chosen:Dictionary=_action_record(active_combat_action)
+		if chosen.is_empty() or not bool(chosen.get("implemented",true)) or str(chosen.get("kind",""))=="weapon":
+			action("Attack")
+		else:
+			if not game._extended_cast.is_empty():return
+			_execute_action_direct(active_combat_action)
 		return
 	if is_instance_valid(game.targeting_overlay) or is_instance_valid(game.inventory_panel) or game.menu_panel.visible:return
 	var data:Dictionary=_action_record(active_combat_action)

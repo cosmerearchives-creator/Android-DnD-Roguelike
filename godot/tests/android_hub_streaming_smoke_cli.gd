@@ -6,6 +6,13 @@ func _fail(reason:String)->void:
     quit(1)
 func _frames(count:int)->void:
     for i in count:await process_frame
+# Streamed groups load their source files in the background, so keep
+# updating until no read is outstanding (or ~15 s pass).
+func _settle(target:Node)->void:
+    for i in 900:
+        target._stream_distant_hub()
+        await process_frame
+        if i>=3 and target._stream_requested.is_empty():return
 func _run()->void:
     var world:=Node3D.new()
     root.add_child(world)
@@ -31,10 +38,7 @@ func _run()->void:
     var initial_mb:int=roundi(OS.get_static_memory_usage()/1048576.0)
     print("HUB_STREAM_INITIAL_MB=",initial_mb)
     player.position=Vector3(29,0,-4)
-    hub._stream_distant_hub()
-    await _frames(2)
-    hub._stream_distant_hub()
-    await _frames(2)
+    await _settle(hub)
     if hub.get_node_or_null("BlacksmithWorkshop")==null or hub.get_node_or_null("IronhideMinotaurBlacksmith")==null or hub.hammer!=null:
         _fail("blacksmith group failed to stream")
         return
@@ -44,19 +48,13 @@ func _run()->void:
         return
     print("HUB_STREAM_BLACKSMITH_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     player.position=Vector3(-29,0,-7)
-    hub._stream_distant_hub()
-    await _frames(2)
-    hub._stream_distant_hub()
-    await _frames(2)
+    await _settle(hub)
     if hub.get_node_or_null("BlacksmithWorkshop")!=null or hub.get_node_or_null("MerchantHouse")==null:
         _fail("old blacksmith not unloaded or merchant missing")
         return
     print("HUB_STREAM_MERCHANT_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     player.position=Vector3(-8,0,29)
-    hub._stream_distant_hub()
-    await _frames(2)
-    hub._stream_distant_hub()
-    await _frames(2)
+    await _settle(hub)
     if hub.get_node_or_null("CattleFarmland")!=null or hub.get_node_or_null("MerchantHouse")!=null:
         _fail("removed farm spawned or merchant failed to unload")
         return
@@ -65,10 +63,7 @@ func _run()->void:
         return
     print("HUB_STREAM_REMOVED_FARM_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
     player.position=Vector3.ZERO
-    hub._stream_distant_hub()
-    await _frames(2)
-    hub._stream_distant_hub()
-    await _frames(2)
+    await _settle(hub)
     if hub.get_node_or_null("CattleFarmland")!=null or hub.get_node_or_null("BlacksmithWorkshop")!=null or hub.get_node_or_null("MerchantHouse")!=null:
         _fail("distant groups leaked after return")
         return
