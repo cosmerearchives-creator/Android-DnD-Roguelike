@@ -9,6 +9,11 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-10 — Phone inventory close button; hub portal facing
+
+- Phones had no way to leave the inventory: added a × button, and the FPS box hides while the inventory is open.
+- Turned the hub portal, its pedestal and the bounty board to face the other way; the return landing spot moved to the new front. Standing between Vaelith and the pedestal now picks whichever is closer.
+
 ## Unreleased — 2026-12-10 — Phone Actions page; streaming stutter fixes
 
 - Phones: the inventory's Actions / Bonus Actions page now lists the hero's unlocked actions (it was filled only on PC). Choosing an action makes it the attack button's action. Spells auto-target like PC Instant mode; weapon attacks are unchanged. New test `tests/mobile_actions_page_smoke_cli.gd`.

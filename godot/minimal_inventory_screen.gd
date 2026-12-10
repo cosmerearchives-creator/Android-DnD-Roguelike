@@ -241,6 +241,9 @@ func _build()->void:
 	# HUD can render on top, but must never cover inventory buttons.
 	for child in hud_preview.get_children():
 		if child is Control:(child as Control).mouse_filter=Control.MOUSE_FILTER_IGNORE
+	# Touch has no Esc or I key, so the screen needs its own way back. Added
+	# last so nothing else on the canvas can cover it.
+	_button(canvas,"CloseInventory","×",Vector2(1478,76),Vector2(108,66),func():closed.emit(),44)
 
 func set_action_data(available:Array,owner_key:String,active:String="")->void:
 	action_data=available.duplicate(true)

@@ -388,6 +388,7 @@ func _portal_and_bounty()->void:
     var portal:Node3D=LANDMARKS.create("portal",not OS.has_feature("android"))
     portal.name="ArcanePortalNearVaelith"
     portal.position=Vector3(8.5,0,1.5)
+    portal.rotation_degrees.y=180.0 # front, and the pedestal, face -Z
     add_child(portal)
     portal_off_model=portal.get_node("PortalOffState") as Node3D
     portal_on_model=portal.get_node("PortalOnState") as Node3D
@@ -412,10 +413,11 @@ func _portal_and_bounty()->void:
     platform.add_child(plinth_collision)
     set_portal_active(false)
 
-    # Matching notice shrine; it faces the approach from the clearing (+Z).
+    # Matching notice shrine; its notices face the same way as the portal (-Z).
     var board:Node3D=LANDMARKS.create("bounty_board",not OS.has_feature("android"))
     board.name="BountyBoardCartographersShrine"
     board.position=Vector3(1.1,0,3.45)
+    board.rotation_degrees.y=180.0
     add_child(board)
     _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.2,2.5,0.9))
     print("HUB_PORTAL_BOUNTY_READY portal_off_default=true portal_pos=",portal.position,

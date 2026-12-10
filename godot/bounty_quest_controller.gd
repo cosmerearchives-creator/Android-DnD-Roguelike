@@ -9,7 +9,7 @@ const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
 # In front of the portal platform, facing the ring.
-const LANDING=Vector3(8.5,0,6.9)
+const LANDING=Vector3(8.5,0,-3.9)
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 var game:Node3D
 var state:Dictionary={}
@@ -45,6 +45,8 @@ func setup()->void:
 				print("HUB_ESSENCE_PORTAL_CREDIT ",float(int(payment.credited_cp))/100.0)
 			game.player.global_position=LANDING
 			game.player.velocity=Vector3.ZERO
+			game.camera_yaw=PI
+			game.yaw=PI
 			if str(state.get("return_reason","success"))=="death":
 				var pre_run_hp:int=STORY.snapshot_health(game._combat_owner_key())
 				if pre_run_hp>0:
@@ -99,13 +101,14 @@ func nearby()->String:
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
 	var board:Node3D=game.hub_scenery.get_node("BountyBoardCartographersShrine")
 	var board_distance:float=game.enemies.flat_distance(game.player.global_position,board.global_position)
+	var pedestal:Node3D=game.hub_scenery.get("portal_pedestal") as Node3D
+	var pedestal_distance:float=game.enemies.flat_distance(game.player.global_position,pedestal.global_position) if is_instance_valid(pedestal) else INF
 	var vae:Node3D=game.hub_scenery.get_node_or_null("VaelithAstralElf")
 	if is_instance_valid(vae) and STORY.next_vae_dialogue()!="":
 		var vae_distance:float=game.enemies.flat_distance(game.player.global_position,vae.global_position)
-		if vae_distance<=2.6 and vae_distance<board_distance:return "vae"
+		if vae_distance<=2.6 and vae_distance<board_distance and vae_distance<pedestal_distance:return "vae"
 	if board_distance<=3.0:return "board"
-	var pedestal:Node3D=game.hub_scenery.get("portal_pedestal") as Node3D
-	if is_instance_valid(pedestal) and game.enemies.flat_distance(game.player.global_position,pedestal.global_position)<=2.3:return "pedestal"
+	if pedestal_distance<=2.3:return "pedestal"
 	return ""
 
 func interact()->bool:

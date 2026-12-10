@@ -98,6 +98,7 @@ func _inventory_closed() -> void:
 	if is_instance_valid(inventory_panel):
 		inventory_panel.queue_free()
 		inventory_panel = null
+	_show_fps_overlay(true)
 	if is_instance_valid(game.hud):
 		game.hud.visible = true
 		game.hud.set_process_input(true)
@@ -110,6 +111,11 @@ func _inventory_closed() -> void:
 # Combat arena is intentionally disposable. Never replace the character's
 # forest HP, spell/rest usage or running clock in the shared user:// saves.
 
+## The FPS box shares the top-right corner with the inventory's close button.
+func _show_fps_overlay(shown:bool)->void:
+	if is_instance_valid(game.performance_diagnostics):
+		game.performance_diagnostics.visible=shown
+
 func toggle_inventory(tab: String = "") -> void:
 	if is_instance_valid(inventory_panel) and tab != "":
 		inventory_panel._select_tab(tab)
@@ -121,6 +127,7 @@ func toggle_inventory(tab: String = "") -> void:
 	game.stick = Vector2.ZERO
 	game.hud.set_process_input(false)
 	game.hud.visible = false
+	_show_fps_overlay(false)
 	var overlay:Control=preload("res://minimal_inventory_screen.tscn").instantiate()
 	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	overlay.testing_branch_room=game.testing_branch_room

@@ -34,6 +34,19 @@ func _run()->void:
 	panel._choose(pick)
 	if world.active_combat_action!=pick:
 		_fail("selection did not reach the attack button: "+world.active_combat_action);return
+	# A phone has no Esc key: the X must close the screen and resume play.
+	var close:=screen.find_child("CloseInventory",true,false) as Button
+	if close==null or not close.is_visible_in_tree():
+		_fail("no close button on the inventory");return
+	var fps:CanvasLayer=world.performance_diagnostics
+	if is_instance_valid(fps) and fps.visible:
+		_fail("FPS box still drawn over the inventory");return
+	close.pressed.emit()
+	for i in 3:await process_frame
+	if paused or is_instance_valid(world.inventory_panel):
+		_fail("close button did not return to the game");return
+	if is_instance_valid(fps) and not fps.visible:
+		_fail("FPS box not restored after closing");return
 	print("MOBILE_ACTIONS_PAGE_OK class=",world._hero_class," actions=",shown," bonus=",bonus," selected=",pick)
 	paused=false
 	quit(0)
