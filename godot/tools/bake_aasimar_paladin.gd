@@ -19,6 +19,10 @@ const CLIPS:={"Idle":[SHIFTER,"Idle_03",true],"Walking":[OLD_AASIMAR,"Walking",t
 	"Right_Hand_Sword_Slash":[OLD_AASIMAR,"Right_Hand_Sword_Slash",false],"Axe_Spin_Attack":[OLD_AASIMAR,"Axe_Spin_Attack",false],
 	"Double_Combo_Attack":[OLD_AASIMAR,"Double_Combo_Attack",false]}
 
+## Bench clips for the character-select stage (the gnome's sitting source, Mixamo-named).
+const SEATING:="res://assets/origin_preview_local/unknown_gnome_sitting_source.glb"
+const SEAT_CLIPS:=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
+
 func _init()->void:_run.call_deferred()
 
 func _own(node:Node,top:Node)->void:
@@ -48,6 +52,15 @@ func _run()->void:
 		if name=="Idle":
 			for idle in ["Idle_03","Idle_10","Idle_4"]:idles.add_animation(idle,made)
 	idles.set_meta("authored",true)
+	var seats:=AnimationLibrary.new()
+	var sitter:Node3D=(load(SEATING) as PackedScene).instantiate()
+	var sit_rig:=sitter.find_child("Skeleton3D",true,false) as Skeleton3D
+	var sit_player:=sitter.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	for clip in SEAT_CLIPS:
+		var seated:=RETARGET.convert(rig,RETARGET.offset(rig,model),rig_path,sit_rig,RETARGET.offset(sit_rig,sitter),sit_player.get_animation(clip),MAP,clip=="Sit_and_Doze_Off",false)
+		seats.add_animation(clip,seated)
+	seats.set_meta("authored",true)
+	sitter.free()
 	for old in model.find_children("*","AnimationPlayer",true,false):
 		old.get_parent().remove_child(old)
 		old.free()
@@ -56,6 +69,7 @@ func _run()->void:
 	model.add_child(player)
 	player.add_animation_library("",main)
 	player.add_animation_library("origin_retarget",idles)
+	player.add_animation_library("origin_seating",seats)
 	# Her sword is part of her model, so no separate weapon is mounted.
 	model.set_meta("holds_sword",true)
 	model.name="AasimarPaladinPlayable"
