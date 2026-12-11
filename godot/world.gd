@@ -656,6 +656,8 @@ func _process(_delta: float) -> void:
 			_gameplay_started_at_usec=Time.get_ticks_usec()
 			if ForestLoading.visible:ForestLoading.finish()
 			_sync_pc_mouse_mode()
+			# Test encounter: the two ogres stand where they can be seen, outside notice range.
+			if is_instance_valid(enemies):preload("res://sewer_enemies.gd").spawn_wilds_ogres(enemies)
 		set_process(false)
 		return
 	if combat_arena_mode or bounty_area_mode:

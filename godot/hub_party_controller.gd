@@ -64,7 +64,7 @@ func _spawn(id:String)->void:
     actor.transform=LAYOUT.hero(id)
     var skeleton:=actor.find_child("Skeleton3D",true,false) as Skeleton3D
     var animation:=actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if skeleton==null or skeleton.get_bone_count()!=(57 if id=="unknown_gnome" else 28) or animation==null:
+    if skeleton==null or skeleton.get_bone_count()!=(57 if id=="unknown_gnome" else 51 if id=="unknown_aasimar" else 28) or animation==null:
         push_error("HUB_PARTY_ASSET_GATE: original 28-bone source mismatch "+id)
         actor.free()
         return

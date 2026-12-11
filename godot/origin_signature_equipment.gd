@@ -62,6 +62,9 @@ static func _bounds(node:Node3D,parent:Transform3D,acc:Dictionary)->void:
         if child is Node3D:_bounds(child,t,acc)
 static func attach(model:Node3D,origin:String,slot:String,item:String)->bool:
     if model==null:return false
+    # The custom Aasimar Paladin holds her sword in the model itself; mounting
+    # the old greatsword would put a second blade in her hand.
+    if model.has_meta("holds_sword") and slot=="Main Hand":return true
     var name:String="OriginSignature"+slot.replace(" ","")
     var old=model.find_child(name,true,false)
     if old!=null:

@@ -26,7 +26,7 @@ const GNOME_SITTING_SOURCE=preload("res://assets/origin_preview_local/unknown_gn
 const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
 const ROSTER := [
     {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
-    {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb"},
+    {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/aasimar_paladin/aasimar_paladin_playable.scn"},
     {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
     {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/gnome_staff/gnome_playable.scn"},
     {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},

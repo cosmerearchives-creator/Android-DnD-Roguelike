@@ -54,6 +54,28 @@ const MONSTERS := {
         "reach_ft": 5, "aggressive": true, "notice_m": 12.0, "darkvision_ft":60.0,
         "martial_advantage_dice": 2, "creature_type":"humanoid", "attack_interval": 1.5, "xp": 100
     },
+    # 2014 Monster Manual Ogre (CR 2). The axe ogre carries a greataxe in place of the
+    # greatclub, with the same attack and damage dice.
+    "Axe Ogre": {
+        "ac": 11, "hp": 59, "speed_ft": 40, "size":"Large",
+        "strength":19,"dexterity":8,"constitution":16,"intelligence":5,"wisdom":7,"charisma":7,
+        "attack_bonus": 6, "damage_dice": 2, "damage_sides": 8,
+        "damage_bonus": 4, "attack_type": "slashing", "attack_label": "Greataxe",
+        "reach_ft": 5, "aggressive": true, "notice_m": 14.0, "darkvision_ft":60.0,
+        "creature_type":"giant", "attack_interval": 2.5, "xp": 450
+    },
+    # HOMEBREW (approved): an Ogre that also hurls boulders. Same body as the Ogre; the
+    # boulder is +6, 60/240 ft, 2d10+4 bludgeoning; it slams in melee when you are close.
+    "Boulder Ogre": {
+        "ac": 11, "hp": 59, "speed_ft": 40, "size":"Large",
+        "strength":19,"dexterity":8,"constitution":16,"intelligence":5,"wisdom":7,"charisma":7,
+        "attack_bonus": 6, "damage_dice": 2, "damage_sides": 8,
+        "damage_bonus": 4, "attack_type": "bludgeoning", "attack_label": "Slam",
+        "reach_ft": 5, "aggressive": true, "notice_m": 26.0, "darkvision_ft":60.0,
+        "thrown_attack": true, "thrown_label": "Boulder", "thrown_dice": 2, "thrown_sides": 10,
+        "thrown_bonus": 4, "thrown_range_ft": 60, "thrown_long_range_ft": 240,
+        "creature_type":"giant", "attack_interval": 2.5, "xp": 450
+    },
     "Wolf": {
         "ac": 13, "hp": 11, "speed_ft": 40, "size":"Medium",
         "strength":12,"dexterity":15,"constitution":12,"intelligence":3,"wisdom":12,"charisma":6,

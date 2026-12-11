@@ -1,0 +1,68 @@
+extends SceneTree
+## Builds assets/aasimar_paladin/aasimar_paladin_playable.scn: the supplied custom Aasimar
+## Paladin (sword already in her hand) with the previous Aasimar's own clips moved onto her
+## skeleton, plus an idle. The supplied .glb is only read.
+##   godot --headless --path . -s tools/bake_aasimar_paladin.gd
+const RETARGET:=preload("res://mixamo_retarget.gd")
+const SUPPLIED:="res://assets/aasimar_paladin/aasimar_paladin_custom.glb"
+const OUT:="res://assets/aasimar_paladin/aasimar_paladin_playable.scn"
+const OLD_AASIMAR:="res://assets/origin_preview_local/unknown_aasimar_source.glb"
+const SHIFTER:="res://assets/origin_preview_local/unknown_shifter_source.glb"
+## Mixamo bone -> her bone (her right hand holds the sword; the character's left is +X).
+const MAP:={"Hips":"Bone_000","Spine":"Bone_002","Spine1":"Bone_001","Neck":"Bone_013","Head":"Bone_012",
+	"RightShoulder":"Bone_007","RightArm":"Bone_006","RightForeArm":"Bone_005","RightHand":"Bone_004",
+	"LeftShoulder":"Bone_011","LeftArm":"Bone_010","LeftForeArm":"Bone_009","LeftHand":"Bone_008",
+	"LeftUpLeg":"Bone_017","LeftLeg":"Bone_016","LeftFoot":"Bone_015","LeftToeBase":"Bone_014",
+	"RightUpLeg":"Bone_021","RightLeg":"Bone_020","RightFoot":"Bone_019","RightToeBase":"Bone_018"}
+## clip -> [source file, source clip, looping]
+const CLIPS:={"Idle":[SHIFTER,"Idle_03",true],"Walking":[OLD_AASIMAR,"Walking",true],"Running":[OLD_AASIMAR,"Running",true],
+	"Right_Hand_Sword_Slash":[OLD_AASIMAR,"Right_Hand_Sword_Slash",false],"Axe_Spin_Attack":[OLD_AASIMAR,"Axe_Spin_Attack",false],
+	"Double_Combo_Attack":[OLD_AASIMAR,"Double_Combo_Attack",false]}
+
+func _init()->void:_run.call_deferred()
+
+func _own(node:Node,top:Node)->void:
+	for child in node.get_children():
+		child.owner=top
+		child.scene_file_path=""
+		_own(child,top)
+
+func _run()->void:
+	var model:Node3D=(load(SUPPLIED) as PackedScene).instantiate()
+	var rig:=model.find_child("Skeleton3D",true,false) as Skeleton3D
+	var rig_path:=str(model.get_path_to(rig))
+	var main:=AnimationLibrary.new()
+	var idles:=AnimationLibrary.new()
+	var sources:={}
+	for name in CLIPS:
+		var spec:Array=CLIPS[name]
+		if not sources.has(spec[0]):
+			var figure:Node3D=(load(spec[0]) as PackedScene).instantiate()
+			sources[spec[0]]=[figure,figure.find_child("Skeleton3D",true,false),figure.find_child("AnimationPlayer",true,false)]
+		var src:Array=sources[spec[0]]
+		var clip:Animation=(src[2] as AnimationPlayer).get_animation(spec[1])
+		if clip==null:push_error("missing "+spec[1]);continue
+		var made:=RETARGET.convert(rig,RETARGET.offset(rig,model),rig_path,src[1],RETARGET.offset(src[1],src[0]),clip,MAP,spec[2],true)
+		main.add_animation(name,made)
+		print("CLIP ",name," <- ",spec[1])
+		if name=="Idle":
+			for idle in ["Idle_03","Idle_10","Idle_4"]:idles.add_animation(idle,made)
+	idles.set_meta("authored",true)
+	for old in model.find_children("*","AnimationPlayer",true,false):
+		old.get_parent().remove_child(old)
+		old.free()
+	var player:=AnimationPlayer.new()
+	player.name="AnimationPlayer"
+	model.add_child(player)
+	player.add_animation_library("",main)
+	player.add_animation_library("origin_retarget",idles)
+	# Her sword is part of her model, so no separate weapon is mounted.
+	model.set_meta("holds_sword",true)
+	model.name="AasimarPaladinPlayable"
+	model.scene_file_path=""
+	_own(model,model)
+	var packed:=PackedScene.new()
+	packed.pack(model)
+	print("BAKE ",ResourceSaver.save(packed,OUT,ResourceSaver.FLAG_COMPRESS))
+	model.free()
+	quit()

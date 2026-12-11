@@ -6,10 +6,15 @@ const SEWER:=preload("res://sewer_level.gd")
 const COMBAT:=preload("res://creature_combat_stats.gd")
 const ACTIONS:=preload("res://combat_action_rules.gd")
 const KOBOLD_CLIPS:=preload("res://kobold_animations.gd")
-const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/sewer_boss/hob_boss.glb"}
+const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/sewer_boss/hob_boss.glb",
+	"Axe Ogre":"res://assets/ogres/axe_ogre_playable.scn","Boulder Ogre":"res://assets/ogres/boulder_ogre_playable.scn"}
 const CLIPS:={
 	"Kobold":{"idle":"Idle","walk":"Walk","attack":"Attack"},
-	"Hobgoblin":{"idle":"Idle","walk":"Walking","attack":"Shield_Push_Left"}}
+	"Hobgoblin":{"idle":"Idle","walk":"Walking","attack":"Shield_Push_Left"},
+	"Axe Ogre":{"idle":"Idle","walk":"Walk","attack":"Attack"},
+	"Boulder Ogre":{"idle":"Idle","walk":"Walk","attack":"Attack","throw":"Throw"}}
+const THROW_SECONDS:=3.0
+const LARGE:=["Axe Ogre","Boulder Ogre"]
 const SPAWNS:=[
 	# Top path: three, spread out.
 	["Kobold",600,222],["Kobold",810,110],["Kobold",1070,272],
@@ -28,6 +33,21 @@ static func populate(enemies:Node3D,floor_number:int=1)->int:
 	for i in list.size():
 		var row:Array=list[i]
 		if spawn(enemies,row[0],SEWER.spot(row[1],row[2],0.05),i)!=null:made+=1
+	return made
+
+## Eclipsed Wilds test encounter: fixed spots in view of the landing, beyond each ogre's
+## notice range. (Random placement comes later.) [kind, x, z, facing the landing]
+const WILDS_OGRES:=[["Axe Ogre",-14.0,-9.0],["Boulder Ogre",16.0,-25.0]]
+
+static func spawn_wilds_ogres(enemies:Node3D)->int:
+	var made:=0
+	for i in WILDS_OGRES.size():
+		var row:Array=WILDS_OGRES[i]
+		var ground:float=preload("res://procedural_expedition_data.gd").height_at(float(row[1]),float(row[2]))
+		var body:=spawn(enemies,str(row[0]),Vector3(float(row[1]),ground+0.3,float(row[2])),i)
+		if body!=null:
+			body.rotation.y=atan2(-float(row[1]),9.5-float(row[2]))+PI
+			made+=1
 	return made
 
 static func _animations(kind:String,model:Node3D)->AnimationPlayer:
@@ -73,8 +93,8 @@ static func spawn(enemies:Node3D,kind:String,at:Vector3,slot:int)->CharacterBody
 	model.rotation.y=PI
 	body.add_child(model)
 	var capsule:=CapsuleShape3D.new()
-	capsule.radius=0.26 if kind=="Kobold" else 0.38
-	capsule.height=0.9 if kind=="Kobold" else 1.85
+	capsule.radius=0.26 if kind=="Kobold" else 0.7 if kind in LARGE else 0.38
+	capsule.height=0.9 if kind=="Kobold" else 2.9 if kind in LARGE else 1.85
 	var collision:=CollisionShape3D.new()
 	collision.shape=capsule
 	collision.position.y=capsule.height/2.0
@@ -97,10 +117,14 @@ static func spawn(enemies:Node3D,kind:String,at:Vector3,slot:int)->CharacterBody
 static func animate(mob:Dictionary,state:String)->void:
 	var anim:AnimationPlayer=mob.animator
 	if not is_instance_valid(anim):return
-	if state!="attack" and str(mob.get("last_anim_state",""))==state:return
+	if state!="attack" and state!="throw" and str(mob.get("last_anim_state",""))==state:return
 	mob["last_anim_state"]=state
 	var clip:String=mob.sewer_clips.get(state,mob.sewer_clips.idle)
-	if state=="attack":
+	if state=="throw":
+		# The whole pick-up-and-throw takes THROW_SECONDS.
+		anim.stop()
+		anim.play(clip,-1.0,anim.get_animation(clip).length/THROW_SECONDS)
+	elif state=="attack":
 		# Fit a long swing into the creature's attack interval.
 		var interval:float=float(mob.stats.get("attack_interval",1.5))
 		anim.stop()

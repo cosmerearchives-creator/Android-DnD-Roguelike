@@ -480,7 +480,7 @@ func _is_visual_attack_playing(mob:Dictionary) -> bool:
 	var anim:AnimationPlayer=mob.animator
 	if not is_instance_valid(anim) or not anim.is_playing():return false
 	var state:String=anim.current_animation
-	if mob.has("sewer_clips"):return state==str(mob.sewer_clips.attack)
+	if mob.has("sewer_clips"):return state==str(mob.sewer_clips.attack) or state==str(mob.sewer_clips.get("throw","-"))
 	if bool(mob.get("native_bounty",false)):return state=="Triple_Combo_Attack"
 	return state.begins_with("Attack_") or state=="Axe_Spin_Attack"
 
@@ -1074,6 +1074,58 @@ func _ranged_attack_pressed(mob:Dictionary)->bool:
 	if not CONDITIONS.can_act(player_conditions):return false
 	return not is_instance_valid(world_lighting) or world_lighting._player_can_see(mob.body)
 
+## The throw: the creature winds up, the boulder leaves its hands partway through the
+## animation, flies to the player, and the hit (or miss) lands when it arrives.
+const THROW_RELEASE:=0.62
+const BOULDER_SPEED:=16.0
+var pending_throws:Array=[]
+
+func _start_throw(mob:Dictionary,hit:bool,damage:int,label:String)->void:
+	_set_anim(mob,"throw")
+	mob.attack_anim=SEWER_ENEMIES.THROW_SECONDS
+	if bool(mob.get("hidden",false)):
+		mob["hidden"]=false
+		mob["spotted_by_player"]=true
+	pending_throws.append({"mob":mob,"wait":SEWER_ENEMIES.THROW_SECONDS*THROW_RELEASE,"hit":hit,"damage":damage,"label":label,"rock":null})
+
+func _update_throws(delta:float)->void:
+	for index in range(pending_throws.size()-1,-1,-1):
+		var throw:Dictionary=pending_throws[index]
+		var mob:Dictionary=throw.mob
+		var body:Node3D=mob.get("body",null) as Node3D
+		if not is_instance_valid(body) or int(mob.hp)<=0 or not is_instance_valid(player):
+			if is_instance_valid(throw.rock):(throw.rock as Node).queue_free()
+			pending_throws.remove_at(index)
+			continue
+		if throw.rock==null:
+			throw.wait=float(throw.wait)-delta*float(gameplay_speed)
+			if float(throw.wait)>0.0:continue
+			var rock:=MeshInstance3D.new()
+			var ball:=SphereMesh.new()
+			ball.radius=0.32
+			ball.height=0.64
+			rock.mesh=ball
+			var material:=StandardMaterial3D.new()
+			material.albedo_color=Color(0.42,0.38,0.33)
+			material.roughness=1.0
+			rock.material_override=material
+			add_child(rock)
+			rock.global_position=body.global_position+Vector3(0.0,2.4,0.0)-body.global_transform.basis.z*0.2
+			throw.rock=rock
+			continue
+		var rock_node:Node3D=throw.rock
+		var target:Vector3=player.global_position+Vector3(0.0,1.0,0.0)
+		var to_target:Vector3=target-rock_node.global_position
+		var step:float=BOULDER_SPEED*delta*float(gameplay_speed)
+		rock_node.rotate_x(delta*6.0)
+		if to_target.length()<=maxf(step,0.5):
+			rock_node.queue_free()
+			pending_throws.remove_at(index)
+			if on_player_hit.is_valid():
+				on_player_hit.call(str(mob.kind),bool(throw.hit),int(throw.damage),str(throw.label),body.global_position)
+		else:
+			rock_node.global_position+=to_target.normalized()*step
+
 func _enemy_attack(mob: Dictionary) -> void:
 	if bool(mob.get("training_dummy",false)):return
 	if not CONDITIONS.can_act(mob.get("conditions",[])):return
@@ -1081,6 +1133,16 @@ func _enemy_attack(mob: Dictionary) -> void:
 	for charm in CONDITIONS.sources(mob.get("conditions",[]),"charmed"):
 		if str(charm.get("source",""))=="player":return
 	var stats: Dictionary = mob.stats
+	# A creature with a thrown attack hurls it when the player is beyond reach.
+	var throw_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
+	var thrown:bool=bool(stats.get("thrown_attack",false)) and throw_ft>float(stats.reach_ft)*0.9
+	var damage_stats:Dictionary=stats
+	if thrown:
+		damage_stats=stats.duplicate()
+		damage_stats["damage_dice"]=int(stats.thrown_dice)
+		damage_stats["damage_sides"]=int(stats.thrown_sides)
+		damage_stats["damage_bonus"]=int(stats.thrown_bonus)
+		damage_stats["attack_type"]="bludgeoning"
 	var racial:Dictionary=mob.get("racial_profile",{})
 	var modifiers:Dictionary=CONDITIONS.attack_modifiers(mob.get("conditions",[]),player_conditions,
 		flat_distance(mob.body.global_position,player.global_position)/FOOT,
@@ -1090,7 +1152,7 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting):
 		var distance_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
 		vision_penalty=LIGHTING.sunlight_disadvantage(racial,world_lighting._sunlight_at(mob.body.global_position),world_lighting._sunlight_at(player.global_position))
-	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _ranged_attack_pressed(mob)
+	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _ranged_attack_pressed(mob) or (thrown and throw_ft>float(stats.thrown_range_ft))
 	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
@@ -1099,15 +1161,18 @@ func _enemy_attack(mob: Dictionary) -> void:
 		roll["hit"]=false
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
-	var rolled:int=COMBAT.damage_roll(rng, stats, bool(roll.critical)) if hit else 0
+	var rolled:int=COMBAT.damage_roll(rng, damage_stats, bool(roll.critical)) if hit else 0
 	# 2014 Martial Advantage: extra dice once a turn with an ally beside the target.
 	if hit and int(stats.get("martial_advantage_dice",0))>0 and _ally_beside_player(mob):
 		for die in int(stats.martial_advantage_dice)*(2 if bool(roll.critical) else 1):rolled+=rng.randi_range(1,6)
-	var damage:int=CORE.apply_damage(rolled,str(stats.get("attack_type","")),player_resistances) if hit else 0
+	var damage:int=CORE.apply_damage(rolled,str(damage_stats.get("attack_type","")),player_resistances) if hit else 0
 	if hit and _player_resists_weapon_damage(stats):damage=int(damage/2)
 	mob.attack_cooldown = ACTIONS.ROUND_SECONDS
 	mob["actions"]=ACTIONS.spend(mob.get("actions",{}))
 	attack_events += 1
+	if thrown:
+		_start_throw(mob,hit,damage,str(stats.get("thrown_label","Boulder")))
+		return
 	_set_anim(mob, "attack")
 	var animator:AnimationPlayer=mob.animator
 	# Reserve 0.48 s solely for the Beetle's authored physical lunge.
@@ -1153,6 +1218,7 @@ func _physics_process(delta: float) -> void:
 	# physics decisions whenever gameplay/menu/focus is paused.
 	if is_instance_valid(world_lighting) and world_lighting._simulation_blocked():return
 	ai_clock += delta*float(gameplay_speed)
+	_update_throws(delta)
 	var phone:bool=OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP")=="1"
 	if phone:mobile_ai_tick+=1
 	if initial_remaining > 0:
@@ -1271,7 +1337,14 @@ func _physics_process(delta: float) -> void:
 			direction = player.global_position-body.global_position
 			direction.y=0.0
 			direction = direction.normalized()
-			if distance <= float(stats.reach_ft)*FOOT*0.90:
+			if bool(stats.get("thrown_attack",false)) and distance>float(stats.reach_ft)*FOOT*0.90 and distance<=float(stats.thrown_long_range_ft)*FOOT:
+				# A thrower plants its feet and hurls boulders; it only closes in when you are close.
+				# Beyond normal range between throws it walks closer; inside it, it holds still.
+				if distance<=float(stats.thrown_range_ft)*FOOT or float(mob.get("attack_anim",0.0))>0.0:direction=Vector3.ZERO
+				if float(mob.attack_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
+					direction=Vector3.ZERO
+					_enemy_attack(mob)
+			elif distance <= float(stats.reach_ft)*FOOT*0.90:
 				direction=Vector3.ZERO
 				if float(mob.attack_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])):
 					# NPCs use the same six-second action budget as player characters.
