@@ -8,10 +8,11 @@ func _ready()->void:
 
 func _step_up_portal(motion:Vector3)->void:
 	if motion.length_squared()<0.000001 or game.player.velocity.y>0.0:return
-	# The platform's front half, wherever the portal has been placed.
-	var front:Vector3=HUB_LAYOUT.place("Portal").orthonormalized()*Vector3(0,0,3.5)
-	if Vector2(game.player.position.x-front.x,game.player.position.z-front.z).length()>5.2:return
-	if not game.player.test_move(game.player.global_transform,motion):return
+	# All around the platform, wherever the portal has been placed.
+	var center:Vector3=HUB_LAYOUT.place("Portal").origin
+	if Vector2(game.player.position.x-center.x,game.player.position.z-center.z).length()>7.2:return
+	var blocked:=KinematicCollision3D.new()
+	if not game.player.test_move(game.player.global_transform,motion,blocked):return
 	var lift=Vector3.UP*0.31
 	if game.player.test_move(game.player.global_transform,lift):return
 	var raised=game.player.global_transform
@@ -20,7 +21,12 @@ func _step_up_portal(motion:Vector3)->void:
 	raised.origin+=motion
 	# Probe the tread in front of the capsule, not its rounded lower edge.
 	# A rounded-edge sweep returns a wall-like normal before reaching the tread.
-	var ahead:Vector3=game.player.global_position+motion.normalized()*0.34
+	# Look straight into the edge being touched, so a slanted approach still
+	# finds the tread.
+	var into:Vector3=-blocked.get_normal()
+	into.y=0.0
+	if into.length_squared()<0.01:into=motion
+	var ahead:Vector3=game.player.global_position+into.normalized()*0.34
 	var ray=PhysicsRayQueryParameters3D.create(ahead+Vector3.UP*0.31,ahead-Vector3.UP*0.02,1)
 	ray.exclude=[game.player.get_rid()]
 	var contact=game.get_world_3d().direct_space_state.intersect_ray(ray)
