@@ -171,24 +171,32 @@ func run()->void:
 	hub.set_portal_active(true)
 	check(hub.portal_on_model.visible and not hub.portal_off_model.visible,"portal on preserved")
 	hub.set_portal_active(false)
+	# The portal can be moved in the editor, so measure from wherever it stands.
+	var portal:Node3D=hub.get_node("ArcanePortalNearVaelith")
+	var frame:Transform3D=portal.global_transform.orthonormalized()
 	var heights:Array[float]=[]
-	for z in [5.0,4.5,3.0]:
-		var ray:=PhysicsRayQueryParameters3D.create(Vector3(8.5,6.0,z),Vector3(8.5,4.9,z),1)
+	for side in [0.0,1.5,3.0]:
+		var above:Vector3=frame*Vector3(side,1.0,0.5)
+		var ray:=PhysicsRayQueryParameters3D.create(above,above+Vector3.DOWN*1.1,1)
 		var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
-		check(not hit.is_empty(),"platform collision at "+str(z))
+		check(not hit.is_empty(),"platform collision at "+str(side))
 		if not hit.is_empty():heights.append(hit.position.y)
 	print("PORTAL_STEP_HEIGHTS ",heights)
 	room.hub_mode=true
-	room.player.position=Vector3(8.5,5.04,6.6)
-	for i in 125:
+	# Start on the ground in front of the platform and walk straight up to it.
+	var start:=Vector3(0,0.04,6.5)
+	room.player.global_position=frame*start
+	var heading:Vector3=frame.basis*(Vector3(-start.x,0,-start.z).normalized()*1.2)
+	for i in 200:
 		await get_tree().physics_frame
-		room.player.velocity=Vector3(0,-0.5,-1.2)
-		room._step_up_portal(Vector3(0,0,-1.2/60.0))
+		room.player.velocity=heading+Vector3(0,-0.5,0)
+		room._step_up_portal(heading/60.0)
 		room.player.move_and_slide()
-	print("STAIR_WALK_END ",room.player.position)
-	check(room.player.position.y>5.50 and room.player.position.z<5.0,"walk up generated portal platform")
-	room.camera.global_position=Vector3(13,8,-4)
-	room.camera.look_at(Vector3(8.5,6.3,1.5))
+	var ended:Vector3=frame.affine_inverse()*room.player.global_position
+	print("STAIR_WALK_END ",room.player.position," local ",ended)
+	check(ended.y>0.50 and Vector2(ended.x,ended.z).length()<4.0,"walk up generated portal platform")
+	room.camera.global_position=frame*Vector3(-4.5,3.0,9.0)
+	room.camera.look_at(frame*Vector3(0,1.3,3.5))
 	await capture("portal-stairs")
 	print("CONTINUATION_PORTAL_PASS")
 

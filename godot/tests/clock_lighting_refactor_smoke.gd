@@ -63,7 +63,7 @@ func run()->void:
 	world.player_racial_profile={"traits":[]}
 	world._update_world_lighting()
 	check(not world._last_darkvision_visual and not world._world_environment.environment.adjustment_enabled,"normal vision not brightened")
-	var origin:=Vector3(-60,1,-60)
+	var origin:=Vector3(-60,40,-60) # high above any hub scenery
 	var sample:Vector3=origin+Vector3.RIGHT*5*world.FOOT
 	var index:int=world.register_light_source("Torch",origin)
 	check(index>=0 and world._light_at(sample)==LIGHT.BRIGHT,"registered source illumination")
