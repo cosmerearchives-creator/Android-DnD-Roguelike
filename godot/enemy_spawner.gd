@@ -1063,6 +1063,17 @@ func _ally_beside_player(attacker:Dictionary)->bool:
 			return true
 	return false
 
+## 2014 PHB: a ranged attack roll has disadvantage while a hostile creature that
+## can see the attacker and is able to act stands within 5 feet of it. Archers and
+## spellcasters mark their attacks with stats.ranged_attack. (The player's own
+## ranged weapon and spell attacks follow the same rule in world_player_combat.gd.)
+func _ranged_attack_pressed(mob:Dictionary)->bool:
+	if not bool(mob.get("stats",{}).get("ranged_attack",false)):return false
+	if not is_instance_valid(player) or not is_instance_valid(mob.get("body",null)):return false
+	if flat_distance(mob.body.global_position,player.global_position)>5.0*FOOT:return false
+	if not CONDITIONS.can_act(player_conditions):return false
+	return not is_instance_valid(world_lighting) or world_lighting._player_can_see(mob.body)
+
 func _enemy_attack(mob: Dictionary) -> void:
 	if bool(mob.get("training_dummy",false)):return
 	if not CONDITIONS.can_act(mob.get("conditions",[])):return
@@ -1079,7 +1090,7 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting):
 		var distance_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
 		vision_penalty=LIGHTING.sunlight_disadvantage(racial,world_lighting._sunlight_at(mob.body.global_position),world_lighting._sunlight_at(player.global_position))
-	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left")
+	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _ranged_attack_pressed(mob)
 	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,

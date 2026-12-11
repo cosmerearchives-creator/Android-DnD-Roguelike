@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import hidden_windows  # noqa: F401  (hides helper console windows)
 import sys
 import tempfile
 import time
@@ -490,7 +491,7 @@ def do_launch(args) -> None:
     with out.open("ab") as log:
         child = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
                                  stdout=log, stderr=subprocess.STDOUT, close_fds=True,
-                                 creationflags=subprocess.DETACHED_PROCESS |
+                                 creationflags=subprocess.CREATE_NO_WINDOW |
                                                subprocess.CREATE_NEW_PROCESS_GROUP)
     print("RELEASE_WORKFLOW DETACHED", child.pid, "LOG", out, flush=True)
     print("The release continues in its own Windows process. Inspect with `status`.", flush=True)

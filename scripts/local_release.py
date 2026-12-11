@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import hidden_windows  # noqa: F401  (hides helper console windows)
 import sys
 import tempfile
 import time
