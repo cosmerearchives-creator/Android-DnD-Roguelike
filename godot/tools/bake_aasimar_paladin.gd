@@ -61,6 +61,27 @@ func _run()->void:
 		seats.add_animation(clip,seated)
 	seats.set_meta("authored",true)
 	sitter.free()
+	# Name her bones the way the other playable characters are named (mixamorig_Hips and so
+	# on), so the stage, bench and idle code find them. Clip tracks follow the new names.
+	var names:={}
+	for mixamo in MAP:names[MAP[mixamo]]="mixamorig_"+str(mixamo)
+	for library in [main,idles,seats]:
+		for clip_name in library.get_animation_list():
+			var clip:Animation=library.get_animation(clip_name)
+			for track in clip.get_track_count():
+				var bone:=str(clip.track_get_path(track).get_subname(0))
+				if names.has(bone):clip.track_set_path(track,NodePath(rig_path+":"+str(names[bone])))
+	for bone in rig.get_bone_count():
+		var old_name:=rig.get_bone_name(bone)
+		if names.has(old_name):rig.set_bone_name(bone,names[old_name])
+	for part in model.find_children("*","MeshInstance3D",true,false):
+		var mesh:=part as MeshInstance3D
+		if mesh.skin!=null:
+			var skin:Skin=mesh.skin.duplicate()
+			for i in skin.get_bind_count():
+				var bound:=str(skin.get_bind_name(i))
+				if names.has(bound):skin.set_bind_name(i,names[bound])
+			mesh.skin=skin
 	for old in model.find_children("*","AnimationPlayer",true,false):
 		old.get_parent().remove_child(old)
 		old.free()
