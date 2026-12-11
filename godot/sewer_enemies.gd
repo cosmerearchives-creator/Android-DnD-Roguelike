@@ -22,10 +22,11 @@ const SPAWNS:=[
 ]
 static var _kobold_library:AnimationLibrary
 
-static func populate(enemies:Node3D)->int:
+static func populate(enemies:Node3D,floor_number:int=1)->int:
 	var made:=0
-	for i in SPAWNS.size():
-		var row:Array=SPAWNS[i]
+	var list:Array=SPAWNS if floor_number!=2 else SEWER.FLOOR2.SPAWNS
+	for i in list.size():
+		var row:Array=list[i]
 		if spawn(enemies,row[0],SEWER.spot(row[1],row[2],0.05),i)!=null:made+=1
 	return made
 

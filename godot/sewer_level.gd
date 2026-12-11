@@ -10,6 +10,7 @@ const WATER_TOP:=-0.2
 const STONE:=preload("res://sewer_stone.gdshader")
 const WATER:=preload("res://water_tile.gdshader")
 const FALL:=preload("res://sewer_fall.gdshader")
+const FLOOR2:=preload("res://sewer_floor2_data.gd")
 
 ## Dry stone floor: rectangles [left, top, right, bottom] or outlines.
 const FLOORS:=[
@@ -75,6 +76,8 @@ var _flames:Array[OmniLight3D]=[]
 var _solid:ShaderMaterial
 var _floor_mat:ShaderMaterial
 var _body:StaticBody3D
+## Which floor of the Old Sewers to build (set before the node is added).
+var floor_number:int=1
 var _hero_light:OmniLight3D
 
 static func spot(x:float,y:float,height:float=0.0)->Vector3:
@@ -85,6 +88,17 @@ static func entrance()->Vector3:
 	return spot(122,458,0.05)
 static func way_out()->Vector3:
 	return spot(68,458)
+
+## The same three places for any floor. The descent is the drain at the end.
+static func entrance_at(floor_number:int)->Vector3:
+	if floor_number==2:return spot(FLOOR2.ENTRANCE.x,FLOOR2.ENTRANCE.y,0.05)
+	return entrance()
+static func way_out_at(floor_number:int)->Vector3:
+	if floor_number==2:return spot(FLOOR2.WAY_OUT.x,FLOOR2.WAY_OUT.y)
+	return way_out()
+static func descend_at(floor_number:int)->Vector3:
+	if floor_number==2:return spot(FLOOR2.DESCEND.x,FLOOR2.DESCEND.y)
+	return spot(1452,452)
 
 static func cell_of(point:Vector3)->Vector2i:
 	return Vector2i(floori(point.x),floori(point.z))
@@ -99,15 +113,34 @@ func _ready()->void:
 	_wall.clear()
 	_lights.clear()
 	_flames.clear()
-	_trace()
-	for t in TORCHES:_lights.append(spot(t[0],t[1],1.7))
-	for b in BRAZIERS:_lights.append(spot(b[0],b[1],1.5))
+	if floor_number==2:
+		_trace_rows()
+		for t in FLOOR2.TORCHES:_lights.append(spot(t[0],t[1],1.7))
+	else:
+		_trace()
+		for t in TORCHES:_lights.append(spot(t[0],t[1],1.7))
+		for b in BRAZIERS:_lights.append(spot(b[0],b[1],1.5))
 	_materials()
 	_body=StaticBody3D.new()
 	_part(_body)
 	_build_ground()
 	_build_walls()
 	_build_water()
+	if floor_number==2:_dress_floor_two()
+	else:_dress_floor_one()
+	# A soft cool light from above so shapes read between the torches.
+	var fill:=DirectionalLight3D.new()
+	fill.rotation_degrees=Vector3(-62,28,0)
+	fill.light_color=Color(0.72,0.80,0.82)
+	fill.light_energy=0.55
+	_part(fill)
+	_hero_light=OmniLight3D.new()
+	_hero_light.light_color=Color(1.0,0.85,0.66)
+	_hero_light.light_energy=0.9
+	_hero_light.omni_range=7.0
+	_part(_hero_light)
+
+func _dress_floor_one()->void:
 	for g in GRATES:_grate(g)
 	_round_drain(spot(441,458),2.0)
 	_round_drain(spot(1452,452),3.4)
@@ -120,17 +153,20 @@ func _ready()->void:
 	for r in RUBBLE:_rubble(spot(r[0],r[1]))
 	for x in [1365,1566]:_banner(spot(x,252))
 	_gate(spot(62,458))
-	# A soft cool light from above so shapes read between the torches.
-	var fill:=DirectionalLight3D.new()
-	fill.rotation_degrees=Vector3(-62,28,0)
-	fill.light_color=Color(0.72,0.80,0.82)
-	fill.light_energy=0.55
-	_part(fill)
-	_hero_light=OmniLight3D.new()
-	_hero_light.light_color=Color(1.0,0.85,0.66)
-	_hero_light.light_energy=0.9
-	_hero_light.omni_range=7.0
-	_part(_hero_light)
+
+func _dress_floor_two()->void:
+	for d in FLOOR2.DRAINS:_round_drain(spot(d[0],d[1]),d[2])
+	_rings(spot(FLOOR2.DESCEND.x,FLOOR2.DESCEND.y))
+	for t in FLOOR2.TORCHES:_torch(spot(t[0],t[1]))
+	# The big chamber glows violet.
+	for g in FLOOR2.GLOWS:
+		var glow:=OmniLight3D.new()
+		glow.position=spot(g[0],g[1],2.6)
+		glow.light_color=Color(0.62,0.30,0.95)
+		glow.light_energy=1.3
+		glow.omni_range=13.0
+		_part(glow)
+	_gate(spot(FLOOR2.GATE.x,FLOOR2.GATE.y))
 
 func _part(node:Node)->Node:
 	node.set_meta("sewer_part",true)
@@ -157,6 +193,21 @@ func _trace()->void:
 				if Geometry2D.is_point_in_polygon(pixel,outline):_walk[Vector2i(cx,cz)]=kind
 	for shape in WATERS:stamp.call(shape,1)
 	for shape in FLOORS:stamp.call(shape,0)
+	for cell in _walk:
+		for dx in range(-1,2):
+			for dz in range(-1,2):
+				var near:Vector2i=cell+Vector2i(dx,dz)
+				if not _walk.has(near):_wall[near]=true
+
+## Floor two comes from a grid of cells rather than a list of shapes.
+func _trace_rows()->void:
+	var rows:PackedStringArray=FLOOR2.ROWS
+	for j in rows.size():
+		var line:String=rows[j]
+		for i in line.length():
+			var ch:=line[i]
+			if ch=='.':continue
+			_walk[Vector2i(FLOOR2.X0+i,FLOOR2.Z0+j)]=1 if ch=='w' else 0
 	for cell in _walk:
 		for dx in range(-1,2):
 			for dz in range(-1,2):

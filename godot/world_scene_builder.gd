@@ -198,6 +198,7 @@ func _build_scene():
 	if game.sewer_mode:
 		var sewer:Node3D=preload("res://sewer_level.gd").new()
 		sewer.name="SewerLevel"
+		sewer.set("floor_number",preload("res://expedition_progress.gd").current_floor())
 		game.add_child(sewer)
 		game.scenery_finished=true
 	elif game.combat_arena_mode or game.bounty_area_mode:

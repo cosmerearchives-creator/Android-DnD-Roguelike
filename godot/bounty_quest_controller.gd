@@ -8,6 +8,7 @@ const AREA="res://goblin_bounty_area.tscn"
 const SEWER_AREA="res://sewer_area.tscn"
 const SEWER=preload("res://sewer_level.gd")
 const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
+const EXPEDITION=preload("res://expedition_progress.gd")
 const PROGRESSION=preload("res://progression_rules.gd")
 const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
@@ -28,6 +29,15 @@ var accept_button:Button
 var return_left:float=-1.0
 var transitioning:bool=false
 var sewer_left:int=0
+var floor_number:int=1
+var descend_panel:Control
+var descend_title:Label
+var descend_text:Label
+var descend_button:Button
+var posting_buttons:Array=[]
+var posting_pages:Array=[]
+var goblin_status:Label
+var sewer_depth:Label
 ## Where the hub portal leads once attuned at its pedestal: "", "bounty" or "wilds".
 var portal_destination:String=""
 var last_portal_local:Variant=null
@@ -47,9 +57,10 @@ func setup()->void:
 	if game.sewer_mode:
 		# It never accepts, advances or clears a bounty. The enemies return on
 		# every visit.
-		_place_player(SEWER.entrance(),-PI/2.0)
+		floor_number=EXPEDITION.current_floor()
+		_place_player(SEWER.entrance_at(floor_number),-PI/2.0)
 		game.enemies.enemy_defeated.connect(_on_sewer_defeat)
-		sewer_left=SEWER_ENEMIES.populate(game.enemies)
+		sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
 		_show_sewer_count()
 		return
 	if game.hub_mode:
@@ -132,11 +143,12 @@ func save_state()->void:
 	cfg.save(SAVE)
 
 func menu_open()->bool:
-	return (is_instance_valid(panel) and panel.visible) or (is_instance_valid(destinations_panel) and destinations_panel.visible)
+	return (is_instance_valid(panel) and panel.visible) or (is_instance_valid(destinations_panel) and destinations_panel.visible) or (is_instance_valid(descend_panel) and descend_panel.visible)
 
 func nearby()->String:
 	if game.sewer_mode and not transitioning and game.player_hp>0:
-		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,SEWER.way_out())<=2.8 else ""
+		if game.enemies.flat_distance(game.player.global_position,SEWER.descend_at(floor_number))<=3.0:return "sewer_descend"
+		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,SEWER.way_out_at(floor_number))<=2.8 else ""
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
 	var board:Node3D=game.hub_scenery.get_node("BountyBoardCartographersShrine")
 	var board_distance:float=game.enemies.flat_distance(game.player.global_position,board.global_position)
@@ -154,6 +166,7 @@ func interact()->bool:
 	match nearby():
 		"vae":talk_to_vae();return true
 		"sewer_exit":leave_sewer();return true
+		"sewer_descend":open_descend();return true
 		"board":open_board();return true
 		"pedestal":
 			open_destinations()
@@ -230,7 +243,48 @@ func choose_sewer()->void:
 	select_destination("sewer")
 
 func _show_sewer_count()->void:
-	objective.text="The Old Sewers  ·  %d enemies remain" % sewer_left if sewer_left>0 else "The Old Sewers  ·  Cleared"
+	var place:String="The Old Sewers  ·  Floor %d" % floor_number
+	objective.text=place+"  ·  %d enemies remain" % sewer_left if sewer_left>0 else place+"  ·  Cleared"
+
+## The drain at the far end of a floor: go deeper, go home, or stay.
+func open_descend()->void:
+	if menu_open() or transitioning:return
+	var deeper:bool=EXPEDITION.has_floor("sewer",floor_number+1)
+	descend_title.text="Floor %d  ·  %s" % [floor_number,EXPEDITION.floor_name("sewer",floor_number)]
+	if deeper:
+		descend_text.text="A drain leads down to Floor %d, %s.\nGoing down takes an hour. Your health, level and experience come with you." % [floor_number+1,EXPEDITION.floor_name("sewer",floor_number+1)]
+		descend_button.text="Descend to Floor %d  (+1 hour)" % (floor_number+1)
+	else:
+		descend_text.text="The way down is blocked. Nothing deeper has been explored yet."
+		descend_button.text="Nothing deeper yet"
+	descend_button.disabled=not deeper
+	descend_panel.show()
+	game.stick=Vector2.ZERO
+	game.get_tree().paused=true
+	game._sync_pc_mouse_mode()
+	if deeper:descend_button.grab_focus()
+
+func close_descend()->void:
+	if not is_instance_valid(descend_panel):return
+	descend_panel.hide()
+	game.get_tree().paused=false
+	game._sync_pc_mouse_mode()
+
+func descend()->void:
+	if transitioning or not EXPEDITION.has_floor("sewer",floor_number+1):return
+	transitioning=true
+	close_descend()
+	# A floor takes an hour; the clock, health and spent resources all carry down.
+	game.advance_wait(EXPEDITION.HOURS_PER_FLOOR*3600.0)
+	game._persist_world_clock()
+	game._persist_rest_state()
+	game._save_combat_status()
+	EXPEDITION.set_current_floor(floor_number+1)
+	game.get_tree().call_deferred("change_scene_to_file",SEWER_AREA)
+
+func leave_from_descend()->void:
+	close_descend()
+	leave_sewer()
 
 func _on_sewer_defeat(_body:CharacterBody3D)->void:
 	sewer_left=maxi(0,sewer_left-1)
@@ -246,6 +300,7 @@ func enter_sewer()->void:
 	transitioning=true
 	close_destinations()
 	PROGRESSION.start_mission(game._combat_owner_key())
+	EXPEDITION.set_current_floor(1)
 	game.get_tree().paused=false
 	game.get_tree().call_deferred("change_scene_to_file",SEWER_AREA)
 
@@ -291,6 +346,9 @@ func open_board()->void:
 	if menu_open():return
 	accept_button.text="Accept Bounty" if str(state.status)=="available" else "Bounty Accepted · Use the Portal"
 	accept_button.disabled=str(state.status)!="available"
+	goblin_status.text="Open" if str(state.status)=="available" else "Accepted"
+	var deepest:int=EXPEDITION.deepest("sewer")
+	sewer_depth.text="Deepest floor reached: %d" % deepest if deepest>1 else "Not yet explored"
 	panel.show()
 	game.stick=Vector2.ZERO
 	game.get_tree().paused=true
@@ -413,12 +471,14 @@ func _process(delta:float)->void:
 	hint.visible=target!=""
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
 	elif target=="sewer_exit":hint.text="E - Return to the Hub" if game.pc_mode else "Return to the Hub"
+	elif target=="sewer_descend":hint.text="E - The Drain" if game.pc_mode else "The Drain"
 	elif target=="pedestal":hint.text="E - Portal Pedestal" if game.pc_mode else "Portal Pedestal"
 	else:hint.text="E · Bounty Board" if game.pc_mode else "Bounty Board"
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if menu_open() and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
-		if is_instance_valid(destinations_panel) and destinations_panel.visible:close_destinations()
+		if is_instance_valid(descend_panel) and descend_panel.visible:close_descend()
+		elif is_instance_valid(destinations_panel) and destinations_panel.visible:close_destinations()
 		else:close_board()
 		game.get_viewport().set_input_as_handled()
 
@@ -456,46 +516,96 @@ func build_ui()->void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(panel)
 	var shade=ColorRect.new()
-	shade.color=Color(0,0,0,0.6)
+	shade.color=Color(0,0,0,0.68)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(shade)
-	var center=CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(center)
+	# One wide card that fills most of the screen: postings on the left, the
+	# chosen posting's details on the right.
 	var card=PanelContainer.new()
-	card.custom_minimum_size=Vector2(600,0)
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.anchor_left=0.06
+	card.anchor_right=0.94
+	card.anchor_top=0.07
+	card.anchor_bottom=0.93
+	card.offset_left=0.0
+	card.offset_right=0.0
+	card.offset_top=0.0
+	card.offset_bottom=0.0
 	card.add_theme_stylebox_override("panel",style())
-	center.add_child(card)
+	panel.add_child(card)
 	var column=VBoxContainer.new()
-	column.add_theme_constant_override("separation",18)
+	column.add_theme_constant_override("separation",12)
 	card.add_child(column)
 	var title=Label.new()
 	title.text="Bounty Board"
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	FANTASY.label(title,30,"title")
 	column.add_child(title)
-	var name_label=Label.new()
-	name_label.text="Goblin Trouble"
-	FANTASY.label(name_label,24,"heading")
-	column.add_child(name_label)
-	var description=Label.new()
-	description.text="Defeat 3 goblins in the combat area.\n\nAccept this bounty, then choose it at the portal pedestal.\nWalk through the lit portal to begin.\n\nOnce all three fall, return here after 3 seconds."
-	FANTASY.label(description,20)
-	column.add_child(description)
+	column.add_child(HSeparator.new())
+	var body=HBoxContainer.new()
+	body.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation",22)
+	column.add_child(body)
+	var list=VBoxContainer.new()
+	list.custom_minimum_size.x=250
+	list.add_theme_constant_override("separation",10)
+	body.add_child(list)
+	var list_title=Label.new()
+	list_title.text="POSTINGS"
+	FANTASY.label(list_title,18)
+	list.add_child(list_title)
+	body.add_child(VSeparator.new())
+	var detail=Control.new()
+	detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	detail.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	body.add_child(detail)
+	var group=ButtonGroup.new()
+	posting_buttons.clear()
+	posting_pages.clear()
+	for entry in [["Goblin Trouble","Combat area"],["The Old Sewers","Multi-floor dungeon"]]:
+		var pick=Button.new()
+		pick.toggle_mode=true
+		pick.button_group=group
+		pick.text=entry[0]+"\n"+entry[1]
+		pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		pick.custom_minimum_size.y=64
+		FANTASY.button(pick,20)
+		# The chosen posting gets the gold frame; the others stay quiet.
+		var quiet:=style()
+		quiet.border_color=Color(0.35,0.3,0.22,0.6)
+		pick.add_theme_stylebox_override("normal",quiet)
+		for state in ["pressed","hover","hover_pressed","focus"]:
+			pick.add_theme_stylebox_override(state,style())
+		pick.pressed.connect(_pick_posting.bind(posting_buttons.size()))
+		list.add_child(pick)
+		posting_buttons.append(pick)
+	posting_buttons[0].button_pressed=true
+	# Goblin Trouble.
+	var goblin_page:=_posting_page(detail,"Goblin Trouble")
+	goblin_status=goblin_page.status
+	_page_text(goblin_page.box,"Defeat 3 goblins in the combat area.\n\nAccept this bounty, then choose it at the portal pedestal. Walk through the lit portal to begin. Once all three fall, you return here after 3 seconds.")
 	accept_button=Button.new()
 	accept_button.custom_minimum_size.y=48
 	FANTASY.button(accept_button,22,true)
 	accept_button.add_theme_stylebox_override("normal",style())
 	accept_button.pressed.connect(accept_quest)
-	column.add_child(accept_button)
-	column.add_child(HSeparator.new())
-	var sewer_label=Label.new()
-	sewer_label.text="The Old Sewers"
-	FANTASY.label(sewer_label,24,"heading")
-	column.add_child(sewer_label)
-	var sewer_description=Label.new()
-	sewer_description.text="Kobolds have taken the tunnels beneath the town,\nand something bigger leads them."
-	FANTASY.label(sewer_description,20)
-	column.add_child(sewer_description)
+	goblin_page.box.add_child(accept_button)
+	posting_pages.append(goblin_page.root)
+	# The Old Sewers.
+	var sewer_page:=_posting_page(detail,"The Old Sewers")
+	sewer_depth=sewer_page.status
+	_page_text(sewer_page.box,"Kobolds have taken the tunnels beneath the town, and something bigger leads them.")
+	var floors_title=Label.new()
+	floors_title.text="FLOORS"
+	FANTASY.label(floors_title,18)
+	sewer_page.box.add_child(floors_title)
+	for n in EXPEDITION.floor_count("sewer"):
+		var info:Dictionary=EXPEDITION.DUNGEONS.sewer.floors[n]
+		var line:String="Floor %d  \u00b7  %s" % [n+1,info.name]
+		if str(info.boss)!="":line+="  \u00b7  Boss: "+str(info.boss)
+		_page_text(sewer_page.box,line)
+	_page_text(sewer_page.box,"Deeper floors  \u00b7  Unexplored")
+	_page_text(sewer_page.box,"Each floor you go down takes an hour. Your level and experience come with you. If you fall, the portal returns you to the hub as you were when you went in.")
 	var sewer_button=Button.new()
 	sewer_button.name="BoardOldSewers"
 	sewer_button.text="Open the Portal to the Sewers"
@@ -503,14 +613,96 @@ func build_ui()->void:
 	FANTASY.button(sewer_button,22,true)
 	sewer_button.add_theme_stylebox_override("normal",style())
 	sewer_button.pressed.connect(choose_sewer)
-	column.add_child(sewer_button)
+	sewer_page.box.add_child(sewer_button)
+	posting_pages.append(sewer_page.root)
+	sewer_page.root.hide()
 	var close=Button.new()
 	close.text="Close"
 	FANTASY.button(close,20)
 	close.pressed.connect(close_board)
 	column.add_child(close)
 	panel.hide()
+	_build_descend()
 	_build_portal_destinations()
+
+func _pick_posting(index:int)->void:
+	for i in posting_pages.size():(posting_pages[i] as Control).visible=i==index
+
+## One posting's page: a heading, a status line and a column for the rest.
+func _posting_page(parent:Control,heading:String)->Dictionary:
+	var scroll:=ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(scroll)
+	var box:=VBoxContainer.new()
+	box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation",12)
+	scroll.add_child(box)
+	var name_label:=Label.new()
+	name_label.text=heading
+	FANTASY.label(name_label,26,"heading")
+	box.add_child(name_label)
+	var status:=Label.new()
+	FANTASY.label(status,18)
+	box.add_child(status)
+	return {"root":scroll,"box":box,"status":status}
+
+func _page_text(box:Control,text:String)->void:
+	var label:=Label.new()
+	label.text=text
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	FANTASY.label(label,20)
+	label.clip_text=false
+	box.add_child(label)
+
+func _build_descend()->void:
+	descend_panel=Control.new()
+	descend_panel.name="SewerDescend"
+	descend_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(descend_panel)
+	var shade:=ColorRect.new()
+	shade.color=Color(0.0,0.025,0.04,0.78)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	descend_panel.add_child(shade)
+	var center:=CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	descend_panel.add_child(center)
+	var card:=PanelContainer.new()
+	card.custom_minimum_size=Vector2(560.0,0.0)
+	card.add_theme_stylebox_override("panel",style())
+	center.add_child(card)
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",16)
+	card.add_child(stack)
+	descend_title=Label.new()
+	FANTASY.label(descend_title,25,"title")
+	stack.add_child(descend_title)
+	descend_text=Label.new()
+	descend_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	FANTASY.label(descend_text,19)
+	descend_text.clip_text=false
+	stack.add_child(descend_text)
+	descend_button=Button.new()
+	descend_button.name="DescendFloor"
+	descend_button.custom_minimum_size.y=50
+	FANTASY.button(descend_button,20,true)
+	descend_button.pressed.connect(descend)
+	stack.add_child(descend_button)
+	var home:=Button.new()
+	home.name="DescendReturnHub"
+	home.text="Return to the Hub"
+	home.custom_minimum_size.y=46
+	FANTASY.button(home,18)
+	home.pressed.connect(leave_from_descend)
+	stack.add_child(home)
+	var stay:=Button.new()
+	stay.name="DescendStay"
+	stay.text="Stay on this floor"
+	FANTASY.button(stay,18)
+	stay.pressed.connect(close_descend)
+	stack.add_child(stay)
+	descend_panel.hide()
 
 func _build_portal_destinations()->void:
 	destinations_panel=Control.new()
