@@ -6,7 +6,7 @@ const SEWER:=preload("res://sewer_level.gd")
 const COMBAT:=preload("res://creature_combat_stats.gd")
 const ACTIONS:=preload("res://combat_action_rules.gd")
 const KOBOLD_CLIPS:=preload("res://kobold_animations.gd")
-const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/hobgoblin/hobgoblin.glb"}
+const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/sewer_boss/hob_boss.glb"}
 const CLIPS:={
 	"Kobold":{"idle":"Idle","walk":"Walk","attack":"Attack"},
 	"Hobgoblin":{"idle":"Idle","walk":"Walking","attack":"Shield_Push_Left"}}

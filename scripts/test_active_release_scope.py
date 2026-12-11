@@ -9,7 +9,9 @@ relative = {p.relative_to(scope.GAME).as_posix() for p in actual}
 assert 'assets/quest_creatures/ironclaw_queen.glb' in relative
 assert 'assets/quest_creatures/razorclaw.glb' in relative
 assert not any(scope.excluded(p) for p in relative)
-assert not any(p.startswith(('assets/weapons/', 'assets/appearance/', 'assets/campfire/')) for p in relative)
+assert not any(p.startswith(('assets/weapons/', 'assets/appearance/')) for p in relative)
+assert 'assets/campfire/campfire_animated.glb' in relative  # used by the hub campsite
+assert 'assets/sewer_boss/hob_boss.glb' in relative
 assert {scope.owner(p) for p in actual} == {'characters', 'environment'}
 original = scope.ROOT, scope.GAME, scope.POLICY
 with tempfile.TemporaryDirectory() as temporary:
