@@ -1,13 +1,16 @@
 extends Node
 ## Existing player behavior extracted without changing world tick order.
 var game:Node3D
+const HUB_LAYOUT=preload("res://hub_layout.gd")
 
 func _ready()->void:
 	game=get_parent()
 
 func _step_up_portal(motion:Vector3)->void:
 	if motion.length_squared()<0.000001 or game.player.velocity.y>0.0:return
-	if Vector2(game.player.position.x-8.5,game.player.position.z-1.5).length()>5.2:return
+	# The platform's front half, wherever the portal has been placed.
+	var front:Vector3=HUB_LAYOUT.place("Portal").orthonormalized()*Vector3(0,0,3.5)
+	if Vector2(game.player.position.x-front.x,game.player.position.z-front.z).length()>5.2:return
 	if not game.player.test_move(game.player.global_transform,motion):return
 	var lift=Vector3.UP*0.31
 	if game.player.test_move(game.player.global_transform,lift):return

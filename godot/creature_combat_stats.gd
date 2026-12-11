@@ -38,6 +38,22 @@ const MONSTERS := {
         "reach_ft": 5, "aggressive": true, "notice_m": 6.0, "blindsight_ft":30.0,
         "attack_interval": 1.5, "xp": 10
     },
+    "Kobold": {
+        "ac": 12, "hp": 5, "speed_ft": 30, "size":"Small",
+        "strength":7,"dexterity":15,"constitution":9,"intelligence":8,"wisdom":7,"charisma":8,
+        "attack_bonus": 4, "damage_dice": 1, "damage_sides": 4,
+        "damage_bonus": 2, "attack_type": "piercing", "attack_label": "Dagger",
+        "reach_ft": 5, "aggressive": true, "notice_m": 9.0, "darkvision_ft":60.0,
+        "pack_tactics": true, "creature_type":"humanoid", "attack_interval": 1.5, "xp": 25
+    },
+    "Hobgoblin": {
+        "ac": 18, "hp": 11, "speed_ft": 30, "size":"Medium",
+        "strength":13,"dexterity":12,"constitution":12,"intelligence":10,"wisdom":10,"charisma":9,
+        "attack_bonus": 3, "damage_dice": 1, "damage_sides": 8,
+        "damage_bonus": 1, "attack_type": "slashing", "attack_label": "Strike",
+        "reach_ft": 5, "aggressive": true, "notice_m": 12.0, "darkvision_ft":60.0,
+        "martial_advantage_dice": 2, "creature_type":"humanoid", "attack_interval": 1.5, "xp": 100
+    },
     "Wolf": {
         "ac": 13, "hp": 11, "speed_ft": 40, "size":"Medium",
         "strength":12,"dexterity":15,"constitution":12,"intelligence":3,"wisdom":12,"charisma":6,

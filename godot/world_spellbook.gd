@@ -17,7 +17,8 @@ func _open_class_spells()->void:
 		game._abilities_list.remove_child(child)
 		child.queue_free()
 	var title=Label.new()
-	title.text="Spellbook  |  Mana %d/2" % game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)
+	title.text="Spellbook  |  Mana %d/%d" % [game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA),
+		int(game.rest_state.get("resources",{}).get(game.CLASS_CASTING.MANA,{}).get("max",2))]
 	game._abilities_list.add_child(title)
 	_manual_spell = ""
 	_manual_level = 0
@@ -190,7 +191,7 @@ func _select_book_spell(spell: String) -> void:
 	_dispatch_book_spell(spell)
 
 func _dispatch_book_spell(spell: String) -> void:
-	if spell in ["Magic Missile", "Bane", "Chromatic Orb", "Command", "Create or Destroy Water", "Thaumaturgy"] and not game._abilities_popup.visible:
+	if spell in ["Magic Missile", "Bane", "Command", "Create or Destroy Water", "Thaumaturgy"] and not game._abilities_popup.visible:
 		game._abilities_popup.popup_centered()
 	match spell:
 		"Magic Missile": game._begin_magic_missile()

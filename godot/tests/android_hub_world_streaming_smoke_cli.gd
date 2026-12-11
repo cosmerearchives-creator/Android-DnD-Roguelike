@@ -49,18 +49,18 @@ func _run()->void:
         return
     var initial_mb=roundi(OS.get_static_memory_usage()/1048576.0)
     print("WORLD_HUB_STREAM_INITIAL_MB=",initial_mb)
-    world.player.global_position=Vector3(29,0,-4)
+    world.player.global_position=scenery._group_position("blacksmith")+Vector3(0,0,6)
     await _settle(scenery)
     if scenery.get_node_or_null("BlacksmithWorkshop")==null or scenery.hammer!=null or scenery.blacksmith_rig==null:
         _fail("native blacksmith zone failed")
         return
     print("WORLD_HUB_STREAM_BLACKSMITH_MB=",roundi(OS.get_static_memory_usage()/1048576.0))
-    world.player.global_position=Vector3(-29,0,-7)
+    world.player.global_position=scenery._group_position("merchant")+Vector3(6,0,0)
     await _settle(scenery)
     if scenery.get_node_or_null("BlacksmithWorkshop")!=null or scenery.get_node_or_null("MerchantHouse")==null:
         _fail("native merchant load or blacksmith unload failed")
         return
-    world.player.global_position=Vector3(-8,0,29)
+    world.player.global_position=Vector3(-60,0,40)
     await _settle(scenery)
     # The entire former livestock farm was removed; approaching its old
     # coordinates must never instantiate cows, fences, hay or farm ground.

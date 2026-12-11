@@ -5,7 +5,9 @@ const FITS=preload("res://weapon_fit_profiles.gd")
 const FIT_KEY="unknown_gnome_mindcrystal_staff"
 const ID:String="mindcrystal_staff"
 const GNOME_ID:String="unknown_gnome"
-const GNOME_MODEL:String="res://assets/origin_preview_local/unknown_gnome_grip.glb"
+const GNOME_MODEL:String="res://assets/gnome_staff/gnome_playable.scn"
+## Present only on rigs that have the staff built into the skeleton.
+const BUILT_IN_STAFF:="gnome_staff"
 const SHIFTER_MODEL:String="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const STAFF_PATH="res://assets/hub_v1/staff.glb"
 const ATTACHMENT_NAME:String="GnomeMindcrystalStaffGrip"
@@ -22,6 +24,11 @@ static func asset_for_origin(origin:String)->String:
 static func attach(model:Node3D,equipped:bool)->bool:
     if model==null:return false
     var rig:=model.find_child("Skeleton3D",true,false) as Skeleton3D
+    var built_in:int=rig.find_bone(BUILT_IN_STAFF) if rig!=null else -1
+    if built_in>=0:
+        # Unequipping shrinks the staff bones away to nothing.
+        rig.set_bone_pose_scale(built_in,Vector3.ONE if equipped else Vector3.ONE*0.001)
+        return true
     if rig==null or rig.get_bone_count() not in [28,58] or rig.find_bone("mixamorig_RightHand")<0:
         push_error("GNOME_STAFF_ASSET_GATE: source 28-bone rig or right hand missing")
         return false

@@ -1,5 +1,7 @@
 extends Node3D
 signal enemy_defeated(body:CharacterBody3D)
+signal xp_earned(amount:int)
+const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
 var encounter_only:bool=false
 ## Lightweight roaming enemy population for the first forest.
 ## Uses the same imported animation clips as the Bestiary.
@@ -416,6 +418,9 @@ func _animator(node: Node) -> AnimationPlayer:
 	return null
 
 func _set_anim(mob: Dictionary, state: String) -> void:
+	if mob.has("sewer_clips"):
+		SEWER_ENEMIES.animate(mob,state)
+		return
 	if bool(mob.get("native_bounty",false)):
 		preload("res://bounty_goblin_actor.gd").animate(mob,state)
 		return
@@ -475,6 +480,7 @@ func _is_visual_attack_playing(mob:Dictionary) -> bool:
 	var anim:AnimationPlayer=mob.animator
 	if not is_instance_valid(anim) or not anim.is_playing():return false
 	var state:String=anim.current_animation
+	if mob.has("sewer_clips"):return state==str(mob.sewer_clips.attack)
 	if bool(mob.get("native_bounty",false)):return state=="Triple_Combo_Attack"
 	return state.begins_with("Attack_") or state=="Axe_Spin_Attack"
 
@@ -783,6 +789,7 @@ func _defeat_index(index: int) -> void:
 		if on_kill.is_valid(): on_kill.call(cleared_goblins)
 	var body: CharacterBody3D = mob.body
 	mobs.remove_at(index)
+	xp_earned.emit(int((mob.get("stats",{}) as Dictionary).get("xp",0)))
 	if is_instance_valid(body):enemy_defeated.emit(body)
 	if not is_instance_valid(body):return
 	if str(mob.kind)!=HOSTILE_KIND or str(mob.get("weapon",""))=="":
@@ -1046,6 +1053,16 @@ func _sanctuary_blocks(mob:Dictionary,cost:String)->bool:
 	if cost=="action":mob["attack_cooldown"]=ACTIONS.ROUND_SECONDS
 	return true
 
+## Another creature able to act within 5 feet of the player.
+func _ally_beside_player(attacker:Dictionary)->bool:
+	for other in mobs:
+		if other.get("body",null)==attacker.get("body",null) or bool(other.get("training_dummy",false)):continue
+		var body:CharacterBody3D=other.get("body",null)
+		if not is_instance_valid(body) or int(other.get("hp",0))<=0:continue
+		if flat_distance(body.global_position,player.global_position)<=5.0*FOOT+0.3 and CONDITIONS.can_act(other.get("conditions",[])):
+			return true
+	return false
+
 func _enemy_attack(mob: Dictionary) -> void:
 	if bool(mob.get("training_dummy",false)):return
 	if not CONDITIONS.can_act(mob.get("conditions",[])):return
@@ -1066,12 +1083,16 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
-		bool(modifiers.advantage) or (is_instance_valid(world_lighting) and world_lighting._faerie_fire_marks(player) and mob_can_see_player(mob)),disadvantage,str(racial.get("race",""))=="Halfling")
+		bool(modifiers.advantage) or (bool(stats.get("pack_tactics",false)) and _ally_beside_player(mob)) or (is_instance_valid(world_lighting) and world_lighting._faerie_fire_marks(player) and mob_can_see_player(mob)),disadvantage,str(racial.get("race",""))=="Halfling")
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
-	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng, stats, bool(roll.critical)),str(stats.get("attack_type","")),player_resistances) if hit else 0
+	var rolled:int=COMBAT.damage_roll(rng, stats, bool(roll.critical)) if hit else 0
+	# 2014 Martial Advantage: extra dice once a turn with an ally beside the target.
+	if hit and int(stats.get("martial_advantage_dice",0))>0 and _ally_beside_player(mob):
+		for die in int(stats.martial_advantage_dice)*(2 if bool(roll.critical) else 1):rolled+=rng.randi_range(1,6)
+	var damage:int=CORE.apply_damage(rolled,str(stats.get("attack_type","")),player_resistances) if hit else 0
 	if hit and _player_resists_weapon_damage(stats):damage=int(damage/2)
 	mob.attack_cooldown = ACTIONS.ROUND_SECONDS
 	mob["actions"]=ACTIONS.spend(mob.get("actions",{}))

@@ -3,11 +3,12 @@ extends Node
 ## five has a designated in-world location. Heavy source models stream on phone.
 const ROSTER=preload("res://hub_party_roster.gd")
 const BANK=preload("res://hub_essence_bank.gd")
+const LAYOUT=preload("res://hub_layout.gd")
 const IDLE=preload("res://origin_idle_retarget.gd")
 const IDLE_REFERENCE="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const NEAR_RADIUS:float=2.7
-const MOBILE_LOAD_RADIUS:float=5.0
-const MOBILE_RELEASE_RADIUS:float=8.0
+const MOBILE_LOAD_RADIUS:float=20.0
+const MOBILE_RELEASE_RADIUS:float=25.0
 var game:Node3D
 var active_id:String=""
 var companions:Dictionary={}
@@ -40,7 +41,7 @@ func setup()->void:
     layer.add_child(hint)
     var bank_label:=Label.new()
     bank_label.name="SharedEssenceBalance"
-    bank_label.text="Essence: %.2f" % BANK.amount()
+    bank_label.text=_status_line()
     bank_label.position=Vector2(26,18)
     bank_label.add_theme_font_size_override("font_size",20)
     bank_label.add_theme_color_override("font_color",Color("#e5cc90"))
@@ -60,11 +61,10 @@ func _spawn(id:String)->void:
     if actor==null:return
     actor.name="Companion_"+id
     actor.set_meta("hub_party_id",id)
-    actor.position=row.position
-    actor.rotation.y=PI
+    actor.transform=LAYOUT.hero(id)
     var skeleton:=actor.find_child("Skeleton3D",true,false) as Skeleton3D
     var animation:=actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if skeleton==null or skeleton.get_bone_count()!=28 or animation==null:
+    if skeleton==null or skeleton.get_bone_count()!=(57 if id=="unknown_gnome" else 28) or animation==null:
         push_error("HUB_PARTY_ASSET_GATE: original 28-bone source mismatch "+id)
         actor.free()
         return
@@ -77,6 +77,9 @@ func _spawn(id:String)->void:
         push_error("HUB_PARTY_ASSET_GATE: signature gear mismatch "+id)
         actor.queue_free()
         return
+    # Her staff is part of her model; it is only put away if she unequipped it.
+    if id=="unknown_gnome":
+        preload("res://gnome_staff_equipment.gd").attach(actor,str(ownership.get("Main Hand","mindcrystal_staff"))=="mindcrystal_staff")
     if animation.has_animation("Idle_03"):
         _set_loop(animation,"Idle_03")
     else:
@@ -182,8 +185,11 @@ func switch_to(id:String)->bool:
     game.INVENTORY.set_active_character(id,game._hero_class,
         str(game.player_character.get("race","")),str(game.player_character.get("subrace","")))
     game.player_weapon_item=game.INVENTORY.new().equipped_id("Main Hand")
+    preload("res://progression_rules.gd").apply(game)
     game.rest_state=game.REST.load_state(game._combat_owner_key(),game._hero_class,
         int(game.player_character.get("level",1)),game.REST.SAVE_PATH,game.world_clock.elapsed)
+    preload("res://progression_rules.gd").fit_rest_state(game.rest_state,game._hero_class,
+        int(game.player_character.get("level",1)))
     if game._is_shifter_monk():
         game.REST.register_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
         game.shifter_shift=game.SHIFTER_MONK.new_shift_state()
@@ -196,6 +202,10 @@ func switch_to(id:String)->bool:
     game.player_max_hp=game.CHAR_PROFILE.level_one_max_hp(game.player_character,game._hero_class)
     var selected:Dictionary=ROSTER.stats(id)
     var hp:int=int(selected.get("hp",-1))
+    var progress:=preload("res://progression_rules.gd")
+    var level:int=int(game.player_character.get("level",1))
+    if hp>0:hp=progress.carry_hp(game,hp,progress.applied_level(game._combat_owner_key()))
+    progress.set_applied_level(game._combat_owner_key(),level)
     game.player_hp=clampi(hp if hp>=0 else game.player_max_hp,1,game.player_max_hp)
     game.player_temp_hp=int(selected.get("temp_hp",0))
     game.model_index=0
@@ -233,7 +243,7 @@ func _update_mobile_streaming()->void:
     for row in ROSTER.ENTRIES:
         var id:String=str(row.id)
         if id==active_id:continue
-        var dist:float=game.player.global_position.distance_to(row.position)
+        var dist:float=game.player.global_position.distance_to(LAYOUT.hero(id).origin)
         if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_HUB_STREAMING")=="1":
             if dist>MOBILE_RELEASE_RADIUS and companions.has(id) and not moving_home.has(id):
                 var old:Node3D=companions[id]
@@ -253,7 +263,7 @@ func _process(delta:float)->void:
         if not is_instance_valid(actor):
             moving_home.erase(id)
             continue
-        var home:Vector3=ROSTER.entry(id).position
+        var home:Vector3=LAYOUT.hero(id).origin
         var direction:Vector3=home-actor.global_position
         direction.y=0.0
         if direction.length()<0.08:
@@ -269,7 +279,7 @@ func _process(delta:float)->void:
     _elapsed=0.0
     _update_mobile_streaming()
     var essence_ui:=game.get_node_or_null("HubPartyInteractionLayer/SharedEssenceBalance") as Label
-    if is_instance_valid(essence_ui):essence_ui.text="Essence: %.2f" % BANK.amount()
+    if is_instance_valid(essence_ui):essence_ui.text=_status_line()
     var id:String=nearby()
     if id!=_highlighted_id:
         if is_instance_valid(friend_outline):
@@ -292,3 +302,6 @@ func save_current()->void:
     if not game.hub_mode or active_id.is_empty():return
     ROSTER.save_hero(active_id,ROSTER._read_hero(),game.player_hp,
         game.player_temp_hp,int(game.player_character.get("level",1)))
+
+func _status_line()->String:
+    return "Level %d    Essence: %.2f" % [int(game.player_character.get("level",1)),BANK.amount()]

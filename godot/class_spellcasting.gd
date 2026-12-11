@@ -140,7 +140,8 @@ static func register_resources(class_id:String,scores:Dictionary,state:Dictionar
 		resources[MANA]=resources["spell_slots_1"].duplicate(true)
 	resources.erase("spell_slots_1")
 	state["resources"]=resources
-	REST.register_resource(state,MANA,2,"long")
+	var points:int=3 if int(record.get("level",1))>=2 and class_id in ["Bard","Cleric","Druid","Sorcerer","Wizard"] else 2
+	REST.register_resource(state,MANA,points,"long")
 	if class_id=="Cleric":
 		var resource:=WARDING_FLARE if light_domain(record) else WAR_PRIEST
 		REST.register_resource(state,resource,maxi(1,casting_modifier(class_id,scores)),"long")

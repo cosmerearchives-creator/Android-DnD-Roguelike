@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://generated_ground/grass.png" id="1_u5853"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kcdsp"]
+albedo_texture = ExtResource("1_u5853")
+uv1_scale = Vector3(80, 80, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_gu8yj"]
+material = SubResource("StandardMaterial3D_kcdsp")
+size = Vector2(120, 120)
+
+[node name="EditorGuides" type="Node3D"]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.015, 0)
+mesh = SubResource("PlaneMesh_gu8yj")
+metadata/_edit_lock_ = true
+
+[node name="PreviewSun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, 0.4262504, -0.38379753, 0, 0.66913056, 0.74314487, 0.57357645, -0.6087487, 0.54811966, 0, 0, 0)
+shadow_enabled = true
+metadata/_edit_lock_ = true

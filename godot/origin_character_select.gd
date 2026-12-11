@@ -28,7 +28,7 @@ const ROSTER := [
     {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
     {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/origin_preview_local/unknown_aasimar_source.glb"},
     {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
-    {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/origin_preview_local/unknown_gnome_source.glb"},
+    {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/gnome_staff/gnome_playable.scn"},
     {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},
     {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","subrace":"Sea Elf","class":"Artificer","subclass":"Artillerist (Level 3)","type":"Sea Elf Artificer","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
 ]
@@ -2004,6 +2004,14 @@ func _install_stage_seating(figure:Node3D,index:int)->Dictionary:
     var source_player:=gnome_sitting_reference.find_child("AnimationPlayer",true,false) as AnimationPlayer
     var retarget_source:=idle_source_figure.find_child("Skeleton3D",true,false) as Skeleton3D
     var info:Dictionary={"ok":false,"idle_name":"","idle_source":"","gnome_sitting_report":{},"idle_retarget_report":{}}
+    # A model that arrives with its own bench animations needs nothing transferred.
+    if player!=null and target!=null and player.has_animation_library("origin_seating") and player.get_animation_library("origin_seating").has_meta("authored"):
+        var own_idle:String=IDLE_RETARGET.IDLE_NAMES[0]
+        _show_built_in_staff(figure,false)
+        player.play("origin_seating/Sit_and_Doze_Off")
+        player.advance(0.05)
+        print("ORIGIN_STAGE_SEAT_READY ",index," authored target_bones=",target.get_bone_count())
+        return {"ok":true,"idle_name":own_idle,"idle_source":"authored idle: "+own_idle,"gnome_sitting_report":{"ok":true,"clips":GNOME_SITTING_CLIPS.duplicate()},"idle_retarget_report":{"ok":true},"exact":false,"original_bones":target.get_bone_count()}
     if player==null or target==null or source==null or source_player==null:
         push_error("ORIGIN_STAGE_SITTING_RIG_MISSING "+str(index))
         return info
@@ -2049,6 +2057,11 @@ func _install_stage_seating(figure:Node3D,index:int)->Dictionary:
     info={"ok":true,"idle_name":idle_name,"idle_source":"retargeted looping source idle: "+idle_name,"gnome_sitting_report":{"ok":true,"mapped":25,"clips":GNOME_SITTING_CLIPS.duplicate()},"idle_retarget_report":idle_report,"exact":exact,"original_bones":target.get_bone_count()}
     print("ORIGIN_STAGE_SEAT_READY ",index," exact=",exact," target_bones=",target.get_bone_count())
     return info
+## A staff that is part of the model is put away while its owner sits.
+func _show_built_in_staff(figure:Node3D,on:bool)->void:
+    var rig:=figure.find_child("Skeleton3D",true,false) as Skeleton3D
+    if rig!=null and rig.find_bone("gnome_staff")>=0:
+        preload("res://gnome_staff_equipment.gd").attach(figure,on)
 func _show_roster_overview()->void:
     selected_origin=false
     initial_camera_view=true
@@ -2099,6 +2112,7 @@ func _stand_origin(index:int)->void:
             if ap and ap.assigned_animation==animation_name and character_standing.get(index,false) and int(character_ground_generation.get(index,-1))==generation:
                 ap.play("origin_retarget/"+str(stage_seats[index]["idle_name"]))
                 ap.advance(0.0)
+                _show_built_in_staff(selected_ref,true)
                 # Align the feet once, then retain this local bench-relative landing location.
                 _place_selected_feet_on_ground(selected_ref)
                 character_ground_positions[index]=selected_ref.position
@@ -2147,6 +2161,7 @@ func _reseat_origin(index:int)->void:
     character_ground_positions.erase(index)
     var figure:Node3D=stage_figures[index]
     var animation:=figure.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    _show_built_in_staff(figure,false)
     # Snap directly back onto the elevated bench, with the original seat facing.
     figure.position=stage_seats[index]["seat_position"]
     figure.rotation.y=float(stage_seats[index]["seat_rotation"])

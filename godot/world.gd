@@ -5,6 +5,8 @@ extends Node3D
 ## The hub changes the map/NPCs only. Gameplay ownership stays in world.gd.
 @export var hub_mode:bool=false
 @export var bounty_area_mode:bool=false
+## The Old Sewers: a bounty area with its own level instead of the flat arena.
+@export var sewer_mode:bool=false
 ## Separate desktop-first, mobile-playable procedural graphics exploration realm.
 @export var procedural_expedition_mode:bool=false
 var procedural_expedition:Node3D

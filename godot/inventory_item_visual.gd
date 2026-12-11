@@ -24,9 +24,10 @@ static func add_item_visual(parent:Control,id:String,location:Vector2,dimensions
     var equipment_icon:=preload("res://inventory_data.gd").equipment_icon(id)
     if equipment_icon:
         var icon:=TextureRect.new()
+        # Allow shrinking before sizing, or the icon draws at full image size.
+        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
         icon.texture=equipment_icon
         icon.size=dimensions
-        icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
         icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         icon.mouse_filter=Control.MOUSE_FILTER_IGNORE
         holder.add_child(icon)

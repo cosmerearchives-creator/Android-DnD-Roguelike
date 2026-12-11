@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Vae's relaxed standing idle, generated on her own 28-bone rig: breathing,
 ## a slow weight shift with both feet planted, soft arms and occasional glances.

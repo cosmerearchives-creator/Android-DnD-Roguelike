@@ -6,6 +6,7 @@ const TYPES=["Instant","Hold","Tactical"]
 var owner:String=""
 var bindings:Dictionary={}
 var casting:Dictionary={}
+var damage:Dictionary={}
 var active:String=""
 
 func _init(owner_key:String="")->void:
@@ -63,6 +64,23 @@ func select(id:String)->void:
 	if id==active:return
 	active=id
 	_save()
+
+## Chosen element for spells that let the caster pick one (Chromatic Orb).
+## Stored on its own so older copies of these preferences never overwrite it.
+func damage_for(id:String,fallback:String="fire")->String:
+	var cfg:=ConfigFile.new()
+	if not owner.is_empty() and cfg.load(FILE_PATH)==OK:
+		return str(cfg.get_value("owner_"+owner.sha256_text().substr(0,16),"damage_"+id,fallback))
+	return str(damage.get(id,fallback))
+
+func set_damage(id:String,kind:String)->void:
+	if id.is_empty() or kind.is_empty():return
+	damage[id]=kind
+	if owner.is_empty():return
+	var cfg:=ConfigFile.new()
+	cfg.load(FILE_PATH)
+	cfg.set_value("owner_"+owner.sha256_text().substr(0,16),"damage_"+id,kind)
+	cfg.save(FILE_PATH)
 
 static func digit_for(event:InputEventKey)->int:
 	var key:int=event.keycode if event.keycode!=0 else event.physical_keycode

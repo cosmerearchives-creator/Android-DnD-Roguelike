@@ -1,0 +1,50 @@
+[gd_scene load_steps=7 format=4]
+
+[ext_resource type="Texture2D" path="res://generated_ground/dirt.png" id="1_shg2i"]
+[ext_resource type="Texture2D" path="res://generated_ground/rocky.png" id="2_3o8b4"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gblo8"]
+albedo_color = Color(0.7921569, 0.73333335, 0.63529414, 1)
+albedo_texture = ExtResource("1_shg2i")
+uv1_scale = Vector3(0.656168, 0.656168, 0.656168)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qs1kc"]
+albedo_color = Color(0.6627451, 0.64705884, 0.6117647, 1)
+albedo_texture = ExtResource("2_3o8b4")
+uv1_scale = Vector3(0.656168, 0.656168, 0.656168)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_fvnaq"]
+_surfaces = [{
+"aabb": AABB(-1.5, 0, -2, 3, 1.5, 4),
+"format": 34359738375,
+"material": SubResource("StandardMaterial3D_gblo8"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 6,
+"vertex_data": PackedByteArray("AADAvwAAAAAAAABAAADAPwAAwD8AAADAAADAPwAAAAAAAABAAADAvwAAAAAAAABAAADAvwAAwD8AAADAAADAPwAAwD8AAADA/38W3YsrD7r/fxbdiysPuv9/Ft2LKw+6/38W3YsrD7r/fxbdiysPuv9/Ft2LKw+6")
+}, {
+"aabb": AABB(-1.5, 0, -2, 3, 1.5, 4),
+"format": 34359738375,
+"material": SubResource("StandardMaterial3D_qs1kc"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("AADAvwAAAAAAAABAAADAvwAAAAAAAADAAADAvwAAwD8AAADAAADAPwAAAAAAAABAAADAPwAAwD8AAADAAADAPwAAAAAAAADAAADAPwAAAAAAAADAAADAvwAAwD8AAADAAADAvwAAAAAAAADAAADAPwAAAAAAAADAAADAPwAAwD8AAADAAADAvwAAwD8AAADAAAD/f/9//78AAP9//3//vwAA/3//f/+/////f/9//7////9//3//v////3//f/+///////9/AID//////38AgP//////fwCA//////9/AID//////38AgP//////fwCA")
+}]
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_sk1sp"]
+data = PackedVector3Array(-1.5, 0, 2, 1.5, 1.5, -2, 1.5, 0, 2, -1.5, 0, 2, -1.5, 1.5, -2, 1.5, 1.5, -2, -1.5, 0, 2, -1.5, 0, -2, -1.5, 1.5, -2, 1.5, 0, 2, 1.5, 1.5, -2, 1.5, 0, -2, 1.5, 0, -2, -1.5, 1.5, -2, -1.5, 0, -2, 1.5, 0, -2, 1.5, 1.5, -2, -1.5, 1.5, -2)
+
+[node name="Ramp" type="Node3D"]
+
+[node name="Model" type="MeshInstance3D" parent="."]
+mesh = SubResource("ArrayMesh_fvnaq")
+
+[node name="Collision" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Collision"]
+shape = SubResource("ConcavePolygonShape3D_sk1sp")

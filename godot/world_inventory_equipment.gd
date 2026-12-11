@@ -288,7 +288,8 @@ func _refresh_player_ac()->void:
 
 func _character_sheet_summary()->Dictionary:
 	var result:Dictionary={"HP":game.player_hp,"MaxHP":game.player_max_hp,"TempHP":game.player_temp_hp,
-		"AC":_current_player_ac(),"Level":1,"Class":game._hero_class,
+		"AC":_current_player_ac(),"Level":int(game.player_character.get("level",1)),"Class":game._hero_class,
+		"XP":preload("res://progression_rules.gd").describe(game),
 		"Passive Perception":game._player_passive_perception(),
 		"Hit Dice":"%d/%d d%d" % [game.REST.available_dice(game.rest_state,game._hero_class),int(game.rest_state.get("hit_dice",{}).get(game._hero_class,1)),game.REST.hit_die(game._hero_class)],
 		"Exhaustion":game.CONDITIONS.exhaustion_level(game.player_conditions),

@@ -5,11 +5,16 @@ const ACTOR=preload("res://bounty_goblin_actor.gd")
 const SAVE="user://bounty_quest.cfg"
 const HUB="res://world_hub.tscn"
 const AREA="res://goblin_bounty_area.tscn"
+const SEWER_AREA="res://sewer_area.tscn"
+const SEWER=preload("res://sewer_level.gd")
+const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
+const PROGRESSION=preload("res://progression_rules.gd")
 const STORY=preload("res://story_progress.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
 # In front of the portal platform, facing the ring.
-const LANDING=Vector3(8.5,0,-0.4)
+const LANDING=Vector3(8.5,0,-0.4) # in front of the portal's original spot
+const HUB_LAYOUT=preload("res://hub_layout.gd")
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 var game:Node3D
 var state:Dictionary={}
@@ -22,6 +27,7 @@ var objective:Label
 var accept_button:Button
 var return_left:float=-1.0
 var transitioning:bool=false
+var sewer_left:int=0
 ## Where the hub portal leads once attuned at its pedestal: "", "bounty" or "wilds".
 var portal_destination:String=""
 var last_portal_local:Variant=null
@@ -38,19 +44,44 @@ func setup()->void:
 		return
 	load_state()
 	build_ui()
+	if game.sewer_mode:
+		# It never accepts, advances or clears a bounty. The enemies return on
+		# every visit.
+		_place_player(SEWER.entrance(),-PI/2.0)
+		game.enemies.enemy_defeated.connect(_on_sewer_defeat)
+		sewer_left=SEWER_ENEMIES.populate(game.enemies)
+		_show_sewer_count()
+		return
 	if game.hub_mode:
+		if bool(state.get("from_sewer",false)):
+			state.erase("from_sewer")
+			if bool(state.get("sewer_death",false)):
+				state.erase("sewer_death")
+				var healthy:int=STORY.snapshot_health(game._combat_owner_key())
+				if healthy>0:
+					game.player_hp=PROGRESSION.carry_hp(game,healthy,PROGRESSION.entry_level(game._combat_owner_key()))
+					game._saved_player_hp=game.player_hp
+					game._save_combat_status()
+					game._update_combat_hud()
+				STORY.clear_entry_snapshot()
+			save_state()
+			var arrival:Transform3D=HUB_LAYOUT.place("Portal").orthonormalized()
+			_place_player(arrival*Vector3(0,0,5.4),arrival.basis.get_euler().y)
 		if bool(state.get("land_at_portal",false)) or str(state.status)=="returning":
 			var payment:Dictionary=preload("res://hub_essence_bank.gd").settle_portal_loot()
 			if bool(payment.get("ok",false)) and int(payment.get("credited_cp",0))>0:
 				print("HUB_ESSENCE_PORTAL_CREDIT ",float(int(payment.credited_cp))/100.0)
-			game.player.global_position=LANDING
+			# Arrive in front of the portal, wherever it has been placed.
+			var gate:Transform3D=HUB_LAYOUT.place("Portal").orthonormalized()
+			var facing:float=gate.basis.get_euler().y
+			game.player.global_position=gate*Vector3(0,0,5.4)
 			game.player.velocity=Vector3.ZERO
-			game.camera_yaw=PI
-			game.yaw=PI
+			game.camera_yaw=facing
+			game.yaw=facing
 			if str(state.get("return_reason","success"))=="death":
 				var pre_run_hp:int=STORY.snapshot_health(game._combat_owner_key())
 				if pre_run_hp>0:
-					game.player_hp=mini(pre_run_hp,game.player_max_hp)
+					game.player_hp=PROGRESSION.carry_hp(game,pre_run_hp,PROGRESSION.entry_level(game._combat_owner_key()))
 					game._saved_player_hp=game.player_hp
 			state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}
 			save_state()
@@ -77,6 +108,12 @@ func setup()->void:
 		objective.text="Goblin Bounty  ·  %d / 3 defeated" % state.defeated.size()
 		STORY.checkpoint(game,self,"portal-entry")
 
+func _place_player(at:Vector3,facing:float)->void:
+	game.player.global_position=at
+	game.player.velocity=Vector3.ZERO
+	game.camera_yaw=facing
+	game.yaw=facing
+
 func load_state()->void:
 	state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}
 	var cfg=ConfigFile.new()
@@ -98,6 +135,8 @@ func menu_open()->bool:
 	return (is_instance_valid(panel) and panel.visible) or (is_instance_valid(destinations_panel) and destinations_panel.visible)
 
 func nearby()->String:
+	if game.sewer_mode and not transitioning and game.player_hp>0:
+		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,SEWER.way_out())<=2.8 else ""
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
 	var board:Node3D=game.hub_scenery.get_node("BountyBoardCartographersShrine")
 	var board_distance:float=game.enemies.flat_distance(game.player.global_position,board.global_position)
@@ -114,6 +153,7 @@ func nearby()->String:
 func interact()->bool:
 	match nearby():
 		"vae":talk_to_vae();return true
+		"sewer_exit":leave_sewer();return true
 		"board":open_board();return true
 		"pedestal":
 			open_destinations()
@@ -141,13 +181,14 @@ func select_destination(kind:String)->void:
 	portal_destination=kind
 	last_portal_local=null
 	game.hub_scenery.set_portal_active(true)
-	var place:String="the Goblin Bounty" if kind=="bounty" else "the Eclipsed Wilds"
+	var place:String="the Goblin Bounty" if kind=="bounty" else "the Old Sewers" if kind=="sewer" else "the Eclipsed Wilds"
 	game._show_combat_notice("Portal attuned to "+place+". Walk through the portal to travel.")
 
 func travel_through_portal()->void:
 	match portal_destination:
 		"bounty":enter_quest()
 		"wilds":enter_generated_world()
+		"sewer":enter_sewer()
 
 ## Travel only when the player passes through the ring, not on the platform.
 func _check_portal_crossing()->void:
@@ -182,6 +223,56 @@ func enter_generated_world()->void:
 	loading.call("transition_to_scene","res://procedural_expedition.tscn","Generating Eclipsed Wilds")
 	if str(loading.get("loading_scene_target"))!="res://procedural_expedition.tscn":
 		transitioning=false
+
+## Chosen on the bounty board: light the portal toward the sewers.
+func choose_sewer()->void:
+	close_board()
+	select_destination("sewer")
+
+func _show_sewer_count()->void:
+	objective.text="The Old Sewers  ·  %d enemies remain" % sewer_left if sewer_left>0 else "The Old Sewers  ·  Cleared"
+
+func _on_sewer_defeat(_body:CharacterBody3D)->void:
+	sewer_left=maxi(0,sewer_left-1)
+	_show_sewer_count()
+
+func enter_sewer()->void:
+	if transitioning:return
+	# Dying down there puts the character back as they were at the portal.
+	STORY.checkpoint(game,self,"before-portal-entry")
+	if not STORY.snapshot_entry(game._combat_owner_key()):
+		game._show_combat_notice("Portal entry blocked: could not preserve pre-quest character state.")
+		return
+	transitioning=true
+	close_destinations()
+	PROGRESSION.start_mission(game._combat_owner_key())
+	game.get_tree().paused=false
+	game.get_tree().call_deferred("change_scene_to_file",SEWER_AREA)
+
+func leave_sewer()->void:
+	if transitioning:return
+	transitioning=true
+	game._persist_world_clock()
+	game._persist_rest_state()
+	game._save_combat_status()
+	STORY.clear_entry_snapshot()
+	_go_home_from_sewer()
+
+func _go_home_from_sewer()->void:
+	state["from_sewer"]=true
+	save_state()
+	game.get_tree().paused=false
+	game.get_tree().call_deferred("change_scene_to_file",HUB)
+
+func _finish_sewer_death()->void:
+	transitioning=true
+	if not STORY.restore_entry(game._combat_owner_key()):
+		game._show_combat_notice("Could not restore the portal-entry save.")
+		transitioning=false
+		return
+	load_state()
+	state["sewer_death"]=true
+	_go_home_from_sewer()
 
 func talk_to_vae()->void:
 	var kind:String=STORY.next_vae_dialogue()
@@ -230,6 +321,7 @@ func enter_quest()->void:
 		game._show_combat_notice("Portal entry blocked: could not preserve pre-quest character state.")
 		return
 	STORY.mark("first_quest_entered")
+	PROGRESSION.start_mission(game._combat_owner_key())
 	game.get_tree().paused=false
 	game.get_tree().call_deferred("change_scene_to_file",AREA)
 
@@ -251,6 +343,11 @@ func begin_return(reason:String="success")->void:
 	game.auto_attack_enabled=false
 
 func on_player_death()->void:
+	if game.sewer_mode:
+		if not transitioning and return_left<0.0:
+			return_left=3.0
+			game.auto_attack_enabled=false
+		return
 	if not game.bounty_area_mode or transitioning or str(state.get("status",""))!="active":return
 	begin_return("death")
 	print("STORY_PORTAL_DEATH_RETURN_QUEUED")
@@ -286,10 +383,18 @@ func _complete_hub_return(reason:String)->void:
 
 func _process(delta:float)->void:
 	if not is_instance_valid(hint):return
-	if game.bounty_area_mode and str(state.get("status",""))=="active" and game.player_hp<=0:
+	if game.sewer_mode and game.player_hp<=0:on_player_death()
+	if game.bounty_area_mode and not game.sewer_mode and str(state.get("status",""))=="active" and game.player_hp<=0:
 		on_player_death()
 	if transitioning or menu_open() or game.get_tree().paused:
 		hint.hide()
+		return
+	if return_left>=0.0 and game.sewer_mode:
+		return_left=maxf(0.0,return_left-delta)
+		objective.text="Defeated - returning to the hub in %d" % ceili(return_left)
+		if return_left==0.0:
+			return_left=-1.0
+			_finish_sewer_death()
 		return
 	if return_left>=0.0:
 		return_left=maxf(0.0,return_left-delta)
@@ -307,6 +412,7 @@ func _process(delta:float)->void:
 	var target=nearby()
 	hint.visible=target!=""
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
+	elif target=="sewer_exit":hint.text="E - Return to the Hub" if game.pc_mode else "Return to the Hub"
 	elif target=="pedestal":hint.text="E - Portal Pedestal" if game.pc_mode else "Portal Pedestal"
 	else:hint.text="E · Bounty Board" if game.pc_mode else "Bounty Board"
 
@@ -381,6 +487,23 @@ func build_ui()->void:
 	accept_button.add_theme_stylebox_override("normal",style())
 	accept_button.pressed.connect(accept_quest)
 	column.add_child(accept_button)
+	column.add_child(HSeparator.new())
+	var sewer_label=Label.new()
+	sewer_label.text="The Old Sewers"
+	FANTASY.label(sewer_label,24,"heading")
+	column.add_child(sewer_label)
+	var sewer_description=Label.new()
+	sewer_description.text="Kobolds have taken the tunnels beneath the town,\nand something bigger leads them."
+	FANTASY.label(sewer_description,20)
+	column.add_child(sewer_description)
+	var sewer_button=Button.new()
+	sewer_button.name="BoardOldSewers"
+	sewer_button.text="Open the Portal to the Sewers"
+	sewer_button.custom_minimum_size.y=48
+	FANTASY.button(sewer_button,22,true)
+	sewer_button.add_theme_stylebox_override("normal",style())
+	sewer_button.pressed.connect(choose_sewer)
+	column.add_child(sewer_button)
 	var close=Button.new()
 	close.text="Close"
 	FANTASY.button(close,20)

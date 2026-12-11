@@ -28,7 +28,7 @@ func _run()->void:
     print("HUB_PARTY_BANK_PASS essence=",bank.amount()," grants=",before.get("starting_grants",{}).size())
     var target_id="unknown_gnome" if world.hub_party_controller.active_id!="unknown_gnome" else "unknown_shifter"
     var target:Dictionary=roster.entry(target_id)
-    world.player.global_position=target.position+Vector3(0,0,1.5)
+    world.player.global_position=load("res://hub_layout.gd").hero(target_id).origin+Vector3(0,0,1.5)
     for i in 10:
         world.hub_party_controller._update_mobile_streaming()
         await process_frame

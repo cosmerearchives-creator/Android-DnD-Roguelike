@@ -121,7 +121,7 @@ func _update_combat_hud() -> void:
 		var hp_value:int=game._effective_player_max_hp()
 		# The level-one pool has the same 2-point numeric budget pending the
 		# global multi-level mana conversion in the subsequent combat overhaul.
-		var mana_max:int=2 if game._hero_class in ["Cleric","Wizard"] else 0
+		var mana_max:int=int(game.rest_state.get("resources",{}).get(game.CLASS_CASTING.MANA,{}).get("max",2)) if game._hero_class in ["Cleric","Wizard"] else 0
 		var mana_now:int=game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.FIRST_LEVEL_SLOTS) if mana_max>0 else 0
 		if game.testing_branch_room and game.rest_state.get("resources",{}).get(game.CLASS_CASTING.FIRST_LEVEL_SLOTS,{}).is_empty():
 			mana_now=2

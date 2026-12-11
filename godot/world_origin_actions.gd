@@ -77,7 +77,7 @@ func _shift_command(name:String)->void:
 		if not game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus") or int(shifter_shift.get("uses",0))<=0 or int(game.rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",0))<=0:
 			game._show_combat_notice("Shifting unavailable until rest")
 			return
-		if game.SHIFTER_MONK.begin_shifting(shifter_shift,game.player_actions,game.player_character.get("scores",{}),1):
+		if game.SHIFTER_MONK.begin_shifting(shifter_shift,game.player_actions,game.player_character.get("scores",{}),int(game.player_character.get("level",1))):
 			if not game.REST.spend_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE):
 				game.SHIFTER_MONK.stop_shifting(shifter_shift)
 				return

@@ -12,6 +12,7 @@ const PREFS=preload("res://combat_action_preferences.gd")
 const SPELLS=preload("res://level_one_spells.gd")
 const ITEMS=preload("res://inventory_item_visual.gd")
 const FRAME=preload("res://minimal_inventory_frame.gd")
+const CASTING=preload("res://class_spellcasting.gd")
 const GOLD=Color("#c8a57f")
 const TEXT=Color("#f5e7d4")
 var owner_key:String=""
@@ -27,6 +28,7 @@ var detail_icon:Control
 var damage_type_icon:TextureRect
 var detail_fields:Dictionary={}
 var casting_box:OptionButton
+var damage_box:OptionButton
 var _hovered:String=""
 var _grid:Control
 # Phones look exactly like desktop; only the touch handling differs.
@@ -146,6 +148,17 @@ func _build()->void:
 				damage_type_icon.mouse_filter=Control.MOUSE_FILTER_PASS
 				damage_type_icon.visible=false
 				f.add_child(damage_type_icon)
+				damage_box=OptionButton.new()
+				damage_box.name="DamageTypeChoice"
+				damage_box.position=Vector2(55,28)
+				damage_box.size=Vector2(widths[i]-59,34)
+				damage_box.add_theme_font_override("font",FONT)
+				damage_box.add_theme_font_size_override("font_size",17)
+				damage_box.tooltip_text="Damage type"
+				damage_box.visible=false
+				for kind in CASTING.ORB_DAMAGE_TYPES:damage_box.add_item(str(kind).capitalize())
+				damage_box.item_selected.connect(_on_damage_type)
+				f.add_child(damage_box)
 
 func _set_category(value:String)->void:
 	if value not in ["action","bonus"]:return
@@ -267,6 +280,21 @@ func _on_casting_type(index:int)->void:
 	preferences.set_mode(chosen,mode)
 	casting_mode_changed.emit(chosen,mode)
 
+func _on_damage_type(index:int)->void:
+	if chosen!="Chromatic Orb" or index<0 or index>=CASTING.ORB_DAMAGE_TYPES.size():return
+	preferences.set_damage(chosen,str(CASTING.ORB_DAMAGE_TYPES[index]))
+
+## Chromatic Orb shows its dice beside a damage type picker.
+func _show_damage_choice(on:bool)->void:
+	var dice:Label=detail_fields.get("Damage")
+	if dice==null or not is_instance_valid(damage_box):return
+	damage_box.visible=on
+	dice.size.x=50.0 if on else 127.0
+	if not on:return
+	damage_type_icon.visible=false
+	dice.text=dice.text.get_slice(" ",0)
+	damage_box.select(maxi(0,CASTING.ORB_DAMAGE_TYPES.find(preferences.damage_for(chosen))))
+
 func _update_details()->void:
 	if not is_instance_valid(detail_title):return
 	var found:Dictionary={}
@@ -280,6 +308,7 @@ func _update_details()->void:
 		detail_title.text="Select an ability"
 		detail_body.text="Click an ability above to select it. Hover and press a number key from 0 to 9 to assign a shortcut."
 		for f in detail_fields.values():f.text="—"
+		_show_damage_choice(false)
 		casting_box.disabled=true
 		return
 	detail_title.text=chosen
@@ -304,6 +333,7 @@ func _update_details()->void:
 			if art!=null and value.to_lower().ends_with(" "+damage_kind):
 				value=value.substr(0,value.length()-damage_kind.length()-1)
 		(detail_fields[field] as Label).text=value
+	_show_damage_choice(chosen=="Chromatic Orb")
 	casting_box.disabled=false
 	var mode:String=preferences.mode_for(chosen)
 	casting_box.select(maxi(0,PREFS.TYPES.find(mode)))

@@ -77,8 +77,18 @@ func _ready() -> void:
 		# The testing cleric is a disposable preset, not the saved character.
 		hero_model = WEARABLE.MODELS[0]
 		selection = "mace"
+	_home_view()
 	_build()
 	_refresh()
+
+## The starting portrait framing. Her staff stands taller than she does and to
+## one side, so her view is pulled back and shifted to hold all of it.
+func _home_view()->void:
+	var staff:bool=hero_model==GNOME_STAFF.GNOME_ID
+	preview_focus=Vector3(-0.12,1.32,0.0) if staff else Vector3(0.0,1.02,0.0)
+	preview_zoom=2.9 if staff else 2.28
+	preview_yaw=0.0
+	preview_pitch=0.0
 
 func _exit_tree() -> void:
 	MODEL_ITEMS.clear_previews()
@@ -352,10 +362,7 @@ func _camera_input(event:InputEvent)->void:
 				_update_preview_camera()
 				left_view.accept_event()
 			MOUSE_BUTTON_MIDDLE:
-				preview_focus=Vector3(0.0,1.02,0.0)
-				preview_zoom=2.28
-				preview_yaw=0.0
-				preview_pitch=0.0
+				_home_view()
 				_update_preview_camera()
 				left_view.accept_event()
 	if event is InputEventMouseMotion:
@@ -432,8 +439,13 @@ func _load_model()->void:
 
 func set_model(model:String)->void:
 	if not WEARABLE.MODELS.has(model) and GNOME_STAFF.asset_for_origin(model)=="":return
+	var changed:bool=hero_model!=model
 	hero_model=model
-	if is_inside_tree():_load_model()
+	if is_inside_tree():
+		if changed:
+			_home_view()
+			_update_preview_camera()
+		_load_model()
 
 func set_character_summary(summary:Dictionary)->void:
 	character_summary=summary.duplicate(true)

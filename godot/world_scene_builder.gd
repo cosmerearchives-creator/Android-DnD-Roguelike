@@ -2,6 +2,7 @@ extends Node
 ## Extracted world responsibility: scene_builder. Existing gameplay behavior preserved.
 var game:Node3D
 
+const PROGRESSION=preload("res://progression_rules.gd")
 func _ready()->void:
 	game=get_parent()
 
@@ -62,7 +63,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 			game.origin_source_anim=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 			game.shifter_source_anim=game.origin_source_anim if game._is_shifter_monk() else null
 			var own_rig=model.find_child("Skeleton3D",true,false) as Skeleton3D
-			if own_rig==null or own_rig.get_bone_count()!=(58 if game._is_predefined_gnome() else 28) or game.origin_source_anim==null:
+			if own_rig==null or own_rig.get_bone_count()!=(57 if game._is_predefined_gnome() else 28) or game.origin_source_anim==null:
 				push_error("STOP: Original predefined character 28-bone rig missing")
 			else:
 				for needed in ["Walking","Running"]:
@@ -185,16 +186,21 @@ func _build_scene():
 	var shape= CollisionShape3D.new()
 	var box= BoxShape3D.new()
 	box.size = Vector3(40,1,40) if (game.combat_arena_mode or game.bounty_area_mode) else Vector3(609.6,1,609.6) if game.hub_mode else Vector3(220,1,220)
-	if game.procedural_expedition_mode:
-		# Terrain chunks supply real height-mapped collision instead of a flat
-		# 220 m arena floor underneath the 2 km procedural continent.
+	if game.procedural_expedition_mode or game.sewer_mode:
+		# Terrain chunks (or the sewer) supply their own floor collision instead
+		# of a flat arena floor underneath.
 		shape.disabled=true
 	shape.shape = box
 	ground.add_child(shape)
 	ground.position.y = -0.5
 	# PREVIEW ARENA: no terrain shader, trees, vegetation, chunk queue or
 	# imported scenery assets. Full original hero and enemy models remain.
-	if game.combat_arena_mode or game.bounty_area_mode:
+	if game.sewer_mode:
+		var sewer:Node3D=preload("res://sewer_level.gd").new()
+		sewer.name="SewerLevel"
+		game.add_child(sewer)
+		game.scenery_finished=true
+	elif game.combat_arena_mode or game.bounty_area_mode:
 		_build_arena_floor(ground)
 		game.scenery_finished=true
 	elif game.hub_mode:
@@ -245,7 +251,10 @@ func _build_scene():
 	game.active_combat_action=str(game.action_preferences.active)
 	if game.active_combat_action=="":game.active_combat_action=starting_action
 	if not game.combat_arena_mode:game.world_clock.load_state(game._combat_owner_key())
+	PROGRESSION.apply(game)
 	game.rest_state=game.REST.new_state(game._hero_class,1) if game.combat_arena_mode else game.REST.load_state(game._combat_owner_key(),game._hero_class,1,game.REST.SAVE_PATH,game.world_clock.elapsed)
+	if not game.combat_arena_mode and not game.testing_branch_room:
+		PROGRESSION.fit_rest_state(game.rest_state,game._hero_class,int(game.player_character.get("level",1)))
 	game._load_combat_status()
 	if game._is_shifter_monk():
 		game.REST.register_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
@@ -256,7 +265,7 @@ func _build_scene():
 	if str(game.player_character.get("race",""))=="Aasimar":
 		game.REST.register_resource(game.rest_state,game.HEALING_HANDS,1,"long")
 	if game._hero_class=="Paladin":
-		game.REST.register_resource(game.rest_state,game.LAY_ON_HANDS,5,"long")
+		game.REST.register_resource(game.rest_state,game.LAY_ON_HANDS,5*int(game.player_character.get("level",1)),"long")
 		game.REST.register_resource(game.rest_state,game.DIVINE_SENSE,maxi(1,1+game.CORE.modifier(game.CHAR_PROFILE.score(game.player_character,"CHA"))),"long")
 	# Register spell resources only AFTER current Body gear has applied its
 	# equipment-derived scores. Otherwise an already-equipped Wisdom robe can
@@ -287,6 +296,16 @@ func _build_scene():
 		game._refresh_player_ac()
 	if game._saved_player_hp>=0:game.player_hp=mini(game._saved_player_hp,game.player_max_hp)
 	game.player_hp=mini(game.player_hp,game._effective_player_max_hp())
+	if not game.combat_arena_mode and not game.testing_branch_room:
+		var level:int=int(game.player_character.get("level",1))
+		var was:int=PROGRESSION.applied_level(game._combat_owner_key())
+		if was!=level:
+			if game._saved_player_hp>0:
+				game.player_hp=mini(PROGRESSION.carry_hp(game,game._saved_player_hp,was),game._effective_player_max_hp())
+				game._saved_player_hp=game.player_hp
+				game._save_combat_status()
+			game._persist_rest_state()
+			PROGRESSION.set_applied_level(game._combat_owner_key(),level)
 	if game.CONDITIONS.exhaustion_level(game.player_conditions)>=6:game.player_hp=0
 	game.model_index = 0 if game.testing_branch_room else clampi(int(profile.get_value("hero","model",0)),0,game.MODELS.size()-1)
 	game.player_weapon_item=game.INVENTORY.new().equipped_id("Main Hand")
@@ -338,6 +357,7 @@ func _build_scene():
 	game.enemies.player_ac=game._current_player_ac()
 	game.enemies.player_resistances=game.CORE.resistances(str(game.player_character.get("race","")),str(game.player_character.get("subrace","")))
 	game.enemies.world_lighting=game
+	game.enemies.xp_earned.connect(func(amount:int):PROGRESSION.award(game,amount))
 	game.enemies.on_kill=func(count: int):
 		if game.combat_arena_mode or game.bounty_area_mode:return
 		game.quest_goblin_kills=mini(count,10)
@@ -435,7 +455,7 @@ func _build_scene():
 	if game.combat_arena_mode or game.bounty_area_mode:
 		var arena_floor=game.find_child("ArenaGroundOnly",true,false) as Node3D
 		if arena_floor:arena_floor.hide()
-	if not game.procedural_expedition_mode:
+	if not game.procedural_expedition_mode and not game.sewer_mode:
 		game.add_child(tiles)
 		tiles.refresh(game.player.global_position)
 	game.targeting_controller.create_indicators()

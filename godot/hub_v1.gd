@@ -13,6 +13,7 @@ const WORKSHOP_ANVIL_FACE:=Vector3(-0.010,0.7327,0.3513)
 const MERCHANT_HOUSE_PATH="res://assets/hub_v1/merchant_house_source_pbr.glb"
 const LANDMARKS=preload("res://procedural_expedition_landmarks.gd")
 const VAE_IDLE=preload("res://vae_idle.gd")
+const LAYOUT=preload("res://hub_layout.gd")
 const GENERATED_HOUSE=preload("res://generated_house.gd")
 const ELF_PATH="res://assets/astral_preview_local/violet_astral_enchantress_source.glb"
 const GNOME_PATH="res://assets/origin_preview_local/unknown_gnome_source.glb"
@@ -80,14 +81,31 @@ func configure_stream_distance(distance:float)->void:
     stream_unload_radius=DRAW_DISTANCE.hub_unload_radius(distance)
     stream_max_groups=DRAW_DISTANCE.hub_max_groups(distance)
 
+## The point each phone streaming group is measured from.
+func _group_position(id:String)->Vector3:
+    if id=="merchant":
+        var at:Vector3=LAYOUT.place("MerchantHouse").origin
+        return Vector3(at.x,0,at.z)
+    var middle:Vector3=(LAYOUT.place("Workshop").origin+LAYOUT.place("Cottage").origin)*0.5
+    return Vector3(middle.x,0,middle.z-0.75)
+
+## A building's collision box, following its marker's position, turn and size.
+func _building_box(id:String,label:String,offset:Vector3,dimensions:Vector3)->void:
+    var now:Transform3D=LAYOUT.place(id)
+    var was:Transform3D=LAYOUT.default_place(id)
+    var size:float=now.basis.get_scale().x/was.basis.get_scale().x
+    var turn:float=now.basis.get_euler().y-was.basis.get_euler().y
+    var box:=_static_box(self,label,now.origin+Basis(Vector3.UP,turn)*(offset*size),dimensions*size)
+    box.rotation.y=turn
+
 func _preferred_stream_groups(player_position:Vector3)->Array[String]:
     # Do not use camera facing or raycast line-of-sight to decide whether a
     # structure is loaded. Only proximity and the existing mobile RAM cap
     # govern residency; turning around must not unload a visible building.
     var options:Array[Dictionary]=[]
     for entry in [
-        {"id":"blacksmith","position":Vector3(29,0,0)},
-        {"id":"merchant","position":Vector3(-29,0,-7)}
+        {"id":"blacksmith","position":_group_position("blacksmith")},
+        {"id":"merchant","position":_group_position("merchant")}
     ]:
         var direction:Vector3=entry.position-player_position
         direction.y=0.0
@@ -115,6 +133,7 @@ func _ready()->void:
             _blacksmith()
         _elf_staff()
         _portal_and_bounty()
+        _decorations()
         loading_ready=true
         set_process(mobile_streaming_enabled)
         set_physics_process(false)
@@ -130,6 +149,7 @@ func _ready()->void:
     _blacksmith()
     _elf_staff()
     _portal_and_bounty()
+    _decorations()
     _gnome_player()
     var saved_origin:=ConfigFile.new()
     if saved_origin.load("user://hero.cfg")==OK and str(saved_origin.get_value("hero","origin_id",""))=="unknown_shifter":
@@ -137,6 +157,10 @@ func _ready()->void:
     _camera()
     _hud()
     loading_ready=true
+
+## Whatever has been placed by hand in the Godot editor.
+func _decorations()->void:
+    add_child((load("res://hub_decorations.tscn") as PackedScene).instantiate())
 
 func _environment()->void:
     var env:=WorldEnvironment.new()
@@ -167,31 +191,7 @@ func _terrain()->void:
     ground.position.y=-0.015
     add_child(ground)
     _static_box(self,"GroundCollision",Vector3(0,-0.22,0),Vector3(WORLD_METERS,0.42,WORLD_METERS))
-    # A small path uses only newly generated tiles. No legacy layered terrain.
-    _path("SmithyApproach",Vector3(13,0.008,-2),Vector2(30,3.4),Vector2(19,2))
-    _path("SmithyBranch",Vector3(29,0.010,-3),Vector2(3.3,11.6),Vector2(2,8))
-    _path("HomeBranch",Vector3(29,0.012,6),Vector2(3.3,9.5),Vector2(2,6))
-    # Keep the merchant approach. The entire former livestock farm and its
-    # connecting dirt path are intentionally absent as of v0.3.291.
-    _path("MerchantApproach",Vector3(-15,0.009,-3),Vector2(28,3.3),Vector2(18,2))
-    # One full generated dirt tile directly beneath the workshop; source textures unchanged.
-    _path("BlacksmithWorkshopDirtFoundation",Vector3(29,0.013,-10),Vector2(6.9,6.7),Vector2(4.53,4.40))
-
-func _path(n:String,where:Vector3,measure:Vector2,repeats:Vector2)->void:
-    var node:=MeshInstance3D.new()
-    node.name=n
-    var m:=PlaneMesh.new()
-    m.size=measure
-    var mat:=StandardMaterial3D.new()
-    mat.albedo_texture=preload("res://generated_ground/dirt.png")
-    mat.albedo_color=Color("#cabba2")
-    mat.uv1_scale=Vector3(repeats.x,repeats.y,1)
-    mat.roughness=1.0
-    mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-    m.material=mat
-    node.mesh=m
-    node.position=where
-    add_child(node)
+    # Paths are painted tiles in hub_decorations.tscn (GroundTiles).
 
 func _static_box(parent:Node, label:String, at:Vector3, dimensions:Vector3)->StaticBody3D:
     var body:=StaticBody3D.new()
@@ -282,32 +282,29 @@ func _boundary_fence()->void:
 func _buildings()->void:
     workshop=(load(WORKSHOP_PATH) as PackedScene).instantiate() as Node3D
     workshop.name="BlacksmithWorkshop"
-    workshop.position=Vector3(29,0,-10)
-    workshop.rotation_degrees.y=0 # 90 degrees clockwise from the prior +90 yaw
-    # The source's 4m max span is now 6m: one additional metre beyond
-    # the previously approved 5m workshop. Raw source geometry untouched.
-    workshop.scale=Vector3.ONE*(6.0/4.0)
+    # Default scale 1.5: the source's 4m max span becomes 6m. Raw source
+    # geometry untouched.
+    workshop.transform=LAYOUT.place("Workshop")
     add_child(workshop)
     # Match the rotated workshop back wall; avoid blocking the open workshop entrance.
-    _static_box(self,"WorkshopBackWallCollider",Vector3(29,1.5,-12.4),Vector3(5.55,3.0,0.27))
+    _building_box("Workshop","WorkshopBackWallCollider",Vector3(0,1.5,-2.4),Vector3(5.55,3.0,0.27))
     # Cottage generated in code. The supplied house.glb stays in assets/hub_v1
     # as an untouched backup but is no longer placed.
     var home:Node3D=GENERATED_HOUSE.create()
     home.name="BlacksmithHouse"
-    home.position=Vector3(29,0,11.5)
-    home.rotation_degrees.y=180 # door faces the path
+    home.transform=LAYOUT.place("Cottage")
     add_child(home)
-    _static_box(self,"BlacksmithHouseCollider",Vector3(29,2.30,11.5),Vector3(6.386,4.591,5.954))
+    _building_box("Cottage","BlacksmithHouseCollider",Vector3(0,2.30,0),Vector3(6.386,4.591,5.954))
 
 func _merchant_house()->void:
     # Keep world.gd in charge of the player, camera, UI and gameplay state.
     var merchant:Node3D=(load(MERCHANT_HOUSE_PATH) as PackedScene).instantiate() as Node3D
     merchant.name="MerchantHouse"
-    merchant.position=Vector3(-29,0,-7)
-    merchant.rotation_degrees.y=90
+    merchant.transform=LAYOUT.place("MerchantHouse")
     add_child(merchant)
     # Converted FBX was uniformly normalized to 6.6m maximum span.
-    _static_box(self,"MerchantHouseCollider",Vector3(-29,2.31,-7),Vector3(6.20,4.62,6.70))
+    # The box is in world axes at the default 90 degree turn.
+    _building_box("MerchantHouse","MerchantHouseCollider",Vector3(0,2.31,0),Vector3(6.20,4.62,6.70))
 
 func _find_skinned_rig(actor:Node)->Skeleton3D:
     return actor.find_child("Skeleton3D",true,false) as Skeleton3D
@@ -320,8 +317,10 @@ func _blacksmith()->void:
     blacksmith.name="IronhideMinotaurBlacksmith"
     # Fit the authored downswing to the anvil built into the workshop mesh.
     var face:=workshop_anvil_face()
-    blacksmith.position=Vector3(face.x-0.9887,workshop.position.y,face.z+0.8267)
-    blacksmith.rotation_degrees.y=180
+    var turn:float=workshop.rotation.y
+    var stand:Vector3=face+Basis(Vector3.UP,turn)*Vector3(-0.9887,0,0.8267)
+    blacksmith.position=Vector3(stand.x,workshop.position.y,stand.z)
+    blacksmith.rotation.y=PI+turn
     add_child(blacksmith)
     blacksmith_rig=_find_skinned_rig(blacksmith)
     var original_anims=blacksmith.find_child("AnimationPlayer",true,false) as AnimationPlayer
@@ -352,8 +351,7 @@ func _blacksmith()->void:
 func _elf_staff()->void:
     elf_actor=(load(ELF_PATH) as PackedScene).instantiate() as Node3D
     elf_actor.name="VaelithAstralElf"
-    elf_actor.position=Vector3(3.5,0,5.0) # clear of the portal's stone base
-    elf_actor.rotation_degrees.y=-105 # looks toward the town centre
+    elf_actor.transform=LAYOUT.place("Vae")
     add_child(elf_actor)
     var skeleton:=_find_skinned_rig(elf_actor)
     if skeleton==null:
@@ -370,8 +368,7 @@ func _portal_and_bounty()->void:
     # stay in assets/hub_v1 as untouched backups but are no longer placed.
     var portal:Node3D=LANDMARKS.create("portal",not OS.has_feature("android"))
     portal.name="ArcanePortalNearVaelith"
-    portal.position=Vector3(8.5,0,5.0) # stone base stays off the dirt path
-    portal.rotation_degrees.y=180.0 # front, and the pedestal, face -Z
+    portal.transform=LAYOUT.place("Portal")
     add_child(portal)
     portal_off_model=portal.get_node("PortalOffState") as Node3D
     portal_on_model=portal.get_node("PortalOnState") as Node3D
@@ -399,8 +396,7 @@ func _portal_and_bounty()->void:
     # Matching notice shrine; its notices face the same way as the portal (-Z).
     var board:Node3D=LANDMARKS.create("bounty_board",not OS.has_feature("android"))
     board.name="BountyBoardCartographersShrine"
-    board.position=Vector3(1.1,0,6.95)
-    board.rotation_degrees.y=180.0
+    board.transform=LAYOUT.place("BountyBoard")
     add_child(board)
     _static_box(board,"BountyBoardCollision",Vector3(0.0,1.25,0.0),Vector3(3.2,2.5,0.9))
     print("HUB_PORTAL_BOUNTY_READY portal_off_default=true portal_pos=",portal.position,
@@ -609,7 +605,7 @@ func _stream_distant_hub()->void:
     var released_previous_group:bool=false
     # Unload before acquiring any new zone, preventing two distant groups
     # from remaining in memory during a walk across the hub.
-    if _blacksmith_loaded and (pos.distance_to(Vector3(29,0,0))>stream_unload_radius or not desired.has("blacksmith")):
+    if _blacksmith_loaded and (pos.distance_to(_group_position("blacksmith"))>stream_unload_radius or not desired.has("blacksmith")):
         _release_distant_group(["BlacksmithWorkshop","WorkshopBackWallCollider",
             "BlacksmithHouse","BlacksmithHouseCollider","IronhideMinotaurBlacksmith"])
         workshop=null
@@ -619,7 +615,7 @@ func _stream_distant_hub()->void:
         _blacksmith_loaded=false
         released_previous_group=true
         print("HUB_MOBILE_UNLOAD blacksmith")
-    if _merchant_loaded and (pos.distance_to(Vector3(-29,0,-7))>stream_unload_radius or not desired.has("merchant")):
+    if _merchant_loaded and (pos.distance_to(_group_position("merchant"))>stream_unload_radius or not desired.has("merchant")):
         _release_distant_group(["MerchantHouse","MerchantHouseCollider"])
         _merchant_loaded=false
         released_previous_group=true
@@ -771,11 +767,9 @@ func _training_dummies()->void:
     var group:=Node3D.new()
     group.name="TrainingDummies"
     add_child(group)
-    var positions:=[Vector3(36,0,-5),Vector3(38,0,-5),Vector3(37,0,-3),Vector3(40,0,3),Vector3(39,0,10)]
-    for index in positions.size():
+    for index in 5:
         var dummy:=preload("res://training_dummy.gd").new()
         dummy.name="TrainingDummy%d" % (index+1)
-        dummy.position=positions[index]
-        dummy.rotation_degrees.y=90
+        dummy.transform=LAYOUT.place("TrainingDummy%d" % (index+1))
         group.add_child(dummy)
 

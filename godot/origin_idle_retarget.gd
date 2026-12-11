@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Build preview-only idle animations from an existing user-supplied Shifter rig.
 ## The source and target Skeleton3D hierarchies, names, rest poses and skins remain intact.
@@ -89,6 +90,9 @@ static func install(figure:Node3D,source_figure:Node3D)->Dictionary:
     var source_player:=_find_player(source_figure)
     if not target or not source or not player or not source_player:
         return {"ok":false,"reason":"missing user-supplied skeleton or AnimationPlayer"}
+    # A model that already carries these idles needs nothing transferred.
+    if player.has_animation_library("origin_retarget") and player.get_animation_library("origin_retarget").has_meta("authored"):
+        return {"ok":true,"reports":[],"clips":IDLE_NAMES}
     var animations:=AnimationLibrary.new()
     var reports:=[]
     for clip in IDLE_NAMES:

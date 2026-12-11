@@ -1,3 +1,4 @@
+@tool
 extends StaticBody3D
 ## The supplied Blender/FBX animated campfire: 29 independent flame cards,
 ## original 120-frame transforms, original HD color/normal/roughness maps.

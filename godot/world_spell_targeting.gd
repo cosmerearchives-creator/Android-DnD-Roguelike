@@ -401,20 +401,8 @@ func _cast_command_targets(word: String, selected: Array[CharacterBody3D]) -> vo
 	game._save_combat_status()
 	game._abilities_popup.hide()
 
+## Casts with the damage type picked on the Actions page.
 func _open_chromatic_orb()->void:
-	if game._cast_blocker("Chromatic Orb")!="":return
-	for child in game._abilities_list.get_children():
-		game._abilities_list.remove_child(child)
-		child.queue_free()
-	var heading=Label.new()
-	heading.text="Chromatic Orb damage type"
-	game._abilities_list.add_child(heading)
-	for kind in game.CLASS_CASTING.ORB_DAMAGE_TYPES:
-		var option=Button.new()
-		option.text=str(kind).capitalize()
-		option.pressed.connect(game._cast_class_spell.bind("Chromatic Orb",str(kind)))
-		game._abilities_list.add_child(option)
-	var cancel=Button.new()
-	cancel.text="Cancel"
-	cancel.pressed.connect(game._open_class_spells)
-	game._abilities_list.add_child(cancel)
+	var preferences=game.ACTION_PREFERENCES.new(str(game.action_preferences.owner))
+	game._abilities_popup.hide()
+	game._cast_class_spell("Chromatic Orb",preferences.damage_for("Chromatic Orb"))

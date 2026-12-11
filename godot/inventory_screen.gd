@@ -1171,7 +1171,7 @@ func _update_character_stats() -> void:
 	ability_lines.append("Proficiency +%d" % int(stats.get("Proficiency",2)))
 	var attack:Dictionary=stats.get("Attack",{})
 	var blocks:Array=[
-		"Level %d\n%s\n%s\n%s" % [int(stats.get("Level",1)),str(stats.get("Race","-")),str(stats.get("Subrace","")),str(stats.get("Class","Fighter"))],
+		"Level %d   %s\n%s\n%s\n%s" % [int(stats.get("Level",1)),str(stats.get("XP","")),str(stats.get("Race","-")),str(stats.get("Subrace","")),str(stats.get("Class","Fighter"))],
 		"\n".join(ability_lines),
 		"AC %s    HP %s/%s\nTemp HP %s\nSpeed %s ft\nAttack %+d" % [str(stats.get("AC","?")),str(stats.get("HP","?")),str(stats.get("MaxHP","?")),str(stats.get("TempHP",0)),str(stats.get("Speed","?")),int(attack.get("attack_bonus",0))],
 		"Skills: %d trained\nTraits: %d\nResistances: %s\nOpen CHARACTER for details" % [int((stats.get("Proficiencies",[]) as Array).size()),int((stats.get("Features",[]) as Array).size()),",".join(stats.get("Resistances",[])) if not (stats.get("Resistances",[]) as Array).is_empty() else "None"]
@@ -1664,6 +1664,7 @@ func _character_sheet_text()->String:
 	sections.append("Level %d   %s %s   %s   Proficiency +%d" % [int(info.get("Level",1)),
 		str(info.get("Race","Unknown")),str(info.get("Subrace","")),str(info.get("Class","Fighter")),
 		int(info.get("Proficiency",2))])
+	sections.append(str(info.get("XP","")))
 	for ability in CORE.ABILITIES:
 		if not abilities.has(ability):continue
 		var score:int=int(abilities[ability])

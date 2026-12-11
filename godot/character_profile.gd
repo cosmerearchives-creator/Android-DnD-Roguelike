@@ -104,8 +104,12 @@ const CLASS_HIT_DICE={
 }
 static func level_one_max_hp(record:Dictionary,character_class:String)->int:
     var maximum:int=int(CLASS_HIT_DICE.get(character_class,10))
-    var result:int=maxi(1,maximum+CORE.modifier(score(record,"CON")))
-    if str(record.get("subrace",""))=="Hill Dwarf":result+=1
+    var constitution:int=CORE.modifier(score(record,"CON"))
+    var level:int=maxi(1,int(record.get("level",1)))
+    var result:int=maxi(1,maximum+constitution)
+    # Each later level adds the 2014 fixed value of the Hit Die.
+    result+=(level-1)*maxi(1,maximum/2+1+constitution)
+    if str(record.get("subrace",""))=="Hill Dwarf":result+=level
     return result
 
 # Level-one playable class and background data. Other class definitions remain deferred.

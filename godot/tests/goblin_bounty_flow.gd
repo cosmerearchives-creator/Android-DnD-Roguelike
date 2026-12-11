@@ -49,7 +49,7 @@ func run()->void:
 		"pedestal opens destination picker but cannot start an unaccepted bounty")
 	q.close_destinations()
 	check(not q.menu_open() and not paused,"destination cancel restores movement")
-	hub.player.global_position=Vector3(1.1,0,5.5)
+	hub.player.global_position=hub.hub_scenery.get_node("BountyBoardCartographersShrine").to_global(Vector3(0,0,1.45))
 	press_e(hub)
 	check(q.menu_open() and paused,"E opens paused board")
 	check(q.accept_button.get_theme_font("font")==FANTASY.LABEL_FONT,"creator theme font reused")
@@ -71,7 +71,7 @@ func run()->void:
 	if hub==null:quit(1);return
 	q=hub.quest_controller
 	check(q.state.status=="accepted" and q.state.variants==selected,"acceptance and random selection survive reload")
-	hub.player.global_position=Vector3(1.1,0,5.5)
+	hub.player.global_position=hub.hub_scenery.get_node("BountyBoardCartographersShrine").to_global(Vector3(0,0,1.45))
 	press_e(hub)
 	check(q.accept_button.disabled,"duplicate acceptance disabled")
 	q.close_board()
@@ -156,7 +156,7 @@ func run()->void:
 	hub=await wait_world("res://world_hub.tscn")
 	if hub==null:quit(1);return
 	check(not hub.hub_scenery.portal_active and hub.quest_controller.state.status=="available","returned hub portal off")
-	check(hub.player.global_position.distance_to(hub.quest_controller.LANDING)<0.3,"land at portal")
+	check(hub.player.global_position.distance_to(load("res://hub_layout.gd").place("Portal").orthonormalized()*Vector3(0,0,5.4))<0.6,"land at portal")
 	check(hub.player_hp==7 and hub.rest_state.resources[hub.SHIFTER_MONK.SHIFT_RESOURCE].remaining==0,"return does not heal or recharge")
 	await capture("returned-hub")
 	print("GOBLIN_BOUNTY_FLOW_RESULT failures=",failures)

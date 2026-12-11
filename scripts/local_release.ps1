@@ -21,7 +21,7 @@ try {
     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
     $env:FOH_ANDROID_STOREPASS = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
     $env:FOH_RELEASE_KEYSTORE = [string]$config.keystore
-    $env:GODOT = 'G:\ChatGPT Projects\Forests of Hell\Local Toolchain\Godot451\Godot_v4.5.1-stable_win64.exe'
+    $env:GODOT = Join-Path (Split-Path $repo -Parent) 'Local Toolchain\Godot451\Godot_v4.5.1-stable_win64.exe'
     $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.21.10002-hotspot'
     $env:FOH_ANDROID_SDK = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
     $env:PATH = "$($env:JAVA_HOME)\bin;$($env:PATH)"

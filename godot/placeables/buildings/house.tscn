@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="MeshLibrary" path="res://placeables/house_kit.tres" id="1_hnj8p"]
+[ext_resource type="Script" path="res://house_builder.gd" id="2_o4kp4"]
+
+[node name="House" type="GridMap"]
+mesh_library = ExtResource("1_hnj8p")
+cell_size = Vector3(1.524, 3, 1.524)
+cell_center_y = false
+data = {
+"cells": PackedInt32Array(65534, 65534, 4, 1, 65534, 1441796, 65534, 1, 1048580, 1, 1, 655364, 65535, 65534, 2, 0, 65534, 2, 65534, 65535, 1048578, 65534, 0, 1048577, 1, 65535, 1441794, 1, 0, 1441793, 65535, 1, 655363, 0, 1, 655362, 65535, 65535, 0, 65535, 0, 0, 0, 65535, 0, 0, 0, 0, 131070, 65534, 5, 131070, 65535, 5, 131070, 0, 5, 131070, 1, 5, 131071, 65534, 5, 131071, 65535, 5, 131071, 0, 5, 131071, 1, 5, 65536, 65534, 5, 65536, 65535, 5, 65536, 0, 5, 65536, 1, 5, 65537, 65534, 5, 65537, 65535, 5, 65537, 0, 5, 65537, 1, 5)
+}
+script = ExtResource("2_o4kp4")
