@@ -114,7 +114,7 @@ func run()->void:
 	profile.save("user://hero.cfg")
 	change_scene_to_file("res://front_menu.tscn")
 	var enter:Button
-	for frame in 360:
+	for frame in 6000:
 		await process_frame
 		if current_scene!=null:
 			enter=button(current_scene,"Enter Hub")
