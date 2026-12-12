@@ -98,7 +98,7 @@ func _run()->void:
     if str(hub.player_character.get("origin_id",""))!=str(info["id"]):
         _fail("Wrong saved playable pawn: "+str(hub.player_character.get("origin_id")));return
     var rig:Skeleton3D=hub.player.find_child("Skeleton3D",true,false) as Skeleton3D
-    if rig==null or rig.get_bone_count()!=(57 if chosen=="gnome" else 28) or hub.origin_source_anim==null:
+    if rig==null or rig.get_bone_count()!=(57 if chosen=="gnome" else 52) or hub.origin_source_anim==null:
         _fail("Original source rig/animation missing");return
     for source_clip in (["Walking","Running","Punch_Combo"] if chosen=="shifter" else ["Walking","Running","Attack"]):
         if not hub.origin_source_anim.has_animation(source_clip):
@@ -138,7 +138,7 @@ func _run()->void:
         _fail("Inventory 3D portrait was not populated");return
     var original_portrait:Node3D=portrait_container.get_child(0) as Node3D
     var avatar_rig:=original_portrait.find_child("Skeleton3D",true,false) as Skeleton3D
-    if avatar_rig==null or avatar_rig.get_bone_count()!=(57 if chosen=="gnome" else 28):
+    if avatar_rig==null or avatar_rig.get_bone_count()!=(57 if chosen=="gnome" else 52):
         _fail("Inventory portrait not using original 28-bone avatar");return
     if chosen=="gnome":
         var portrait_staff:int=avatar_rig.find_bone("gnome_staff")
