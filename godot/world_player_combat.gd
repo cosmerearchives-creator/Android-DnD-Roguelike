@@ -4,6 +4,8 @@ var game:Node3D
 var offhand_followup_left:=0.0
 var war_priest_followup_left:=0.0
 var rogue_sneak_attack_left:=0.0
+## Divine Smite is armed by its action slot and spent on the next melee weapon hit.
+var divine_smite_armed:=false
 var offhand_followup_weapon:=""
 
 func _ready()->void:
@@ -314,6 +316,14 @@ func _spend_primary_action()->void:
 	if game.class_effect_active("Witch Bolt"):game.end_concentration()
 	game.player_actions=game.ACTIONS.spend(game.player_actions)
 
+func toggle_divine_smite()->void:
+	if game._hero_class!="Paladin" or int(game.player_character.get("level",1))<2:return
+	if not divine_smite_armed and game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)<1:
+		game._show_combat_notice("Divine Smite: no mana left")
+		return
+	divine_smite_armed=not divine_smite_armed
+	game._show_combat_notice("Divine Smite ready: next melee hit" if divine_smite_armed else "Divine Smite stood down")
+
 func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	if str(strike.get("saving_throw",""))=="":
 		strike["attack_bonus"]=int(strike.get("attack_bonus",0))+game._spell_attack_bonus()
@@ -328,7 +338,15 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	if game._hero_class=="Rogue" and rogue_sneak_attack_left<=0.0 and not rules.is_empty():
 		var properties:Array=rules.get("properties",[])
 		strike["rogue_sneak_attack"]="finesse" in properties or "ammunition" in properties or str(strike.get("weapon",""))=="dart"
+	var smiting:bool=divine_smite_armed and not rules.is_empty() and bool(strike.get("melee",true)) and not (rules.get("properties",[]) as Array).has("ammunition") and str(strike.get("weapon",""))!="dart" and game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)>=1
+	if smiting:strike["divine_smite"]=true
 	var result:Dictionary=game.enemies.damage_target(target,strike)
+	if smiting and bool(result.get("hit",false)):
+		# The smite is declared after the hit lands, so a miss costs nothing.
+		game.CLASS_CASTING.spend_mana(game.rest_state,1)
+		game._persist_rest_state()
+		divine_smite_armed=false
+		game._update_combat_hud()
 	if bool(result.get("sneak_attack",false)):rogue_sneak_attack_left=game.ACTIONS.ROUND_SECONDS
 	_reveal_attack_noise()
 	if not bool(result.get("valid",false)):return false
@@ -338,8 +356,8 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	elif bool(result.get("defeated",false)):
 		game._show_combat_notice("Defeated %s" % str(result.kind))
 	else:
-		game._show_combat_notice("Hit %s for %d (%d HP left)" % [
-			str(result.kind),int(result.damage),int(result.remaining_hp)])
+		game._show_combat_notice("Hit %s for %d (%d HP left)%s" % [
+			str(result.kind),int(result.damage),int(result.remaining_hp),"  Divine Smite!" if bool(result.get("smite",false)) else ""])
 	if bool(result.get("sneak_attack",false)):game._show_combat_notice("Sneak Attack: %d total damage" % int(result.damage))
 	game._refresh_target()
 	return bool(result.hit)

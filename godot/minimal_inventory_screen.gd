@@ -457,7 +457,7 @@ func set_goblin_kills(count:int)->void:
 
 func set_hud_state(source:Control)->void:
 	if not is_instance_valid(hud_preview) or not is_instance_valid(source):return
-	for key in ["clock_text","hp_current","hp_max","mana_current","mana_max","action_count","bonus_count"]:
+	for key in ["clock_text","hp_current","hp_max","mana_current","mana_max","action_count","bonus_count","action_left","bonus_left"]:
 		hud_preview.set(key,source.get(key))
 	hud_preview.set_primary_action(source.primary_action,source.primary_weapon)
 	hud_preview.queue_redraw()

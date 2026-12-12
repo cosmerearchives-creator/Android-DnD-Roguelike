@@ -86,6 +86,8 @@ static func fit_rest_state(state:Dictionary,character_class:String,level:int)->v
 	if character_class in FULL_CASTERS:_resize(resources,"mana",3 if level>=2 else 2)
 	if character_class=="Paladin":_resize(resources,"lay_on_hands",5*level)
 	state["resources"]=resources
+	# Paladins start casting at level 2 with a small mana pool (Divine Smite and spells).
+	if character_class=="Paladin" and level>=2:REST.register_resource(state,"mana",2,"long")
 
 static func _resize(resources:Dictionary,id:String,maximum:int)->void:
 	if not resources.has(id):return

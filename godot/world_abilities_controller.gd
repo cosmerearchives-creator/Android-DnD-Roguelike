@@ -14,6 +14,9 @@ func _is_player_fighter()->bool:
 	return game._hero_class=="Fighter" and bool(game.player_character.get("complete",false))
 
 func _fighter_style()->String:
+	# Paladins choose a Fighting Style at level 2: Great Weapon Fighting.
+	if game._hero_class=="Paladin" and int(game.player_character.get("level",1))>=2:
+		return "Great Weapon Fighting" # chosen for the Paladin; character files default everyone to Defense
 	return str(game.player_character.get("fighting_style","Defense")) if _is_player_fighter() else ""
 
 func _second_wind_uses()->int:

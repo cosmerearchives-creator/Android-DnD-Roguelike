@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-11 — PC controls, cooldown plates, Paladin level 2
+
+- PC: Shift spends the Dash action (double speed for six seconds); Shift+C still crouches. Alt + left click runs your secondary action (a bonus action by default; hold Alt and press a number to set it). Moving against the direction you are looking, such as backing away from a locked target, is half speed.
+- The action and bonus action plates grey out while spent and fill back in with a countdown.
+- Paladin level 2: Great Weapon Fighting, spellcasting from the mana pool (2 mana; Bless, Command, Cure Wounds, Detect Magic, Divine Favor, Protection from Evil and Good, Shield of Faith) and a Divine Smite toggle (1 mana, 2d8 radiant, +1d8 against undead or fiends, doubled on a critical hit).
+
 ## Unreleased — 2026-12-10 — Touch handling on the Actions screen
 
 - Phones: the inventory's Actions page looks the same as desktop, but the icon grid now scrolls with a finger swipe, tap areas fill the gaps between icons, and hover tooltips no longer appear.

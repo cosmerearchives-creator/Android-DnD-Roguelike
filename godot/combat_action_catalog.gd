@@ -169,6 +169,11 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 		result.append({"id":"War Priest","category":"bonus","Mana Cost":"0","Range/Area":"Weapon reach",
 			"Cost":"Bonus Action","School":"Martial","Counter":"AC","Damage":"Weapon",
 			"description":GENERAL_DESCRIPTIONS["War Priest"],"kind":"general"})
+	if character_class=="Paladin" and int(character.get("level",1))>=2:
+		result.append({"id":"Divine Smite","category":"bonus","Mana Cost":"1","Range/Area":"Weapon reach",
+			"Cost":"Free (on hit)","School":"Divine","Counter":"AC","Damage":"2d8 Radiant (+1d8 vs undead or fiends)",
+			"description":"Toggle: your next melee weapon hit spends 1 mana to deal 2d8 extra radiant damage (3d8 against undead or fiends); dice double on a critical hit. A miss costs nothing and the smite stays ready.",
+			"kind":"toggle","DamageType":"radiant"})
 	if character_class=="Fighter":
 		result.append({"id":"Second Wind","category":"bonus","Mana Cost":"0","Range/Area":"Self",
 			"Cost":"Bonus Action","School":"Martial","Counter":"—","Damage":"1d10 + level healing",

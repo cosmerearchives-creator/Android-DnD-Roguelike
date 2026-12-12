@@ -668,6 +668,12 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			if bool(attack_stats.get("divine_favor",false)):
 				var radiant:=COMBAT.damage_roll(rng,{"damage_dice":1,"damage_sides":4},bool(roll.critical))
 				damage+=CORE.apply_damage(radiant,"radiant",resist)
+			if bool(attack_stats.get("divine_smite",false)):
+				# 2d8 radiant, +1d8 against undead and fiends; dice double on a critical hit.
+				var smite_dice:int=2+(1 if str(mob.get("stats",{}).get("creature_type","")) in ["undead","fiend"] else 0)
+				var smite:=COMBAT.damage_roll(rng,{"damage_dice":smite_dice,"damage_sides":8},bool(roll.critical))
+				damage+=CORE.apply_damage(smite,"radiant",resist)
+				outcome["smite"]=true
 			if CONDITIONS.all_damage_resistant(defender_status):damage=int(damage/2)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			if damage>0:mob["conditions"]=CONDITIONS.remove_condition(defender_status,"unconscious","Sleep")

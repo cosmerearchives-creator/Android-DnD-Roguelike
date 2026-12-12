@@ -26,6 +26,10 @@ var mana_current:int=2
 var mana_max:int=2
 var action_count:int=1
 var bonus_count:int=1
+## Seconds until the action / bonus action is usable again (0 when ready).
+var action_left:float=0.0
+var bonus_left:float=0.0
+const COOLDOWN_SECONDS:=6.0
 var testing_branch_room:bool=false
 var primary_action:String="Sacred Flame"
 var primary_weapon:String=""
@@ -217,6 +221,18 @@ func _draw_run_icon(center:Vector2,s:float)->void:
 		draw_line(center+Vector2(-s*(0.54+i*0.09),s*(0.05+i*0.12)),
 			center+Vector2(-s*(0.82+i*0.09),s*(0.05+i*0.12)),ink,1.3,true)
 
+## Greys the plate out while spent; the ready colour fills back in from the
+## bottom as the timer runs down.
+func _draw_cooldown(r:Rect2,left:float,ready:bool)->void:
+	if ready:return
+	var progress:float=clampf(1.0-left/COOLDOWN_SECONDS,0.0,1.0)
+	var inner:Rect2=r.grow(-3.0)
+	draw_rect(inner,Color(0.12,0.12,0.13,0.62))
+	var fill_h:float=inner.size.y*progress
+	draw_rect(Rect2(inner.position.x,inner.end.y-fill_h,inner.size.x,fill_h),Color(0.81,0.71,0.46,0.30))
+	if progress>0.0:
+		draw_line(Vector2(inner.position.x,inner.end.y-fill_h),Vector2(inner.end.x,inner.end.y-fill_h),GOLD,1.2)
+
 func _draw_pc_hud() -> void:
 	buttons={}
 	_draw_shared_hud()
@@ -272,12 +288,16 @@ func _draw_shared_hud() -> void:
 					_minimal_text("✦",art_box,31*s)
 				buttons["Active Attack"]=r
 			1:
-				draw_circle(r.position+Vector2(28*s,21.5*s),11*s,Color("#eee5d0"))
-				_minimal_text("%d/1" % action_count,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s)
+				var action_ready:bool=action_count>0
+				draw_circle(r.position+Vector2(28*s,21.5*s),11*s,Color("#eee5d0") if action_ready else Color("#6b6761"))
+				_minimal_text("%d/1" % action_count if action_ready else "%.1fs" % action_left,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s,Color("#f3e5d6") if action_ready else Color("#a9a39a"))
+				_draw_cooldown(r,action_left,action_ready)
 			2:
 				var d:=r.position+Vector2(28*s,21.5*s)
-				draw_colored_polygon(PackedVector2Array([d+Vector2(0,-11*s),d+Vector2(11*s,0),d+Vector2(0,11*s),d+Vector2(-11*s,0)]),Color("#eee5d0"))
-				_minimal_text("%d/1" % bonus_count,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s)
+				var bonus_ready:bool=bonus_count>0
+				draw_colored_polygon(PackedVector2Array([d+Vector2(0,-11*s),d+Vector2(11*s,0),d+Vector2(0,11*s),d+Vector2(-11*s,0)]),Color("#eee5d0") if bonus_ready else Color("#6b6761"))
+				_minimal_text("%d/1" % bonus_count if bonus_ready else "%.1fs" % bonus_left,Rect2(r.position+Vector2(39*s,0),Vector2(56*s,icon_h)),22*s,Color("#f3e5d6") if bonus_ready else Color("#a9a39a"))
+				_draw_cooldown(r,bonus_left,bonus_ready)
 			3:
 				_draw_run_icon(r.get_center(),22*s)
 		cursor+=widths[index]+gaps

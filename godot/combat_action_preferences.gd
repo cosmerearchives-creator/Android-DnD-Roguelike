@@ -8,6 +8,7 @@ var bindings:Dictionary={}
 var casting:Dictionary={}
 var damage:Dictionary={}
 var active:String=""
+var secondary:String=""
 
 func _init(owner_key:String="")->void:
 	owner=owner_key
@@ -25,6 +26,7 @@ func _init(owner_key:String="")->void:
 		for key in stored:
 			if str(stored[key]) in TYPES:casting[str(key)]=str(stored[key])
 	active=str(cfg.get_value(section,"active",""))
+	secondary=str(cfg.get_value(section,"secondary",""))
 
 func _save()->void:
 	if owner.is_empty():return
@@ -34,6 +36,7 @@ func _save()->void:
 	cfg.set_value(section,"bindings",bindings)
 	cfg.set_value(section,"casting",casting)
 	cfg.set_value(section,"active",active)
+	cfg.set_value(section,"secondary",secondary)
 	cfg.save(FILE_PATH)
 
 func assign(digit:int,id:String)->void:
@@ -58,6 +61,11 @@ func mode_for(id:String)->String:
 func set_mode(id:String,mode:String)->void:
 	if id.is_empty() or mode not in TYPES:return
 	casting[id]=mode
+	_save()
+
+func select_secondary(id:String)->void:
+	if id==secondary:return
+	secondary=id
 	_save()
 
 func select(id:String)->void:

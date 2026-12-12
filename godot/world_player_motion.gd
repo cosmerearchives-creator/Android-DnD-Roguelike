@@ -41,6 +41,20 @@ func _sync_crouch_stance()->void:
 		game.hud.toggles["Crouch"]=game.sneaking
 		game.hud.queue_redraw()
 
+## Moving against the direction the character is looking (backpedalling, or
+## running away from a locked target) halves speed. Attacking never changes it.
+const BACKPEDAL_DOT:=-0.3
+const BACKPEDAL_FACTOR:=0.5
+
+func _look_vector()->Vector3:
+	if is_instance_valid(game.locked_target) and game.lock_enabled:
+		var toward:Vector3=game.locked_target.global_position-game.player.global_position
+		toward.y=0.0
+		if toward.length_squared()>0.001:return toward.normalized()
+	if game.pc_mode or game.first_person:
+		return Vector3(0,0,-1).rotated(Vector3.UP,game.camera_yaw)
+	return Vector3.ZERO
+
 func move_player(dt:float,time_delta:float)->Dictionary:
 	var input_stick= game.stick
 	if game.pc_mode:
@@ -49,7 +63,8 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 	if game.player_hp<=0 or is_instance_valid(game.inventory_panel) or (is_instance_valid(game.menu_panel) and game.menu_panel.visible):
 		input_stick = Vector2.ZERO
 	var direction= Vector3(input_stick.x,0,input_stick.y).rotated(Vector3.UP,game.camera_yaw if game.pc_mode or game.first_person else game.yaw)
-	var stick_running= Input.is_key_pressed(KEY_SHIFT) if game.pc_mode else game.stick.length() >= game.RUN_STICK_THRESHOLD
+	# On PC, Shift spends the Dash action instead of sprinting for free.
+	var stick_running= false if game.pc_mode else game.stick.length() >= game.RUN_STICK_THRESHOLD
 	var is_running= (game.running or stick_running) and not game.sneaking and not game.CONDITIONS.has_condition(game.player_conditions,"prone")
 	var vertical= game.player.velocity.y
 	if game.player.is_on_floor() and vertical<=0.0:game.empowered_jump_in_flight=false
@@ -74,17 +89,22 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 				towards.y=0.0
 				if direction.dot(towards)>0.0:direction=Vector3.ZERO
 	if game.empowered_jump_in_flight:speed_multiplier*=sqrt(3.0)
+	var look:Vector3=_look_vector()
+	if direction.length_squared()>0.01 and look!=Vector3.ZERO and direction.normalized().dot(look)<BACKPEDAL_DOT:
+		walking_speed*=BACKPEDAL_FACTOR
 	game.player.velocity.x = direction.x * walking_speed * speed_multiplier
 	game.player.velocity.z = direction.z * walking_speed * speed_multiplier
 	game.player.velocity.y = -0.5 if game.player.is_on_floor() and vertical <= 0.0 else vertical - 9.8*dt
 	var before_step:Vector3=game.player.global_position
 	if game.hub_mode:game._step_up_portal(direction*walking_speed*speed_multiplier*dt)
 	game.player.move_and_slide()
+	var dashing:bool=float(game.player_actions.get("dash",0.0))>0.0 and not game.sneaking
+	var shown_running:bool=is_running or dashing
 	if is_instance_valid(game.enemies) and time_delta>0.0:
 		game._footstep_noise_elapsed+=dt
 		if direction.length_squared()>0.02 and game._footstep_noise_elapsed>=0.7:
 			game._footstep_noise_elapsed=0.0
-			game.enemies.register_player_noise("sneak" if game.sneaking else "run" if is_running else "walk")
+			game.enemies.register_player_noise("sneak" if game.sneaking else "run" if shown_running else "walk")
 	if is_instance_valid(game.enemies):
 		game.enemies.resolve_player_movement(before_step,game.player.global_position,
 			float(game.player_actions.get("disengage",0.0))>0.0)
@@ -93,7 +113,7 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 		gap.y=0.0
 		if gap.length()>4.5*game.FOOT:
 			game.player_grappled_enemy.move_and_collide(gap.normalized()*(gap.length()-4.5*game.FOOT))
-	return {"direction":direction,"is_running":is_running}
+	return {"direction":direction,"is_running":shown_running}
 
 func animate_player(dt:float,direction:Vector3,is_running:bool)->void:
 	var look_at_target= is_instance_valid(game.locked_target) and game.lock_enabled

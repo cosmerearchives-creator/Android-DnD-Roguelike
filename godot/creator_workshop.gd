@@ -2148,7 +2148,7 @@ func _show_class_page()->void:
 		y=_selected_row("Expertise",_expertise,options,2,y,func(n:String):_toggle_list("_expertise",n,2))
 		_control_label("Thieves' Cant",y,18)
 		y+=35.0
-	elif CLASS_CASTING.is_caster(_selected_class):
+	elif CLASS_CASTING.is_caster(_selected_class) and _selected_class!="Paladin":
 		_control_label("Eligible spells and cantrips unlock automatically.",y,18)
 		y+=40.0
 		if _selected_class=="Cleric":

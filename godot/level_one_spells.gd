@@ -9,6 +9,8 @@ const WIZARD_FIRST=["Burning Hands","Chromatic Orb","Magic Missile","Ray of Sick
 const CLERIC_FIRST=["Guiding Bolt","Inflict Wounds","Divine Favor","Cure Wounds","Healing Word","Bless",
     "Shield of Faith","Protection from Evil and Good","Sanctuary","Bane","Command","Detect Magic","Create or Destroy Water"]
 const ARTIFICER_FIRST=["Cure Wounds","Detect Magic","Expeditious Retreat","False Life","Grease","Jump","Longstrider","Sanctuary","Faerie Fire"]
+# Paladin spells (2014 list, only those with a live resolver). Casting starts at level 2.
+const PALADIN_FIRST=["Bless","Command","Cure Wounds","Detect Magic","Divine Favor","Protection from Evil and Good","Shield of Faith"]
 const DOMAIN=["Divine Favor","Shield of Faith"]
 const SPELLS={
     "Acid Splash":{"cantrip":true,"range":60,"save":"DEX","damage":[1,6,"acid"],"target":"enemy"},
@@ -58,10 +60,10 @@ const SPELLS={
 static func cantrips(character_class:String)->Array:
     return WIZARD_CANTRIPS.duplicate() if character_class=="Wizard" else CLERIC_CANTRIPS.duplicate() if character_class=="Cleric" else ARTIFICER_CANTRIPS.duplicate() if character_class=="Artificer" else []
 static func first_level(character_class:String)->Array:
-    return WIZARD_FIRST.duplicate() if character_class=="Wizard" else CLERIC_FIRST.duplicate() if character_class=="Cleric" else ARTIFICER_FIRST.duplicate() if character_class=="Artificer" else []
+    return WIZARD_FIRST.duplicate() if character_class=="Wizard" else CLERIC_FIRST.duplicate() if character_class=="Cleric" else ARTIFICER_FIRST.duplicate() if character_class=="Artificer" else PALADIN_FIRST.duplicate() if character_class=="Paladin" else []
 static func detail(spell:String)->Dictionary:
     return SPELLS.get(spell,{}).duplicate(true)
 static func ability(character_class:String)->String:
-    return "INT" if character_class in ["Wizard","Artificer"] else "WIS"
+    return "INT" if character_class in ["Wizard","Artificer"] else "CHA" if character_class=="Paladin" else "WIS"
 static func prepare_limit(character_class:String,ability_score:int)->int:
     return maxi(1,1+int(floor((ability_score-10)/2.0)))

@@ -12,7 +12,14 @@ const WAR_PRIEST:="war_priest_uses"
 const ONE_DAY:=86400.0
 
 static func is_caster(class_id:String)->bool:
-	return class_id in ["Wizard","Cleric","Artificer"]
+	return class_id in ["Wizard","Cleric","Artificer","Paladin"]
+
+## Paladins gain spellcasting (and a mana pool) at level 2.
+const PALADIN_CASTING_LEVEL:=2
+const PALADIN_MANA:=2
+
+static func casts_at_level(class_id:String,level:int)->bool:
+	return is_caster(class_id) and (class_id!="Paladin" or level>=PALADIN_CASTING_LEVEL)
 
 static func light_domain(record:Dictionary)->bool:
 	return str(record.get("subclass",""))=="Light Domain"
@@ -44,7 +51,7 @@ static func prepared(class_id:String,_scores:Dictionary,_spellbook:Array,_select
 static func available_spells(class_id:String,record:Dictionary)->Array:
 	var unlocked:Array=SPELLS.cantrips(class_id)
 	if str(record.get("race",""))=="Aasimar" and "Light" not in unlocked:unlocked.append("Light")
-	if not is_caster(class_id):return unlocked
+	if not is_caster(class_id) or not casts_at_level(class_id,int(record.get("level",1))):return unlocked
 	# Preserve racial cantrips without needing Wizard cantrip selection.
 	if str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome":
 		if "Minor Illusion" not in unlocked:unlocked.append("Minor Illusion")
@@ -133,14 +140,14 @@ static func preferred_reaction(priority: Array[String], eligible: Array[String])
 	return ""
 
 static func register_resources(class_id:String,scores:Dictionary,state:Dictionary,record:Dictionary={})->void:
-	if not is_caster(class_id):return
+	if not casts_at_level(class_id,int(record.get("level",1))):return
 	var resources:Dictionary=state.get("resources",{}).duplicate(true)
 	# Preserve resources from older slot-based saves without duplicating points.
 	if not resources.has(MANA) and resources.has("spell_slots_1"):
 		resources[MANA]=resources["spell_slots_1"].duplicate(true)
 	resources.erase("spell_slots_1")
 	state["resources"]=resources
-	var points:int=3 if int(record.get("level",1))>=2 and class_id in ["Bard","Cleric","Druid","Sorcerer","Wizard"] else 2
+	var points:int=3 if int(record.get("level",1))>=2 and class_id in ["Bard","Cleric","Druid","Sorcerer","Wizard"] else PALADIN_MANA if class_id=="Paladin" else 2
 	REST.register_resource(state,MANA,points,"long")
 	if class_id=="Cleric":
 		var resource:=WARDING_FLARE if light_domain(record) else WAR_PRIEST

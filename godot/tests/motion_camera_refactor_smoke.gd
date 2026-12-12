@@ -55,9 +55,21 @@ func run()->void:
 	key(KEY_W,false)
 	check(world.player.velocity.x< -1.0 and absf(world.player.velocity.z)<0.01,"W movement relative to camera yaw")
 	key(KEY_W,true)
+	var pc_walk:Dictionary=world.player_motion.move_player(1.0/60.0,0.0)
+	var pc_walk_speed:float=absf(world.player.velocity.x)
 	key(KEY_SHIFT,true)
+	var held_shift:Dictionary=world.player_motion.move_player(1.0/60.0,0.0)
+	check(not held_shift.is_running and is_equal_approx(absf(world.player.velocity.x),pc_walk_speed),"holding Shift alone no longer sprints")
+	world.player_actions["dash"]=6.0
 	var pc_run:Dictionary=world.player_motion.move_player(1.0/60.0,0.0)
-	check(pc_run.is_running,"PC Shift sprint")
+	check(pc_run.is_running and absf(world.player.velocity.x)>pc_walk_speed*1.9,"Dash action doubles PC speed")
+	world.player_actions["dash"]=0.0
+	key(KEY_W,false)
+	key(KEY_S,true)
+	world.player_motion.move_player(1.0/60.0,0.0)
+	check(absf(absf(world.player.velocity.x)-pc_walk_speed*0.5)<pc_walk_speed*0.05,"backpedalling away from the look direction is half speed")
+	key(KEY_S,false)
+	key(KEY_W,true)
 	world.player_stand_left=0.5
 	world.player_motion.move_player(1.0/60.0,0.0)
 	check(absf(world.player.velocity.x)<0.001,"standing delay blocks movement")

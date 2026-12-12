@@ -3,6 +3,9 @@ extends Node
 var game:Node3D
 var action_preferences:RefCounted
 var active_combat_action:String=""
+## Alt + left click runs this (a bonus action by default); Alt + number sets it.
+var secondary_combat_action:String=""
+var _dash_pending:bool=false
 var _pc_pause:Control
 
 func _ready()->void:
@@ -56,7 +59,10 @@ func _unhandled_key(event: InputEvent) -> void:
 	elif game.ACTION_PREFERENCES.digit_for(key)>=0:
 		var digit:int=game.ACTION_PREFERENCES.digit_for(key)
 		var chosen:String=action_preferences.action_for(digit)
-		if chosen!="":
+		if chosen!="" and key.alt_pressed:
+			_select_secondary_action(chosen)
+			game.get_viewport().set_input_as_handled()
+		elif chosen!="":
 			_select_combat_action(chosen)
 			game.get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_E:
@@ -69,8 +75,12 @@ func _unhandled_key(event: InputEvent) -> void:
 		game.get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_SPACE:
 		action("Jump")
+	elif key.keycode == KEY_SHIFT:
+		_queue_dash()
 	elif key.keycode == KEY_C:
 		if key.shift_pressed:
+			# Shift+C is the crouch chord, not a Dash.
+			_dash_pending=false
 			hud_action("Crouch")
 		elif game.player_hidden:
 			game.player_status.leave_hiding()
@@ -127,7 +137,8 @@ func handle_unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse= event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed and not game.menu_panel.visible and not is_instance_valid(game.inventory_panel):
-			_execute_active_action()
+			if mouse.alt_pressed:_execute_secondary_action()
+			else:_execute_active_action()
 
 func _action_definitions()->Array[Dictionary]:
 	return game.ACTION_CATALOG.build(game._hero_class,game.player_character,game.player_weapon_item)
@@ -139,6 +150,9 @@ func _action_record(id:String)->Dictionary:
 
 func _select_combat_action(id:String)->void:
 	if _action_record(id).is_empty():return
+	if str(_action_record(id).get("kind",""))=="toggle":
+		_toggle_action(id)
+		return
 	if is_instance_valid(game.targeting_overlay):game._cancel_combat_targeting()
 	active_combat_action=id
 	if action_preferences!=null:action_preferences.select(id)
@@ -171,6 +185,40 @@ func close_quick_actions()->void:
 	game.hud.set_process_input(true)
 	game.hud.queue_redraw()
 
+## Shift spends the Dash action: double speed for the round. A short delay lets
+## the Shift+C crouch chord cancel it.
+func _queue_dash()->void:
+	if _dash_pending:return
+	_dash_pending=true
+	await game.get_tree().create_timer(0.12).timeout
+	if not _dash_pending:return
+	_dash_pending=false
+	game._use_general_ability("Dash")
+
+func _secondary_id()->String:
+	var stored:String=secondary_combat_action
+	if stored=="" and action_preferences!=null:stored=str(action_preferences.secondary)
+	if stored!="" and not _action_record(stored).is_empty():return stored
+	for item in _action_definitions():
+		if str(item.get("category",""))=="bonus" and bool(item.get("implemented",true)):
+			return str(item.get("id",""))
+	return ""
+
+func _select_secondary_action(id:String)->void:
+	if _action_record(id).is_empty():return
+	secondary_combat_action=id
+	if action_preferences!=null:action_preferences.select_secondary(id)
+	game._show_combat_notice("Secondary (Alt+click): "+id)
+
+func _execute_secondary_action()->void:
+	if not game.pc_mode:return
+	if is_instance_valid(game.targeting_overlay) or is_instance_valid(game.inventory_panel) or game.menu_panel.visible:return
+	var id:String=_secondary_id()
+	if id=="":
+		game._show_combat_notice("No secondary action: hold Alt and press a number")
+		return
+	_execute_chosen_action(id)
+
 func _execute_active_action()->void:
 	if not game.pc_mode:
 		# The phone attack button uses the action chosen on the Actions page,
@@ -183,22 +231,31 @@ func _execute_active_action()->void:
 			_execute_action_direct(active_combat_action)
 		return
 	if is_instance_valid(game.targeting_overlay) or is_instance_valid(game.inventory_panel) or game.menu_panel.visible:return
-	var data:Dictionary=_action_record(active_combat_action)
+	_execute_chosen_action(active_combat_action)
+
+func _execute_chosen_action(id:String)->void:
+	var data:Dictionary=_action_record(id)
 	if data.is_empty():
 		game._show_combat_notice("Select an available action")
 		return
-	var mode:String=action_preferences.mode_for(active_combat_action) if action_preferences!=null else "Instant"
+	var mode:String=action_preferences.mode_for(id) if action_preferences!=null else "Instant"
 	var kind:String=str(data.get("kind",""))
 	var targeted:bool=kind=="weapon" or (kind=="spell" and (str(data.get("target",""))=="enemy" or bool(data.get("area",false))))
 	if mode in ["Hold","Tactical"] and targeted:
-		game._begin_combat_targeting(active_combat_action,mode,data)
+		game._begin_combat_targeting(id,mode,data)
 	else:
-		_execute_action_direct(active_combat_action)
+		_execute_action_direct(id)
+
+## Toggle actions (Divine Smite) arm or disarm instead of becoming the active attack.
+func _toggle_action(id:String)->void:
+	if id=="Divine Smite":game.player_combat.toggle_divine_smite()
 
 func _execute_action_direct(id:String)->void:
 	var data:Dictionary=_action_record(id)
 	if data.is_empty() or not bool(data.get("implemented",true)):return
 	match str(data.get("kind","")):
+		"toggle":
+			_toggle_action(id)
 		"weapon":
 			game._attack_once()
 		"monk":
