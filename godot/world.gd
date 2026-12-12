@@ -393,6 +393,9 @@ func _origin_visual_id()->String:
 func _player_asset() -> String:
 	return origin_actions._player_asset()
 
+func _is_shifter()->bool:
+	return origin_actions._is_shifter()
+
 func _is_shifter_monk()->bool:
 	return origin_actions._is_shifter_monk()
 
@@ -1122,12 +1125,6 @@ func _begin_rest(kind:String)->void:
 
 func _show_rest_preparation()->void:
 	rest_recovery._show_rest_preparation()
-
-func _toggle_rest_preparation(_chosen:bool,_spell:String,_limit:int)->void:
-	rest_recovery._toggle_rest_preparation(_chosen,_spell,_limit)
-
-func _save_rest_preparation()->void:
-	rest_recovery._save_rest_preparation()
 
 func _use_arcane_recovery()->void:
 	rest_recovery._use_arcane_recovery()

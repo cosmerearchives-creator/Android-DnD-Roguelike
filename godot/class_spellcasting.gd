@@ -27,11 +27,7 @@ static func casts_at_level(class_id:String,level:int)->bool:
 static func eldritch_knight(class_id:String,record:Dictionary)->bool:
 	return (class_id=="Fighter" and int(record.get("level",1))>=3 and str(record.get("subclass","")).begins_with("Eldritch Knight")) \
 		or (class_id=="Rogue" and int(record.get("level",1))>=3 and str(record.get("subclass","")).begins_with("Arcane Trickster"))
-## Arcane Tricksters favour enchantment and illusion; Sleep is the one such spell that is live.
-const ARCANE_TRICKSTER_SPELLS:=["Sleep","Shield","Magic Missile"]
-const ARCANE_TRICKSTER_CANTRIPS:=["Minor Illusion","Fire Bolt"]
-const ELDRITCH_KNIGHT_SPELLS:=["Shield","Magic Missile","Burning Hands","Thunderwave","Mage Armor"]
-const ELDRITCH_KNIGHT_CANTRIPS:=["Fire Bolt","Shocking Grasp"]
+const LOADOUT:="res://spell_loadout.gd"
 
 static func light_domain(record:Dictionary)->bool:
 	return str(record.get("subclass",""))=="Light Domain"
@@ -45,10 +41,10 @@ static func attack_bonus(class_id:String,scores:Dictionary)->int:
 static func save_dc(class_id:String,scores:Dictionary)->int:
 	return 8+attack_bonus(class_id,scores)
 
-## Forests of Hell custom 2014 rules: all level-eligible spells/cantrips
-## are known and available. Legacy saved preparation lists never lock casts.
-static func preparation_options(class_id:String,_spellbook:Array)->Array:
-	return SPELLS.first_level(class_id) if is_caster(class_id) else []
+## Spells the character can cast now, by the 2014 limits on cantrips, spellbooks and
+## prepared spells (spell_loadout.gd).
+static func available_spells(class_id:String,record:Dictionary)->Array:
+	return load(LOADOUT).available(class_id,record)
 
 static func listed(selected:Array,options:Array)->Array:
 	var result:Array=[]
@@ -56,38 +52,12 @@ static func listed(selected:Array,options:Array)->Array:
 		if spell in options and spell not in result:result.append(spell)
 	return result
 
-static func prepared(class_id:String,_scores:Dictionary,_spellbook:Array,_selected:Array)->Array:
-	# Read-only compatibility with old saves; no per-day preparation mechanic.
-	return SPELLS.first_level(class_id) if is_caster(class_id) else []
+static func has_spell(game:Node,spell:String)->bool:
+	return spell in available_spells(game._hero_class,game.player_character)
 
-static func available_spells(class_id:String,record:Dictionary)->Array:
-	if eldritch_knight(class_id,record):
-		return (ARCANE_TRICKSTER_CANTRIPS+ARCANE_TRICKSTER_SPELLS) if class_id=="Rogue" else (ELDRITCH_KNIGHT_CANTRIPS+ELDRITCH_KNIGHT_SPELLS)
-	var unlocked:Array=SPELLS.cantrips(class_id)
-	if str(record.get("race",""))=="Aasimar" and "Light" not in unlocked:unlocked.append("Light")
-	if not is_caster(class_id) or not casts_at_level(class_id,int(record.get("level",1))):return unlocked
-	# Preserve racial cantrips without needing Wizard cantrip selection.
-	if str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome":
-		if "Minor Illusion" not in unlocked:unlocked.append("Minor Illusion")
-	if class_id=="Paladin" and int(record.get("level",1))>=3:
-		var oath_spells:Array=["Sanctuary"] if str(record.get("subclass","")).begins_with("Oath of Devotion") else ["Bane"] if str(record.get("subclass","")).begins_with("Oath of Vengeance") else ["Inflict Wounds"] if str(record.get("subclass","")).begins_with("Oathbreaker") else []
-		for spell in oath_spells:
-			if spell not in unlocked:unlocked.append(spell)
-	if class_id=="Artificer" and int(record.get("level",1))>=3:
-		# Specialist spells are always prepared.
-		var extra:Array=["Shield","Thunderwave"] if str(record.get("subclass","")).begins_with("Artillerist") else ["Healing Word","Ray of Sickness"] if str(record.get("subclass","")).begins_with("Alchemist") else ["Shield"] if str(record.get("subclass","")).begins_with("Battle Smith") else []
-		for spell in extra:
-			if spell not in unlocked:unlocked.append(spell)
-	if int(record.get("level",1))>=1:
-		var regular:Array=SPELLS.first_level(class_id)
-		if class_id=="Cleric" and light_domain(record):
-			regular.erase("Divine Favor")
-			regular.append_array(["Burning Hands","Faerie Fire"])
-		for spell in regular:
-			if spell not in unlocked:unlocked.append(spell)
-	return unlocked
-
-const VERBAL_ONLY := ["Command", "Healing Word", "Thaumaturgy"]
+const VERBAL_ONLY := ["Command", "Healing Word", "Thaumaturgy", "Misty Step", "Darkness", "Blur", "Blindness/Deafness", "Suggestion",
+	"Searing Smite", "Thunderous Smite", "Wrathful Smite", "Ensnaring Strike", "Hunter's Mark"]
+const NO_VERBAL := ["True Strike", "Catapult", "Minor Illusion"]
 const MATERIAL_SPELLS := [
 	"Bane", "Bless", "Chromatic Orb", "Create or Destroy Water", "False Life", "Grease",
 	"Jump", "Light", "Longstrider", "Mage Armor", "Protection from Evil and Good",
@@ -97,13 +67,13 @@ const MATERIAL_SPELLS := [
 static func component_blocker(spell:String,can_speak:bool,gear:Dictionary)->String:
 	# Material components, focus and prepared spells are removed by approval.
 	# Retain the existing verbal/somatic rules without requiring those objects.
-	if spell!="True Strike" and not can_speak:return "Cannot speak"
+	if spell not in NO_VERBAL and not can_speak:return "Cannot speak"
 	var somatic:bool=spell!="Light" and spell not in VERBAL_ONLY
 	if somatic and not bool(gear.get("free_hand",false)):return "Free a hand"
 	return ""
 
 static func ritual_spells(class_id:String,record:Dictionary)->Array:
-	return available_spells(class_id,record).filter(func(spell):return bool(SPELLS.detail(spell).get("ritual",false)))
+	return load(LOADOUT).rituals(class_id,record)
 
 static func preparation_seconds(previous: Array, selected: Array) -> float:
 	if previous.size() == selected.size() and selected.all(func(spell): return spell in previous):
@@ -198,12 +168,15 @@ static func recover_arcane_slot(state:Dictionary,elapsed:float)->bool:
 	return true
 
 # An effect enters the menu only when its full base effect has a live resolver.
-const LIVE := ["Fire Bolt","Poison Spray","Sacred Flame","Inflict Wounds","Cure Wounds","Healing Word","Blade Ward","Mage Armor","False Life","Shield of Faith","Divine Favor","Longstrider","Guiding Bolt","Ray of Frost","Ray of Sickness","Burning Hands","Thunderwave","Shield","Magic Missile","Sleep","Grease","Fog Cloud","Faerie Fire","Detect Magic","Bless","Resistance","Sanctuary","Shocking Grasp","Expeditious Retreat","Guidance","Light","Acid Splash","True Strike","Jump","Bane","Witch Bolt","Chromatic Orb","Protection from Evil and Good","Command","Chill Touch","Create or Destroy Water","Thaumaturgy"]
+const LIVE := ["Fire Bolt","Poison Spray","Sacred Flame","Inflict Wounds","Cure Wounds","Healing Word","Blade Ward","Mage Armor","False Life","Shield of Faith","Divine Favor","Longstrider","Guiding Bolt","Ray of Frost","Ray of Sickness","Burning Hands","Thunderwave","Shield","Magic Missile","Sleep","Grease","Fog Cloud","Faerie Fire","Detect Magic","Bless","Resistance","Sanctuary","Shocking Grasp","Expeditious Retreat","Guidance","Light","Acid Splash","True Strike","Jump","Bane","Witch Bolt","Chromatic Orb","Protection from Evil and Good","Command","Chill Touch","Create or Destroy Water","Thaumaturgy","Minor Illusion"]
+static func is_live(spell:String)->bool:
+	return spell in LIVE or SPELLS.extra(spell)
 const COMMANDS := ["Approach","Drop","Flee","Grovel","Halt"]
 const ORB_DAMAGE_TYPES := ["acid","cold","fire","lightning","poison","thunder"]
 const PROTECTED_CREATURE_TYPES := ["aberration","celestial","elemental","fey","fiend","undead"]
 
 static func action_cost(spell:String)->String:
+	if SPELLS.detail(spell).has("cost"):return str(SPELLS.detail(spell).cost)
 	if bool(SPELLS.detail(spell).get("reaction",false)):return "reaction"
 	return "bonus" if bool(SPELLS.detail(spell).get("bonus",false)) else "action"
 

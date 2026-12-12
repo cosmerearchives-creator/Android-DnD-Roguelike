@@ -190,10 +190,8 @@ func switch_to(id:String)->bool:
         int(game.player_character.get("level",1)),game.REST.SAVE_PATH,game.world_clock.elapsed)
     preload("res://progression_rules.gd").fit_rest_state(game.rest_state,game._hero_class,
         int(game.player_character.get("level",1)))
-    if game._is_shifter_monk():
-        game.REST.register_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
-        game.shifter_shift=game.SHIFTER_MONK.new_shift_state()
-        game.shifter_shift["uses"]=int(game.rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
+    preload("res://progression_rules.gd").register_features(game)
+    if game._is_shifter():preload("res://progression_rules.gd").register_shifting(game)
     game.player_conditions=[]
     game.player_concentration={}
     game.player_actions=game.ACTIONS.initial()
@@ -235,6 +233,7 @@ func switch_to(id:String)->bool:
     game.locked_target=null
     if is_instance_valid(game.targeting_overlay):game._cancel_combat_targeting()
     game._refresh_target()
+    preload("res://subclass_choice.gd").offer_if_needed.call_deferred(game)
     game._show_combat_notice("Now controlling "+str(ROSTER.entry(id).name))
     print("HUB_PARTY_SWITCH ",old_id," -> ",id)
     return true

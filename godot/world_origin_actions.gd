@@ -33,6 +33,10 @@ func _origin_visual_id()->String:
 func _player_asset() -> String:
 	return game.GNOME_STAFF.asset_for_origin(_origin_visual_id())
 
+## Shifting belongs to the race, so it works for every class the Shifter can be.
+func _is_shifter()->bool:
+	return str(game.player_character.get("origin_id",""))==game.SHIFTER_MONK.ID
+
 func _is_shifter_monk()->bool:
 	return game._hero_class=="Monk" and str(game.player_character.get("origin_id",""))==game.SHIFTER_MONK.ID
 
@@ -67,7 +71,8 @@ func _update_shifter_status()->void:
 		shifter_status_icon.visible=bool(shifter_shift.get("active",false))
 
 func _shift_command(name:String)->void:
-	if not _is_shifter_monk() or not is_instance_valid(game.player) or game.player_hp<=0:return
+	if not _is_shifter() or not is_instance_valid(game.player) or game.player_hp<=0:return
+	if not _is_shifter_monk() and name not in ["Shifting","End Shifting","Longtooth Bite"]:return
 	if name=="End Shifting":
 		if bool(shifter_shift.get("active",false)):
 			game.SHIFTER_MONK.stop_shifting(shifter_shift)
@@ -115,6 +120,15 @@ func _shift_command(name:String)->void:
 		else:
 			monk_effects["pass_without_trace"]=3600.0
 			game._show_combat_notice("Shadow Arts: Pass without Trace (+10 Stealth) for one hour")
+	elif name in ["Shadow Arts: Darkness","Shadow Arts: Silence"]:
+		if not _ki_ready(2,"action"):return
+		var spell:=name.trim_prefix("Shadow Arts: ")
+		spend_ki(2)
+		game._spend_primary_action()
+		game.start_concentration(spell,600.0)
+		var aim:CharacterBody3D=game._selected_enemy((60.0 if spell=="Darkness" else 120.0)*game.FOOT)
+		var spot:Vector3=aim.global_position if is_instance_valid(aim) else preload("res://more_spells.gd").ahead(game,30.0) if spell=="Darkness" else game.player.global_position
+		preload("res://more_spell_effects.gd").zone(game,spell,spot)
 	elif name=="Fangs of the Fire Snake":
 		if not _ki_ready(1,"free"):return
 		spend_ki(1)
@@ -177,6 +191,22 @@ func _shift_command(name:String)->void:
 			if not is_instance_valid(foe) or not game.enemies.target_is_alive(foe):break
 			var hit:bool=game._resolve_player_strike(foe,game.SHIFTER_MONK.attack(game.player_character.get("scores",{}),level,false))
 			if hit and level>=3:_open_hand_technique(foe,blow)
+	elif name=="Longtooth Bite" and not _is_shifter_monk():
+		# Without Martial Arts the fangs are a plain bonus action: 1d6 + Strength.
+		if not bool(shifter_shift.get("active",false)):
+			game._show_combat_notice("Shift first to bite")
+			return
+		if not game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus"):
+			game._show_combat_notice("Bonus action already used")
+			return
+		var prey:CharacterBody3D=game._selected_enemy()
+		if not is_instance_valid(prey):
+			game._show_combat_notice("No target in melee range")
+			return
+		game.player_actions=game.ACTIONS.spend(game.player_actions,"bonus")
+		_play_shifter_source_attack()
+		var might:int=game.CORE.modifier(game.CHAR_PROFILE.score(game.player_character,"STR"))
+		game._resolve_player_strike(prey,{"attack_bonus":game.CORE.proficiency_bonus(int(game.player_character.get("level",1)))+might,"damage_dice":1,"damage_sides":6,"damage_bonus":might,"attack_type":"piercing","melee":true,"reach_ft":5,"unarmed":true})
 	elif name in ["Martial Arts Bonus Strike","Longtooth Bite"]:
 		if not _shifter_martial_eligible() or not monk_bonus_ready or not game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus"):
 			game._show_combat_notice("Martial Arts bonus action unavailable")
@@ -217,7 +247,7 @@ func spend_ki(points:int)->void:
 func _monk_tick(delta:float)->void:
 	for key in monk_effects.keys():
 		if key=="darkvision_added":continue
-		monk_effects[key]=float(monk_effects[key])-delta*float(game.gameplay_speed)
+		monk_effects[key]=float(monk_effects[key])-delta
 		if float(monk_effects[key])<=0.0:
 			monk_effects.erase(key)
 			if key=="darkvision" and bool(monk_effects.get("darkvision_added",false)):
@@ -251,8 +281,8 @@ func _open_hand_technique(target:CharacterBody3D,blow:int)->void:
 			game._show_combat_notice("Open Hand Technique: pushed 15 ft")
 
 func _shifter_tick(delta:float)->void:
-	if not _is_shifter_monk():return
-	_monk_tick(delta)
+	if not _is_shifter():return
+	if _is_shifter_monk():_monk_tick(delta)
 	var was_active=bool(shifter_shift.get("active",false))
 	if was_active:
 		game.SHIFTER_MONK.tick_shifting(shifter_shift,delta)
@@ -263,7 +293,7 @@ func _shifter_tick(delta:float)->void:
 	_update_shifter_status()
 
 func _play_shifter_source_attack()->void:
-	if not _is_shifter_monk():return
+	if not _is_shifter():return
 	if not is_instance_valid(shifter_source_anim):return
 	# Source model, source rig and source clip are all from one user-supplied GLB.
 	if shifter_source_anim.has_animation("Punch_Combo"):

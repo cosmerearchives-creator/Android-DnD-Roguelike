@@ -61,7 +61,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 			# Only the user's actual original model, 28-bone rig and source clips.
 			# No unrelated player skeleton or retargeted movement controller.
 			game.origin_source_anim=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-			game.shifter_source_anim=game.origin_source_anim if game._is_shifter_monk() else null
+			game.shifter_source_anim=game.origin_source_anim if game._is_shifter() else null
 			var own_rig=model.find_child("Skeleton3D",true,false) as Skeleton3D
 			if own_rig==null or own_rig.get_bone_count()!=(57 if game._is_predefined_gnome() else 52 if game._origin_visual_id()=="unknown_aasimar" else 56 if game._origin_visual_id()=="unknown_tiefling" else 65 if game._origin_visual_id()=="unknown_sea_elf_archer" else 35 if game._origin_visual_id()=="unknown_sea_elf" else 52 if game._origin_visual_id()=="unknown_shifter" else 28) or game.origin_source_anim==null:
 				push_error("STOP: Original predefined character 28-bone rig missing")
@@ -244,7 +244,7 @@ func _build_scene():
 		"class":"Cleric","level":1,"complete":true,"cantrips":["Sacred Flame"],
 		"prepared_spells":[],"spellbook":[],"starting_equipment":{},
 		"background":"Acolyte","class_skills":["Medicine","Persuasion"],
-		"choices":{},"rolled":[],"assigned":[],"generation":"local-testing-branch"
+		"choices":{},"rolled":[],"assigned":[],"generation":"local-testing-branch","all_spells":true
 	} if game.testing_branch_room else game.CHAR_PROFILE.read(profile)
 	game._original_player_scores=game.player_character.get("scores",{}).duplicate(true)
 	game._hero_class="Cleric" if game.testing_branch_room else str(profile.get_value("hero","class","Fighter"))
@@ -262,18 +262,9 @@ func _build_scene():
 	if not game.combat_arena_mode and not game.testing_branch_room:
 		PROGRESSION.fit_rest_state(game.rest_state,game._hero_class,int(game.player_character.get("level",1)))
 	game._load_combat_status()
-	if not game.combat_arena_mode and not game.testing_branch_room:
-		preload("res://wizard_school.gd").register(game.rest_state,int(game.player_character.get("level",1)),str(game.player_character.get("subclass","")))
-	if not game.combat_arena_mode and not game.testing_branch_room:
-		preload("res://fighter_features.gd").register(game.rest_state,game._hero_class,int(game.player_character.get("level",1)),str(game.player_character.get("subclass","")))
-		preload("res://paladin_oath.gd").register(game.rest_state,game._hero_class,int(game.player_character.get("level",1)))
-		preload("res://artificer_features.gd").register(game.rest_state,game._hero_class,int(game.player_character.get("level",1)),str(game.player_character.get("subclass","")))
-	if game._is_shifter_monk():
-		game.REST.register_resource(game.rest_state,game.SHIFTER_MONK.SHIFT_RESOURCE,1,"short")
-		if game.shifter_shift.is_empty():game.shifter_shift=game.SHIFTER_MONK.new_shift_state()
-		game.shifter_shift["uses"]=int(game.rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
+	if not game.combat_arena_mode and not game.testing_branch_room:PROGRESSION.register_features(game)
+	if game._is_shifter():PROGRESSION.register_shifting(game)
 	if game.testing_branch_room:game.CLASS_CASTING.register_resources(game._hero_class,game.player_character.get("scores",{}),game.rest_state,game.player_character)
-	if game._is_player_fighter():game.REST.register_resource(game.rest_state,game.SECOND_WIND_RESOURCE,1,"short")
 	if str(game.player_character.get("race",""))=="Aasimar":
 		game.REST.register_resource(game.rest_state,game.HEALING_HANDS,1,"long")
 	if game._hero_class=="Paladin":

@@ -97,7 +97,8 @@ func run()->void:
 	world._persist_rest_state()
 	var restored:Dictionary=REST.load_state(world._combat_owner_key(),"Wizard",1)
 	check(CAST.remaining(restored,CAST.MANA)==1,"rest state persists")
-	world._show_rest_preparation()
-	check(not world._rest_preparation_open and not world._rest_prepare_section.visible,"automatic spell availability retained")
+	world._hero_class="Fighter"
+	world.player_character["class"]="Fighter"
+	check(not preload("res://spell_picker.gd").can_prepare(world),"a Fighter has no spells to prepare")
 	print("REST_RECOVERY_REFACTOR_RESULT failures=",failures)
 	get_tree().quit(0 if failures.is_empty() else 1)

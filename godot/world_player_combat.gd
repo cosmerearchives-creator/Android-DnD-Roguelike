@@ -104,7 +104,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			var absorbed:int=mini(game.player_temp_hp,remaining)
 			game.player_temp_hp-=absorbed
 			remaining-=absorbed
-			if game._is_shifter_monk() and bool(game.shifter_shift.get("active",false)):
+			if game._is_shifter() and bool(game.shifter_shift.get("active",false)):
 				game.shifter_shift["temp_hp"]=game.player_temp_hp
 				game._update_shifter_status()
 		game.player_hp = maxi(0,game.player_hp-remaining)
@@ -174,7 +174,9 @@ func _player_attack_profile(slot:String="Main Hand")->Dictionary:
 	var gear=game.INVENTORY.new()
 	var id:String=gear.equipped_id(slot)
 	var rules:Dictionary=game.WEAPON_STATS.data(id)
-	if rules.is_empty():return game.COMBAT.TEST_PLAYER.duplicate()
+	if rules.is_empty():
+		if not bool(game.player_character.get("complete",false)):return game.COMBAT.TEST_PLAYER.duplicate()
+		return preload("res://fighter_features.gd").unarmed(game,gear.equipped_id("Off Hand")=="")
 	var race:String=str(game.player_character.get("race",""))
 	var subrace:String=str(game.player_character.get("subrace",""))
 	var strength_mod:int=game.CORE.modifier(game.CHAR_PROFILE.score(game.player_character,"STR")) if bool(game.player_character.get("complete",false)) else game.CORE.modifier(int(gear.strength))
@@ -352,6 +354,7 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not game._player_can_see(target) or game.LIGHTING.sunlight_disadvantage(game.player_racial_profile,game._sunlight_at(game.player.global_position),game._sunlight_at(target.global_position))
 	preload("res://paladin_oath.gd").modify_strike(game,strike,target)
 	preload("res://extra_spells.gd").modify_strike(game,strike,target)
+	preload("res://racial_powers.gd").modify_strike(game,strike)
 	preload("res://artificer_features.gd").modify_strike(game,strike)
 	preload("res://fighter_features.gd").modify_strike(game,strike)
 	var rules=game.WEAPON_STATS.data(strike.get("weapon",""))
@@ -369,6 +372,7 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	var corpse_type:String=str(game.enemies.mob_for_target(target).get("stats",{}).get("creature_type",""))
 	var result:Dictionary=game.enemies.damage_target(target,strike)
 	preload("res://fighter_features.gd").after_strike(game,strike,target,bool(result.get("hit",false)))
+	preload("res://racial_powers.gd").after_strike(game,strike,bool(result.get("hit",false)))
 	preload("res://extra_spells.gd").after_strike(game,strike,target,bool(result.get("hit",false)))
 	if bool(result.get("defeated",false)) and strike.has("spell_level"):
 		preload("res://wizard_school.gd").on_spell_kill(game,str(strike.get("spell","")),int(strike.spell_level),target,corpse_type=="undead")

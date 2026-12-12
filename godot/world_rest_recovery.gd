@@ -1,16 +1,19 @@
 extends Node
 ## Owns rest state, recovery UI/lifecycle and supplies; uses existing rule helpers.
 const REST=preload("res://rest_rules.gd")
+const PICKER=preload("res://spell_picker.gd")
 var game:Node3D
 var rest_state:Dictionary={}
 var _rest_popup:PopupPanel
 var _rest_details:Label
 var _rest_hit_dice:Button
 var _rest_arcane_recovery:Button
-var _rest_prepare_section:VBoxContainer
-var _rest_prepare_draft:Array=[]
-var _rest_preparation_open:=false
 var _short_rest_in_progress:=false
+## Rope Trick hides a short rest, and the recovery that follows it, from nearby enemies.
+var _rope_rest:=false
+## Spells may be prepared again after a long rest, and any time in the hub.
+var _prepare_ready:=false
+var _rest_prepare_button:Button
 
 func _ready()->void:
 	game=get_parent()
@@ -57,12 +60,11 @@ func _build_rest_menu(layer:CanvasLayer)->void:
 	_rest_arcane_recovery.visible=false
 	_rest_arcane_recovery.pressed.connect(_use_arcane_recovery)
 	container.add_child(_rest_arcane_recovery)
-	_rest_prepare_section=VBoxContainer.new()
-	_rest_prepare_section.visible=false
-	container.add_child(_rest_prepare_section)
-	_rest_popup.popup_hide.connect(func():
-		_rest_preparation_open=false
-		_rest_prepare_section.hide())
+	_rest_prepare_button=Button.new()
+	_rest_prepare_button.name="PrepareSpells"
+	_rest_prepare_button.text="Prepare Spells"
+	_rest_prepare_button.pressed.connect(_show_rest_preparation)
+	container.add_child(_rest_prepare_button)
 	for entry in [["Eat ration","eat"],["Drink from waterskin","drink"]]:
 		var b=Button.new()
 		b.name="Rest_"+str(entry[1])
@@ -75,9 +77,10 @@ func _build_rest_menu(layer:CanvasLayer)->void:
 	container.add_child(close)
 	_rest_popup.popup_hide.connect(game._sync_pc_mouse_mode)
 
-func _rest_safe()->bool:
+func _rest_safe(hidden:bool=false)->bool:
 	if not is_instance_valid(game.player) or game.player_hp<1:return false
 	if game.CONDITIONS.has_condition(game.player_conditions,"incapacitated") or game.CONDITIONS.has_condition(game.player_conditions,"unconscious"):return false
+	if hidden:return true
 	if is_instance_valid(game.enemies) and game.enemies.nearest_target(game.player.global_position,game.REST_DANGER_RADIUS_METERS)!=null:return false
 	return true
 
@@ -92,6 +95,9 @@ func _refresh_rest_menu(message:String="")->void:
 	_rest_hit_dice.disabled=not _short_rest_in_progress or available<=0 or game.player_hp>=game._effective_player_max_hp()
 	_rest_arcane_recovery.visible=game._hero_class=="Wizard" and bool(game.player_character.get("complete",false))
 	_rest_arcane_recovery.disabled=not _short_rest_in_progress or not game.CLASS_CASTING.can_recover_arcane_slot(rest_state,game.world_clock.elapsed)
+	_rest_prepare_button.visible=PICKER.can_prepare(game)
+	_rest_prepare_button.disabled=not _can_prepare()
+	_rest_prepare_button.text="Prepare Spells" if _can_prepare() else "Prepare Spells (after a long rest)"
 	var trance:Button=_rest_popup.find_child("Rest_trance",true,false)
 	trance.visible=REST.can_trance(str(game.player_character.get("race","")),str(game.player_character.get("subrace","")))
 	var food:Button=_rest_popup.find_child("Rest_eat",true,false)
@@ -99,14 +105,19 @@ func _refresh_rest_menu(message:String="")->void:
 	var drink:Button=_rest_popup.find_child("Rest_drink",true,false)
 	drink.disabled=game.INVENTORY.new().count_of("waterskin")<1 or float(rest_state.get("water_storage",0.5))<=0.0
 
+func _can_prepare()->bool:
+	return _prepare_ready or game.hub_mode
+
 func _open_rest_menu()->void:
 	_short_rest_in_progress=false
+	_rope_rest=false
 	_refresh_rest_menu()
 	_rest_popup.popup_centered()
 	game._sync_pc_mouse_mode()
 
 func _begin_rest(kind:String)->void:
-	if not _rest_safe():
+	var hidden:bool=kind=="short" and game.class_effect_active("Rope Trick")
+	if not _rest_safe(hidden):
 		_refresh_rest_menu("Cannot rest: enemies, danger, incapacity or 0 HP.")
 		return
 	var trance:bool=kind=="trance"
@@ -121,8 +132,7 @@ func _begin_rest(kind:String)->void:
 		_refresh_rest_menu("A bedroll or bed is required for a long rest.")
 		return
 	_short_rest_in_progress=false
-	_rest_preparation_open=false
-	_rest_prepare_section.hide()
+	_rope_rest=hidden
 	var duration:float=REST.SHORT_SECONDS if not long_rest else REST.TRANCE_SECONDS if trance else REST.LONG_SECONDS
 	var nourished:bool=float(rest_state.get("food",0.0))>=1.0 and float(rest_state.get("water",0.0))>=1.0
 	game.advance_wait(duration)
@@ -133,14 +143,13 @@ func _begin_rest(kind:String)->void:
 			game.player_conditions=game.CONDITIONS.recover_exhaustion(game.player_conditions)
 		game.player_hp=game._effective_player_max_hp()
 		preload("res://wizard_school.gd").on_long_rest(game)
-		# No spell preparation step at a long rest. Eligible magic is
-		# granted automatically by the shared class/race/level catalog.
+		_prepare_ready=true
 		report="%s complete. HP restored; %d Hit Dice recovered." % ["Trance" if trance else "Long rest",int(result.get("hit_dice",0))]
 	else:
 		REST.finish_short(rest_state)
 		_short_rest_in_progress=true
 		report="Short rest complete. Spend individual Hit Dice below."
-	if game._is_shifter_monk():
+	if game._is_shifter():
 		game.shifter_shift["uses"]=int(rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
 		game._update_shifter_status()
 	game._save_combat_status()
@@ -150,23 +159,15 @@ func _begin_rest(kind:String)->void:
 	_refresh_rest_menu(report)
 
 func _show_rest_preparation()->void:
-	# Informational only: all class-eligible spells are available without
-	# selection. Existing direct call sites cannot reopen the old checklist.
-	_rest_preparation_open=false
-	_rest_prepare_section.hide()
-	_refresh_rest_menu("All eligible spells are always available.")
-
-func _toggle_rest_preparation(_chosen:bool,_spell:String,_limit:int)->void:
-	# Intentionally inert. Preparation has been removed from this ruleset.
-	return
-
-func _save_rest_preparation()->void:
-	# Old UI callbacks must not write a restricted prepared_spells save list.
-	_rest_preparation_open=false
-	_rest_prepare_section.hide()
+	if not PICKER.can_prepare(game) or not _can_prepare():
+		_refresh_rest_menu("Spells can be prepared again after a long rest.")
+		return
+	_prepare_ready=false
+	_rest_popup.hide()
+	PICKER.open(game,"prepare")
 
 func _use_arcane_recovery()->void:
-	if game._hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe():return
+	if game._hero_class!="Wizard" or not _short_rest_in_progress or not _rest_safe(_rope_rest):return
 	if not game.CLASS_CASTING.recover_arcane_slot(rest_state,game.world_clock.elapsed):return
 	_persist_rest_state()
 	_refresh_rest_menu("Arcane Recovery restored 1 mana.")

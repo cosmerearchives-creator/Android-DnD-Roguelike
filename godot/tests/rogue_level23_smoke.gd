@@ -31,6 +31,7 @@ func run()->void:
 	w.set_physics_process(false)
 	w.enemies.set_physics_process(false)
 	w._hero_class="Rogue"
+	w.player_character["all_spells"]=true
 	w.player_character["level"]=1
 	check(not ("Cunning Dash" in ids(w)),"level 1 rogue has no Cunning Action")
 	w.player_character["level"]=2

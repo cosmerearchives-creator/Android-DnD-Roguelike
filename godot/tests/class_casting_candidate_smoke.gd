@@ -40,7 +40,8 @@ func _run()->void:
 	state=REST.load_state("arcane-check","Wizard",1,"user://arcane-check.cfg")
 	assert(not CASTING.recover_arcane_slot(state,2000.0))
 	assert(CASTING.recover_arcane_slot(state,88000.0))
-	assert(CASTING.prepared("Wizard",{"INT":10},["Shield","Jump"],["Jump"])==CASTING.preparation_options("Wizard",[]))
+	var wizard:={"level":1,"scores":{"INT":10},"spell_rules":"2014","spellbook":["Shield","Jump"],"prepared_spells":["Jump"]}
+	assert("Jump" in CASTING.available_spells("Wizard",wizard) and not "Shield" in CASTING.available_spells("Wizard",wizard))
 	var hero:=ConfigFile.new()
 	hero.set_value("hero","generation","class-casting-candidate")
 	hero.set_value("hero","race","Human")
@@ -61,6 +62,7 @@ func _run()->void:
 	assert(CASTING.remaining(world.rest_state,CASTING.WAR_PRIEST)==3)
 	var available:=CASTING.available_spells("Cleric",world.player_character)
 	assert(available.count("Shield of Faith")==1 and available.has("Divine Favor"))
+	world.player_character["all_spells"]=true
 	world._assign_spell_hotbar(0, "Healing Word")
 	world._assign_spell_hotbar(1, "Bane")
 	assert(world._spell_hotbar[0] == "Healing Word" and world._spell_hotbar[1] == "Bane")

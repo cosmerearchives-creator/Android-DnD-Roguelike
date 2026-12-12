@@ -9,6 +9,7 @@ const SIGHT_FEET:=300.0
 const SOURCE_RANGES:Dictionary={
     "Magical Tinkering":{"bright_ft":5.0,"dim_ft":5.0},
     "Candle":{"bright_ft":5.0,"dim_ft":5.0},
+    "Dancing Light":{"bright_ft":0.0,"dim_ft":10.0},
     "Torch":{"bright_ft":20.0,"dim_ft":20.0},
     "Hooded Lantern":{"bright_ft":30.0,"dim_ft":30.0},
     "Bullseye Lantern":{"bright_ft":60.0,"dim_ft":60.0,"cone_degrees":60.0},

@@ -45,6 +45,7 @@ func run()->void:
 	w.enemies.set_physics_process(false)
 	w.player_character["scores"]={"STR":14,"DEX":14,"CON":14,"INT":16,"WIS":16,"CHA":16}
 	w.player_character["level"]=3
+	w.player_character["all_spells"]=true
 	# ---- Wizard ----
 	w._hero_class="Wizard"
 	w.player_character["subclass"]="School of Evocation"

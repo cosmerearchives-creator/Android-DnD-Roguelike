@@ -1,0 +1,170 @@
+extends RefCounted
+## Data for spells cast through second_level_spells.gd, extra_spells.gd and more_spells.gd.
+## Distances are feet; `seconds` is a casting time longer than an action.
+const SCHOOLS={
+    "Faerie Fire":"Evocation",
+    "Acid Splash":"Conjuration",
+    "Chill Touch":"Necromancy",
+    "Fire Bolt":"Evocation",
+    "Poison Spray":"Conjuration",
+    "Ray of Frost":"Evocation",
+    "Shocking Grasp":"Evocation",
+    "Blade Ward":"Abjuration",
+    "True Strike":"Divination",
+    "Light":"Evocation",
+    "Minor Illusion":"Illusion",
+    "Sacred Flame":"Evocation",
+    "Guidance":"Divination",
+    "Resistance":"Abjuration",
+    "Thaumaturgy":"Transmutation",
+    "Burning Hands":"Evocation",
+    "Chromatic Orb":"Evocation",
+    "Magic Missile":"Evocation",
+    "Ray of Sickness":"Necromancy",
+    "Thunderwave":"Evocation",
+    "Witch Bolt":"Evocation",
+    "Mage Armor":"Abjuration",
+    "Shield":"Abjuration",
+    "False Life":"Necromancy",
+    "Protection from Evil and Good":"Abjuration",
+    "Sleep":"Enchantment",
+    "Grease":"Conjuration",
+    "Fog Cloud":"Conjuration",
+    "Expeditious Retreat":"Transmutation",
+    "Longstrider":"Transmutation",
+    "Jump":"Transmutation",
+    "Detect Magic":"Divination",
+    "Guiding Bolt":"Evocation",
+    "Inflict Wounds":"Necromancy",
+    "Divine Favor":"Evocation",
+    "Cure Wounds":"Evocation",
+    "Healing Word":"Evocation",
+    "Bless":"Enchantment",
+    "Shield of Faith":"Abjuration",
+    "Sanctuary":"Abjuration",
+    "Bane":"Enchantment",
+    "Command":"Enchantment",
+    "Create or Destroy Water":"Transmutation",
+    "Dancing Lights":"Evocation",
+    "Thorn Whip":"Transmutation",
+    "Charm Person":"Enchantment",
+    "Color Spray":"Illusion",
+    "Silent Image":"Illusion",
+    "Tasha's Hideous Laughter":"Enchantment",
+    "Detect Evil and Good":"Divination",
+    "Heroism":"Enchantment",
+    "Searing Smite":"Evocation",
+    "Thunderous Smite":"Evocation",
+    "Wrathful Smite":"Evocation",
+    "Catapult":"Transmutation",
+    "Snare":"Abjuration",
+    "Tasha's Caustic Brew":"Evocation",
+    "Ensnaring Strike":"Conjuration",
+    "Hunter's Mark":"Divination",
+    "Hellish Rebuke":"Evocation",
+    "Scorching Ray":"Evocation",
+    "Flaming Sphere":"Conjuration",
+    "Spiritual Weapon":"Evocation",
+    "Hold Person":"Enchantment",
+    "Misty Step":"Conjuration",
+    "Shatter":"Evocation",
+    "Invisibility":"Illusion",
+    "Web":"Conjuration",
+    "Lesser Restoration":"Abjuration",
+    "Aid":"Abjuration",
+    "Blindness/Deafness":"Necromancy",
+    "Blur":"Illusion",
+    "Cloud of Daggers":"Conjuration",
+    "Continual Flame":"Evocation",
+    "Crown of Madness":"Enchantment",
+    "Darkness":"Evocation",
+    "Darkvision":"Transmutation",
+    "Enlarge/Reduce":"Transmutation",
+    "Gust of Wind":"Evocation",
+    "Magic Weapon":"Transmutation",
+    "Melf's Acid Arrow":"Evocation",
+    "Mirror Image":"Illusion",
+    "Phantasmal Force":"Illusion",
+    "Ray of Enfeeblement":"Necromancy",
+    "Rope Trick":"Transmutation",
+    "Suggestion":"Enchantment",
+    "Calm Emotions":"Enchantment",
+    "Enhance Ability":"Transmutation",
+    "Prayer of Healing":"Evocation",
+    "Silence":"Illusion"
+}
+const ROWS={
+    "Dancing Lights":{"level":0,"cost":"action","range":120,"range_text":"120 ft.","counter":"—","damage":"—","school":"Evocation","concentration":true,"text":"Four floating lights appear at the target (or 30 ft ahead), each shedding 10 ft of dim light. While they burn, use this again as a bonus action to move them 60 ft."},
+    "Thorn Whip":{"level":0,"cost":"action","range":30,"range_text":"30 ft.","counter":"AC","damage":"1d6 Piercing","school":"Transmutation","concentration":false,"target":"enemy","text":"Lash a creature with a thorny vine (melee spell attack). A Large or smaller creature that is hit is pulled 10 ft closer."},
+    "Charm Person":{"level":1,"cost":"action","range":30,"range_text":"30 ft.","counter":"WIS save","damage":"Charmed","school":"Enchantment","concentration":false,"target":"enemy","text":"A humanoid that fails its save treats you as a friend for an hour. It has advantage while you are fighting it. Harming it ends the charm."},
+    "Color Spray":{"level":1,"cost":"action","range":15,"range_text":"15 ft. cone","counter":"—","damage":"Blinded (6d10 HP)","school":"Illusion","concentration":false,"text":"Dazzling light blinds creatures in front of you, weakest first, until 6d10 hit points of them are affected. Lasts until the end of your next turn."},
+    "Silent Image":{"level":1,"cost":"action","range":60,"range_text":"60 ft.","counter":"—","damage":"—","school":"Illusion","concentration":true,"text":"A moving image up to 15 ft across draws creatures that can see it. A creature that reaches it sees through it."},
+    "Tasha's Hideous Laughter":{"level":1,"cost":"action","range":30,"range_text":"30 ft.","counter":"WIS save","damage":"Prone, incapacitated","school":"Enchantment","concentration":true,"target":"enemy","text":"The target falls down laughing and cannot act. It saves again each round, and with advantage whenever it is hurt. Creatures with Intelligence 4 or less are immune."},
+    "Detect Evil and Good":{"level":1,"cost":"action","range":30,"range_text":"30 ft.","counter":"—","damage":"—","school":"Divination","concentration":true,"text":"Sense and mark aberrations, celestials, elementals, fey, fiends and undead within 30 ft."},
+    "Heroism":{"level":1,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"Temporary HP each round","school":"Enchantment","concentration":true,"text":"You cannot be frightened, and gain temporary hit points equal to your spellcasting modifier each round."},
+    "Searing Smite":{"level":1,"cost":"bonus","range":0,"range_text":"Weapon","counter":"CON save","damage":"+1d6 Fire, burning","school":"Evocation","concentration":true,"text":"Your next melee weapon hit deals an extra 1d6 fire damage and sets the target alight: 1d6 fire each round until it passes a Constitution save."},
+    "Thunderous Smite":{"level":1,"cost":"bonus","range":0,"range_text":"Weapon","counter":"STR save","damage":"+2d6 Thunder","school":"Evocation","concentration":true,"text":"Your next melee weapon hit deals an extra 2d6 thunder damage, and the target is pushed 10 ft and knocked prone unless it passes a Strength save. The boom carries 300 ft."},
+    "Wrathful Smite":{"level":1,"cost":"bonus","range":0,"range_text":"Weapon","counter":"WIS save","damage":"+1d6 Psychic","school":"Evocation","concentration":true,"text":"Your next melee weapon hit deals an extra 1d6 psychic damage and frightens the target until it passes a Wisdom check on its turn."},
+    "Catapult":{"level":1,"cost":"action","range":90,"range_text":"90 ft.","counter":"DEX save","damage":"3d8 Bludgeoning","school":"Transmutation","concentration":false,"target":"enemy","text":"Hurl a loose object at a creature in a straight line. No damage on a successful save."},
+    "Snare":{"level":1,"cost":"action","range":5,"range_text":"5 ft. (1 minute to cast)","counter":"DEX save","damage":"Restrained","school":"Abjuration","concentration":false,"seconds":60.0,"text":"Lay a hidden magical trap at your feet. The next creature to step within 5 ft must save or be hoisted and restrained, saving again each round. Takes a minute to lay, so not in a fight."},
+    "Tasha's Caustic Brew":{"level":1,"cost":"action","range":30,"range_text":"30 ft. line","counter":"DEX save","damage":"2d4 Acid each round","school":"Evocation","concentration":true,"text":"A stream of acid covers creatures in a line. Each takes 2d4 acid damage every round until the spell ends or it spends an action scraping the acid off."},
+    "Ensnaring Strike":{"level":1,"cost":"bonus","range":0,"range_text":"Weapon","counter":"STR save","damage":"Restrained, 1d6 Piercing","school":"Conjuration","concentration":true,"text":"Your next weapon hit may wrap the target in thorny vines (Strength save, repeated each round). While restrained it takes 1d6 piercing damage each round."},
+    "Hunter's Mark":{"level":1,"cost":"bonus","range":90,"range_text":"90 ft.","counter":"—","damage":"+1d6","school":"Divination","concentration":true,"target":"enemy","text":"Mark a creature within 90 ft: your weapon hits against it deal an extra 1d6 damage."},
+    "Hellish Rebuke":{"level":1,"cost":"free","range":60,"range_text":"60 ft.","counter":"DEX save","damage":"2d10 Fire","school":"Evocation","concentration":false,"text":"Toggle: when a creature hits you, your reaction scorches it for 2d10 fire damage (Dexterity save for half)."},
+    "Scorching Ray":{"level":2,"cost":"action","range":120,"range_text":"120 ft.","counter":"AC","damage":"3 x 2d6 Fire","school":"Evocation","concentration":false,"target":"enemy","text":"Fire three rays at your target. Each is a ranged spell attack for 2d6 fire damage."},
+    "Flaming Sphere":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"DEX save","damage":"2d6 Fire","school":"Conjuration","concentration":true,"text":"Conjure a fiery sphere for one minute. Creatures next to it each round save or burn. Use a bonus action to roll it at a target."},
+    "Spiritual Weapon":{"level":2,"cost":"bonus","range":60,"range_text":"60 ft.","counter":"AC","damage":"1d8 + WIS Force","school":"Evocation","concentration":false,"target":"enemy","text":"Conjure a floating weapon for one minute. It strikes now, and again whenever you spend a bonus action."},
+    "Hold Person":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"WIS save","damage":"Paralyzed","school":"Enchantment","concentration":true,"target":"enemy","text":"A humanoid within 60 ft makes a Wisdom save or is paralyzed for a minute, repeating the save each round."},
+    "Misty Step":{"level":2,"cost":"bonus","range":30,"range_text":"30 ft.","counter":"—","damage":"—","school":"Conjuration","concentration":false,"text":"Teleport up to 30 ft in the direction you face, stopping at any obstacle."},
+    "Shatter":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"CON save","damage":"3d8 Thunder","school":"Evocation","concentration":false,"text":"A thunderous burst hits everything within 10 ft of the point (the selected target, or 30 ft ahead). Constitution save for half."},
+    "Invisibility":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Illusion","concentration":true,"text":"Become invisible for up to an hour. It ends when you attack or cast."},
+    "Web":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"DEX save","damage":"Restrained","school":"Conjuration","concentration":true,"text":"Fill an area near the target with webs. Creatures inside make a Dexterity save or are restrained, repeating Strength saves."},
+    "Lesser Restoration":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Abjuration","concentration":false,"text":"End the blinded, deafened, paralyzed or poisoned condition on you."},
+    "Aid":{"level":2,"cost":"action","range":30,"range_text":"Self","counter":"—","damage":"+5 HP","school":"Abjuration","concentration":false,"text":"Raise your maximum and current hit points by 5 until your next long rest."},
+    "Blindness/Deafness":{"level":2,"cost":"action","range":30,"range_text":"30 ft.","counter":"CON save","damage":"Blinded","school":"Necromancy","concentration":false,"target":"enemy","text":"Blind a creature for up to a minute. It saves again each round."},
+    "Blur":{"level":2,"cost":"action","range":0,"range_text":"Self","counter":"—","damage":"—","school":"Illusion","concentration":true,"text":"Your outline wavers: creatures have disadvantage on attacks against you for a minute, unless they do not rely on sight."},
+    "Cloud of Daggers":{"level":2,"cost":"action","range":60,"range_text":"60 ft. (5 ft. cube)","counter":"—","damage":"4d4 Slashing","school":"Conjuration","concentration":true,"text":"Fill a 5 ft cube with spinning blades. A creature takes 4d4 slashing damage when it enters and each round it stays."},
+    "Continual Flame":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Evocation","concentration":false,"text":"A heatless flame burns on an object you carry: 20 ft of bright light and 20 ft of dim light that never goes out. Cast again (free) to cover it."},
+    "Crown of Madness":{"level":2,"cost":"action","range":120,"range_text":"120 ft.","counter":"WIS save","damage":"Charmed","school":"Enchantment","concentration":true,"target":"enemy","text":"A humanoid that fails its save turns on its allies, striking one beside it each round. Holding the spell uses your action every round, and it saves again each round."},
+    "Darkness":{"level":2,"cost":"action","range":60,"range_text":"60 ft. (15 ft. radius)","counter":"—","damage":"—","school":"Evocation","concentration":true,"text":"Magical darkness fills a 15 ft radius at the target (or 30 ft ahead) for up to 10 minutes. Not even darkvision sees through it."},
+    "Darkvision":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Transmutation","concentration":false,"text":"See in the dark out to 60 ft for eight hours."},
+    "Enlarge/Reduce":{"level":2,"cost":"action","range":30,"range_text":"30 ft.","counter":"CON save","damage":"1d4","school":"Transmutation","concentration":true,"modes":{"Enlarge":"Grow for up to a minute: your weapon hits deal an extra 1d4 damage and you have advantage on Strength checks.","Reduce":"A creature that fails a Constitution save shrinks: its weapon hits deal 1d4 less damage (at least 1) and it is worse at Strength checks and saves."},"text":"Change a creature's size for up to a minute."},
+    "Gust of Wind":{"level":2,"cost":"action","range":60,"range_text":"60 ft. line","counter":"STR save","damage":"Pushed 15 ft.","school":"Evocation","concentration":true,"text":"A strong wind blows 60 ft from you in the direction you face for up to a minute. Each round, creatures in it are pushed 15 ft unless they pass a Strength save, and they approach at half speed."},
+    "Magic Weapon":{"level":2,"cost":"bonus","range":5,"range_text":"Self","counter":"—","damage":"+1","school":"Transmutation","concentration":true,"text":"Your weapon becomes magical for up to an hour: +1 to attack and damage rolls. No effect on a weapon that is already magical."},
+    "Melf's Acid Arrow":{"level":2,"cost":"action","range":90,"range_text":"90 ft.","counter":"AC","damage":"4d4 + 2d4 Acid","school":"Evocation","concentration":false,"target":"enemy","text":"A green arrow deals 4d4 acid damage now and 2d4 a round later. A miss still splashes for half the first damage."},
+    "Mirror Image":{"level":2,"cost":"action","range":0,"range_text":"Self","counter":"—","damage":"—","school":"Illusion","concentration":false,"text":"Three copies of you confuse attackers for a minute. An attack may strike a copy instead of you, and a copy that is hit vanishes."},
+    "Phantasmal Force":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"INT save","damage":"1d6 Psychic each round","school":"Illusion","concentration":true,"target":"enemy","text":"Plant a terrifying phantom in a creature's mind for up to a minute. It takes 1d6 psychic damage each round and may spend its action trying to see through it."},
+    "Ray of Enfeeblement":{"level":2,"cost":"action","range":60,"range_text":"60 ft.","counter":"AC","damage":"Half damage dealt","school":"Necromancy","concentration":true,"target":"enemy","text":"On a hit, the target's Strength weapon attacks deal half damage for up to a minute. It makes a Constitution save each round to end this."},
+    "Rope Trick":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Transmutation","concentration":false,"text":"Climb into a hidden space for up to an hour. You can take a short rest there even with enemies close by."},
+    "Suggestion":{"level":2,"cost":"action","range":30,"range_text":"30 ft.","counter":"WIS save","damage":"—","school":"Enchantment","concentration":true,"target":"enemy","text":"Suggest that a creature leave and forget the fight. If it fails its save it walks away for as long as you concentrate. Harming it ends the spell."},
+    "Calm Emotions":{"level":2,"cost":"action","range":60,"range_text":"60 ft. (20 ft. radius)","counter":"CHA save","damage":"—","school":"Enchantment","concentration":true,"text":"Humanoids near the target that fail their save stop being hostile for up to a minute, until they are harmed. It also ends your own charmed and frightened conditions."},
+    "Enhance Ability":{"level":2,"cost":"action","range":5,"range_text":"Self","counter":"—","damage":"—","school":"Transmutation","concentration":true,"modes":{"Bear's Endurance":"Gain 2d6 temporary hit points for up to an hour.","Bull's Strength":"Advantage on Strength checks (grapple, shove, escape) for up to an hour.","Cat's Grace":"Advantage on Dexterity checks (hiding, escaping a grapple) for up to an hour.","Owl's Wisdom":"Advantage on Wisdom checks (searching) for up to an hour."},"text":"Gain a beast's gift for up to an hour."},
+    "Prayer of Healing":{"level":2,"cost":"action","range":30,"range_text":"Self (10 minutes to cast)","counter":"—","damage":"2d8 + WIS healing","school":"Evocation","concentration":false,"seconds":600.0,"text":"Ten minutes of prayer restores 2d8 + your Wisdom modifier hit points. Not possible in a fight."},
+    "Silence":{"level":2,"ritual":true,"cost":"action","range":120,"range_text":"120 ft. (20 ft. radius)","counter":"—","damage":"—","school":"Illusion","concentration":true,"text":"No sound can pass through a 20 ft radius at the target (or on you) for up to 10 minutes. Nothing inside can hear or be heard, or cast a spell with spoken words, and thunder does no harm there."}
+}
+
+## Rows for the Actions panel: one per spell, or one per form for spells with forms.
+static func rows(spell:String)->Array:
+	var data:Dictionary=ROWS.get(spell,{})
+	if data.is_empty():return []
+	var forms:Dictionary=data.get("modes",{})
+	if forms.is_empty():return [_row(spell,data,str(data.text))]
+	var out:Array=[]
+	for form in forms:out.append(_row("%s: %s" % [spell,str(form)],data,str(forms[form])))
+	return out
+
+static func _row(id:String,data:Dictionary,text:String)->Dictionary:
+	var cost:String=str(data.cost)
+	var label:String={"action":"Action","bonus":"Bonus Action","free":"Free (reaction)"}.get(cost,"Action")
+	var kind:String=""
+	for word in ["acid","bludgeoning","cold","fire","force","lightning","necrotic","piercing","poison","psychic","radiant","slashing","thunder"]:
+		if str(data.damage).to_lower().contains(word):kind=word
+	return {"id":id,"category":cost,"Mana Cost":str(int(data.level)),"Range/Area":str(data.range_text),
+		"Cost":label+(" (concentration)" if bool(data.concentration) else ""),"School":str(data.school),"Counter":str(data.counter),
+		"Damage":str(data.damage),"DamageType":kind,"description":text,"kind":"second","implemented":true}
+
+## "Enhance Ability: Cat's Grace" -> "Enhance Ability".
+static func base(id:String)->String:
+	if ROWS.has(id):return id
+	var cut:=id.find(": ")
+	return id.substr(0,cut) if cut>0 and ROWS.has(id.substr(0,cut)) else ""

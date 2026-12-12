@@ -15,11 +15,11 @@ func _run()->void:
     if not g.set_slot("Main Hand","mindcrystal_staff"):_fail("gnome staff equip failed");return
     inv.set_active_character("unknown_shifter","Monk","Shifter","Longtooth")
     var s=inv.new()
-    if not s.compatible("mindcrystal_staff","Main Hand"):_fail("monk should be staff proficient");return
-    if not s.set_slot("Main Hand","mindcrystal_staff"):_fail("staff ownership transfer failed");return
-    if not s.wearers("mindcrystal_staff").has("unknown_shifter"):_fail("new wearer not recorded");return
+    # Weapon type belongs to the origin (origin_weapons.gd): the Shifter is bare-handed.
+    if s.compatible("mindcrystal_staff","Main Hand"):_fail("the Shifter must not hold the Gnome's staff");return
+    if s.set_slot("Main Hand","mindcrystal_staff"):_fail("a refused weapon was equipped");return
     inv.set_active_character("unknown_gnome","Wizard","Gnome","Forest Gnome")
     var back=inv.new()
-    if back.equipped_id("Main Hand")!="":_fail("original wearer not unequipped");return
-    print("HUB_EQUIPMENT_TRANSFER_PASS owner=",s.wearers("mindcrystal_staff"))
+    if back.equipped_id("Main Hand")!="mindcrystal_staff":_fail("the Gnome lost the staff");return
+    print("HUB_EQUIPMENT_TRANSFER_PASS owner=",back.wearers("mindcrystal_staff"))
     quit(0)

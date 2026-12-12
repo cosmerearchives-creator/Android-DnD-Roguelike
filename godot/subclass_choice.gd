@@ -12,7 +12,7 @@ const FIGHTER=preload("res://fighter_features.gd")
 const ROGUE_OPTIONS:=[
 	["Assassin","Assassinate: advantage on a creature that has not noticed you, and any hit on it is a critical hit."],
 	["Thief","Second-Story Work: a longer running jump (Dexterity modifier in feet). Fast Hands has nothing to speed up yet, because using items costs no action here."],
-	["Arcane Trickster","Spellcasting with Intelligence: two mana, Minor Illusion and Fire Bolt, plus Sleep, Shield and Magic Missile. Mage Hand Legerdemain is not built."]]
+	["Arcane Trickster","Spellcasting with Intelligence: two mana, two Wizard cantrips and three 1st-level Wizard spells of your choice, at least two of them enchantment or illusion. Mage Hand Legerdemain is not built."]]
 const OPTIONS:={
 	"Rogue":{"level":3,"title":"Choose your Roguish Archetype","choices":ROGUE_OPTIONS,"skip_origins":["unknown_sea_elf_archer"]},
 	"Fighter":{"level":3,"title":"Choose your Martial Archetype","choices":FIGHTER.ARCHETYPES},
@@ -21,7 +21,7 @@ const OPTIONS:={
 	"Wizard":{"level":2,"title":"Choose your Arcane Tradition","choices":WIZARD.SCHOOLS},
 	"Monk":{"level":3,"title":"Choose your Monastic Tradition","choices":[
 		["Way of the Open Hand","Master of martial arts. Flurry of Blows hits can knock foes prone or push them away."],
-		["Way of Shadow","Stealth and shadow. Spend 2 ki for Darkvision or Pass without Trace. (Darkness and Silence are not built yet.)"],
+		["Way of Shadow","Stealth and shadow. Spend 2 ki for Darkness, Darkvision, Pass without Trace or Silence, and learn the Minor Illusion cantrip."],
 		["Way of the Four Elements","Bend the elements with ki. Learn one elemental discipline now."]]},
 }
 const DISCIPLINES:=[
@@ -57,7 +57,11 @@ static func needs_choice(game:Node)->bool:
 	return game.player_character.subclass=="Way of the Four Elements" and str(game.player_character.get("discipline",""))==""
 
 static func offer_if_needed(game:Node)->void:
-	if not needs_choice(game) or game.get_node_or_null("SubclassChoice")!=null:return
+	if game.get_node_or_null("SubclassChoice")!=null:return
+	if not needs_choice(game):
+		# With the subclass settled, pick the spells the new level opened.
+		preload("res://spell_picker.gd").offer_if_needed(game)
+		return
 	if not is_instance_valid(game.player) or game.get_tree().paused:return
 	var picking_discipline:bool=str(game.player_character.get("subclass",""))=="Way of the Four Elements"
 	var layer:=CanvasLayer.new()
@@ -112,6 +116,7 @@ static func choose(game:Node,name:String,discipline:bool=false)->void:
 	else:
 		store(owner,"subclass",name)
 		game.player_character["subclass"]=name
+		PROGRESSION.register_features(game)
 	var layer:=game.get_node_or_null("SubclassChoice")
 	if layer!=null:
 		game.remove_child(layer)

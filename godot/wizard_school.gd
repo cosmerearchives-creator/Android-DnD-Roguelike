@@ -139,26 +139,24 @@ static func on_long_rest(game:Node)->void:
 # ---- Conjuration: Minor Conjuration; Illusion: Minor Illusion ----
 const STEALTH=preload("res://stealth_rules.gd")
 
-static func has_minor_illusion(game:Node)->bool:
-	var record:Dictionary=game.player_character
-	return school(game)=="School of Illusion" or str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome"
+## Minor Illusion's buttons: a sound or an image. Illusionists may do both at once.
+static func illusion_rows(character:Dictionary,character_class:String)->Array:
+	var out:Array=[]
+	out.append({"id":"Minor Illusion: Sound","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Create a sound at a point 30 ft ahead. Creatures within 30 ft of it that can hear investigate.","kind":"school"})
+	out.append({"id":"Minor Illusion: Image","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Create a still image 30 ft ahead. Creatures within 60 ft that can see it investigate.","kind":"school"})
+	if character_class=="Wizard" and str(character.get("subclass",""))=="School of Illusion" and int(character.get("level",1))>=2:
+		out.append({"id":"Minor Illusion: Sound and Image","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Improved Minor Illusion: one illusion with both a sound and an image.","kind":"school"})
+	return out
 
 static func catalog(character:Dictionary)->Array:
 	var out:Array=[]
-	if int(character.get("level",1))<1:return out
 	var name:String=str(character.get("subclass",""))
-	var illusion:bool=name=="School of Illusion" and int(character.get("level",1))>=2
-	if illusion or str(character.get("subrace",""))=="Forest Gnome" or str(character.get("origin_id",""))=="unknown_gnome":
-		out.append({"id":"Minor Illusion: Sound","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Create a sound at a point 30 ft ahead. Creatures within 30 ft of it that hear it come to investigate. Lasts a minute.","kind":"school"})
-		out.append({"id":"Minor Illusion: Image","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Create a still image 30 ft ahead. Creatures within 60 ft that can see it come to investigate. Lasts a minute.","kind":"school"})
-	if illusion:
-		out.append({"id":"Minor Illusion: Sound and Image","category":"action","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Action","School":"Illusion","Counter":"—","Damage":"—","description":"Improved Minor Illusion: one illusion with both sound and image, drawing in everything that hears or sees it.","kind":"school"})
 	if name=="School of Conjuration" and int(character.get("level",1))>=2:
 		out.append({"id":"Minor Conjuration","category":"action","Mana Cost":"0","Range/Area":"3 ft.","Cost":"Action","School":"Conjuration","Counter":"—","Damage":"—","description":"Conjure a three-foot crate in front of you for one hour. It blocks movement and sight, so it works as cover. Only one at a time.","kind":"school"})
 	return out
 
 static func _forward_point(game:Node,feet:float)->Vector3:
-	var forward:Vector3=-game.player.global_transform.basis.z
+	var forward:Vector3=game.player.global_transform.basis.z
 	forward.y=0.0
 	return game.player.global_position+forward.normalized()*(feet*game.FOOT)
 
@@ -189,16 +187,16 @@ static func _figment(game:Node,point:Vector3,seconds:float)->void:
 	game.get_tree().create_timer(seconds).timeout.connect(func():if is_instance_valid(figure):figure.queue_free())
 
 ## Draw creatures to a point: those that hear the sound or see the image go to investigate it.
-static func lure(game:Node,point:Vector3,sound:bool,image:bool)->int:
+static func lure(game:Node,point:Vector3,sound:bool,image:bool,wise:Array=[])->int:
 	var drawn:=0
 	for mob in game.enemies.mobs:
 		var body:CharacterBody3D=mob.body
-		if not game.enemies.target_is_alive(body) or bool(mob.get("training_dummy",false)):continue
+		if not game.enemies.target_is_alive(body) or bool(mob.get("training_dummy",false)) or body in wise or mob.has("pacified"):continue
 		var feet:float=game.enemies.flat_distance(body.global_position,point)/game.FOOT
 		var deaf:bool=game.CONDITIONS.has_condition(mob.get("conditions",[]),"deafened")
 		var blocked:bool=_blocked_between(game,body.global_position,point)
 		var heard:bool=sound and not deaf and feet<=(15.0 if blocked else 30.0)
-		var seen:bool=image and feet<=60.0 and not blocked
+		var seen:bool=image and feet<=60.0 and not blocked and not game.CONDITIONS.has_condition(mob.get("conditions",[]),"blinded")
 		if not heard and not seen:continue
 		mob["last_known"]=point
 		mob["awareness"]=STEALTH.next_awareness(str(mob.get("awareness","unaware")),false,true)
@@ -208,6 +206,7 @@ static func lure(game:Node,point:Vector3,sound:bool,image:bool)->int:
 
 static func use_illusion_or_conjuration(game:Node,id:String)->bool:
 	if not id.begins_with("Minor "):return false
+	if id.begins_with("Minor Illusion") and not game.CLASS_CASTING.has_spell(game,"Minor Illusion"):return true
 	if not game.ACTIONS.available(game.player_actions,game.player_conditions,"action"):
 		game._show_combat_notice("No action available")
 		return true

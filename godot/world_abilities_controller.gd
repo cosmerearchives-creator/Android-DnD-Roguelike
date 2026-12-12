@@ -195,16 +195,21 @@ func _use_divine_sense()->void:
 	game._show_combat_notice("Divine Sense: %d creatures sensed" % divine_sense_markers.size())
 
 func _update_divine_sense(dt:float)->void:
-	if divine_sense_left<=0.0 and divine_sense_markers.is_empty():return
+	# Detect Evil and Good reads six kinds of creature within 30 ft, through walls.
+	var detecting:bool=str(game.player_concentration.get("spell",""))=="Detect Evil and Good"
+	if divine_sense_left<=0.0 and not detecting and divine_sense_markers.is_empty():return
 	divine_sense_left=maxf(0.0,divine_sense_left-dt)
 	var visible_targets:Dictionary={}
-	if divine_sense_left>0.0 and is_instance_valid(game.enemies):
+	if (divine_sense_left>0.0 or detecting) and is_instance_valid(game.enemies):
 		var colors:Dictionary={"celestial":Color.GOLD,"fiend":Color.RED,"undead":Color.MEDIUM_PURPLE}
+		if detecting:colors.merge({"aberration":Color.CYAN,"elemental":Color.ORANGE,"fey":Color.LIGHT_GREEN})
 		for mob in game.enemies.mobs:
 			var body:CharacterBody3D=mob.get("body")
 			var kind=str(mob.get("stats",{}).get("creature_type",""))
 			if not is_instance_valid(body) or not colors.has(kind):continue
-			if body.global_position.distance_to(game.player.global_position)>60.0*game.FOOT or game._line_blocked(game.player,body):continue
+			var gap_ft:float=body.global_position.distance_to(game.player.global_position)/game.FOOT
+			var sensed:bool=divine_sense_left>0.0 and kind in ["celestial","fiend","undead"] and gap_ft<=60.0 and not game._line_blocked(game.player,body)
+			if not sensed and not (detecting and gap_ft<=30.0):continue
 			var id=body.get_instance_id()
 			visible_targets[id]=true
 			if divine_sense_markers.has(id):continue
@@ -251,6 +256,9 @@ func _channel_divinity_turn_undead()->void:
 func _channel_divinity_radiance()->void:
 	if not game.spend_rest_resource(game.CLASS_CASTING.CHANNEL_DIVINITY):return
 	game._spend_primary_action()
+	# It also dispels magical darkness within 30 feet.
+	if str(game.player_concentration.get("spell",""))=="Darkness" and game.player_concentration.has("point"):
+		if game.enemies.flat_distance(game.player.global_position,game.player_concentration.point)<=45.0*game.FOOT:game.end_concentration()
 	var strike:Dictionary={"damage_dice":2,"damage_sides":10,"damage_bonus":int(game.player_character.get("level",1)),
 		"attack_type":"radiant","saving_throw":"WIS","save_dc":_channel_save_dc(),"half_damage_on_save":true,"melee":false,"spell":"Radiance of the Dawn"}
 	# One damage roll is shared by every creature caught in the burst.
@@ -341,8 +349,9 @@ func _use_general_ability(name:String)->void:
 		"Cunning Hide":
 			var cunning_gear=game.INVENTORY.new()
 			var cunning_armor:bool=game.ARMOR.stealth_disadvantage(cunning_gear.equipped_id("Body"))
+			var handy:bool=preload("res://more_spells.gd").check_advantage(game,"DEX")
 			var cunning_roll:Dictionary=game.STEALTH.hide(game.rng,game._guided_skill_bonus("Stealth"),
-				cunning_armor,str(game.player_character.get("race",""))=="Halfling")
+				cunning_armor and not handy,str(game.player_character.get("race",""))=="Halfling",handy and not cunning_armor)
 			game.player_actions=game.ACTIONS.spend(game.player_actions,"bonus")
 			game.player_hidden=true
 			game._sync_crouch_stance()
@@ -382,8 +391,9 @@ func _use_general_ability(name:String)->void:
 		"Hide":
 			var gear=game.INVENTORY.new()
 			var armor_disadvantage:bool=game.ARMOR.stealth_disadvantage(gear.equipped_id("Body"))
+			var handy:bool=preload("res://more_spells.gd").check_advantage(game,"DEX")
 			var roll:Dictionary=game.STEALTH.hide(game.rng,game._guided_skill_bonus("Stealth"),
-				armor_disadvantage,str(game.player_character.get("race",""))=="Halfling")
+				armor_disadvantage and not handy,str(game.player_character.get("race",""))=="Halfling",handy and not armor_disadvantage)
 			game._spend_primary_action()
 			game.player_hidden=true
 			game._sync_crouch_stance()

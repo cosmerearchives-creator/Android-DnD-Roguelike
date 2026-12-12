@@ -111,7 +111,7 @@ func unregister_light_source(index:int)->void:
 	if index>=0 and index<_light_sources.size():_light_sources[index]={}
 
 func _sync_spell_light()->void:
-	var kind="Light" if game.class_effect_active("Light") else ""
+	var kind="Light" if game.class_effect_active("Light") or game.class_effect_active("Continual Flame") else ""
 	if kind=="" and game._hero_class=="Artificer" and not game.tinkered_items.is_empty() and game._tinkering_item_key(game.INVENTORY.new()) in game.tinkered_items:
 		kind=game.TINKERING_LIGHT
 	if kind=="":
@@ -140,6 +140,7 @@ func _illumination_blocked(origin:Vector3,target:Vector3,exclude_player:bool=fal
 	return not game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _light_at(position:Vector3)->int:
+	if preload("res://more_spells.gd").darkened(game,position):return game.LIGHTING.MAGICAL_DARK
 	var reachable:Array=[]
 	for source in _light_sources:
 		if not source is Dictionary or (source as Dictionary).is_empty():continue

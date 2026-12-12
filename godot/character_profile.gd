@@ -38,7 +38,8 @@ static func read(profile:ConfigFile)->Dictionary:
     return {"race":race,"subrace":subrace,"rolled":rolled,"assigned":assigned,"choices":choices,"origin_id":origin_id,"racial_skills":racial_skills,
         "scores":final_scores,"valid_scores":valid_scores,"valid_choices":valid_choices,"complete":not final_scores.is_empty(),
         "class":selected_class,"thieves_cant":bool(profile.get_value("hero","thieves_cant",selected_class=="Rogue")),"subclass":str(profile.get_value("hero","subclass","")),"background":background,"class_skills":class_skills,"expertise":profile.get_value("hero","expertise",[]),"background_skill_replacements":extra_skills,
-        "fighting_style":fighting_style,"spellbook":spells,"cantrips":cantrips,"prepared_spells":prepared,"starting_equipment":equipment,"background_languages":background_languages,"generation":generation}
+        "fighting_style":fighting_style,"spellbook":spells,"cantrips":cantrips,"prepared_spells":prepared,"starting_equipment":equipment,"background_languages":background_languages,"generation":generation,
+        "spell_rules":str(profile.get_value("hero","spell_rules",""))}
 
 static func choices_valid(racial:Dictionary,choices:Dictionary)->bool:
     if not CORE.validate_choice(racial,choices):return false
@@ -122,7 +123,7 @@ const CLASS_SKILLS={
     "Paladin":["Athletics","Insight","Intimidation","Medicine","Persuasion","Religion"],
     "Rogue":["Acrobatics","Athletics","Deception","Insight","Intimidation","Investigation","Perception","Performance","Persuasion","Sleight of Hand","Stealth"]
 }
-const FIGHTING_STYLES=["Archery","Defense","Dueling","Great Weapon Fighting","Protection","Two-Weapon Fighting"]
+const FIGHTING_STYLES=["Archery","Defense","Dueling","Great Weapon Fighting","Protection","Two-Weapon Fighting","Unarmed Fighting"]
 const BACKGROUNDS={
     "Unselected":{"skills":[],"tools":[],"languages":0,"gold":0,"items":{}},
     "Soldier":{"skills":["Athletics","Intimidation"],"tools":["gaming set","land vehicles"],"languages":0,"gold":10,
@@ -143,8 +144,10 @@ static func class_choice_valid(record:Dictionary)->bool:
     var selected:Array=record.get("class_skills",[])
     var required_skills:int=4 if name=="Rogue" else 2
     if selected.size()!=required_skills:return false
+    # An origin character keeps the same trained skills whatever class is picked.
+    var origin_skills:Array=preload("res://hub_party_roster.gd").entry(str(record.get("origin_id",""))).get("skills",[])
     for skill in selected:
-        if skill not in CLASS_SKILLS[name]:return false
+        if skill not in CLASS_SKILLS[name] and skill not in origin_skills:return false
     var replacement_count:int=duplicate_background_skills(record).size()
     var replacements:Array=record.get("background_skill_replacements",[])
     if replacements.size()!=replacement_count:return false
@@ -156,8 +159,7 @@ static func class_choice_valid(record:Dictionary)->bool:
         if not CORE.SKILLS.has(str(replacement)) or replacement in taken:return false
         taken.append(replacement)
     if name=="Fighter" and str(record.get("fighting_style","")) not in FIGHTING_STYLES:return false
-    # No mandatory cantrip, learned-spell or prepared-spell choices.
-    # Spell access is determined from class/race/level at runtime.
+    # Spell picks are checked by spell_loadout.gd; an empty place is filled with a suggestion.
     return true
 
 # 2014 equipment choices use item IDs from the existing inventory catalog.

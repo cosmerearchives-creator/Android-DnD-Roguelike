@@ -11,7 +11,7 @@ func check(ok:bool,why:String)->void:
 	if not ok:failures.append(why);printerr("WIZARD_FAIL ",why)
 func mob_far(w)->Dictionary:
 	var mob:Dictionary=w.enemies.mobs[1]
-	(mob.body as Node3D).global_position=w.player.global_position+(-w.player.global_transform.basis.z)*8.0
+	(mob.body as Node3D).global_position=w.player.global_position+w.player.global_transform.basis.z*8.0
 	mob.hp=500
 	return mob
 func ids(w)->Array[String]:
@@ -35,6 +35,7 @@ func run()->void:
 	w.set_physics_process(false)
 	w.enemies.set_physics_process(false)
 	w._hero_class="Wizard"
+	w.player_character["all_spells"]=true
 	w.player_character["scores"]={"STR":10,"DEX":14,"CON":14,"INT":16,"WIS":10,"CHA":8}
 	w.player_character["level"]=1
 	w.player_character["subclass"]=""

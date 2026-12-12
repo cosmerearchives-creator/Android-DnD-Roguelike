@@ -24,11 +24,12 @@ func run()->void:
 	if w==null:check(false,"world ready");quit(1);return
 	var CAST=w.CLASS_CASTING
 	check(CAST.available_spells("Paladin",{"level":1}).is_empty(),"level 1 paladin has no spells")
-	var spells:Array=CAST.available_spells("Paladin",{"level":2})
+	var spells:Array=CAST.available_spells("Paladin",{"level":2,"all_spells":true})
 	for name in ["Bless","Cure Wounds","Command","Shield of Faith","Divine Favor"]:
 		check(name in spells,"level 2 paladin knows "+name)
 	check(CAST.SPELLS.ability("Paladin")=="CHA","paladin casts with Charisma")
 	w._hero_class="Paladin"
+	w.player_character["all_spells"]=true
 	w.player_character["level"]=2
 	PROGRESSION.fit_rest_state(w.rest_state,"Paladin",2)
 	check(CAST.remaining(w.rest_state,CAST.MANA)==2,"level 2 paladin gets 2 mana")

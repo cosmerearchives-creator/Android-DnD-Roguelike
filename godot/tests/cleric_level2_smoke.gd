@@ -26,6 +26,7 @@ func run()->void:
 	w.enemies.set_physics_process(false)
 	var CAST=w.CLASS_CASTING
 	w._hero_class="Cleric"
+	w.player_character["all_spells"]=true
 	w.player_character["subclass"]="Light Domain"
 	w.player_character["scores"]={"STR":10,"DEX":14,"CON":13,"INT":8,"WIS":15,"CHA":12}
 	w.player_character["level"]=1

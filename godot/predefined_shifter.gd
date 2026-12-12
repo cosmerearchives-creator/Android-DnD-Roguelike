@@ -1,5 +1,5 @@
 extends RefCounted
-## Approved predefined 2019 Eberron Longtooth Shifter Monk.
+## Approved predefined 2019 Eberron Longtooth Shifter: a Monk, or a Fighter.
 ## No invented character history, shifted model, skeleton or combat clips.
 const CORE=preload("res://character_rules.gd")
 const RACE=preload("res://racial_rules.gd")
@@ -24,7 +24,7 @@ static func valid_base(scores:Array)->bool:
         if not ability is int or int(ability)<3 or int(ability)>18:return false
     return true
 
-static func profile(base:Array=BASE)->Dictionary:
+static func profile(base:Array=BASE,class_id:String="Monk")->Dictionary:
     if not valid_base(base):return {}
     var racial:=RACE.profile("Shifter","Longtooth")
     var values:Dictionary={}
@@ -35,28 +35,31 @@ static func profile(base:Array=BASE)->Dictionary:
     var modified:=values.duplicate(true)
     modified["STR"]=int(modified["STR"])+1
     modified["DEX"]=int(modified["DEX"])+2
-    return {"origin_id":ID,"name":NAME,"race":"Shifter","subrace":"Longtooth","class":"Monk",
+    var fighter:=class_id=="Fighter"
+    var ac:int=10+CORE.modifier(int(modified["DEX"]))
+    return {"origin_id":ID,"name":NAME,"race":"Shifter","subrace":"Longtooth","class":class_id,
         "background":BACKGROUND,"level":1,"base":base.duplicate(),"scores":modified,
         "skills":["Insight","Religion","Intimidation","Medicine","Survival"],
         "class_skills":CLASS_SKILLS.duplicate(),"background_skill_replacements":BACKGROUND_REPLACEMENTS.duplicate(),
-        "racial_skills":[RACIAL_SKILL],"saving_throws":["STR","DEX"],
+        "racial_skills":[RACIAL_SKILL],"saving_throws":["STR","CON"] if fighter else ["STR","DEX"],
         "tools":["Woodcarver's Tools","Herbalism Kit"],"languages":["Common","Sylvan"],
         "speed_ft":30,"darkvision_ft":60,"starting_gold":5,
-        "starting_equipment":{},"armor":[],"weapons":["simple","shortsword"],
-        "features":["Martial Arts","Unarmored Defense","Shifting",FEATURE,"Discovery"],
+        "starting_equipment":{},"armor":["light","medium","heavy","shield"] if fighter else [],"weapons":["simple","martial"] if fighter else ["simple","shortsword"],
+        "features":(["Fighting Style","Second Wind"] if fighter else ["Martial Arts","Unarmored Defense"])+["Shifting",FEATURE,"Discovery"],
         "passive_description":DESCRIPTION,"complete":true,"mana":0,
-        "hp":8+CORE.modifier(int(modified["CON"])),"ac":10+CORE.modifier(int(modified["DEX"]))+CORE.modifier(int(modified["WIS"])),
+        "hp":(10 if fighter else 8)+CORE.modifier(int(modified["CON"])),"ac":ac if fighter else ac+CORE.modifier(int(modified["WIS"])),
         "proficiency_bonus":2,"initiative":CORE.modifier(int(modified["DEX"])),
-        "unarmed_attack_bonus":CORE.proficiency_bonus(1)+maxi(CORE.modifier(int(modified["STR"])),CORE.modifier(int(modified["DEX"])))}
+        "unarmed_attack_bonus":CORE.proficiency_bonus(1)+(CORE.modifier(int(modified["STR"])) if fighter else maxi(CORE.modifier(int(modified["STR"])),CORE.modifier(int(modified["DEX"]))))}
 
-static func write(cfg:ConfigFile,base:Array=BASE)->bool:
-    var data=profile(base)
-    if data.is_empty():return false
+static func write(cfg:ConfigFile,base:Array=BASE,class_id:String="Monk",fighting_style:String="Unarmed Fighting")->bool:
+    var data=profile(base,class_id)
+    if data.is_empty() or not preload("res://origin_weapons.gd").class_open(ID,class_id):return false
     cfg.set_value("hero","origin_id",ID)
     cfg.set_value("hero","name",NAME)
     cfg.set_value("hero","race","Shifter")
     cfg.set_value("hero","subrace","Longtooth")
-    cfg.set_value("hero","class","Monk")
+    cfg.set_value("hero","class",class_id)
+    if class_id=="Fighter":cfg.set_value("hero","fighting_style",fighting_style)
     cfg.set_value("hero","background",BACKGROUND)
     cfg.set_value("hero","level",1)
     cfg.set_value("hero","class_skills",CLASS_SKILLS.duplicate())

@@ -3,51 +3,7 @@ extends RefCounted
 const CAST=preload("res://class_spellcasting.gd")
 const WEAPON=preload("res://weapon_stats.gd")
 const ACTIONS=preload("res://combat_action_rules.gd")
-const SCHOOLS={
-    "Acid Splash":"Conjuration",
-    "Chill Touch":"Necromancy",
-    "Fire Bolt":"Evocation",
-    "Poison Spray":"Conjuration",
-    "Ray of Frost":"Evocation",
-    "Shocking Grasp":"Evocation",
-    "Blade Ward":"Abjuration",
-    "True Strike":"Divination",
-    "Light":"Evocation",
-    "Minor Illusion":"Illusion",
-    "Sacred Flame":"Evocation",
-    "Guidance":"Divination",
-    "Resistance":"Abjuration",
-    "Spare the Dying":"Necromancy",
-    "Thaumaturgy":"Transmutation",
-    "Burning Hands":"Evocation",
-    "Chromatic Orb":"Evocation",
-    "Magic Missile":"Evocation",
-    "Ray of Sickness":"Necromancy",
-    "Thunderwave":"Evocation",
-    "Witch Bolt":"Evocation",
-    "Mage Armor":"Abjuration",
-    "Shield":"Abjuration",
-    "False Life":"Necromancy",
-    "Protection from Evil and Good":"Abjuration",
-    "Sleep":"Enchantment",
-    "Grease":"Conjuration",
-    "Fog Cloud":"Conjuration",
-    "Expeditious Retreat":"Transmutation",
-    "Longstrider":"Transmutation",
-    "Jump":"Transmutation",
-    "Detect Magic":"Divination",
-    "Guiding Bolt":"Evocation",
-    "Inflict Wounds":"Necromancy",
-    "Divine Favor":"Evocation",
-    "Cure Wounds":"Evocation",
-    "Healing Word":"Evocation",
-    "Bless":"Enchantment",
-    "Shield of Faith":"Abjuration",
-    "Sanctuary":"Abjuration",
-    "Bane":"Enchantment",
-    "Command":"Enchantment",
-    "Create or Destroy Water":"Transmutation"
-}
+const SCHOOLS=preload("res://spell_rows.gd").SCHOOLS
 const GENERAL_DESCRIPTIONS={
 	"Weapon Attack":"Attack a creature using your equipped weapon's damage, reach and proficiency.",
 	"Unarmed Strike":"Strike a creature within melee reach without a weapon.",
@@ -125,6 +81,12 @@ static func spell_description(spell:String,d:Dictionary)->String:
 	return "An available spell affecting the %s, using the existing level-specific spell rules." % kind
 
 static func spell_row(spell:String)->Dictionary:
+	var ready:Array=preload("res://spell_rows.gd").rows(spell)
+	if not ready.is_empty():
+		var one:Dictionary=ready[0]
+		one["id"]=spell
+		one["description"]=str(preload("res://spell_rows.gd").ROWS[spell].text)
+		return one
 	var d:Dictionary=CAST.SPELLS.detail(spell)
 	var is_cantrip:bool=bool(d.get("cantrip",false)) or spell in ["Minor Illusion","Mage Hand","Mending"]
 	var cost:String=CAST.action_cost(spell)
@@ -149,8 +111,14 @@ static func spell_row(spell:String)->Dictionary:
 		"Counter":str(d.get("save","—"))+" Save" if d.has("save") else "Attack Roll" if bool(d.get("attack",false)) else "—",
 		"Damage":damage_text,"DamageType":damage_kind,
 		"description":spell_description(spell,d),
-		"implemented":spell in CAST.LIVE,
+		"implemented":CAST.is_live(spell),
 		"kind":"spell","target":str(d.get("target","")),"area":bool(d.get("area",false))}
+
+## The buttons one spell gets: usually one, more for spells with several forms.
+static func spell_forms(spell:String,character:Dictionary,character_class:String)->Array:
+	if spell=="Minor Illusion":return preload("res://wizard_school.gd").illusion_rows(character,character_class)
+	var forms:Array=preload("res://spell_rows.gd").rows(spell)
+	return forms if not forms.is_empty() else [spell_row(spell)]
 
 static func build(character_class:String,character:Dictionary,weapon_id:String)->Array[Dictionary]:
 	var result:Array[Dictionary]=[]
@@ -194,8 +162,6 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 				"description":"Channel Divinity (once per short or long rest): sunlight bursts from you. Every hostile creature within 30 ft that you can see takes 2d10 + your cleric level radiant damage, half on a successful Wisdom save. Magical darkness within 30 ft is dispelled (no such effects exist yet).",
 				"kind":"general","DamageType":"radiant"})
 	if character_class=="Wizard":result.append_array(preload("res://wizard_school.gd").catalog(character))
-	if character_class in ["Cleric","Wizard"]:result.append_array(preload("res://second_level_spells.gd").catalog(character,character_class))
-	if character_class in ["Cleric","Wizard","Paladin"]:result.append_array(preload("res://extra_spells.gd").catalog(character,character_class))
 	if character_class=="Artificer":result.append_array(preload("res://artificer_features.gd").catalog(character))
 	if character_class=="Paladin":result.append_array(preload("res://paladin_oath.gd").catalog(character))
 	if character_class=="Paladin" and int(character.get("level",1))>=2:
@@ -220,6 +186,8 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 			if way=="Way of Shadow":
 				result.append({"id":"Shadow Arts: Darkvision","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"Self","Cost":"Action (2 ki)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki to gain darkvision out to 60 ft for one hour.","kind":"monk"})
 				result.append({"id":"Shadow Arts: Pass without Trace","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"Self","Cost":"Action (2 ki)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki to gain +10 to Stealth checks for one hour.","kind":"monk"})
+				result.append({"id":"Shadow Arts: Darkness","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"60 ft. (15 ft. radius)","Cost":"Action (2 ki, concentration)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki: magical darkness fills a 15 ft radius at the target, or 30 ft ahead, for up to 10 minutes.","kind":"monk"})
+				result.append({"id":"Shadow Arts: Silence","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"120 ft. (20 ft. radius)","Cost":"Action (2 ki, concentration)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki: no sound passes through a 20 ft radius at the target, or around you, for up to 10 minutes.","kind":"monk"})
 			elif way=="Way of the Four Elements":
 				var discipline:String=str(character.get("discipline",""))
 				if discipline=="Fangs of the Fire Snake":
@@ -228,14 +196,14 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 					result.append({"id":"Fist of Four Thunders","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"15 ft.","Cost":"Action (2 ki)","School":"Elemental","Counter":"CON save","Damage":"2d8 Thunder","description":"Spend 2 ki: every creature within 15 ft makes a Constitution save or takes 2d8 thunder damage and is pushed 10 ft; half damage on a success.","kind":"monk","DamageType":"thunder","area":true})
 				elif discipline=="Water Whip":
 					result.append({"id":"Water Whip","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"30 ft.","Cost":"Action (2 ki)","School":"Elemental","Counter":"DEX save","Damage":"3d10 Bludgeoning","description":"Spend 2 ki: a creature within 30 ft makes a Dexterity save or takes 3d10 bludgeoning damage and is pulled to you and knocked prone; half damage and no pull on a success.","kind":"monk","DamageType":"bludgeoning"})
-		if str(character.get("origin_id",""))=="unknown_shifter":
-			result.append({"id":"Shifting","category":"bonus","Mana Cost":"0","Range/Area":"Self","Cost":"Bonus Action","School":"Primal","Counter":"—","Damage":"Temporary HP","description":"Shift for 60 seconds once per short or long rest. Gain level + CON modifier temporary HP.","kind":"monk"})
-			result.append({"id":"End Shifting","category":"free","Mana Cost":"0","Range/Area":"Self","Cost":"Free","School":"Primal","Counter":"—","Damage":"—","description":"End Shifting voluntarily.","kind":"monk"})
-			result.append({"id":"Longtooth Bite","category":"bonus","Mana Cost":"0","Range/Area":"5 ft.","Cost":"Bonus Action","School":"Primal","Counter":"AC","Damage":"1d6 + ability Piercing","description":"While shifted, replace the Martial Arts bonus strike with a piercing bite.","kind":"monk"})
-	for spell in CAST.available_spells(character_class,character):
-		# Reaction spells are also visible; the normal Actions panel assigns
-		# them to a separate information category until an appropriate trigger.
-		# Keep all eligible spells visible. An effect not yet implemented
-		# is informational and must not be executable in gameplay.
-		result.append(spell_row(str(spell)))
+	if str(character.get("origin_id",""))=="unknown_shifter":
+		result.append({"id":"Shifting","category":"bonus","Mana Cost":"0","Range/Area":"Self","Cost":"Bonus Action","School":"Primal","Counter":"—","Damage":"Temporary HP","description":"Shift for 60 seconds once per short or long rest. Gain level + CON modifier temporary HP.","kind":"shifter"})
+		result.append({"id":"End Shifting","category":"free","Mana Cost":"0","Range/Area":"Self","Cost":"Free","School":"Primal","Counter":"—","Damage":"—","description":"End Shifting voluntarily.","kind":"shifter"})
+		result.append({"id":"Longtooth Bite","category":"bonus","Mana Cost":"0","Range/Area":"5 ft.","Cost":"Bonus Action","School":"Primal","Counter":"AC","Damage":"1d6 + ability Piercing","description":"While shifted, bite as a bonus action: 1d6 + Strength piercing damage (a Monk may use Dexterity). Once each round.","kind":"shifter"})
+	var known:Array=CAST.available_spells(character_class,character)
+	result.append_array(preload("res://racial_powers.gd").catalog(character,known))
+	for spell in known:
+		for form in spell_forms(str(spell),character,character_class):result.append(form)
+	if "Flaming Sphere" in known:
+		result.append({"id":"Move Flaming Sphere","category":"bonus","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Bonus Action","School":"Conjuration","Counter":"DEX save","Damage":"2d6 Fire","DamageType":"fire","description":"Roll the sphere up to 30 ft toward your target and ram it for 2d6 fire damage (Dexterity save for half).","kind":"second"})
 	return result

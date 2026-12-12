@@ -15,6 +15,7 @@ const RETIRED_FOCUSES := ["holy_symbol","arcane_focus","component_pouch"]
 const STORAGE := "user://inventory_v1.json"
 # Isolated preset equipment: no reads/writes to the player's actual inventory.
 static var test_room_mode:bool=false
+const ORIGIN_WEAPONS=preload("res://origin_weapons.gd")
 static var active_character:String="unknown_gnome"
 static var active_class:String="Wizard"
 static var active_race:String="Gnome"
@@ -87,7 +88,7 @@ func _init() -> void:
 # Apply a just-created character's chosen gear exactly once. Do not touch
 # inventories from existing saves; the old test chest remains separate.
 func initialize_character(starting:Dictionary,owner:String,character_class:String,background:String,strength_score:int)->bool:
-	if owner.is_empty() or (starting.is_empty() and not (character_class=="Monk" or (character_class=="Wizard" and background=="Hermit"))):return false
+	if owner.is_empty() or (starting.is_empty() and not (character_class=="Monk" or active_character=="unknown_shifter" or (character_class=="Wizard" and background=="Hermit"))):return false
 	var marker:=ConfigFile.new()
 	var marker_path:="user://character_inventory_origin.cfg"
 	var marked:bool=marker.load(marker_path)==OK
@@ -148,6 +149,8 @@ func _load_saved() -> bool:
 	equipped_enhancements=(party_enhancements.get(active_character,{}) as Dictionary).duplicate(true)
 	for key in equipped.keys():
 		if not catalog.has(str(equipped[key])):equipped.erase(key)
+		# A weapon this character's model cannot hold goes back in the bag.
+		elif key in ["Main Hand","Off Hand"] and str(catalog[str(equipped[key])].get("type",""))=="Weapon" and not ORIGIN_WEAPONS.allows(active_character,str(equipped[key])):equipped.erase(key)
 	# Removed slot keys are migrated once; never delete inventory items.
 	# Earlier saves may have two weapon loadouts; keep the secondary item owned.
 	if equipped.has("Neck") and not equipped.has("Accessory"):
@@ -315,9 +318,9 @@ func compatible(id:String,slot:String) -> bool:
 	if count_of(id)<1:return false
 	match slot:
 		"Body":return kind=="Armor" and (id=="robe_of_wisdom" or preload("res://armor_rules.gd").proficient(id,false,active_class,[], "Light Domain" if active_character=="unknown_tiefling" else ""))
-		"Main Hand":return kind=="Weapon" and WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace)
+		"Main Hand":return kind=="Weapon" and ORIGIN_WEAPONS.allows(active_character,id) and WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace)
 		"Off Hand":
-			return preload("res://armor_rules.gd").proficient("",true,active_class) if kind=="Shield" else WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace) if kind=="Weapon" else false
+			return preload("res://armor_rules.gd").proficient("",true,active_class) if kind=="Shield" else ORIGIN_WEAPONS.allows(active_character,id) and WEAPON_STATS.is_proficient(id,active_class,active_race,active_subrace) if kind=="Weapon" else false
 		"Head","Eyes","Cloak","Hands","Waist","Feet","Left Ring","Right Ring":return false
 		"Accessory":return id=="pouch"
 	return false

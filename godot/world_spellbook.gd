@@ -192,6 +192,9 @@ func _select_book_spell(spell: String) -> void:
 	_dispatch_book_spell(spell)
 
 func _dispatch_book_spell(spell: String) -> void:
+	if game.CLASS_CASTING.SPELLS.extra(spell) or spell == "Minor Illusion":
+		_dispatch_row_spell(spell)
+		return
 	if spell in ["Magic Missile", "Bane", "Command", "Create or Destroy Water", "Thaumaturgy"] and not game._abilities_popup.visible:
 		game._abilities_popup.popup_centered()
 	match spell:
@@ -207,26 +210,44 @@ func _dispatch_book_spell(spell: String) -> void:
 				game._begin_ground_spell(spell)
 			else: game._cast_class_spell(spell)
 
+## Spells with several forms (Enlarge/Reduce, Enhance Ability, Minor Illusion) ask which one first.
+func _dispatch_row_spell(spell: String) -> void:
+	var forms: Array[String] = []
+	for row in game.ACTION_CATALOG.spell_forms(spell, game.player_character, game._hero_class): forms.append(str(row.id))
+	var cast := func(id: String):
+		if spell == "Minor Illusion": preload("res://wizard_school.gd").use(game, id)
+		else: preload("res://second_level_spells.gd").use(game, id)
+	if forms.size() < 2:
+		game._abilities_popup.hide()
+		cast.call(spell)
+		return
+	if not game._abilities_popup.visible: game._abilities_popup.popup_centered()
+	game._spell_choice_menu(forms, func(id: String):
+		game._abilities_popup.hide()
+		cast.call(id))
+
 func _cast_blocker(spell:String,ritual:bool=false,action_already_spent:=false)->String:
 	if game.player_hp<=0:return "Cannot cast"
 	if ritual:
 		if spell not in game.CLASS_CASTING.ritual_spells(game._hero_class, game.player_character): return "Ritual unavailable"
 		if _spell_combat_active(): return "Ritual unavailable during combat"
 	elif spell not in game.CLASS_CASTING.available_spells(game._hero_class,game.player_character):return "Spell unavailable at current level"
-	if spell=="Spare the Dying":return "Deferred until downed allies exist"
-	if spell not in game.CLASS_CASTING.LIVE:return "Effect pending"
+	if not game.CLASS_CASTING.is_live(spell):return "Effect pending"
+	# Steering a spell that is already running is not a new casting.
+	if (spell=="Dancing Lights" and game.get_node_or_null("DancingLights")!=null) or (spell=="Spiritual Weapon" and Time.get_ticks_msec()<int(game.get_meta("spiritual_weapon",0))):
+		return "" if game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus") else "Action unavailable"
 	var detail=game.CLASS_CASTING.SPELLS.detail(spell)
 	var cost=game.CLASS_CASTING.action_cost(spell)
-	var level=0 if bool(detail.get("cantrip",false)) else 1
+	var level:int=game.CLASS_CASTING.SPELLS.spell_level(spell)
 	if cost=="bonus" and float(game.player_actions.get("action",0.0))>0.0 and game.last_action_spell_level>0:
 		return "Leveled spell already cast"
 	if cost=="action" and level>0 and float(game.player_actions.get("bonus",0.0))>0.0 and game.last_bonus_was_spell:
 		return "Cantrip only after a bonus spell"
 	if not action_already_spent and not _extended_cast.is_empty() and cost == "action": return "Already casting"
 	if not action_already_spent and not game.ACTIONS.available(game.player_actions,game.player_conditions,cost):return "Action unavailable"
-	if not ritual and not bool(detail.get("cantrip",false)) and _spell_slot_level(spell)==0:return "Not enough mana"
+	if not ritual and cost!="free" and level>0 and (game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)<level or (not bool(detail.get("extra",false)) and _spell_slot_level(spell)==0)):return "Not enough mana"
 	if game.testing_branch_room:
-		var test_components=game.CLASS_CASTING.component_blocker(spell,game.CONDITIONS.can_speak(game.player_conditions),{
+		var test_components=game.CLASS_CASTING.component_blocker(spell,_can_speak(),{
 			"free_hand":true,"held_focus":false,"displayed_symbol":false,"pouch":false,
 			"diamond":false,"holy_water":false})
 		if not test_components.is_empty():return test_components
@@ -246,10 +267,13 @@ func _cast_blocker(spell:String,ritual:bool=false,action_already_spent:=false)->
 		if not is_instance_valid(target) or not game._player_can_see(target):return "No visible target in range"
 	return ""
 
+func _can_speak() -> bool:
+	return game.CONDITIONS.can_speak(game.player_conditions) and not preload("res://more_spells.gd").silenced(game, game.player.global_position)
+
 func _spell_component_blocker(spell: String, gear: RefCounted) -> String:
 	var main: String = gear.equipped_id("Main Hand")
 	var off: String = gear.equipped_id("Off Hand")
-	return game.CLASS_CASTING.component_blocker(spell, game.CONDITIONS.can_speak(game.player_conditions), {
+	return game.CLASS_CASTING.component_blocker(spell, _can_speak(), {
 		"free_hand": main.is_empty() or off.is_empty(),
 	})
 
@@ -270,27 +294,33 @@ func _confirm_spell_ritual(spell: String) -> void:
 	confirm.dialog_text = "Cast as a ritual? The world advances by 10 minutes and one action."
 	confirm.ok_button_text = "Cast Ritual"
 	game.add_child(confirm)
-	confirm.confirmed.connect(_cast_detect_magic_ritual)
+	confirm.confirmed.connect(_cast_ritual.bind(spell))
 	confirm.popup_hide.connect(confirm.queue_free)
 	confirm.popup_centered()
 
 func _cast_detect_magic_ritual() -> void:
-	if _ritual_pending or not _cast_blocker("Detect Magic", true).is_empty(): return
+	await _cast_ritual("Detect Magic")
+
+func _cast_ritual(spell: String) -> void:
+	if _ritual_pending or not _cast_blocker(spell, true).is_empty(): return
 	_ritual_pending = true
 	game._abilities_popup.hide()
-	game.start_concentration("Detect Magic ritual", 6.0)
+	game.start_concentration(spell + " ritual", 6.0)
 	game.play_imported_animation("ritual")
 	await game.get_tree().create_timer(0.35, false).timeout
 	_ritual_pending = false
-	if str(game.player_concentration.get("spell", "")) != "Detect Magic ritual": return
+	if str(game.player_concentration.get("spell", "")) != spell + " ritual": return
 	game.end_concentration()
-	if not _cast_blocker("Detect Magic", true).is_empty(): return
+	if not _cast_blocker(spell, true).is_empty(): return
 	game.advance_wait(600.0 + game.ACTIONS.ROUND_SECONDS)
 	if game.player_hp<=0: return
-	game.start_concentration("Detect Magic", 600.0)
-	game._play_cantrip_visual("Detect Magic")
+	game.start_concentration(spell, 600.0)
+	if spell == "Silence":
+		preload("res://more_spell_effects.gd").zone(game, spell, game.player.global_position)
+		return
+	game._play_cantrip_visual(spell)
 	game._scan_detect_magic(0.0)
-	game._show_combat_notice("Detect Magic ritual complete")
+	game._show_combat_notice(spell + " ritual complete")
 
 func _confirm_extended_cast(spell: String, detail: String, aim: Vector2, seconds: float) -> void:
 	var in_combat= _spell_combat_active()

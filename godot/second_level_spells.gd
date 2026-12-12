@@ -1,21 +1,13 @@
 extends RefCounted
-## Cleric level 3: second-level spells. Each costs 2 mana. Scorching Ray and Flaming Sphere are the
-## Light Domain's always-prepared spells; Spiritual Weapon is a general Cleric spell.
+## Casting for every spell listed in spell_rows.gd: the shared checks and costs, then
+## Scorching Ray, Flaming Sphere and Spiritual Weapon. A spell costs mana equal to its level.
+## The other spells are in extra_spells.gd and more_spells.gd.
+const ROWS=preload("res://spell_rows.gd")
 const SPHERE=preload("res://flaming_sphere.gd")
 const COST:=2
 
 static func light(game:Node)->bool:
 	return game.CLASS_CASTING.light_domain(game.player_character)
-
-static func catalog(character:Dictionary,character_class:String="Cleric")->Array:
-	var out:Array=[]
-	if int(character.get("level",1))<3:return out
-	if str(character.get("subclass",""))=="Light Domain" or character_class=="Wizard":
-		out.append({"id":"Scorching Ray","category":"action","Mana Cost":"2","Range/Area":"120 ft.","Cost":"Action","School":"Evocation","Counter":"AC","Damage":"3 x 2d6 Fire","description":"Fire three rays at your target. Each is a ranged spell attack for 2d6 fire damage.","kind":"second","DamageType":"fire"})
-		out.append({"id":"Flaming Sphere","category":"action","Mana Cost":"2","Range/Area":"60 ft.","Cost":"Action (concentration)","School":"Conjuration","Counter":"DEX save","Damage":"2d6 Fire","description":"Conjure a fiery sphere for one minute. Creatures next to it take 2d6 fire damage (Dexterity save for half) every six seconds.","kind":"second","DamageType":"fire"})
-		out.append({"id":"Move Flaming Sphere","category":"bonus","Mana Cost":"0","Range/Area":"30 ft.","Cost":"Bonus Action","School":"Conjuration","Counter":"DEX save","Damage":"2d6 Fire","description":"Roll the sphere up to 30 ft toward your target and ram it for 2d6 fire damage (Dexterity save for half).","kind":"second","DamageType":"fire"})
-	if character_class=="Cleric":out.append({"id":"Spiritual Weapon","category":"bonus","Mana Cost":"2","Range/Area":"60 ft.","Cost":"Bonus Action","School":"Evocation","Counter":"AC","Damage":"1d8 + WIS Force","description":"Conjure a floating weapon for one minute. Casting it and each later bonus action strike a creature within 60 ft with a spell attack for 1d8 + your Wisdom modifier force damage.","kind":"second","DamageType":"force"})
-	return out
 
 static func _scores(game:Node)->Dictionary:
 	return game.player_character.get("scores",{})
@@ -29,26 +21,30 @@ static func attack_bonus(game:Node)->int:
 static func save_dc(game:Node)->int:
 	return 8+attack_bonus(game)
 
-static func _ready_to_cast(game:Node,spell:String,cost:String,mana:int)->bool:
-	if game.player_hp<=0 or game._hero_class not in ["Cleric","Wizard","Paladin"] or int(game.player_character.get("level",1))<3:return false
-	if not game.CONDITIONS.can_speak(game.player_conditions):
-		game._show_combat_notice(spell+" — you cannot speak")
-		return false
-	if cost!="free" and not game.ACTIONS.available(game.player_actions,game.player_conditions,cost):
-		game._show_combat_notice("No %s action available" % cost)
-		return false
-	if game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)<mana:
-		game._show_combat_notice("%s needs %d mana" % [spell,mana])
-		return false
-	return true
+static func knows(game:Node,spell:String)->bool:
+	var name:String=ROWS.base(spell)
+	return (name if name!="" else spell) in game.CLASS_CASTING.available_spells(game._hero_class,game.player_character)
+
+static func _ready_to_cast(game:Node,spell:String,cost:String,_mana:int)->bool:
+	var name:String=ROWS.base(spell)
+	if cost=="free" and not knows(game,spell):return false
+	var blocked:String=game.spellbook._cast_blocker(name if name!="" else spell)
+	if blocked!="":game._show_combat_notice(spell+" — "+blocked)
+	return blocked==""
 
 static func _spend(game:Node,cost:String,mana:int)->void:
+	var spell:String=str(game.get_meta("cast_id",""))
 	if mana>0:
 		game.CLASS_CASTING.spend_mana(game.rest_state,mana)
 		game._persist_rest_state()
-	if cost=="action":game._spend_primary_action()
-	elif cost!="free":game.player_actions=game.ACTIONS.spend(game.player_actions,cost)
-	preload("res://combat_sound.gd").cast_spell(game,str(game.get_meta("cast_id","")))
+		preload("res://wizard_school.gd").on_spell_cast(game,ROWS.base(spell),mana)
+	if cost=="action":
+		game._spend_primary_action()
+		game.last_action_spell_level=mana
+	elif cost!="free":
+		game.player_actions=game.ACTIONS.spend(game.player_actions,cost)
+		if cost=="bonus":game.last_bonus_was_spell=true
+	preload("res://combat_sound.gd").cast_spell(game,ROWS.base(spell) if ROWS.base(spell)!="" else spell)
 	game._reveal_attack_noise()
 
 static func _spell_strike(game:Node,spell:String,sides:int,count:int,kind:String,bonus_damage:int=0)->Dictionary:
@@ -80,7 +76,7 @@ static func use(game:Node,id:String)->void:
 			if not _ready_to_cast(game,id,"action",COST):return
 			_spend(game,"action",COST)
 			game.start_concentration("Flaming Sphere",60.0)
-			var at:Vector3=game.player.global_position+(-game.player.global_transform.basis.z)*(5.0*game.FOOT)
+			var at:Vector3=game.player.global_position+game.player.global_transform.basis.z*(5.0*game.FOOT)
 			SPHERE.conjure(game,at,save_dc(game))
 			game._show_combat_notice("Flaming Sphere (DC %d)" % save_dc(game))
 		"Move Flaming Sphere":

@@ -19,6 +19,7 @@ const COMBAT = preload("res://creature_combat_stats.gd")
 const CORE = preload("res://character_rules.gd")
 const WEAPON_STATS = preload("res://weapon_stats.gd")
 const TRACE = preload("res://world_startup_diagnostics.gd")
+const MORE=preload("res://more_spells.gd")
 const CONDITIONS = preload("res://condition_rules.gd")
 const ACTIONS = preload("res://combat_action_rules.gd")
 const LIGHTING = preload("res://world_illumination.gd")
@@ -542,8 +543,11 @@ func mob_raw_can_see_player(mob:Dictionary)->bool:
 	var body:CharacterBody3D=mob.get("body",null)
 	if not is_instance_valid(body):return false
 	var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
-	if float(mob.get("stats",{}).get("blindsight_ft",0.0))<distance_ft and world_lighting.fog_obscures(body.global_position+Vector3.UP,player.global_position+Vector3.UP):
-		return false
+	var senses_ft:float=float(mob.get("stats",{}).get("blindsight_ft",0.0))
+	if senses_ft<distance_ft:
+		if CONDITIONS.has_condition(mob.get("conditions",[]),"blinded"):return false
+		if world_lighting.fog_obscures(body.global_position+Vector3.UP,player.global_position+Vector3.UP):return false
+		if MORE.darkness_blocks(world_lighting,body.global_position+Vector3.UP,player.global_position+Vector3.UP):return false
 	var local_light:int=world_lighting._light_at(player.global_position)
 	if world_lighting._faerie_fire_marks(player):local_light=maxi(local_light,LIGHTING.DIM)
 	return LIGHTING.senses_visible(local_light,
@@ -581,12 +585,14 @@ func player_hides()->void:
 
 func register_player_noise(kind:String)->void:
 	if not is_instance_valid(player):return
+	if is_instance_valid(world_lighting) and MORE.silenced(world_lighting,player.global_position):return
 	for mob in mobs:
 		if bool(mob.get("training_dummy",false)):continue
 		if int(mob.get("hp",0))<=0:continue
 		var body:CharacterBody3D=mob.get("body",null)
 		if not is_instance_valid(body):continue
 		var distance_ft:float=flat_distance(body.global_position,player.global_position)/FOOT
+		if mob.has("pacified") or (is_instance_valid(world_lighting) and MORE.silenced(world_lighting,body.global_position)):continue
 		var blocked:bool=is_instance_valid(world_lighting) and world_lighting._line_blocked(body,player)
 		var deaf:bool=CONDITIONS.has_condition(mob.get("conditions",[]),"deafened")
 		if not STEALTH.sound_heard(kind,distance_ft,blocked,deaf):continue
@@ -635,6 +641,8 @@ func _damage_target_inner(target: CharacterBody3D, attack_stats: Dictionary) -> 
 		if mob.body != target: continue
 		outcome.valid = true
 		outcome.kind = str(mob.kind)
+		if str(attack_stats.get("attack_type",""))=="thunder" and is_instance_valid(world_lighting) and MORE.silenced(world_lighting,target.global_position):
+			return outcome # nothing inside Silence can be hurt by thunder
 		var caught_off_guard:bool=bool(attack_stats.get("assassinate",false)) and not bool(mob.get("provoked",false)) and str(mob.get("awareness",""))!="detected"
 		mob.provoked = not bool(mob.get("training_dummy",false))
 		var attacker_status:Array=attack_stats.get("conditions",[])
@@ -694,12 +702,18 @@ func _damage_target_inner(target: CharacterBody3D, attack_stats: Dictionary) -> 
 				var smite:=COMBAT.damage_roll(rng,{"damage_dice":smite_dice,"damage_sides":8},bool(roll.critical))
 				damage+=CORE.apply_damage(smite,"radiant",resist)
 				outcome["smite"]=true
+			# Extra damage of other types: [dice, sides, type, flat amount]. Dice double on a critical hit.
+			for extra in attack_stats.get("bonus_damage",[]):
+				var added:int=int(extra[3]) if (extra as Array).size()>3 else 0
+				if int(extra[0])>0:added+=COMBAT.damage_roll(rng,{"damage_dice":int(extra[0]),"damage_sides":int(extra[1])},bool(roll.critical))
+				damage+=CORE.apply_damage(added,str(extra[2]),resist)
 			if CONDITIONS.all_damage_resistant(defender_status):damage=int(damage/2)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			if damage>0:mob["conditions"]=CONDITIONS.remove_condition(defender_status,"unconscious","Sleep")
 			if damage>0:
 				mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),"incapacitated","Hypnotic Gaze")
 				mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),"charmed","Hypnotic Gaze")
+				MORE.on_damaged(self,mob)
 			# Turn Undead ends as soon as the turned creature takes damage.
 			if damage>0 and mob.has("turned_left"):
 				mob.erase("turned_left")
@@ -819,7 +833,7 @@ func _drop_command_weapon(mob:Dictionary)->void:
 	mob.stats["reach_ft"]=5
 
 func advance_spell_timers(mob:Dictionary,dt:float)->void:
-	for effect in ["guiding_bolt_left","frost_slow_left","chill_no_healing_left","chill_undead_left","command_left"]:
+	for effect in ["guiding_bolt_left","frost_slow_left","gust_left","chill_no_healing_left","chill_undead_left","command_left"]:
 		if mob.has(effect):
 			var left:=float(mob[effect])-dt
 			if left<=0.0:mob.erase(effect)
@@ -829,7 +843,7 @@ func _mob_saves_against_spell(mob:Dictionary,ability:String,dc:int)->bool:
 	var racial:Dictionary=mob.get("racial_profile",{})
 	var mods:=CONDITIONS.saving_throw_modifiers(mob.get("conditions",[]),ability,str(racial.get("race","")),str(racial.get("subrace","")),["magic"])
 	if bool(mods.auto_fail):return false
-	return int(CORE.roll_d20(rng,_mob_spell_save_bonus(mob,ability)-_bane_penalty(mob),bool(mods.advantage),bool(mods.disadvantage)).total)>=dc
+	return int(CORE.roll_d20(rng,_mob_spell_save_bonus(mob,ability)-_bane_penalty(mob),bool(mods.advantage),bool(mods.disadvantage) or (ability=="STR" and _shrunk(mob))).total)>=dc
 
 func _bane_penalty(mob:Dictionary)->int:
 	return world_lighting.bane_penalty(mob.body) if is_instance_valid(world_lighting) else 0
@@ -948,6 +962,14 @@ func clear_target_condition(target:CharacterBody3D,id:String,source:String="")->
 		return
 	mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),id,source)
 
+## Enhance Ability and Enlarge give the player advantage on these checks.
+func _player_check_advantage(ability:String)->bool:
+	return is_instance_valid(world_lighting) and MORE.check_advantage(world_lighting,ability)
+
+## Reduced creatures have disadvantage on Strength checks and saves.
+func _shrunk(mob:Dictionary)->bool:
+	return bool(mob.get("reduced",false))
+
 func player_grapple(target:CharacterBody3D,attacker_size:String,free_hand:bool,
 		athletics_bonus:int)->bool:
 	var mob:Dictionary=_mob_for(target)
@@ -960,8 +982,8 @@ func player_grapple(target:CharacterBody3D,attacker_size:String,free_hand:bool,
 		return false
 	var defending:int=maxi(_mob_athletics(mob),_mob_acrobatics(mob))
 	var contest:Dictionary=ACTIONS.opposed(rng,athletics_bonus,defending,
-		false,CONDITIONS.check_disadvantage(player_conditions),
-		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+		_player_check_advantage("STR"),CONDITIONS.check_disadvantage(player_conditions),
+		false,_shrunk(mob) or CONDITIONS.check_disadvantage(mob.get("conditions",[])))
 	if bool(contest.success):
 		apply_target_condition(target,"grappled","player")
 	return bool(contest.success)
@@ -981,8 +1003,8 @@ func player_shove(target:CharacterBody3D,attacker_size:String,athletics_bonus:in
 		return false
 	var defender:int=maxi(_mob_athletics(mob),_mob_acrobatics(mob))
 	var roll:Dictionary=ACTIONS.opposed(rng,athletics_bonus,defender,
-		false,CONDITIONS.check_disadvantage(player_conditions),
-		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+		_player_check_advantage("STR"),CONDITIONS.check_disadvantage(player_conditions),
+		false,_shrunk(mob) or CONDITIONS.check_disadvantage(mob.get("conditions",[])))
 	if not bool(roll.success):
 		return false
 	if knock_prone:
@@ -999,8 +1021,8 @@ func player_escape_grapple(attacker:CharacterBody3D,escape_bonus:int)->bool:
 	if mob.is_empty() or not bool(mob.get("grappling_player",false)):
 		return false
 	var roll:Dictionary=ACTIONS.opposed(rng,escape_bonus,_mob_athletics(mob),
-		false,CONDITIONS.check_disadvantage(player_conditions),
-		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])))
+		_player_check_advantage("STR" if player_athletics_bonus>=player_acrobatics_bonus else "DEX"),CONDITIONS.check_disadvantage(player_conditions),
+		false,_shrunk(mob) or CONDITIONS.check_disadvantage(mob.get("conditions",[])))
 	if bool(roll.success):
 		mob["grappling_player"]=false
 	return bool(roll.success)
@@ -1012,8 +1034,8 @@ func _enemy_grapple(mob:Dictionary)->bool:
 	if _sanctuary_blocks(mob,"action"):return true
 	var roll:Dictionary=ACTIONS.opposed(rng,_mob_athletics(mob),
 		maxi(player_athletics_bonus,player_acrobatics_bonus),
-		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])),
-		false,CONDITIONS.check_disadvantage(player_conditions))
+		false,_shrunk(mob) or CONDITIONS.check_disadvantage(mob.get("conditions",[])),
+		_player_check_advantage("STR" if player_athletics_bonus>=player_acrobatics_bonus else "DEX"),CONDITIONS.check_disadvantage(player_conditions))
 	mob["attack_cooldown"]=ACTIONS.ROUND_SECONDS
 	if bool(roll.success):
 		mob["grappling_player"]=true
@@ -1030,8 +1052,8 @@ func _enemy_shove(mob:Dictionary)->bool:
 	if _sanctuary_blocks(mob,"action"):return true
 	var roll:Dictionary=ACTIONS.opposed(rng,_mob_athletics(mob),
 		maxi(player_athletics_bonus,player_acrobatics_bonus),
-		false,CONDITIONS.check_disadvantage(mob.get("conditions",[])),
-		false,CONDITIONS.check_disadvantage(player_conditions))
+		false,_shrunk(mob) or CONDITIONS.check_disadvantage(mob.get("conditions",[])),
+		_player_check_advantage("STR" if player_athletics_bonus>=player_acrobatics_bonus else "DEX"),CONDITIONS.check_disadvantage(player_conditions))
 	mob["attack_cooldown"]=ACTIONS.ROUND_SECONDS
 	if bool(roll.success):
 		if on_player_condition.is_valid():
@@ -1062,13 +1084,13 @@ func _enemy_reaction_attack(mob:Dictionary)->void:
 		return
 	if CONDITIONS.has_condition(mob.get("conditions",[]),"blinded") or CONDITIONS.has_condition(player_conditions,"invisible"):
 		return
-	if _sanctuary_blocks(mob,"reaction"):return
+	if mob.has("pacified") or _sanctuary_blocks(mob,"reaction"):return
 	var stats:Dictionary=mob.stats
 	var modifiers:Dictionary=CONDITIONS.attack_modifiers(
 		mob.get("conditions",[]),player_conditions,
 		flat_distance(mob.body.global_position,player.global_position)/FOOT,
 		true,not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"),true,player_dodging)
-	var disadvantage:bool=bool(modifiers.disadvantage) or _protection_disadvantage(mob) or mob.has("chill_undead_left")
+	var disadvantage:bool=bool(modifiers.disadvantage) or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _blurred(mob)
 	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
@@ -1076,7 +1098,8 @@ func _enemy_reaction_attack(mob:Dictionary)->void:
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
 	var critical:bool=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
-	var damage:int=CORE.apply_damage(COMBAT.damage_roll(rng,stats,critical),
+	if _struck_copy(mob,int(roll.total)):roll["hit"]=false
+	var damage:int=CORE.apply_damage(MORE.enemy_damage(rng,mob,COMBAT.damage_roll(rng,stats,critical),false),
 		str(stats.get("attack_type","")),player_resistances) if bool(roll.hit) else 0
 	if bool(roll.hit) and _player_resists_weapon_damage(stats):
 		damage=int(damage/2)
@@ -1105,6 +1128,15 @@ func _player_resists_weapon_damage(stats:Dictionary)->bool:
 
 func _protection_disadvantage(mob:Dictionary)->bool:
 	return is_instance_valid(world_lighting) and world_lighting.protected_from_creature(mob)
+
+func _blurred(mob:Dictionary)->bool:
+	return is_instance_valid(world_lighting) and MORE.blurred(world_lighting,mob)
+
+## Mirror Image: an attack aimed at a copy never reaches the player, and may break the copy.
+func _struck_copy(mob:Dictionary,total:int)->bool:
+	if not is_instance_valid(world_lighting) or not MORE.strikes_copy(world_lighting,mob):return false
+	if total>=MORE.copy_ac(world_lighting):MORE.break_copy(world_lighting)
+	return true
 
 func _sanctuary_blocks(mob:Dictionary,cost:String)->bool:
 	if not is_instance_valid(world_lighting) or not world_lighting.class_effect_active("Sanctuary"):return false
@@ -1250,7 +1282,7 @@ func _decoy_engaged(mob:Dictionary,player_distance:float)->bool:
 
 func _enemy_attack(mob: Dictionary) -> void:
 	if bool(mob.get("training_dummy",false)):return
-	if not CONDITIONS.can_act(mob.get("conditions",[])):return
+	if not CONDITIONS.can_act(mob.get("conditions",[])) or mob.has("pacified"):return
 	if _sanctuary_blocks(mob,"action"):return
 	for charm in CONDITIONS.sources(mob.get("conditions",[]),"charmed"):
 		if str(charm.get("source",""))=="player":return
@@ -1274,7 +1306,7 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting):
 		var distance_ft:float=flat_distance(mob.body.global_position,player.global_position)/FOOT
 		vision_penalty=LIGHTING.sunlight_disadvantage(racial,world_lighting._sunlight_at(mob.body.global_position),world_lighting._sunlight_at(player.global_position))
-	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _ranged_attack_pressed(mob) or (thrown and throw_ft>float(stats.thrown_range_ft))
+	var disadvantage:bool=bool(modifiers.disadvantage) or vision_penalty or _protection_disadvantage(mob) or mob.has("chill_undead_left") or _blurred(mob) or _ranged_attack_pressed(mob) or (thrown and throw_ft>float(stats.thrown_range_ft))
 	if is_instance_valid(world_lighting) and world_lighting.try_warding_flare(mob.body,disadvantage,"blinded" in stats.get("condition_immunities",[])):
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
@@ -1283,12 +1315,17 @@ func _enemy_attack(mob: Dictionary) -> void:
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
 		last_attack_roll_text+=" (Shield)"
+	if _struck_copy(mob,int(roll.total)):
+		roll["hit"]=false
+		roll["critical"]=false
+		last_attack_roll_text+=" (aimed at a copy)"
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
 	var rolled:int=COMBAT.damage_roll(rng, damage_stats, bool(roll.critical)) if hit else 0
 	# 2014 Martial Advantage: extra dice once a turn with an ally beside the target.
 	if hit and int(stats.get("martial_advantage_dice",0))>0 and _ally_beside_player(mob):
 		for die in int(stats.martial_advantage_dice)*(2 if bool(roll.critical) else 1):rolled+=rng.randi_range(1,6)
+	rolled=MORE.enemy_damage(rng,mob,rolled,thrown or bool(stats.get("ranged_attack",false)))
 	var damage:int=CORE.apply_damage(rolled,str(damage_stats.get("attack_type","")),player_resistances) if hit else 0
 	if hit and _player_resists_weapon_damage(stats):damage=int(damage/2)
 	mob.attack_cooldown = ACTIONS.ROUND_SECONDS
@@ -1440,6 +1477,11 @@ func _physics_process(delta: float) -> void:
 		if bool(mob.get("native_bounty",false)) and bool(mob.provoked):hostile=true
 		var contact:bool=mob_can_see_player(mob) if is_instance_valid(world_lighting) else true
 		if hostile:hostile=contact
+		if mob.has("pacified"):
+			# Charmed or calmed: it neither attacks nor hunts for the player.
+			hostile=false
+			mob["awareness"]="unaware"
+			mob["awareness_timer"]=0.0
 		mob["awareness_timer"]=maxf(0.0,float(mob.get("awareness_timer",0.0))-tick_delta*float(gameplay_speed))
 		mob["search_cooldown"]=maxf(0.0,float(mob.get("search_cooldown",0.0))-tick_delta*float(gameplay_speed))
 		if hostile:
@@ -1509,6 +1551,8 @@ func _physics_process(delta: float) -> void:
 		if float(mob.get("frost_slow_left",0.0))>0.0:
 			var speed_ft:=float(mob.get("stats",{}).get("speed_ft",30))
 			walking_factor*=maxf(0.0,speed_ft-10.0)/maxf(1.0,speed_ft)
+		# Moving closer against a Gust of Wind costs double.
+		if mob.has("gust_left") and direction.dot(player.global_position-body.global_position)>0.0:walking_factor*=0.5
 		if command=="Flee" and not mob.has("turned_left"):walking_factor*=2.0
 		if command=="Grovel":walking_factor=0.0
 		if command!="Grovel" and CONDITIONS.has_condition(condition_state,"prone") and walking_factor>0.0:

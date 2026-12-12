@@ -45,6 +45,7 @@ func run()->void:
 	w.player_character["scores"]=scores
 	# ---- Paladin ----
 	w._hero_class="Paladin"
+	w.player_character["all_spells"]=true
 	w.player_character["level"]=2
 	w.player_character["subclass"]=""
 	check(not SUB.needs_choice(w),"no oath before level 3")

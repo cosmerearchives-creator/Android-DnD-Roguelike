@@ -9,6 +9,16 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Character choices
+
+- Character creation: each origin shows two class places. The Unknown Shifter can be a Monk or a Fighter; every other second class shows as "Coming soon". Race, subrace, background, skills and weapon type stay tied to the origin. Steps now run Origin, Race, Subrace, Class, Features, Background, Abilities, Cantrips, Spells, because the number of prepared spells depends on ability scores. Non-casters skip the last two.
+- Spells follow the 2014 limits: cantrips known, the Wizard's spellbook (6 at level 1, +2 per level), and prepared spells each day. Eldritch Knights and Arcane Tricksters know three spells, at least two from their favoured schools. Racial, domain, oath and specialist spells are free. Costs still use mana, not spell slots. Characters made before this update are asked to choose on arrival.
+- Prepared spells change after a long rest, or at any time in the hub. A popup offers new choices on level up.
+- 34 more spells can be cast, including Charm Person, Heroism, the Paladin smites, Mirror Image, Darkness, Silence, Suggestion, Phantasmal Force and Rope Trick, each with its own icon. 36 spells within reach by level 3 remain unbuilt because they need an event, a system or a model.
+- Racial traits: the Fallen Aasimar's Necrotic Shroud and the Tiefling's once-a-day Hellish Rebuke open at level 3.
+- Shifter Fighter: d10 hit die, Second Wind, shifting and the bite, with the Unarmed Fighting style (Tasha's) or Defense. House rule: each origin holds only the weapon type its model has, and the Shifter has none yet, so it fights bare-handed.
+- Fixed: Misty Step, Shatter, Web, Flaming Sphere, Minor Illusion and the conjured crate appeared behind the character instead of in front. Monk timed ki effects never ran down. Features gained on level up were missing until the next area loaded. Unarmed strikes for non-Monks now deal 1 + Strength as the 2014 rules say (they dealt 1d6 + 2).
+
 ## Unreleased — 2026-12-12 — Combat sound effects
 
 - Every damage type now has one cast sound and one hit sound, shared by every spell and attack of that type: fire, lightning, cold, acid, poison, necrotic, radiant, psychic, force, thunder, slashing, piercing and bludgeoning, plus a generic arcane sound for spells with no damage type. Healing spells share a chime and bows have a shot sound.

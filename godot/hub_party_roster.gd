@@ -44,9 +44,6 @@ static func baseline(id:String)->Dictionary:
         data["racial_skills"]=["Intimidation"]
         data["background_skill_replacements"]=["Survival"]
     if id=="unknown_sea_elf_archer":data["expertise"]=["Stealth","Thieves' Tools"]
-    if id=="unknown_gnome":
-        data["cantrips"]=preload("res://level_one_spells.gd").cantrips("Wizard")
-        data["spellbook"]=preload("res://level_one_spells.gd").first_level("Wizard")
     return data
 static func _read_hero()->Dictionary:
     var cfg:=ConfigFile.new()

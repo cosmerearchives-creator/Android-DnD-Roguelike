@@ -22,8 +22,8 @@ static func perception(rng:RandomNumberGenerator,bonus:int,
     return CORE.roll_d20(rng,bonus,advantage,disadvantage,halfling_lucky)
 
 static func hide(rng:RandomNumberGenerator,bonus:int,
-        armor_disadvantage:bool=false,halfling_lucky:bool=false)->Dictionary:
-    return CORE.roll_d20(rng,bonus,false,armor_disadvantage,halfling_lucky)
+        armor_disadvantage:bool=false,halfling_lucky:bool=false,advantage:bool=false)->Dictionary:
+    return CORE.roll_d20(rng,bonus,advantage,armor_disadvantage,halfling_lucky)
 
 static func can_hide(visible_to_observer:bool,actual_light:int,
         natural_obscurement:bool=false,mask_of_wild:bool=false,

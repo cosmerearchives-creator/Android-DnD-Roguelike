@@ -56,15 +56,23 @@ func _run()->void:
     for expected in ["Race","Subrace","Class"]:
         selector._proceed()
         if selector.current_step!=expected:_fail("creator did not reach "+expected+": "+selector.current_step);return
-    for expected in ["Cantrips","Spells","Features"]:
+    for expected in ["Features","Background","Abilities"]:
         selector._proceed()
-        if selector.current_step!=expected:_fail("Reference page missing: "+expected);return
-        if selector.action_button.disabled:_fail("Reference page blocks progression: "+expected);return
-    selector._proceed()
-    if selector.current_step!="Background":_fail("Hermit step absent: "+str(selector.current_step));return
-    selector._proceed()
-    if selector.current_step!="Abilities":_fail("Ability step absent");return
-    if chosen=="gnome" and selector._points_remaining()!=0:_fail("Gnome default point buy incomplete");return
+        if selector.current_step!=expected:_fail("Step missing: "+expected);return
+        if selector.action_button.disabled:_fail("Step blocks progression: "+expected);return
+    if chosen=="gnome":
+        if selector._points_remaining()!=0:_fail("Gnome default point buy incomplete");return
+        selector._proceed()
+        if selector.current_step!="Cantrips" or not selector.action_button.disabled:_fail("Cantrips must be chosen");return
+        selector._proceed()
+        if selector.current_step!="Cantrips":_fail("Empty cantrip choice was accepted");return
+        for spell in ["Fire Bolt","Light","Chill Touch"]:selector._toggle_wizard_cantrip(spell)
+        selector._proceed()
+        if selector.current_step!="Spells" or selector.spell_phase!="book":_fail("Spellbook step absent");return
+        for spell in ["Shield","Sleep","Magic Missile","Jump","Detect Magic","Grease"]:selector._toggle_wizard_spell(spell)
+        selector._proceed()
+        if selector.spell_phase!="prepared":_fail("Prepared spell step absent");return
+        selector._fill_picks()
     selector._proceed()
     for wait_index in 600:
         await process_frame
@@ -77,10 +85,10 @@ func _run()->void:
     if not bool(sheet.get("complete",false)) or str(sheet.get("class",""))!=str(info["expected_class"]):
         _fail("saved profile invalid or wrong class "+str(sheet));return
     if chosen=="gnome":
-        if (sheet.get("cantrips",[]) as Array).size()!=preload("res://level_one_spells.gd").cantrips("Wizard").size() or (sheet.get("spellbook",[]) as Array).size()!=preload("res://level_one_spells.gd").first_level("Wizard").size():
-            _fail("Gnome Wizard full automatic spellbook not saved");return
-        if not (sheet.get("prepared_spells",[]) as Array).is_empty():
-            _fail("Gnome still has a prepared spell selection");return
+        if sheet.get("cantrips",[])!=["Fire Bolt","Light","Chill Touch"] or (sheet.get("spellbook",[]) as Array).size()!=6:
+            _fail("Gnome spell choices not saved");return
+        if (sheet.get("prepared_spells",[]) as Array).size()!=4 or str(sheet.get("spell_rules",""))!="2014":
+            _fail("Gnome prepared spells not saved");return
     else:
         if (sheet.get("scores",{}) as Dictionary).get("DEX",0)!=17:_fail("Shifter scores not saved");return
     var hub:=current_scene

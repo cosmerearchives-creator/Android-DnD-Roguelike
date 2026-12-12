@@ -32,7 +32,9 @@ const PATHS={
     "Detect Magic":"detect_magic.svg"
 }
 static func path_for(spell_name:String)->String:
-    var file:=str(PATHS.get(spell_name,spell_name.to_lower().replace(" ","_")+".svg"))
+    # "Enhance Ability: Cat's Grace" and similar forms share their spell's icon.
+    var plain:=spell_name.get_slice(": ",0).to_lower().replace("'","").replace("/","_").replace(" ","_")
+    var file:=str(PATHS.get(spell_name,plain+".svg"))
     var path:=ROOT+file
     return path if ResourceLoader.exists(path) else ""
 

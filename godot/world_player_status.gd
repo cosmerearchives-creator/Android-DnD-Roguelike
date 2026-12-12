@@ -49,7 +49,7 @@ func _load_combat_status() -> void:
 	var same_class=saved_class==game._hero_class
 	var effects:Variant=cfg.get_value("combat","class_spell_effects",{}) if same_class else {}
 	if effects is Dictionary:game.class_spell_effects=effects.duplicate(true)
-	if game._is_shifter_monk():
+	if game._is_shifter():
 		var shift_saved:Variant=cfg.get_value("combat","shifter_shift",{})
 		if shift_saved is Dictionary:
 			game.shifter_shift=shift_saved.duplicate(true)
@@ -88,9 +88,11 @@ func _load_combat_status() -> void:
 	if casting is Dictionary:
 		player_concentration=casting.duplicate(true)
 		var restored_spell= str(player_concentration.get("spell", ""))
-		if restored_spell in ["True Strike","Bane","Witch Bolt","Detect Magic ritual","Faerie Fire"] or restored_spell.begins_with("Casting "):
+		if restored_spell in ["True Strike","Bane","Witch Bolt","Detect Magic ritual","Faerie Fire"] or game.CLASS_CASTING.SPELLS.extra(restored_spell) or restored_spell.begins_with("Casting "):
+			# These are tied to creatures, places or nodes that no longer exist.
 			game._clear_faerie_fire()
 			player_concentration.clear()
+			player_conditions=game.CONDITIONS.remove_condition(player_conditions,"invisible","Invisibility")
 
 func _save_combat_status() -> void:
 	if game.combat_arena_mode:return
@@ -115,7 +117,7 @@ func _save_combat_status() -> void:
 	cfg.set_value("combat","class_spell_effects",game.class_spell_effects)
 	cfg.set_value("combat","campfire_extinguished",game.campfire_extinguished)
 	cfg.set_value("combat","temp_hp",game.player_temp_hp)
-	if game._is_shifter_monk():cfg.set_value("combat","shifter_shift",game.shifter_shift.duplicate(true))
+	if game._is_shifter():cfg.set_value("combat","shifter_shift",game.shifter_shift.duplicate(true))
 	cfg.set_value("combat","last_action_spell_level",game.last_action_spell_level)
 	cfg.set_value("combat","last_bonus_was_spell",game.last_bonus_was_spell)
 	cfg.set_value("combat","hp",game.player_hp)
@@ -195,7 +197,7 @@ func _player_perception_search()->void:
 	var disadvantage:bool=game.LIGHTING.perception_disadvantage(
 		game._light_at(game.player.global_position),0.0,game.player_racial_profile)
 	var check:Dictionary=game.STEALTH.perception(game.rng,_guided_skill_bonus("Perception"),
-		false,disadvantage,str(game.player_character.get("race",""))=="Halfling")
+		preload("res://more_spells.gd").check_advantage(game,"WIS"),disadvantage,str(game.player_character.get("race",""))=="Halfling")
 	var found:int=0
 	if is_instance_valid(game.enemies):
 		for mob in game.enemies.mobs:
@@ -242,6 +244,7 @@ func _player_repeat_save(row:Dictionary)->bool:
 func _advance_combat_status(dt:float)->void:
 	player_conditions=game.CONDITIONS.advance(player_conditions,dt)
 	player_conditions=game.CONDITIONS.resolve_repeat_saves(player_conditions,dt,_player_repeat_save)
+	preload("res://fighter_features.gd").tick(game,dt)
 	var old_shield=game.class_effect_active("Shield")
 	var spell_armor_before=game.class_effect_active("Shield of Faith") or game.class_effect_active("Mage Armor")
 	game.player_actions=game.ACTIONS.tick(game.player_actions,dt)
@@ -325,7 +328,8 @@ func _line_blocked(observer:CharacterBody3D,target:CharacterBody3D)->bool:
 func _player_can_see(target:CharacterBody3D)->bool:
 	if not is_instance_valid(target) or not is_instance_valid(game.player):return false
 	var distance_ft:float=game.enemies.flat_distance(game.player.global_position,target.global_position)/game.FOOT
-	var blocked:bool=_line_blocked(game.player,target) or game.fog_obscures(game.player.global_position+Vector3.UP,target.global_position+Vector3.UP)
+	var blocked:bool=_line_blocked(game.player,target) or game.fog_obscures(game.player.global_position+Vector3.UP,target.global_position+Vector3.UP) \
+		or preload("res://more_spells.gd").darkness_blocks(game,game.player.global_position+Vector3.UP,target.global_position+Vector3.UP)
 	var mob:Dictionary=game.enemies.mob_for_target(target)
 	if not game._faerie_fire_marks(target) and game.CONDITIONS.has_condition(mob.get("conditions",[]),"invisible"):return false
 	var target_light:int=maxi(game.LIGHTING.DIM,game._light_at(target.global_position)) if game._faerie_fire_marks(target) else game._light_at(target.global_position)

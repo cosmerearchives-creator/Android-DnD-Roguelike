@@ -8,8 +8,12 @@ const SPELL_ELEMENT:={"Scorching Ray":"fire","Flaming Sphere":"fire","Burning Ha
 	"Shatter":"thunder","Thunderwave":"thunder","Spiritual Weapon":"force","Magic Missile":"force","Guiding Bolt":"radiant","Sacred Flame":"radiant",
 	"Hold Person":"psychic","Web":"arcane","Misty Step":"arcane","Invisibility":"arcane","Hellish Rebuke":"fire","Inflict Wounds":"necrotic",
 	"Chill Touch":"necrotic","Ray of Frost":"cold","Shocking Grasp":"lightning","Witch Bolt":"lightning","Acid Splash":"acid","Poison Spray":"poison",
-	"Ray of Sickness":"poison","Acid Arrow":"acid","Vicious Mockery":"psychic","Eldritch Blast":"force"}
-const HEALS:=["Cure Wounds","Healing Word","Aid","Lesser Restoration","Prayer of Healing"]
+	"Ray of Sickness":"poison","Acid Arrow":"acid","Vicious Mockery":"psychic","Eldritch Blast":"force",
+	"Tasha's Hideous Laughter":"psychic","Charm Person":"psychic","Crown of Madness":"psychic","Phantasmal Force":"psychic","Suggestion":"psychic",
+	"Calm Emotions":"psychic","Blindness/Deafness":"necrotic","Ray of Enfeeblement":"necrotic","Darkness":"necrotic","Cloud of Daggers":"slashing",
+	"Gust of Wind":"thunder","Thunderous Smite":"thunder","Searing Smite":"fire","Continual Flame":"fire","Wrathful Smite":"psychic","Melf's Acid Arrow":"acid",
+	"Tasha's Caustic Brew":"acid","Thorn Whip":"piercing","Catapult":"bludgeoning","Necrotic Shroud":"necrotic","Detect Evil and Good":"radiant"}
+const HEALS:=["Cure Wounds","Healing Word","Aid","Lesser Restoration","Prayer of Healing","Heroism"]
 const CAST_SPECS:={
 	"fire":{"dur":0.36,"f0":120,"f1":230,"tone":0.12,"noise":0.9,"lp":0.3,"atk":0.12,"dec":1.6,"crackle":45},
 	"lightning":{"dur":0.30,"f0":300,"f1":1500,"tone":0.5,"harm":0.7,"fm":0.5,"fm_rate":90,"noise":0.2,"hp":0.5,"atk":0.03,"dec":1.4,"trem":60,"trem_depth":0.5},

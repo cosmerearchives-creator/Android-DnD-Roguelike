@@ -10,11 +10,11 @@ func _fail(reason:String)->void:
     printerr("COMBINED_APPROVAL_FAIL ",reason)
     quit(1)
 func _run()->void:
-    var wizard:Dictionary={"origin_id":"unknown_gnome","subrace":"Forest Gnome","level":1,"spellbook":[],"prepared_spells":[],"cantrips":[]}
+    var wizard:Dictionary={"origin_id":"unknown_gnome","subrace":"Forest Gnome","level":1,"spellbook":[],"prepared_spells":[],"cantrips":[],"all_spells":true}
     var available:Array=CAST.available_spells("Wizard",wizard)
     for spell in SPELLS.cantrips("Wizard")+SPELLS.first_level("Wizard")+["Minor Illusion"]:
         if not available.has(spell):_fail("Auto-unlock omitted "+str(spell));return
-    var cleric:Array=CAST.available_spells("Cleric",{"level":1,"cantrips":[],"prepared_spells":[]})
+    var cleric:Array=CAST.available_spells("Cleric",{"level":1,"cantrips":[],"prepared_spells":[],"all_spells":true})
     for spell in SPELLS.cantrips("Cleric")+SPELLS.first_level("Cleric"):
         if not cleric.has(spell):_fail("Cleric auto-unlock omitted "+str(spell));return
     if not CAST.available_spells("Monk",{}).is_empty():_fail("Monk gained spell catalog");return
@@ -22,7 +22,7 @@ func _run()->void:
         _fail("Material or spell focus still required");return
     var attacks:Array[Dictionary]=CATALOG.build("Wizard",wizard,"mindcrystal_staff")
     for spell in available:
-        if not attacks.any(func(item:Dictionary)->bool:return str(item.get("id",""))==str(spell)):
+        if not attacks.any(func(item:Dictionary)->bool:return str(item.get("id","")).begins_with(str(spell))):
             _fail("Actions catalog omitted "+str(spell));return
     var poison:Dictionary=CATALOG.spell_row("Ray of Sickness")
     if poison.get("School")!="Necromancy" or poison.get("DamageType")!="poison" or str(poison.get("description","")).contains("Cast Ray of Sickness"):
@@ -40,16 +40,13 @@ func _run()->void:
     if rail==null or not is_equal_approx((rail.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a,0.80):
         _fail("Left progress backing missing");return
     selector._select(3)
-    for step in ["Race","Subrace","Class","Cantrips"]:
+    for step in ["Race","Subrace","Class","Features","Background","Abilities","Cantrips"]:
         selector._proceed()
         if selector.current_step!=step:_fail("Gnome steps invalid "+step);return
-    if selector.action_button.disabled or selector.cantrip_selection_count.text.contains("Choose"):
-        _fail("Mandatory cantrip selection still shown");return
+    if not selector.action_button.disabled:_fail("Cantrips must be chosen");return
+    selector._fill_picks()
     selector._proceed()
-    if selector.current_step!="Spells" or selector.action_button.disabled or selector.spell_selection_count.text.contains("Choose"):
-        _fail("Mandatory spell selection still shown");return
-    if selector.race_field_values["cantrips"].visible or selector.summary_chosen.visible:
-        _fail("Selected magic remains in summary");return
+    if selector.current_step!="Spells" or not selector.action_button.disabled:_fail("Spells must be chosen");return
     if selector.stage.get_node_or_null("OriginGrassClearing/OriginalGrassTextureGround")==null:
         _fail("Selector grass missing");return
     var ground=selector.stage.get_node("OriginGrassClearing/OriginalGrassTextureGround") as MeshInstance3D
@@ -68,5 +65,5 @@ func _run()->void:
     if absf(hub.workshop.scale.x-1.50)>0.001 or copy.loop_mode!=Animation.LOOP_LINEAR or copy.length<original.length+0.24:
         _fail("Workshop size or full authored smith swing not installed");return
     if smith.position.distance_to(Vector3(27.996,0,-8.646))>0.005:_fail("Smith placement not moved");return
-    print("COMBINED_CREATOR_HUB_PASS steps informational all_magic_unlocked grass_shared backing_80_percent smith_full_anim")
+    print("COMBINED_CREATOR_HUB_PASS steps spell_choices grass_shared backing_80_percent smith_full_anim")
     quit(0)

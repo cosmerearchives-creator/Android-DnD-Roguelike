@@ -12,6 +12,11 @@ const SHARED_GRASS=preload("res://shared_hub_grass_material.gd")
 const CLASS_CASTING=preload("res://class_spellcasting.gd")
 const ACTION_ART=preload("res://action_icon_registry.gd")
 const COMBAT_CATALOG=preload("res://combat_action_catalog.gd")
+const LOADOUT=preload("res://spell_loadout.gd")
+const ORIGIN_WEAPONS=preload("res://origin_weapons.gd")
+const CATALOG_STYLES={
+    "Unarmed Fighting":"Your unarmed strikes deal 1d6 + Strength, or 1d8 with both hands empty. A creature you are grappling takes 1d4 each round.",
+    "Defense":"+1 Armor Class while you wear armor."}
 const GNOME_CLASS_SKILLS=["Arcana","Investigation"]
 const ABILITIES=["STR","DEX","CON","INT","WIS","CHA"]
 const ABILITY_DEFAULT=[8,15,14,15,10,8]
@@ -57,6 +62,14 @@ var cantrip_grid:GridContainer
 var cantrip_card_buttons:Dictionary={}
 var chosen_wizard_cantrips:Array[String]=[]
 var chosen_wizard_spells:Array[String]=[]
+var chosen_prepared:Array[String]=[]
+## A Wizard fills the spellbook first ("book"), then prepares from it ("prepared").
+var spell_phase:String="prepared"
+var class_choice:String=""
+var fighting_style:String="Unarmed Fighting"
+var class_row:HBoxContainer
+var style_row:HBoxContainer
+var style_note:Label
 var spell_view:PanelContainer
 var spell_grid:GridContainer
 var spell_card_buttons:Dictionary={}
@@ -335,6 +348,9 @@ func _select(index:int) -> void:
     if changed:
         chosen_wizard_cantrips.clear()
         chosen_wizard_spells.clear()
+        chosen_prepared.clear()
+        class_choice=str(ORIGIN_WEAPONS.CLASSES[str(ROSTER[index]["id"])][0])
+        fighting_style="Unarmed Fighting"
         ability_scores.assign(_starting_scores())
     selected_origin=true
     initial_camera_view=false
@@ -355,7 +371,7 @@ func _select(index:int) -> void:
         "unknown_aasimar": description="Fallen Aasimar • Paladin\n\nFuture subclass: Oathbreaker at level 3.\n\nLevel 1: Divine Sense and Lay on Hands."
         "unknown_sea_elf_archer": description="Sea Elf • Rogue\n\nFuture subclass: Assassin at level 3.\n\nLeather armor and thieves' tools."
         "unknown_gnome": description="A mysterious Forest Gnome Wizard whose life of quiet study led to a significant discovery.\n\nHermit • Elvish • 5 GP."
-        "unknown_shifter": description="Longtooth Shifter  •  Monk  •  Hermit\n\nTamed The Beast Within  •  5 GP"
+        "unknown_shifter": description="Longtooth Shifter  •  Monk or Fighter  •  Hermit\n\nTamed The Beast Within  •  5 GP"
         "unknown_sea_elf": description="Sea Elf • Artificer\n\nFuture subclass: Artillerist at level 3.\n\nGuild Artisan • Scale mail and artisan tools."
     info_detail.text=description
     status.text="Review this character's level-one profile and adjust their ability scores here."
@@ -412,57 +428,151 @@ func _preview_aasimar_slash()->bool:
     status.text="Previewing original one-handed sword slash. Other details are not assigned."
     return true
 
+## The steps this character goes through. Spells come last because the number of
+## prepared spells depends on the ability scores.
+func _steps()->Array[String]:
+    var result:Array[String]=["Origin","Race","Subrace","Class","Features"]
+    if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:result.append("Background")
+    result.append("Abilities")
+    var limit:=LOADOUT.limits(_class_id(),_spell_record())
+    if int(limit.cantrips)>0:result.append("Cantrips")
+    if int(limit.prepared)>0:result.append("Spells")
+    return result
+
+func _class_id()->String:
+    var id:=str(ROSTER[selection]["id"])
+    return class_choice if ORIGIN_WEAPONS.class_open(id,class_choice) else str(ORIGIN_WEAPONS.CLASSES[id][0])
+
+func _is_last_step(step:String)->bool:
+    return _steps().back()==step and not (step=="Spells" and _class_id()=="Wizard" and spell_phase=="book")
+
+func _next_text(step:String)->String:
+    if _is_last_step(step):return "Save & Play"
+    if step=="Spells":return "Prepare Spells"
+    var steps:=_steps()
+    return "Proceed to "+str({"Features":"Features","Background":"Background","Abilities":"Ability Scores","Cantrips":"Cantrips","Spells":"Spellbook" if _class_id()=="Wizard" else "Spells"}.get(steps[steps.find(step)+1],steps[steps.find(step)+1]))
+
 func _proceed() -> void:
-    if current_step=="Origin":
-        _show_step("Race")
-        return
-    if current_step=="Race":
-        _show_step("Subrace")
-        return
-    if current_step=="Subrace":
-        _show_step("Class")
-        return
-    if current_step=="Class":
-        _show_step("Cantrips")
-        return
-    if current_step=="Cantrips":
-        _show_step("Spells")
+    if current_step=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome" and _points_remaining()!=0:return
+    if current_step in ["Cantrips","Spells"] and not _picks_complete():return
+    if _is_last_step(current_step):
+        _finish()
         return
     if current_step=="Spells":
-        _show_step("Features")
+        spell_phase="prepared"
+        _show_step("Spells")
         return
-    if current_step=="Features":
-        _show_step("Abilities" if ROSTER[selection].has("class") else "Background")
-        return
-    if current_step=="Background":
-        _show_step("Abilities")
-        return
-    if current_step=="Abilities":
-        if str(ROSTER[selection]["id"])=="unknown_shifter":
-            _save_predefined_shifter()
-        elif ROSTER[selection].has("class"):
-            _save_roster_origin()
-        elif str(ROSTER[selection]["id"])=="unknown_gnome" and _points_remaining()==0:
-            _save_predefined_gnome()
-        return
-    var entry:Dictionary=ROSTER[selection]
-    if str(entry["id"]) in ["unknown_tiefling","unknown_sea_elf_archer"]:
-        status.text="This character is a preview placeholder. No incomplete save was created."
+    var steps:=_steps()
+    var next:String=steps[steps.find(current_step)+1]
+    if next=="Spells":spell_phase="book" if _class_id()=="Wizard" else "prepared"
+    _show_step(next)
+
+func _finish()->void:
+    if str(ROSTER[selection]["id"])=="unknown_shifter":
+        _save_predefined_shifter()
+    elif ROSTER[selection].has("class"):
+        _save_roster_origin()
     else:
-        status.text=str(entry["name"])+" selected for the local UI prototype. Character-specific gameplay is not connected yet."
-        print("ORIGIN_PROCEED_PREVIEW_ONLY ",entry["id"])
+        _save_predefined_gnome()
+
+# ---- Spell choices (2014 limits from spell_loadout.gd) ----
+func _spell_record()->Dictionary:
+    var profile:=_selected_origin_profile()
+    var scores:Dictionary={}
+    for i in ABILITIES.size():scores[ABILITIES[i]]=_final_ability(i)
+    profile["scores"]=scores
+    profile["spell_picks"]={"cantrips":chosen_wizard_cantrips,"book":chosen_wizard_spells,"prepared":chosen_prepared}
+    return profile
+
+func _pick_key()->String:
+    return "cantrips" if current_step=="Cantrips" else spell_phase
+
+func _pick_list()->Array[String]:
+    match _pick_key():
+        "cantrips":return chosen_wizard_cantrips
+        "book":return chosen_wizard_spells
+    return chosen_prepared
+
+func _pick_pool()->Array:
+    if _pick_key()=="cantrips":return LOADOUT.cantrip_pool(_class_id(),_spell_record())
+    if _class_id()=="Wizard" and spell_phase=="prepared":return chosen_wizard_spells.duplicate()
+    return LOADOUT.spell_pool(_class_id(),_spell_record())
+
+func _pick_limit()->int:
+    return mini(int(LOADOUT.limits(_class_id(),_spell_record())[_pick_key()]),_pick_pool().size())
+
+## Spells the race or subclass gives for free; shown lit, never counted.
+func _free_spells()->Array:
+    return LOADOUT.granted(_class_id(),_spell_record()).filter(func(name):return _is_origin_cantrip(str(name))==(current_step=="Cantrips")) if _pick_key()!="book" else []
+
+func _picks_complete()->bool:
+    return _pick_list().size()==_pick_limit()
+
+func _trim_picks()->void:
+    var pool:=_pick_pool()
+    var kept:Array=_pick_list().filter(func(name):return name in pool).slice(0,_pick_limit())
+    _pick_list().assign(kept)
+
+func _toggle_pick(name:String)->void:
+    _show_spell_information(name)
+    var picks:=_pick_list()
+    if name in picks:
+        picks.erase(name)
+        if _pick_key()=="book":chosen_prepared.erase(name)
+    elif name in _pick_pool() and picks.size()<_pick_limit():picks.append(name)
+    _refresh_picks()
+
+func _fill_picks()->void:
+    var filled:Dictionary=LOADOUT.resolve(_class_id(),_spell_record())
+    _pick_list().assign(filled[_pick_key()])
+    _refresh_picks()
+
+func _refresh_picks()->void:
+    var cards:=cantrip_card_buttons if current_step=="Cantrips" else spell_card_buttons
+    var free:=_free_spells()
+    for name in cards:
+        var button:Button=cards[name]
+        var lit:bool=name in _pick_list() or name in free
+        var style:=_cantrip_tile_style(lit)
+        style.set_border_width_all(3 if lit else 1)
+        style.border_color=Color("#7fc3a2") if name in free else Color("#F2D391") if lit else Color("#6d5946")
+        button.add_theme_stylebox_override("normal",style)
+        button.tooltip_text=str(name)+(" • always known" if name in free else " • chosen" if lit else " • click to choose")
+    var label:=cantrip_selection_count if current_step=="Cantrips" else spell_selection_count
+    var what:String={"cantrips":"cantrips","book":"spells for your spellbook","prepared":"spells to prepare"}[_pick_key()]
+    label.text="Choose %s: %d / %d%s" % [what,_pick_list().size(),_pick_limit(),"" if free.is_empty() else "   (green: always ready)"]
+    action_button.text=_next_text(current_step) if _picks_complete() else "Choose %d more" % (_pick_limit()-_pick_list().size())
+    action_button.disabled=not _picks_complete()
+    (race_navigation_nodes["Cantrips"]["detail"] as Label).text="%d chosen" % chosen_wizard_cantrips.size()
+    (race_navigation_nodes["Spells"]["detail"] as Label).text="%d prepared" % chosen_prepared.size()
+
+func _add_fill_button(column:VBoxContainer)->void:
+    var fill:=_button("Fill the rest for me")
+    fill.name="FillPicks"
+    fill.custom_minimum_size.y=30
+    fill.add_theme_font_size_override("font_size",14)
+    fill.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+    fill.pressed.connect(_fill_picks)
+    column.add_child(fill)
+
+func _write_spell_picks(save:ConfigFile)->void:
+    save.set_value("hero","spell_rules","2014")
+    save.set_value("hero","cantrips",chosen_wizard_cantrips.duplicate())
+    save.set_value("hero","spellbook",chosen_wizard_spells.duplicate())
+    save.set_value("hero","prepared_spells",chosen_prepared.duplicate())
 
 # Bridge the new origin selection to the existing, verified save-capable creator.
 # The origin scene itself must not create an incomplete hero.cfg.
 func _save_predefined_shifter()->void:
-    var record=SHIFTER.profile(ability_scores)
+    var record=SHIFTER.profile(ability_scores,_class_id())
     if record.is_empty():
         status.text="Invalid Shifter ability values."
         return
     var save:=ConfigFile.new()
-    if not SHIFTER.write(save,ability_scores):
+    if not SHIFTER.write(save,ability_scores,_class_id(),fighting_style):
         status.text="Could not prepare Unknown Shifter."
         return
+    save.set_value("hero","spell_rules","2014")
     save.set_value("hero","generation","shifter-%d-%d" % [Time.get_unix_time_from_system(),rng.randi()])
     _save_origin_and_enter_hub(save,SHIFTER.ID)
 
@@ -472,8 +582,6 @@ func _save_predefined_gnome()->void:
     if str(ROSTER[selection]["id"])!="unknown_gnome" or _points_remaining()!=0:
         status.text="Complete the Gnome's ability scores before saving."
         return
-    # All Wizard spells/cantrips are automatically unlocked. No choices
-    # are needed to create a character; old saved lists are migration-only.
     var cfg:=ConfigFile.new()
     cfg.set_value("hero","generation","gnome-%d-%d" % [Time.get_unix_time_from_system(),rng.randi()])
     cfg.set_value("hero","origin_id","unknown_gnome")
@@ -497,9 +605,7 @@ func _save_predefined_gnome()->void:
     cfg.set_value("hero","rolled_scores",ability_scores.duplicate())
     cfg.set_value("hero","assigned_scores",ability_scores.duplicate())
     cfg.set_value("hero","racial_choices",{"skills":[],"tools":[],"weapons":[],"abilities":[],"languages":[]})
-    cfg.set_value("hero","cantrips",LEVEL_ONE_SPELLS.cantrips("Wizard"))
-    cfg.set_value("hero","spellbook",LEVEL_ONE_SPELLS.first_level("Wizard"))
-    cfg.set_value("hero","prepared_spells",[])
+    _write_spell_picks(cfg)
     var readback:Dictionary=CHARACTER_PROFILE.read(cfg)
     if not bool(readback.get("complete",false)) or not CHARACTER_PROFILE.class_choice_valid(readback):
         status.text="Unable to validate Gnome Wizard choices."
@@ -598,6 +704,7 @@ func _save_roster_origin()->void:
     save.set_value("hero","assigned_scores",ability_scores.duplicate())
     save.set_value("hero","racial_choices",{"skills":[],"tools":[],"weapons":[],"abilities":[],"languages":[]})
     save.set_value("hero","starting_equipment",_roster_equipment(defaults))
+    _write_spell_picks(save)
     var record:=CHARACTER_PROFILE.read(save)
     if not record.complete or not CHARACTER_PROFILE.class_choice_valid(record) or not CHARACTER_PROFILE.expertise_valid(record):
         status.text="Unable to validate this origin."
@@ -639,7 +746,7 @@ func _build_navigation() -> void:
     left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     left_rail.position=Vector2(12,82)
     left_rail.size=Vector2(152,464)
-    var steps:=["Origin","Race","Subrace","Class","Cantrips","Spells","Features","Background","Abilities"]
+    var steps:=["Origin","Race","Subrace","Class","Features","Background","Abilities","Cantrips","Spells"]
     for step in steps:
         var line:=HBoxContainer.new()
         line.add_theme_constant_override("separation",5)
@@ -972,7 +1079,7 @@ func _show_step(next:String)->void:
             action_button.disabled=false
         elif next=="Class":
             _show_wizard_class()
-            action_button.text="Proceed to Cantrips"
+            action_button.text=_next_text("Class")
             action_button.disabled=false
         elif next=="Cantrips":
             _refresh_cantrip_selection()
@@ -995,11 +1102,13 @@ func _show_step(next:String)->void:
     if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:
         _refresh_ability_summary()
         if not shifter:_refresh_chosen_summary()
+    var plan:=_steps()
     for step in race_navigation_nodes.keys():
         var state:Dictionary=race_navigation_nodes[step]
         var circle:Label=state["circle"]
         var detail:Label=state["detail"]
-        circle.text="✓" if step=="Origin" else ("●" if step==next else "◯")
+        circle.text="●" if step==next else "–" if step not in plan and step!="Background" else "✓" if plan.find(step)<plan.find(next) else "◯"
+        (state["line"] as Control).modulate.a=1.0 if step in plan or step=="Background" else 0.45
         if step=="Origin":
             detail.text=str(ROSTER[selection]["name"])
         elif step=="Race":
@@ -1007,17 +1116,17 @@ func _show_step(next:String)->void:
         elif step=="Subrace":
             detail.text="Longtooth" if shifter else str(ROSTER[selection].get("subrace","Forest Gnome"))
         elif step=="Class":
-            detail.text="Monk" if shifter else str(ROSTER[selection].get("class","Wizard"))
+            detail.text=_class_id()
         elif step=="Cantrips":
-            detail.text="All available"
+            detail.text="None at level 1" if step not in plan else "%d chosen" % chosen_wizard_cantrips.size()
         elif step=="Spells":
-            detail.text="View spells"
+            detail.text="None at level 1" if step not in plan else "%d prepared" % chosen_prepared.size()
         elif step=="Features":
             detail.text="Class and race"
         elif step=="Background":
-            detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else "Not configured"
+            detail.text="Hermit • 5 GP" if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"] else str(_roster_defaults().get_value("origin","background","")).replace("Unselected","None")
         elif step=="Abilities":
-            detail.text="Adjustable default scores" if shifter else "27-point buy" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Not configured"
+            detail.text="Adjustable default scores" if shifter else "27-point buy" if str(ROSTER[selection]["id"])=="unknown_gnome" else "Adjustable scores"
         else:
             detail.text="Not configured"
 func _refresh_race_data()->void:
@@ -1250,6 +1359,11 @@ func _create_wizard_class_view()->void:
     wizard_class_label=_label("Wizard",30,GOLD)
     wizard_class_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     columns.add_child(wizard_class_label)
+    class_row=HBoxContainer.new()
+    class_row.name="ClassChoices"
+    class_row.alignment=BoxContainer.ALIGNMENT_CENTER
+    class_row.add_theme_constant_override("separation",8)
+    columns.add_child(class_row)
     class_description=RichTextLabel.new()
     var description:=class_description
     description.name="WizardDescription"
@@ -1271,6 +1385,15 @@ func _create_wizard_class_view()->void:
     wizard_class_features.add_theme_font_size_override("normal_font_size",15)
     wizard_class_features.add_theme_color_override("default_color",WHITE)
     columns.add_child(wizard_class_features)
+    style_row=HBoxContainer.new()
+    style_row.name="FightingStyles"
+    style_row.alignment=BoxContainer.ALIGNMENT_CENTER
+    style_row.add_theme_constant_override("separation",8)
+    columns.add_child(style_row)
+    style_note=_label("",13,DIM)
+    style_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    style_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    columns.add_child(style_note)
     var skill_title:=_label("Class Skills",23,GOLD)
     skill_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     columns.add_child(skill_title)
@@ -1283,13 +1406,64 @@ func _create_wizard_class_view()->void:
     class_skill_note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     class_skill_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     columns.add_child(class_skill_note)
+func _choice_button(text:String,picked:bool,open:bool)->Button:
+    var button:=_button(text)
+    button.custom_minimum_size=Vector2(120,34)
+    button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size",15)
+    button.add_theme_stylebox_override("normal",_cantrip_tile_style(picked))
+    button.disabled=not open
+    return button
+
+func _fill_choice_rows()->void:
+    for row in [class_row,style_row]:
+        for child in row.get_children():
+            row.remove_child(child)
+            child.queue_free()
+    var id:=str(ROSTER[selection]["id"])
+    for class_id in ORIGIN_WEAPONS.CLASSES[id]:
+        var button:=_choice_button(str(class_id) if class_id!="" else "Coming soon",class_id==_class_id(),class_id!="")
+        button.name="Class_"+(str(class_id) if class_id!="" else "Later")
+        if class_id!="":button.pressed.connect(_choose_class.bind(str(class_id)))
+        class_row.add_child(button)
+    var fighter:=_class_id()=="Fighter"
+    style_row.visible=fighter
+    style_note.visible=fighter
+    if not fighter:return
+    for style in CATALOG_STYLES:
+        var button:=_choice_button(str(style),style==fighting_style,true)
+        button.name="Style_"+str(style).replace(" ","_")
+        button.pressed.connect(func():
+            fighting_style=str(style)
+            _fill_choice_rows())
+        style_row.add_child(button)
+    style_note.text=str(CATALOG_STYLES[fighting_style])
+
+func _choose_class(class_id:String)->void:
+    if class_id==class_choice or not ORIGIN_WEAPONS.class_open(str(ROSTER[selection]["id"]),class_id):return
+    class_choice=class_id
+    chosen_wizard_cantrips.clear()
+    chosen_wizard_spells.clear()
+    chosen_prepared.clear()
+    _show_step("Class")
+
 func _show_wizard_class()->void:
     var origin:Dictionary=ROSTER[selection]
+    _fill_choice_rows()
     var is_gnome:bool=str(origin["id"])=="unknown_gnome"
-    class_skill_note.text="Preselected for "+str(origin["name"])
+    class_skill_note.text="Skills and weapon type belong to %s\nWeapon type: %s" % [str(origin["name"]),ORIGIN_WEAPONS.weapon_type(str(origin["id"]))]
     if str(ROSTER[selection]["id"])=="unknown_shifter":
         wizard_class_view.visible=true
-        wizard_class_label.text="Monk"
+        wizard_class_label.text=_class_id()
+        if _class_id()=="Fighter":
+            class_description.text="Fighters master combat itself: tougher than a Monk, trained in every armor, and ready to push past their limits."
+            wizard_class_features.text="Hit Die: d10\nSaves: Strength, Constitution\nSecond Wind: heal 1d10 + level as a bonus action\nTamed The Beast Within\nFighting Style: choose one"
+            wizard_skill_summary.text="Insight  •  Religion"
+            (race_field_values["title"] as Label).text="Fighter"
+            (race_field_values["summary_subtitle"] as Label).text="Class"
+            _refresh_shifter_proficiencies()
+            _refresh_ability_summary()
+            return
         class_description.text="Monks hone body and mind through disciplined training, fighting with unarmed strikes or monk weapons."
         wizard_class_features.text="Hit Die: d8\nSaves: Strength, Dexterity\nUnarmored Defense: 10 + DEX + WIS\nMartial Arts: 1d4 bludgeoning, bonus strike\nTamed The Beast Within"
         wizard_skill_summary.text="Insight  •  Religion"
@@ -1324,7 +1498,7 @@ func _show_wizard_class()->void:
         return
     wizard_class_view.visible=true
     wizard_class_label.text="Wizard"
-    class_description.text="Wizards study arcane magic through research and practice, unlocking an expanding repertoire of spells."
+    class_description.text="Wizards study arcane magic through research and practice, filling a spellbook and preparing a few spells from it."
     wizard_class_features.text="Hit Die: d6\nSaves: Intelligence, Wisdom\nSpellcasting: Intelligence\nArcane Recovery: restores magic after a short rest"
     wizard_skill_summary.text="Arcana  •  Investigation"
     (race_field_values["title"] as Label).text="Wizard"
@@ -1363,7 +1537,7 @@ func _create_cantrip_selection_view()->void:
     var heading:=_label("Cantrips",24,WHITE)
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    cantrip_selection_count=_label("Automatically available",14,GOLD)
+    cantrip_selection_count=_label("",14,GOLD)
     cantrip_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(cantrip_selection_count)
     column.add_child(HSeparator.new())
@@ -1379,6 +1553,7 @@ func _create_cantrip_selection_view()->void:
     cantrip_grid.add_theme_constant_override("v_separation",9)
     scroll.add_child(cantrip_grid)
     _attach_reference_caption(column,scroll,cantrip_grid)
+    _add_fill_button(column)
 func _cantrip_tile_style(selected:bool)->StyleBoxFlat:
     var panel:=_frame()
     panel.bg_color=Color("#273B43") if selected else Color("#101519")
@@ -1456,7 +1631,7 @@ func _show_inline_reference(page:PanelContainer,title:String,description:String,
     _fit_reference_panel.call_deferred(page)
 
 func _toggle_wizard_cantrip(name:String)->void:
-    if current_step=="Cantrips":_show_spell_information(name)
+    if current_step=="Cantrips":_toggle_pick(name)
 
 func _selected_origin_profile()->Dictionary:
     var entry:Dictionary=ROSTER[selection]
@@ -1465,11 +1640,11 @@ func _selected_origin_profile()->Dictionary:
         return {"class":entry["class"],"race":configuration.get_value("origin","race",""),
             "subrace":entry["subrace"],"subclass":entry["subclass"],"origin_id":entry["id"],"level":1}
     var gnome:=str(entry["id"])=="unknown_gnome"
-    return {"class":"Wizard" if gnome else "Monk","race":entry["race"],
+    return {"class":_class_id(),"race":entry["race"],
         "subrace":"Forest Gnome" if gnome else "Longtooth","origin_id":entry["id"],"level":1}
 
 func _is_origin_cantrip(name:String)->bool:
-    return bool(LEVEL_ONE_SPELLS.detail(name).get("cantrip",false)) or name in ["Minor Illusion","Mage Hand","Mending"]
+    return bool(LEVEL_ONE_SPELLS.detail(name).get("cantrip",false)) or name in ["Minor Illusion"]
 
 const REFERENCE_TILE:=Vector2(36,36)
 
@@ -1554,13 +1729,14 @@ func _fill_reference_grid(grid:GridContainer,cards:Dictionary,names:Array,featur
         button.mouse_entered.connect(func():caption.text=name)
         button.focus_entered.connect(func():caption.text=name)
         if features:button.pressed.connect(_show_origin_feature.bind(name,feature_page))
-        else:button.pressed.connect(_show_spell_information.bind(name))
+        else:button.pressed.connect(_toggle_pick.bind(name))
         cards[name]=button
     _fit_reference_panel.call_deferred(page)
 
 const ORIGIN_FEATURES={
     "Wizard":["Spellcasting","Arcane Recovery","Mindcrystal Staff"],
     "Monk":["Martial Arts","Unarmored Defense","Shifting","Longtooth Bite"],
+    "Fighter":["Fighting Style","Second Wind","Shifting","Longtooth Bite"],
     "Cleric":["Spellcasting","Warding Flare","Infernal Legacy"],
     "Paladin":["Divine Sense","Lay on Hands","Healing Hands","Light Bearer"],
     "Rogue":["Expertise","Sneak Attack","Thieves' Cant"],
@@ -1570,6 +1746,8 @@ const FEATURE_INFO={
     "Arcane Recovery":"Recover magical power after an eligible short rest.",
     "Martial Arts":"Use Dexterity for eligible monk weapons and unarmed strikes, and follow up with a bonus strike.",
     "Unarmored Defense":"Add Dexterity and Wisdom to Armor Class while unarmored and without a shield.",
+    "Fighting Style":"A style of fighting you chose for this character.",
+    "Second Wind":"Once per rest, heal 1d10 + your level as a bonus action.",
     "Shifting":"Take on a bestial form and gain temporary hit points.",
     "Longtooth Bite":"Use a bonus action to bite while shifted.",
     "Warding Flare":"Use your reaction to impose disadvantage before an eligible attack.",
@@ -1582,7 +1760,7 @@ const FEATURE_INFO={
     "Thieves' Cant":"Recognize a secret vocabulary and signs used by rogues.",
     "Magical Tinkering":"Give an equipped item a persistent light with bright and dim ranges.",
     "Mindcrystal Staff":"The Forest Gnome's original quarterstaff.",
-    "Spellcasting":"Eligible spells and cantrips unlock automatically for your origin.",
+    "Spellcasting":"You choose which cantrips and spells you know. Your race and subclass add some for free.",
     "Fey Ancestry":"Advantage on saving throws against being charmed. Magic cannot put you to sleep.",
     "Trance":"You rest by entering a deep meditation.",
     "Keen Senses":"You have proficiency in Perception.",
@@ -1595,9 +1773,9 @@ const FEATURE_INFO={
     "Dexterity +1":"Your Dexterity score increases by 1.",
     "Constitution +1":"Your Constitution score increases by 1.",
     "Celestial Resistance":"You have resistance to necrotic and radiant damage.",
-    "Necrotic Shroud":"Your Fallen Aasimar transformation unlocks at level 3.",
+    "Necrotic Shroud":"From level 3, once per long rest: creatures within 10 feet may flee in fear, and for a minute one hit each round deals extra necrotic damage equal to your level.",
     "Hellish Resistance":"You have resistance to fire damage.",
-    "Infernal Legacy":"Your Tiefling origin grants the Thaumaturgy cantrip at level 1.",
+    "Infernal Legacy":"You know the Thaumaturgy cantrip. From level 3 you can cast Hellish Rebuke once per long rest.",
     "Intimidation":"You have proficiency in Intimidation."
 }
 
@@ -1618,6 +1796,7 @@ func _feature_icon(name:String)->Texture2D:
 
 func _show_origin_feature(name:String,page:PanelContainer=null)->void:
     var description:=str(FEATURE_INFO.get(name,_trait_description(name.to_lower().replace(" ","_"))))
+    if name=="Fighting Style":description=fighting_style+": "+str(CATALOG_STYLES[fighting_style])
     if name=="Movement Speed":
         var origin:=_selected_origin_profile()
         var racial:=RACIAL_RULES.profile(origin["race"],origin["subrace"])
@@ -1626,13 +1805,11 @@ func _show_origin_feature(name:String,page:PanelContainer=null)->void:
 
 func _refresh_cantrip_selection()->void:
     var profile:=_selected_origin_profile()
-    var names:=CLASS_CASTING.available_spells(profile["class"],profile).filter(_is_origin_cantrip)
-    _fill_reference_grid(cantrip_grid,cantrip_card_buttons,names)
-    cantrip_selection_count.text="No cantrips at level 1" if names.is_empty() else "Automatically available"
+    _trim_picks()
+    _fill_reference_grid(cantrip_grid,cantrip_card_buttons,_free_spells()+_pick_pool())
     (race_field_values["title"] as Label).text=str(profile["class"])
     (race_field_values["summary_subtitle"] as Label).text="Cantrips"
-    action_button.text="Proceed to Spells"
-    action_button.disabled=false
+    _refresh_picks()
 
 func _create_spell_selection_view()->void:
     spell_view=PanelContainer.new()
@@ -1656,7 +1833,7 @@ func _create_spell_selection_view()->void:
     heading.name="ReferencePageTitle"
     heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(heading)
-    spell_selection_count=_label("Automatically available",14,GOLD)
+    spell_selection_count=_label("",14,GOLD)
     spell_selection_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     column.add_child(spell_selection_count)
     var note:=_label("Click a spell to read about it.",15,DIM)
@@ -1678,8 +1855,9 @@ func _create_spell_selection_view()->void:
     spell_grid.add_theme_constant_override("v_separation",9)
     scroll.add_child(spell_grid)
     _attach_reference_caption(column,scroll,spell_grid)
+    _add_fill_button(column)
 func _toggle_wizard_spell(name:String)->void:
-    if current_step=="Spells":_show_spell_information(name)
+    if current_step=="Spells":_toggle_pick(name)
 
 func _refresh_spell_selection()->void:
     var profile:=_selected_origin_profile()
@@ -1692,31 +1870,33 @@ func _refresh_spell_selection()->void:
             var label:=_titleize_trait(str(trait_id))
             if label not in names:names.append(label)
     else:
-        names=CLASS_CASTING.available_spells(profile["class"],profile).filter(func(name):return not _is_origin_cantrip(str(name)))
+        _trim_picks()
+        names=_free_spells()+_pick_pool()
     _fill_reference_grid(spell_grid,spell_card_buttons,names,features)
-    (spell_view.find_child("ReferencePageTitle",true,false) as Label).text=current_step
+    (spell_view.find_child("ReferencePageTitle",true,false) as Label).text=current_step if features else "Spellbook" if spell_phase=="book" else "Prepared Spells"
+    (spell_view.find_child("FillPicks",true,false) as Button).visible=not features
     (spell_view.find_child("ReferencePageNote",true,false) as Label).text="Click a feature to read about it." if features else "Click a spell to read about it."
-    spell_selection_count.text="Class and racial abilities" if features else "No leveled spells at level 1" if names.is_empty() else "Automatically available"
+    spell_selection_count.text="Class and racial abilities"
     (race_field_values["title"] as Label).text=str(profile["class"])
     (race_field_values["summary_subtitle"] as Label).text=current_step
-    action_button.text=("Adjust Ability Scores" if ROSTER[selection].has("class") else "Proceed to Background") if features else "Proceed to Features"
+    action_button.text=_next_text("Features")
     action_button.disabled=false
+    if not features:_refresh_picks()
 
 func _refresh_chosen_summary()->void:
-    # There is no prepared/selected magic. The catalog provides everything
-    # by current class, race and level, so keep the summary region hidden.
     if is_instance_valid(summary_chosen):summary_chosen.text=""
 
 func _go_back()->void:
-    var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
-    var history:Dictionary={"Race":"Origin","Subrace":"Race","Class":"Subrace",
-        "Cantrips":"Class","Spells":"Cantrips","Features":"Spells","Background":"Features","Abilities":"Features" if ROSTER[selection].has("class") else "Background"}
-    if history.has(current_step):
-        _show_step(str(history[current_step]))
-
+    if current_step=="Spells" and _class_id()=="Wizard" and spell_phase=="prepared":
+        spell_phase="book"
+        _show_step("Spells")
+        return
+    var steps:=_steps()
+    var at:=steps.find(current_step)
+    if at>0:_show_step(steps[at-1])
 
 func _refresh_shifter_proficiencies()->void:
-    (race_field_values["proficiencies"] as RichTextLabel).text="Weapons - Simple weapons, shortswords\nArmour - None\nSkills - Insight, Religion, Intimidation, Medicine, Survival\nTools - Woodcarver's Tools, Herbalism Kit\nLanguages - Common, Sylvan"
+    (race_field_values["proficiencies"] as RichTextLabel).text=("Weapons - Simple and martial weapons\nArmour - All armour, shields" if _class_id()=="Fighter" else "Weapons - Simple weapons, shortswords\nArmour - None")+"\nSkills - Insight, Religion, Intimidation, Medicine, Survival\nTools - Woodcarver's Tools, Herbalism Kit\nLanguages - Common, Sylvan"
     (race_field_values["starting_equipment"] as Label).text="No equipment  •  5 GP"
 
 func _refresh_gnome_proficiencies()->void:
@@ -1747,7 +1927,7 @@ func _refresh_ability_summary()->void:
         var defaults:=_roster_defaults()
         var class_id:=str(ROSTER[selection]["class"])
         var background:=str(defaults.get_value("origin","background",""))
-        (race_field_values["identity"] as Label).text=" • ".join([str(ROSTER[selection]["subrace"]),class_id,background])
+        (race_field_values["identity"] as Label).text=" • ".join([str(ROSTER[selection]["subrace"]),class_id]+([background] if background not in ["","Unselected"] else []))
         for i in ABILITIES.size():
             (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
         (race_field_values["attack"] as Label).text="%+d" % (2+_ability_modifier(_final_ability(0)))
@@ -1759,10 +1939,11 @@ func _refresh_ability_summary()->void:
     var shifter:=str(ROSTER[selection]["id"])=="unknown_shifter"
     for i in ABILITIES.size():
         (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
-    (race_field_values["attack"] as Label).text="+%d" % (2+maxi(_ability_modifier(_final_ability(0)),_ability_modifier(_final_ability(1)))) if shifter else "+%d" % (2+_ability_modifier(_final_ability(3)))
-    (race_field_values["health"] as Label).text=str((8 if shifter else 6)+_ability_modifier(_final_ability(2)))
+    (race_field_values["attack"] as Label).text="+%d" % (2+(_ability_modifier(_final_ability(0)) if _class_id()=="Fighter" else maxi(_ability_modifier(_final_ability(0)),_ability_modifier(_final_ability(1))))) if shifter else "+%d" % (2+_ability_modifier(_final_ability(3)))
+    (race_field_values["health"] as Label).text=str((10 if _class_id()=="Fighter" else 8 if shifter else 6)+_ability_modifier(_final_ability(2)))
+    if not shifter:(race_field_values["identity"] as Label).text="Forest Gnome • Wizard • Hermit"
     if shifter:
-        (race_field_values["identity"] as Label).text="Longtooth Shifter • Monk • Hermit"
+        (race_field_values["identity"] as Label).text="Longtooth Shifter • %s • Hermit" % _class_id()
         (race_field_values["cantrips"] as Label).text="None"
 func _create_background_view()->void:
     background_view=PanelContainer.new()
@@ -1800,7 +1981,7 @@ func _show_background()->void:
     (race_field_values["title"] as Label).text="Hermit"
     (race_field_values["summary_subtitle"] as Label).text="Background"
     if str(ROSTER[selection]["id"])=="unknown_gnome":_refresh_chosen_summary()
-    action_button.text="Proceed to Abilities"
+    action_button.text=_next_text("Background")
     action_button.disabled=false
 func _create_abilities_view()->void:
     abilities_view=PanelContainer.new()
@@ -1887,11 +2068,11 @@ func _refresh_abilities()->void:
         (row["more"] as Button).disabled=ability_scores[i]>=(18 if adjustable else 15) or not adjustable and _points_remaining()<(int(POINT_COSTS.get(ability_scores[i]+1,99))-int(POINT_COSTS[ability_scores[i]]))
     _refresh_ability_summary()
     action_button.disabled=not adjustable and _points_remaining()!=0
-    action_button.text="Save & Play" if ROSTER[selection].has("class") else "Save & Play Shifter" if shifter else "Save & Play Gnome" if _points_remaining()==0 else "Allocate Remaining Points"
+    action_button.text=_next_text("Abilities") if not action_button.disabled else "Allocate Remaining Points"
 func _show_abilities()->void:
     if str(ROSTER[selection]["id"])=="unknown_shifter":_refresh_shifter_proficiencies()
     elif not ROSTER[selection].has("class"):_refresh_gnome_proficiencies()
-    (race_field_values["title"] as Label).text=str(ROSTER[selection].get("class","Monk" if str(ROSTER[selection]["id"])=="unknown_shifter" else "Wizard"))
+    (race_field_values["title"] as Label).text=_class_id()
     (race_field_values["summary_subtitle"] as Label).text="Ability Scores"
     _refresh_abilities()
 

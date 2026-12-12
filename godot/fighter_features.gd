@@ -6,8 +6,30 @@ const DICE:="superiority_dice"
 const ARCHETYPES:=[
 	["Champion","Improved Critical: weapon attacks score a critical hit on a natural 19 or 20."],
 	["Battle Master","Four d8 superiority dice (short rest) fuel maneuvers: Trip Attack, Menacing Attack, Pushing Attack, Precision Attack and Parry."],
-	["Eldritch Knight","Spellcasting with Intelligence: two mana, the Fire Bolt and Shocking Grasp cantrips, and Shield, Magic Missile, Burning Hands, Thunderwave and Mage Armor."]]
+	["Eldritch Knight","Spellcasting with Intelligence: two mana, two Wizard cantrips and three 1st-level Wizard spells of your choice. At least two must be abjuration or evocation."]]
 const MANEUVERS:=["Trip Attack","Menacing Attack","Pushing Attack","Precision Attack"]
+
+## An unarmed strike is 1 + Strength (2014 PHB). The Unarmed Fighting style (Tasha's)
+## makes it 1d6, or 1d8 with no weapon or shield in either hand.
+static func unarmed(game:Node,free_hands:bool)->Dictionary:
+	var might:int=game.CORE.modifier(game.CHAR_PROFILE.score(game.player_character,"STR"))
+	var style:bool=game._fighter_style()==UNARMED
+	return {"attack_bonus":game.CORE.proficiency_bonus(level(game))+might,"damage_dice":1 if style else 0,"damage_sides":(8 if free_hands else 6) if style else 1,
+		"damage_bonus":might+(0 if style else 1),"attack_type":"bludgeoning","melee":true,"reach_ft":5,"unarmed":true}
+
+const UNARMED:="Unarmed Fighting"
+## Unarmed Fighting: a creature you are grappling takes 1d4 at the start of each of your turns.
+static func tick(game:Node,delta:float)->void:
+	if game._fighter_style()!=UNARMED or not is_instance_valid(game.player_grappled_enemy):
+		if game.has_meta("crush_left"):game.remove_meta("crush_left")
+		return
+	var left:float=float(game.get_meta("crush_left",6.0))-delta
+	if left<=0.0:
+		left=6.0
+		if game.enemies.target_is_alive(game.player_grappled_enemy):
+			var result:Dictionary=game.enemies.damage_target(game.player_grappled_enemy,{"damage_dice":1,"damage_sides":4,"damage_bonus":0,"attack_type":"bludgeoning","automatic_hit":true,"melee":true})
+			game._show_combat_notice("Crushing grip: %d damage" % int(result.get("damage",0)))
+	game.set_meta("crush_left",left)
 
 static func archetype(game:Node)->String:
 	if game._hero_class!="Fighter" or int(game.player_character.get("level",1))<3:return ""
@@ -76,7 +98,7 @@ static func use(game:Node,id:String)->void:
 
 ## Before a player strike: Improved Critical, Precision Attack and armed maneuvers.
 static func modify_strike(game:Node,strike:Dictionary)->void:
-	if game._hero_class!="Fighter" or strike.has("saving_throw") or str(strike.get("weapon",""))=="":return
+	if game._hero_class!="Fighter" or strike.has("saving_throw") or (str(strike.get("weapon",""))=="" and not bool(strike.get("unarmed",false))):return
 	var kind:=archetype(game)
 	if kind=="Champion":strike["crit_on"]=19
 	if kind!="Battle Master" or not game.has_meta("maneuver"):return

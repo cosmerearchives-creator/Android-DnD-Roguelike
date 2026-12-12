@@ -82,6 +82,25 @@ static func apply(game:Node)->void:
 	var owner:String=game._combat_owner_key()
 	game.player_character["level"]=level_for(xp(owner)) if is_mission(game) else best_level(owner)
 	preload("res://subclass_choice.gd").apply(game)
+	preload("res://spell_loadout.gd").apply(game)
+
+## Limited-use class features for the character's current level and subclass.
+static func register_features(game:Node)->void:
+	var level:int=int(game.player_character.get("level",1))
+	var way:String=str(game.player_character.get("subclass",""))
+	preload("res://wizard_school.gd").register(game.rest_state,level,way if game._hero_class=="Wizard" else "")
+	preload("res://fighter_features.gd").register(game.rest_state,game._hero_class,level,way)
+	preload("res://paladin_oath.gd").register(game.rest_state,game._hero_class,level)
+	preload("res://artificer_features.gd").register(game.rest_state,game._hero_class,level,way)
+	if game._is_player_fighter():REST.register_resource(game.rest_state,game.SECOND_WIND_RESOURCE,1,"short")
+	if bool(game.player_character.get("complete",false)):
+		game.CLASS_CASTING.register_resources(game._hero_class,game.player_character.get("scores",{}),game.rest_state,game.player_character)
+
+static func register_shifting(game:Node)->void:
+	var id:String=game.SHIFTER_MONK.SHIFT_RESOURCE
+	REST.register_resource(game.rest_state,id,1,"short")
+	if game.shifter_shift.is_empty():game.shifter_shift=game.SHIFTER_MONK.new_shift_state()
+	game.shifter_shift["uses"]=int(game.rest_state.get("resources",{}).get(id,{}).get("remaining",1))
 
 ## Fit saved Hit Dice and spell points to the level, keeping what was spent.
 static func fit_rest_state(state:Dictionary,character_class:String,level:int)->void:
@@ -142,6 +161,7 @@ static func _level_up(game:Node,level:int)->void:
 	game.player_max_hp+=gain
 	if game.player_hp>0:game.player_hp+=gain
 	fit_rest_state(game.rest_state,game._hero_class,level)
+	register_features(game)
 	set_applied_level(game._combat_owner_key(),level)
 	game._persist_rest_state()
 	game._save_combat_status()

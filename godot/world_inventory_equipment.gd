@@ -311,7 +311,9 @@ func _character_sheet_summary()->Dictionary:
 	elif game._hero_class=="Cleric":
 		features.append("War Domain")
 	elif game._is_shifter_monk():
-		features.append_array(["Martial Arts","Unarmored Defense","Tamed The Beast Within","Discovery"])
+		features.append_array(["Martial Arts","Unarmored Defense"])
+	if game._is_shifter():
+		features.append_array(["Tamed The Beast Within","Discovery"])
 		result["Shifting"]=game._shifter_status_text() if bool(game.shifter_shift.get("active",false)) else "Ready" if int(game.shifter_shift.get("uses",0))>0 else "Spent"
 	result["Background"]=str(game.player_character.get("background","Soldier"))
 	var profs:Array=skills.duplicate()
@@ -331,8 +333,9 @@ func _character_sheet_summary()->Dictionary:
 		result["Skills"][skill]=game.CORE.skill_modifier(skill,game.player_character.scores,skills,1)
 	result["Resistances"]=game.CORE.resistances(str(game.player_character.race),str(game.player_character.subrace))
 	result["Features"]=features
-	if game._is_shifter_monk():
-		for field in ["Simple weapons","shortswords","Woodcarver's Tools","Herbalism Kit","Common","Sylvan","Strength saving throws","Dexterity saving throws"]:
+	if game._is_shifter():
+		var trained:Array=["Simple weapons","shortswords","Strength saving throws","Dexterity saving throws"] if game._is_shifter_monk() else ["Simple weapons","martial weapons","all armor","shields","Strength saving throws","Constitution saving throws"]
+		for field in trained+["Woodcarver's Tools","Herbalism Kit","Common","Sylvan"]:
 			if field not in profs:profs.append(field)
 	result["Proficiencies"]=profs
 	result["Attack"]=game._player_attack_profile()

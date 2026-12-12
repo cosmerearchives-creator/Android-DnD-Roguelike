@@ -788,3 +788,10 @@ Eclipsed Wilds terrain streaming and scenery rendering are now separate. Optimiz
 ## 2026-12-09 — Approved mainline Lite performance migration
 
 - User expressly requested that the **existing Forests of Hell repository's `main` and normal game** adopt the Lite optimization work, not a distinct app/repository. Preserve the existing production Android package ID, signing identity, save/update compatibility, latest character/gameplay features and original full-quality local source backup. The 157 tracked GLB optimizations are an approved, reversible experiment; rig/bone maps/clips must pass existing release gates. See `docs/main-lite-performance-integration-2026-12-09.md`.
+
+## 2026-12-12 — Character choices and spell limits
+
+- Permanent, tied to the origin: race, subrace, background, proficiencies and the weapon type the character can hold. The weapon type is a house rule that exists because each origin has one model (`godot/origin_weapons.gd`).
+- Changeable: the base class, limited to classes that suit the origin's model and weapon. Each origin has a second class place; only the Shifter's (Fighter) is open.
+- Cantrips known, spellbooks and prepared spells follow the 2014 limits (`godot/spell_loadout.gd`). This replaces the earlier rule that every eligible spell unlocks automatically. Mana still pays for spells instead of slots.
+- Adaptation: prepared spells can also be changed freely in the hub, not only after a long rest.

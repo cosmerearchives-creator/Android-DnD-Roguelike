@@ -258,8 +258,10 @@ func _execute_action_direct(id:String)->void:
 			_toggle_action(id)
 		"weapon":
 			game._attack_once()
-		"monk":
+		"monk","shifter":
 			game._shift_command(id)
+		"racial":
+			preload("res://racial_powers.gd").use(game,id)
 		"fighter":
 			preload("res://fighter_features.gd").use(game,id)
 		"artificer":

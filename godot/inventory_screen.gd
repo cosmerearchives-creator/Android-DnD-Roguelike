@@ -1613,7 +1613,7 @@ func _item_property_text(id: String) -> String:
 			subrace=str(hero.get_value("hero","subrace",""))
 		var hero_class:String=str(hero.get_value("hero","class","Fighter"))
 		var trained:bool=WEAPON_STATS.is_proficient(id,hero_class,race,subrace)
-		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")
+		return WEAPON_STATS.details_text(id,data.selected_enhancement)+("\nProficient" if trained else "\nNot proficient")+("" if preload("res://origin_weapons.gd").allows(data.active_character,id) else "\nThis character only wields: "+preload("res://origin_weapons.gd").weapon_type(data.active_character))
 	match id:
 		"longsword": return "1-8 Slashing\nVersatile (1-10)"
 		"handaxe": return "1-6 Slashing\nLight, Thrown"
