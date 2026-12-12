@@ -9,6 +9,10 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Tiefling Cleric shield
+
+- The shield is skinned to her left forearm, so animated arm swings flung it across her body. Her left arm now keeps its rest pose (shield upright at her side) in idle, walk, run and attack clips; the rest of her body still animates.
+
 ## Unreleased — 2026-12-12 — New Aasimar Paladin and Tiefling Cleric models
 
 - The Aasimar Paladin uses the newly supplied model (52 bones, sword in the mesh) with the same clips as before, retargeted onto its skeleton. The first custom model stays on disk, unused.

@@ -70,6 +70,15 @@ func _run()->void:
 			for track in clip.get_track_count():
 				var bone:=str(clip.track_get_path(track).get_subname(0))
 				if names.has(bone):clip.track_set_path(track,NodePath(rig_path+":"+str(names[bone])))
+	# The shield is skinned to her left forearm, so a free-swinging arm flings it across her
+	# body. Her left arm keeps its rest pose (shield hanging upright at her side) in every
+	# standing and moving clip; the rest of the body still follows the animation.
+	var shield_arm:=["mixamorig_LeftArm","mixamorig_LeftForeArm","mixamorig_LeftHand"]
+	for library in [main,idles]:
+		for clip_name in library.get_animation_list():
+			var clip:Animation=library.get_animation(clip_name)
+			for track in range(clip.get_track_count()-1,-1,-1):
+				if str(clip.track_get_path(track).get_subname(0)) in shield_arm:clip.remove_track(track)
 	for bone in rig.get_bone_count():
 		var old_name:=rig.get_bone_name(bone)
 		if names.has(old_name):rig.set_bone_name(bone,names[old_name])
