@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Combat sound effects
+
+- Every damage type now has one cast sound and one hit sound, shared by every spell and attack of that type: fire, lightning, cold, acid, poison, necrotic, radiant, psychic, force, thunder, slashing, piercing and bludgeoning, plus a generic arcane sound for spells with no damage type. Healing spells share a chime and bows have a shot sound.
+- Hit or miss is audible: a weapon miss clinks, a spell that misses fizzles, a spell the creature resists makes a dull thud, a critical hit adds a bright sting and a kill adds a low thump. Creatures that miss you whoosh, and their hits sound by type.
+- The sounds are generated in code (no new audio files), so they are placeholders you can judge and retune. Spells cast from the second-level and oath lists use the same sounds. Not covered yet: cannon shots, Monk ki attacks (their hits do sound by type), footsteps and ambient sound.
+
 ## Unreleased — 2026-12-12 — More level 3 spells
 
 - Wizard (level 3, 2 mana each, Intelligence): Hold Person (humanoids, paralyzed for a minute, repeat saves, concentration), Misty Step (bonus action, 30 ft), Shatter (3d8 thunder, 10 ft, Constitution save), Invisibility (ends when you attack or cast, concentration) and Web (restrains, concentration). Not built: Mirror Image, Blindness/Deafness, Acid Arrow and the rest.

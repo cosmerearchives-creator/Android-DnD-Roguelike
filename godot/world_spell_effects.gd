@@ -273,6 +273,7 @@ func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector
 		else:game.player_actions=game.ACTIONS.spend(game.player_actions,cost)
 	if cost=="action":last_action_spell_level=level
 	if cost=="bonus":last_bonus_was_spell=true
+	preload("res://combat_sound.gd").cast_spell(game,spell,damage_type if spell=="Chromatic Orb" else str((detail.get("damage",[0,0,""]) as Array)[2]) if detail.has("damage") else "")
 	if spell!="Sacred Flame" and not bool(detail.get("area",false)):
 		game._play_cantrip_visual(spell,target,damage_type)
 	if target!=null and spell=="Command":

@@ -82,6 +82,7 @@ func _on_enemy_grapple_ended(attacker:CharacterBody3D)->void:
 
 func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String, attacker_position:Vector3=Vector3.INF) -> void:
 	if game.player_hp <= 0: return
+	preload("res://combat_sound.gd").hurt(game,hit,attack_name)
 	if hit and damage>0:preload("res://extra_spells.gd").rebuke(game,attacker_position)
 	if hit:damage=preload("res://fighter_features.gd").parry(game,damage,attack_name in ["Arrow","Boulder"])
 	# Monk Deflect Missiles (level 3): the reaction cuts a ranged weapon hit by 1d10 + DEX + level.
@@ -308,6 +309,7 @@ func _attack_once(war_priest:bool=false) -> void:
 		game._save_combat_status()
 	if game._shifter_martial_eligible() and not war_priest and game.player_weapon_item=="":
 		game.monk_bonus_ready=true
+	preload("res://combat_sound.gd").swing(game,str(strike.get("attack_type","bludgeoning")),not bool(strike.get("melee",true)))
 	_resolve_player_strike(target,strike)
 
 func _has_adjacent_ranged_threat()->bool:

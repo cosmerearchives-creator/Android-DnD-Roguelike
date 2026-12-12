@@ -48,12 +48,14 @@ static func _spend(game:Node,cost:String,mana:int)->void:
 		game._persist_rest_state()
 	if cost=="action":game._spend_primary_action()
 	elif cost!="free":game.player_actions=game.ACTIONS.spend(game.player_actions,cost)
+	preload("res://combat_sound.gd").cast_spell(game,str(game.get_meta("cast_id","")))
 	game._reveal_attack_noise()
 
 static func _spell_strike(game:Node,spell:String,sides:int,count:int,kind:String,bonus_damage:int=0)->Dictionary:
 	return {"attack_bonus":attack_bonus(game),"damage_dice":count,"damage_sides":sides,"damage_bonus":bonus_damage,"attack_type":kind,"melee":false,"spell":spell,"spell_level":2,"range_ft":120}
 
 static func use(game:Node,id:String)->void:
+	game.set_meta("cast_id",id)
 	var check:=func(spell:String,cost:String,mana:int)->bool:return _ready_to_cast(game,spell,cost,mana)
 	var pay:=func(cost:String,mana:int)->void:_spend(game,cost,mana)
 	if preload("res://extra_spells.gd").use(game,id,check,pay):

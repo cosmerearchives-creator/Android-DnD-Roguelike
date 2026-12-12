@@ -623,6 +623,11 @@ func mob_hide(mob:Dictionary)->bool:
 	return true
 
 func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
+	var result:Dictionary=_damage_target_inner(target,attack_stats)
+	if is_instance_valid(player):preload("res://combat_sound.gd").outcome(player,result,attack_stats)
+	return result
+
+func _damage_target_inner(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
 	var outcome := {"valid":false, "hit":false, "damage":0, "defeated":false}
 	if not target_is_alive(target): return outcome
 	for index in mobs.size():
