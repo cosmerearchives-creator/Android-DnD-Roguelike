@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — The Forest section
+
+- New section structure: the Bounty Board now lists The Forest and The Old Sewers, each planned as 10 levels (Forest level 1 and Sewers levels 1–2 are built). The goblin bounty is no longer on the board or the portal pedestal.
+- Forest level 1, Goblin Hollow, is built from the concept map: a camp and tent with the way out, a cave to the north-west, trails, a river valley with waterfalls and three bridges, stair ramps between raised plateaus, and ruins with a stone circle on the highest ground. Eight goblins are scattered about; the ruins hold two.
+- High ground and low ground exist as real terrain (low river bed up to the 3 m ruins plateau). No combat bonus for height has been added yet; that needs a rule decision.
+
 ## Unreleased — 2026-12-12 — Experience cut, twin kobolds, visible rolls
 
 - Everything gives a tenth of its experience, rounded up (a kobold gives 3, a goblin 5, a hobgoblin 10, an ogre 45).

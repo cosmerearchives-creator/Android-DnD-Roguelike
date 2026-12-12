@@ -195,7 +195,12 @@ func _build_scene():
 	ground.position.y = -0.5
 	# PREVIEW ARENA: no terrain shader, trees, vegetation, chunk queue or
 	# imported scenery assets. Full original hero and enemy models remain.
-	if game.sewer_mode:
+	if game.sewer_mode and game.dungeon=="forest":
+		var forest:Node3D=preload("res://forest_level.gd").new()
+		forest.name="ForestLevel"
+		game.add_child(forest)
+		game.scenery_finished=true
+	elif game.sewer_mode:
 		var sewer:Node3D=preload("res://sewer_level.gd").new()
 		sewer.name="SewerLevel"
 		sewer.set("floor_number",preload("res://expedition_progress.gd").current_floor())

@@ -6,6 +6,7 @@ const SAVE="user://bounty_quest.cfg"
 const HUB="res://world_hub.tscn"
 const AREA="res://goblin_bounty_area.tscn"
 const SEWER_AREA="res://sewer_area.tscn"
+const FOREST_ENEMIES=preload("res://forest_enemies.gd")
 const SEWER=preload("res://sewer_level.gd")
 const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
 const EXPEDITION=preload("res://expedition_progress.gd")
@@ -38,6 +39,7 @@ var posting_buttons:Array=[]
 var posting_pages:Array=[]
 var goblin_status:Label
 var sewer_depth:Label
+var forest_depth:Label
 ## Where the hub portal leads once attuned at its pedestal: "", "bounty" or "wilds".
 var portal_destination:String=""
 var last_portal_local:Variant=null
@@ -57,10 +59,11 @@ func setup()->void:
 	if game.sewer_mode:
 		# It never accepts, advances or clears a bounty. The enemies return on
 		# every visit.
-		floor_number=EXPEDITION.current_floor()
-		_place_player(SEWER.entrance_at(floor_number),-PI/2.0)
+		floor_number=EXPEDITION.current_floor(game.dungeon)
+		_place_player(_entrance_point(),-PI/4.0 if game.dungeon=="forest" else -PI/2.0)
 		game.enemies.enemy_defeated.connect(_on_sewer_defeat)
-		sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
+		if game.dungeon=="forest":sewer_left=FOREST_ENEMIES.populate(game.enemies,game.get_node("ForestLevel"),floor_number)
+		else:sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
 		_show_sewer_count()
 		return
 	if game.hub_mode:
@@ -125,6 +128,28 @@ func _place_player(at:Vector3,facing:float)->void:
 	game.camera_yaw=facing
 	game.yaw=facing
 
+## Where things are on this level of the current section.
+func _forest_level()->Node3D:
+	return game.get_node_or_null("ForestLevel") as Node3D
+
+func _entrance_point()->Vector3:
+	if game.dungeon=="forest":
+		var level:=_forest_level()
+		return level.ground_spot(level.ENTRANCE[0],level.ENTRANCE[1],0.2)
+	return SEWER.entrance_at(floor_number)
+
+func _descend_point()->Vector3:
+	if game.dungeon=="forest":
+		var level:=_forest_level()
+		return level.ground_spot(level.CAVE[0],level.CAVE[1],0.0)
+	return SEWER.descend_at(floor_number)
+
+func _way_out_point()->Vector3:
+	if game.dungeon=="forest":
+		var level:=_forest_level()
+		return level.ground_spot(level.WAY_OUT[0],level.WAY_OUT[1],0.0)
+	return SEWER.way_out_at(floor_number)
+
 func load_state()->void:
 	state={"status":"available","defeated":[],"variants":[],"land_at_portal":false}
 	var cfg=ConfigFile.new()
@@ -147,8 +172,8 @@ func menu_open()->bool:
 
 func nearby()->String:
 	if game.sewer_mode and not transitioning and game.player_hp>0:
-		if game.enemies.flat_distance(game.player.global_position,SEWER.descend_at(floor_number))<=3.0:return "sewer_descend"
-		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,SEWER.way_out_at(floor_number))<=2.8 else ""
+		if game.enemies.flat_distance(game.player.global_position,_descend_point())<=3.0:return "sewer_descend"
+		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,_way_out_point())<=2.8 else ""
 	if not game.hub_mode or transitioning or game.player_hp<=0:return ""
 	var board:Node3D=game.hub_scenery.get_node("BountyBoardCartographersShrine")
 	var board_distance:float=game.enemies.flat_distance(game.player.global_position,board.global_position)
@@ -175,7 +200,6 @@ func interact()->bool:
 
 func open_destinations()->void:
 	if menu_open() or transitioning:return
-	destination_bounty_button.disabled=str(state.status) not in ["accepted","active"]
 	destinations_panel.show()
 	game.stick=Vector2.ZERO
 	game.get_tree().paused=true
@@ -189,19 +213,19 @@ func close_destinations()->void:
 
 ## Pedestal choice: remember the destination and light the portal.
 func select_destination(kind:String)->void:
-	if kind=="bounty" and str(state.status) not in ["accepted","active"]:return
 	close_destinations()
+	if kind in ["forest","sewer"] and not STORY.flag("first_portal_activated"):STORY.mark("first_portal_activated")
 	portal_destination=kind
 	last_portal_local=null
 	game.hub_scenery.set_portal_active(true)
-	var place:String="the Goblin Bounty" if kind=="bounty" else "the Old Sewers" if kind=="sewer" else "the Eclipsed Wilds"
+	var place:String="the Forest" if kind=="forest" else "the Old Sewers" if kind=="sewer" else "the Eclipsed Wilds"
 	game._show_combat_notice("Portal attuned to "+place+". Walk through the portal to travel.")
 
 func travel_through_portal()->void:
 	match portal_destination:
-		"bounty":enter_quest()
 		"wilds":enter_generated_world()
-		"sewer":enter_sewer()
+		"forest":enter_dungeon("forest")
+		"sewer":enter_dungeon("sewer")
 
 ## Travel only when the player passes through the ring, not on the platform.
 func _check_portal_crossing()->void:
@@ -242,20 +266,25 @@ func choose_sewer()->void:
 	close_board()
 	select_destination("sewer")
 
+## Chosen on the bounty board: light the portal toward the Forest.
+func choose_forest()->void:
+	close_board()
+	select_destination("forest")
+
 func _show_sewer_count()->void:
-	var place:String="The Old Sewers  ·  Floor %d" % floor_number
+	var place:String="%s  ·  Level %d" % [EXPEDITION.DUNGEONS[game.dungeon].name,floor_number]
 	objective.text=place+"  ·  %d enemies remain" % sewer_left if sewer_left>0 else place+"  ·  Cleared"
 
 ## The drain at the far end of a floor: go deeper, go home, or stay.
 func open_descend()->void:
 	if menu_open() or transitioning:return
-	var deeper:bool=EXPEDITION.has_floor("sewer",floor_number+1)
-	descend_title.text="Floor %d  ·  %s" % [floor_number,EXPEDITION.floor_name("sewer",floor_number)]
+	var deeper:bool=EXPEDITION.has_floor(game.dungeon,floor_number+1)
+	descend_title.text="Level %d  ·  %s" % [floor_number,EXPEDITION.floor_name(game.dungeon,floor_number)]
 	if deeper:
-		descend_text.text="A drain leads down to Floor %d, %s.\nGoing down takes an hour. Your health, level and experience come with you." % [floor_number+1,EXPEDITION.floor_name("sewer",floor_number+1)]
-		descend_button.text="Descend to Floor %d  (+1 hour)" % (floor_number+1)
+		descend_text.text="The way leads down to Level %d, %s.\nGoing down takes an hour. Your health, level and experience come with you." % [floor_number+1,EXPEDITION.floor_name(game.dungeon,floor_number+1)]
+		descend_button.text="Go to Level %d  (+1 hour)" % (floor_number+1)
 	else:
-		descend_text.text="The way down is blocked. Nothing deeper has been explored yet."
+		descend_text.text="The way on is blocked. Nothing deeper has been explored yet."
 		descend_button.text="Nothing deeper yet"
 	descend_button.disabled=not deeper
 	descend_panel.show()
@@ -271,7 +300,7 @@ func close_descend()->void:
 	game._sync_pc_mouse_mode()
 
 func descend()->void:
-	if transitioning or not EXPEDITION.has_floor("sewer",floor_number+1):return
+	if transitioning or not EXPEDITION.has_floor(game.dungeon,floor_number+1):return
 	transitioning=true
 	close_descend()
 	# A floor takes an hour; the clock, health and spent resources all carry down.
@@ -279,8 +308,8 @@ func descend()->void:
 	game._persist_world_clock()
 	game._persist_rest_state()
 	game._save_combat_status()
-	EXPEDITION.set_current_floor(floor_number+1)
-	game.get_tree().call_deferred("change_scene_to_file",SEWER_AREA)
+	EXPEDITION.set_current_floor(floor_number+1,game.dungeon)
+	game.get_tree().call_deferred("change_scene_to_file",str(EXPEDITION.DUNGEONS[game.dungeon].scene))
 
 func leave_from_descend()->void:
 	close_descend()
@@ -291,6 +320,9 @@ func _on_sewer_defeat(_body:CharacterBody3D)->void:
 	_show_sewer_count()
 
 func enter_sewer()->void:
+	enter_dungeon("sewer")
+
+func enter_dungeon(dungeon:String)->void:
 	if transitioning:return
 	# Dying down there puts the character back as they were at the portal.
 	STORY.checkpoint(game,self,"before-portal-entry")
@@ -300,9 +332,9 @@ func enter_sewer()->void:
 	transitioning=true
 	close_destinations()
 	PROGRESSION.start_mission(game._combat_owner_key())
-	EXPEDITION.set_current_floor(1)
+	EXPEDITION.set_current_floor(1,dungeon)
 	game.get_tree().paused=false
-	game.get_tree().call_deferred("change_scene_to_file",SEWER_AREA)
+	game.get_tree().call_deferred("change_scene_to_file",str(EXPEDITION.DUNGEONS[dungeon].scene))
 
 func leave_sewer()->void:
 	if transitioning:return
@@ -344,16 +376,14 @@ func talk_to_vae()->void:
 
 func open_board()->void:
 	if menu_open():return
-	accept_button.text="Accept Bounty" if str(state.status)=="available" else "Bounty Accepted · Use the Portal"
-	accept_button.disabled=str(state.status)!="available"
-	goblin_status.text="Open" if str(state.status)=="available" else "Accepted"
 	var deepest:int=EXPEDITION.deepest("sewer")
-	sewer_depth.text="Deepest floor reached: %d" % deepest if deepest>1 else "Not yet explored"
+	sewer_depth.text="Deepest level reached: %d" % deepest if deepest>1 else "Not yet explored"
+	var forest_deepest:int=EXPEDITION.deepest("forest")
+	forest_depth.text="Deepest level reached: %d" % forest_deepest if forest_deepest>1 else "Not yet explored"
 	panel.show()
 	game.stick=Vector2.ZERO
 	game.get_tree().paused=true
 	game._sync_pc_mouse_mode()
-	accept_button.grab_focus()
 
 func close_board()->void:
 	panel.hide()
@@ -471,7 +501,9 @@ func _process(delta:float)->void:
 	hint.visible=target!=""
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
 	elif target=="sewer_exit":hint.text="E - Return to the Hub" if game.pc_mode else "Return to the Hub"
-	elif target=="sewer_descend":hint.text="E - The Drain" if game.pc_mode else "The Drain"
+	elif target=="sewer_descend":
+		var way:String="The Cave" if game.dungeon=="forest" else "The Drain"
+		hint.text=("E - "+way) if game.pc_mode else way
 	elif target=="pedestal":hint.text="E - Portal Pedestal" if game.pc_mode else "Portal Pedestal"
 	else:hint.text="E · Bounty Board" if game.pc_mode else "Bounty Board"
 
@@ -562,7 +594,7 @@ func build_ui()->void:
 	var group=ButtonGroup.new()
 	posting_buttons.clear()
 	posting_pages.clear()
-	for entry in [["Goblin Trouble","Combat area"],["The Old Sewers","Multi-floor dungeon"]]:
+	for entry in [["The Forest","Section  \u00b7  10 levels"],["The Old Sewers","Section  \u00b7  10 levels"]]:
 		var pick=Button.new()
 		pick.toggle_mode=true
 		pick.button_group=group
@@ -580,32 +612,43 @@ func build_ui()->void:
 		list.add_child(pick)
 		posting_buttons.append(pick)
 	posting_buttons[0].button_pressed=true
-	# Goblin Trouble.
-	var goblin_page:=_posting_page(detail,"Goblin Trouble")
-	goblin_status=goblin_page.status
-	_page_text(goblin_page.box,"Defeat 3 goblins in the combat area.\n\nAccept this bounty, then choose it at the portal pedestal. Walk through the lit portal to begin. Once all three fall, you return here after 3 seconds.")
-	accept_button=Button.new()
-	accept_button.custom_minimum_size.y=48
-	FANTASY.button(accept_button,22,true)
-	accept_button.add_theme_stylebox_override("normal",style())
-	accept_button.pressed.connect(accept_quest)
-	goblin_page.box.add_child(accept_button)
-	posting_pages.append(goblin_page.root)
+	# The Forest.
+	var forest_page:=_posting_page(detail,"The Forest")
+	forest_depth=forest_page.status
+	_page_text(forest_page.box,"Goblins have crept out of the deep woods and made camps among the cliffs, ruins and streams. Clear them out.")
+	var forest_levels_title=Label.new()
+	forest_levels_title.text="LEVELS"
+	FANTASY.label(forest_levels_title,18)
+	forest_page.box.add_child(forest_levels_title)
+	for n in EXPEDITION.floor_count("forest"):
+		var forest_info:Dictionary=EXPEDITION.DUNGEONS.forest.floors[n]
+		_page_text(forest_page.box,"Level %d  \u00b7  %s" % [n+1,forest_info.name])
+	_page_text(forest_page.box,"Levels %d\u2013%d  \u00b7  Unexplored" % [EXPEDITION.floor_count("forest")+1,EXPEDITION.total_floors("forest")])
+	_page_text(forest_page.box,"Each level you go down takes an hour. Your level and experience come with you. If you fall, the portal returns you to the hub as you were when you went in.")
+	var forest_button=Button.new()
+	forest_button.name="BoardForest"
+	forest_button.text="Open the Portal to the Forest"
+	forest_button.custom_minimum_size.y=48
+	FANTASY.button(forest_button,22,true)
+	forest_button.add_theme_stylebox_override("normal",style())
+	forest_button.pressed.connect(choose_forest)
+	forest_page.box.add_child(forest_button)
+	posting_pages.append(forest_page.root)
 	# The Old Sewers.
 	var sewer_page:=_posting_page(detail,"The Old Sewers")
 	sewer_depth=sewer_page.status
 	_page_text(sewer_page.box,"Kobolds have taken the tunnels beneath the town, and something bigger leads them.")
 	var floors_title=Label.new()
-	floors_title.text="FLOORS"
+	floors_title.text="LEVELS"
 	FANTASY.label(floors_title,18)
 	sewer_page.box.add_child(floors_title)
 	for n in EXPEDITION.floor_count("sewer"):
 		var info:Dictionary=EXPEDITION.DUNGEONS.sewer.floors[n]
-		var line:String="Floor %d  \u00b7  %s" % [n+1,info.name]
+		var line:String="Level %d  \u00b7  %s" % [n+1,info.name]
 		if str(info.boss)!="":line+="  \u00b7  Boss: "+str(info.boss)
 		_page_text(sewer_page.box,line)
-	_page_text(sewer_page.box,"Deeper floors  \u00b7  Unexplored")
-	_page_text(sewer_page.box,"Each floor you go down takes an hour. Your level and experience come with you. If you fall, the portal returns you to the hub as you were when you went in.")
+	_page_text(sewer_page.box,"Levels %d\u2013%d  \u00b7  Unexplored" % [EXPEDITION.floor_count("sewer")+1,EXPEDITION.total_floors("sewer")])
+	_page_text(sewer_page.box,"Each level you go down takes an hour. Your level and experience come with you. If you fall, the portal returns you to the hub as you were when you went in.")
 	var sewer_button=Button.new()
 	sewer_button.name="BoardOldSewers"
 	sewer_button.text="Open the Portal to the Sewers"
@@ -731,13 +774,7 @@ func _build_portal_destinations()->void:
 	description.text="Choose where the portal leads. It lights up once attuned;\nwalk through it to travel. Exploring the Wilds changes no quest progress."
 	FANTASY.label(description,18)
 	stack.add_child(description)
-	destination_bounty_button=Button.new()
-	destination_bounty_button.name="PortalGoblinBounty"
-	destination_bounty_button.text="Goblin Bounty (requires an accepted bounty)"
-	destination_bounty_button.custom_minimum_size.y=50
-	FANTASY.button(destination_bounty_button,18,true)
-	destination_bounty_button.pressed.connect(select_destination.bind("bounty"))
-	stack.add_child(destination_bounty_button)
+	# The Forest and the Old Sewers are chosen on the Bounty Board; the old three-goblin bounty is retired.
 	var experiment:=Button.new()
 	experiment.name="PortalGeneratedWorld"
 	experiment.text="Explore Eclipsed Wilds - 2 km Generated World"

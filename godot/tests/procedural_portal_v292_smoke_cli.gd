@@ -22,8 +22,8 @@ func _run()->void:
     quest.open_destinations()
     if not quest.menu_open() or not paused or quest.destinations_panel==null:
         fail("portal destinations did not open and pause");return
-    if quest.destination_bounty_button.disabled!=(previous not in ["accepted","active"]):
-        fail("bounty destination button was not gated to accepted quest");return
+    if quest.destinations_panel.find_child("PortalGoblinBounty",true,false)!=null:
+        fail("the pedestal should no longer list the retired goblin bounty");return
     var destination_button:Button=quest.destinations_panel.find_child("PortalGeneratedWorld",true,false) as Button
     if destination_button==null or destination_button.disabled:
         fail("generated destination not offered from the hub portal");return

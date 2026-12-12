@@ -7,6 +7,8 @@ extends Node3D
 @export var bounty_area_mode:bool=false
 ## The Old Sewers: a bounty area with its own level instead of the flat arena.
 @export var sewer_mode:bool=false
+## Which section a sewer_mode scene is: "sewer" or "forest".
+@export var dungeon:String="sewer"
 ## Separate desktop-first, mobile-playable procedural graphics exploration realm.
 @export var procedural_expedition_mode:bool=false
 var procedural_expedition:Node3D
