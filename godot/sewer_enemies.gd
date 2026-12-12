@@ -33,6 +33,10 @@ static func populate(enemies:Node3D,floor_number:int=1)->int:
 	for i in list.size():
 		var row:Array=list[i]
 		if spawn(enemies,row[0],SEWER.spot(row[1],row[2],0.05),i)!=null:made+=1
+		# Floor 1 holds twice the kobolds: each one has a twin standing beside it.
+		if floor_number==1 and row[0]=="Kobold":
+			var side:float=22.0 if i%2==0 else -22.0
+			if spawn(enemies,"Kobold",SEWER.spot(float(row[1])+side,float(row[2])+16.0,0.05),i+100)!=null:made+=1
 	return made
 
 ## Eclipsed Wilds test encounter: fixed spots in view of the landing, beyond each ogre's

@@ -53,8 +53,10 @@ func run()->void:
 	if one==null:quit(1);return
 	var q=one.quest_controller
 	check(q.floor_number==1,"floor one is entered first")
-	check(one.enemies.mobs.size()==15,"floor one keeps its 15 enemies, got %d" % one.enemies.mobs.size())
+	check(one.enemies.mobs.size()==29,"floor one holds twice the kobolds (28) and the hobgoblin, got %d" % one.enemies.mobs.size())
 	var level_one:Node3D=one.get_node("SewerLevel")
+	for mob in one.enemies.mobs:
+		check(level_one.is_walkable((mob.body as Node3D).global_position),"%s stands on floor at %s" % [(mob.body as Node3D).name,(mob.body as Node3D).global_position])
 	check(level_one.is_walkable(one.player.global_position),"player starts on floor one's stone")
 	one.player.global_position=SEWER.descend_at(1)
 	check(q.nearby()=="sewer_descend","floor one's drain offers the descent")

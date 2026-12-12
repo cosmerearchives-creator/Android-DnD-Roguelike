@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Experience cut, twin kobolds, visible rolls
+
+- Everything gives a tenth of its experience, rounded up (a kobold gives 3, a goblin 5, a hobgoblin 10, an ogre 45).
+- The first sewer floor now holds twice the kobolds (28, plus the hobgoblin).
+- Combat notices show the d20 behind each attack, such as "Kobold Claws: -3 HP (rolled 14+4=18 vs AC 16)" and "Miss: Kobold (AC 13, rolled 7+4=11)". Attacks and spells were already decided by the roll at the moment of the button press, never by a hitbox; a test now checks that moving away afterwards changes nothing.
+
 ## Unreleased — 2026-12-11 — PC controls, cooldown plates, Paladin level 2
 
 - PC: Shift spends the Dash action (double speed for six seconds); Shift+C still crouches. Alt + left click runs your secondary action (a bonus action by default; hold Alt and press a number to set it). Moving against the direction you are looking, such as backing away from a locked target, is half speed.

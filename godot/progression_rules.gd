@@ -7,6 +7,14 @@ extends RefCounted
 const REST:=preload("res://rest_rules.gd")
 const SAVE:="user://progression.cfg"
 const THRESHOLDS:=[0,300] # XP needed for level 1, level 2
+## Everything gives a tenth of its Monster Manual experience, rounded up
+## (a 25 XP kobold gives 3, a 10 XP beetle gives 1).
+const XP_PERCENT:=10
+
+static func scaled_xp(amount:int)->int:
+	if amount<=0:return 0
+	return (amount*XP_PERCENT+99)/100
+
 const FULL_CASTERS:=["Bard","Cleric","Druid","Sorcerer","Wizard"]
 
 static func _read()->ConfigFile:
@@ -95,7 +103,8 @@ static func _resize(resources:Dictionary,id:String,maximum:int)->void:
 	resources[id]["max"]=maximum
 	resources[id]["remaining"]=clampi(maximum-used,0,maximum)
 
-static func award(game:Node,amount:int)->void:
+static func award(game:Node,full_amount:int)->void:
+	var amount:int=scaled_xp(full_amount)
 	if amount<=0 or not is_mission(game):return
 	var owner:String=game._combat_owner_key()
 	var before:=xp(owner)

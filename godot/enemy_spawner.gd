@@ -99,6 +99,8 @@ var starting_scenes: Array[String] = []
 var cleared_goblins := 0
 var on_kill: Callable
 var on_player_hit: Callable
+## How the last enemy attack against the player was rolled, for the combat notice.
+var last_attack_roll_text:String=""
 var attack_events := 0
 
 func configure_phone_quality(settings:Dictionary) -> void:
@@ -654,6 +656,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			roll=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
 				advantage,disadvantage,bool(attack_stats.get("halfling_lucky",false)))
 			roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
+			outcome["roll_text"]="rolled %d%+d=%d" % [int(roll.natural),int(roll.total)-int(roll.natural),int(roll.total)]
 		outcome.hit = bool(roll.hit)
 		outcome.critical = bool(roll.critical)
 		if bool(roll.hit):
@@ -1163,8 +1166,10 @@ func _enemy_attack(mob: Dictionary) -> void:
 		disadvantage=true
 	var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),player_ac,
 		bool(modifiers.advantage) or (bool(stats.get("pack_tactics",false)) and _ally_beside_player(mob)) or (is_instance_valid(world_lighting) and world_lighting._faerie_fire_marks(player) and mob_can_see_player(mob)),disadvantage,str(racial.get("race",""))=="Halfling")
+	last_attack_roll_text="rolled %d%+d=%d vs AC %d" % [int(roll.natural),int(roll.total)-int(roll.natural),int(roll.total),player_ac]
 	if is_instance_valid(world_lighting) and world_lighting.try_shield_reaction(roll):
 		roll["hit"]=false
+		last_attack_roll_text+=" (Shield)"
 	roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
 	var hit: bool = bool(roll.hit)
 	var rolled:int=COMBAT.damage_roll(rng, damage_stats, bool(roll.critical)) if hit else 0

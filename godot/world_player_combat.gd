@@ -114,7 +114,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			game.player_concentration.clear()
 			game.player_actions=game.ACTIONS.initial()
 			game._save_combat_status()
-		game._show_combat_notice("%s %s: -%d HP" % [kind, attack_name, damage])
+		game._show_combat_notice("%s %s: -%d HP  (%s)" % [kind, attack_name, damage,game.enemies.last_attack_roll_text])
 		if game.player_hp == 0:
 			var dead_visual=game.player.get_node_or_null("CharacterVisual") as Node3D
 			if is_instance_valid(dead_visual):
@@ -131,7 +131,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 				game._show_combat_notice("DEFEATED - the portal is retrieving your adventurer")
 			else:game._show_combat_notice("DEFEATED - return to the main menu")
 	else:
-		game._show_combat_notice("%s missed you" % kind)
+		game._show_combat_notice("%s missed you  (%s)" % [kind,game.enemies.last_attack_roll_text])
 	game._update_combat_hud()
 
 func _offhand_weapon()->String:
@@ -351,8 +351,8 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	_reveal_attack_noise()
 	if not bool(result.get("valid",false)):return false
 	if not bool(result.get("hit",false)):
-		game._show_combat_notice("Miss: %s (AC %d)" % [str(result.kind),
-			int(game.enemies.get_target_stats(target).get("ac",0))])
+		game._show_combat_notice("Miss: %s (AC %d, %s)" % [str(result.kind),
+			int(game.enemies.get_target_stats(target).get("ac",0)),str(result.get("roll_text","no attack roll"))])
 	elif bool(result.get("defeated",false)):
 		game._show_combat_notice("Defeated %s" % str(result.kind))
 	else:
