@@ -14,6 +14,14 @@ const DUNGEONS:={
 			{"name":"Goblin Hollow","boss":""},
 		],
 	},
+	"graveyard":{
+		"name":"The Graveyard",
+		"scene":"res://graveyard_area.tscn",
+		"total":10,
+		"floors":[
+			{"name":"Restless Grounds","boss":""},
+		],
+	},
 	"sewer":{
 		"name":"The Old Sewers",
 		"scene":"res://sewer_area.tscn",

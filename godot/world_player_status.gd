@@ -164,6 +164,7 @@ func _player_skill_bonus(skill:String)->int:
 
 func _guided_skill_bonus(skill:String)->int:
 	var bonus=_player_skill_bonus(skill)
+	if skill=="Stealth" and float(game.origin_actions.monk_effects.get("pass_without_trace",0.0))>0.0:bonus+=10
 	if game.class_effect_active("Guidance"):
 		bonus+=game.rng.randi_range(1,4)
 		end_concentration()

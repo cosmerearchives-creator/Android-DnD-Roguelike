@@ -17,6 +17,9 @@ const ASSIGNMENTS={
 static func install_artificer_attack(model:Node3D)->bool:
     # Retarget a user-supplied original bow/crossbow clip onto the original
     # Artificer 28-bone rig without changing either source skeleton or source clip.
+    # The replacement Artificer carries its own baked cannon clip.
+    var own_player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+    if own_player!=null and own_player.has_animation("signature_attack/CannonShot"):return true
     var reference:PackedScene=load("res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb") as PackedScene
     if reference==null:return false
     var archer:Node3D=reference.instantiate() as Node3D

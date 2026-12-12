@@ -71,6 +71,11 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 	var speed_multiplier= game.SNEAK_SPEED_FACTOR if game.sneaking and not game.CONDITIONS.has_condition(game.player_conditions,"prone") else 2.0 if is_running else 1.0
 	var speed_ft:int=int(game.player_racial_profile.get("speed_ft",30))-game.player_speed_penalty_ft
 	if game.class_effect_active("Longstrider"):speed_ft+=10
+	speed_ft+=preload("res://artificer_features.gd").speed_bonus_ft(game)
+	# Monk Unarmored Movement (level 2): +10 ft without armor or a shield.
+	if game._hero_class=="Monk" and int(game.player_character.get("level",1))>=2:
+		var kit=game.INVENTORY.new()
+		if kit.equipped_id("Body")=="" and not str(kit.equipped_id("Off Hand")).contains("shield") and not str(kit.equipped_id("Off Hand")).contains("aegis"):speed_ft+=10
 	var walking_speed:float=float(speed_ft)*game.FOOT/6.0
 	walking_speed*=game.grease_movement_factor(game.player.global_position)
 	walking_speed*=game.CONDITIONS.movement_factor(game.player_conditions,game.player_actions,game.CONDITIONS.has_condition(game.player_conditions,"prone"))
@@ -89,6 +94,9 @@ func move_player(dt:float,time_delta:float)->Dictionary:
 				towards.y=0.0
 				if direction.dot(towards)>0.0:direction=Vector3.ZERO
 	if game.empowered_jump_in_flight:speed_multiplier*=sqrt(3.0)
+	# Thief, Second-Story Work (level 3): running jumps carry a Dexterity modifier further.
+	if game._hero_class=="Rogue" and int(game.player_character.get("level",1))>=3 and str(game.player_character.get("subclass","")).begins_with("Thief") and is_instance_valid(game.player) and not game.player.is_on_floor():
+		speed_multiplier*=1.0+0.15*maxi(0,game.CORE.modifier(int(game.player_character.get("scores",{}).get("DEX",10))))
 	var look:Vector3=_look_vector()
 	if direction.length_squared()>0.01 and look!=Vector3.ZERO and direction.normalized().dot(look)<BACKPEDAL_DOT:
 		walking_speed*=BACKPEDAL_FACTOR

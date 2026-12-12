@@ -5,7 +5,9 @@ const UNIVERSAL={
     "Weapon Attack":"attack","Unarmed Strike":"attack",
     "Dodge":"dodge","Dash":"dash","Disengage":"disengage",
     "Grapple":"grapple","Shove":"shove","Knock Prone":"knock_prone",
-    "Hide":"hide","Search":"search"}
+    "Hide":"hide","Search":"search",
+    "Flurry of Blows":"martial","Shadow Arts: Darkvision":"keen_senses","Shadow Arts: Pass without Trace":"hide","Fangs of the Fire Snake":"fang","Fist of Four Thunders":"lightning","Water Whip":"lightning","Patient Defense":"dodge","Step of the Wind: Dash":"dash","Step of the Wind: Disengage":"disengage",
+    "Cunning Dash":"dash","Cunning Disengage":"disengage","Cunning Hide":"hide"}
 const SPECIAL={"War Priest":"divine","Second Wind":"healing",
     "Martial Arts Bonus Strike":"martial","Shifting":"shifting",
     "End Shifting":"shifting","Longtooth Bite":"fang",

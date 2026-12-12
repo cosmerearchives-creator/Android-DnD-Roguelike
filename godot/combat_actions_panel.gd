@@ -249,8 +249,8 @@ func _add_ability_art(parent:Control,id:String,kind:String,rect:Rect2,weapon_id:
 
 func _symbol(id:String)->String:
 	if id=="Weapon Attack" or id=="Unarmed Strike":return "⚔"
-	if id in ["Dodge","Disengage"]:return "◈"
-	if id in ["Dash","Retreat Dash"]:return "➤"
+	if id in ["Dodge","Disengage","Cunning Disengage"]:return "◈"
+	if id in ["Dash","Retreat Dash","Cunning Dash"]:return "➤"
 	if id in ["War Priest","Second Wind","Healing Word","Cure Wounds"]:return "✦"
 	if id in ["Sacred Flame","Guiding Bolt","Light"]:return "☀"
 	if id in ["Thunderwave","Witch Bolt","Shocking Grasp"]:return "ϟ"

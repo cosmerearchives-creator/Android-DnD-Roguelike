@@ -7,6 +7,7 @@ const HUB="res://world_hub.tscn"
 const AREA="res://goblin_bounty_area.tscn"
 const SEWER_AREA="res://sewer_area.tscn"
 const FOREST_ENEMIES=preload("res://forest_enemies.gd")
+const GRAVEYARD_ENEMIES=preload("res://graveyard_enemies.gd")
 const SEWER=preload("res://sewer_level.gd")
 const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
 const EXPEDITION=preload("res://expedition_progress.gd")
@@ -40,6 +41,7 @@ var posting_pages:Array=[]
 var goblin_status:Label
 var sewer_depth:Label
 var forest_depth:Label
+var graveyard_depth:Label
 ## Where the hub portal leads once attuned at its pedestal: "", "bounty" or "wilds".
 var portal_destination:String=""
 var last_portal_local:Variant=null
@@ -56,13 +58,17 @@ func setup()->void:
 		return
 	load_state()
 	build_ui()
+	# A character at the level for a subclass choice (Monk 3) picks it on arrival.
+	game.get_tree().create_timer(2.5).timeout.connect(func():
+		if is_instance_valid(game):preload("res://subclass_choice.gd").offer_if_needed(game))
 	if game.sewer_mode:
 		# It never accepts, advances or clears a bounty. The enemies return on
 		# every visit.
 		floor_number=EXPEDITION.current_floor(game.dungeon)
-		_place_player(_entrance_point(),-PI/4.0 if game.dungeon=="forest" else -PI/2.0)
+		_place_player(_entrance_point(),-PI/4.0 if game.dungeon in ["forest","graveyard"] else -PI/2.0)
 		game.enemies.enemy_defeated.connect(_on_sewer_defeat)
-		if game.dungeon=="forest":sewer_left=FOREST_ENEMIES.populate(game.enemies,game.get_node("ForestLevel"),floor_number)
+		if game.dungeon=="graveyard":sewer_left=GRAVEYARD_ENEMIES.populate(game.enemies,game.get_node("GraveyardLevel"),floor_number)
+		elif game.dungeon=="forest":sewer_left=FOREST_ENEMIES.populate(game.enemies,game.get_node("ForestLevel"),floor_number)
 		else:sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
 		_show_sewer_count()
 		return
@@ -130,22 +136,22 @@ func _place_player(at:Vector3,facing:float)->void:
 
 ## Where things are on this level of the current section.
 func _forest_level()->Node3D:
-	return game.get_node_or_null("ForestLevel") as Node3D
+	return game.get_node_or_null("GraveyardLevel" if game.dungeon=="graveyard" else "ForestLevel") as Node3D
 
 func _entrance_point()->Vector3:
-	if game.dungeon=="forest":
+	if game.dungeon in ["forest","graveyard"]:
 		var level:=_forest_level()
 		return level.ground_spot(level.ENTRANCE[0],level.ENTRANCE[1],0.2)
 	return SEWER.entrance_at(floor_number)
 
 func _descend_point()->Vector3:
-	if game.dungeon=="forest":
+	if game.dungeon in ["forest","graveyard"]:
 		var level:=_forest_level()
 		return level.ground_spot(level.CAVE[0],level.CAVE[1],0.0)
 	return SEWER.descend_at(floor_number)
 
 func _way_out_point()->Vector3:
-	if game.dungeon=="forest":
+	if game.dungeon in ["forest","graveyard"]:
 		var level:=_forest_level()
 		return level.ground_spot(level.WAY_OUT[0],level.WAY_OUT[1],0.0)
 	return SEWER.way_out_at(floor_number)
@@ -214,11 +220,11 @@ func close_destinations()->void:
 ## Pedestal choice: remember the destination and light the portal.
 func select_destination(kind:String)->void:
 	close_destinations()
-	if kind in ["forest","sewer"] and not STORY.flag("first_portal_activated"):STORY.mark("first_portal_activated")
+	if kind in ["forest","sewer","graveyard"] and not STORY.flag("first_portal_activated"):STORY.mark("first_portal_activated")
 	portal_destination=kind
 	last_portal_local=null
 	game.hub_scenery.set_portal_active(true)
-	var place:String="the Forest" if kind=="forest" else "the Old Sewers" if kind=="sewer" else "the Eclipsed Wilds"
+	var place:String="the Forest" if kind=="forest" else "the Old Sewers" if kind=="sewer" else "the Graveyard" if kind=="graveyard" else "the Eclipsed Wilds"
 	game._show_combat_notice("Portal attuned to "+place+". Walk through the portal to travel.")
 
 func travel_through_portal()->void:
@@ -226,6 +232,7 @@ func travel_through_portal()->void:
 		"wilds":enter_generated_world()
 		"forest":enter_dungeon("forest")
 		"sewer":enter_dungeon("sewer")
+		"graveyard":enter_dungeon("graveyard")
 
 ## Travel only when the player passes through the ring, not on the platform.
 func _check_portal_crossing()->void:
@@ -265,6 +272,11 @@ func enter_generated_world()->void:
 func choose_sewer()->void:
 	close_board()
 	select_destination("sewer")
+
+## Chosen on the bounty board: light the portal toward the Graveyard.
+func choose_graveyard()->void:
+	close_board()
+	select_destination("graveyard")
 
 ## Chosen on the bounty board: light the portal toward the Forest.
 func choose_forest()->void:
@@ -380,6 +392,8 @@ func open_board()->void:
 	sewer_depth.text="Deepest level reached: %d" % deepest if deepest>1 else "Not yet explored"
 	var forest_deepest:int=EXPEDITION.deepest("forest")
 	forest_depth.text="Deepest level reached: %d" % forest_deepest if forest_deepest>1 else "Not yet explored"
+	var graveyard_deepest:int=EXPEDITION.deepest("graveyard")
+	graveyard_depth.text="Deepest level reached: %d" % graveyard_deepest if graveyard_deepest>1 else "Not yet explored"
 	panel.show()
 	game.stick=Vector2.ZERO
 	game.get_tree().paused=true
@@ -502,7 +516,7 @@ func _process(delta:float)->void:
 	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
 	elif target=="sewer_exit":hint.text="E - Return to the Hub" if game.pc_mode else "Return to the Hub"
 	elif target=="sewer_descend":
-		var way:String="The Cave" if game.dungeon=="forest" else "The Drain"
+		var way:String="The Cave" if game.dungeon in ["forest","graveyard"] else "The Drain"
 		hint.text=("E - "+way) if game.pc_mode else way
 	elif target=="pedestal":hint.text="E - Portal Pedestal" if game.pc_mode else "Portal Pedestal"
 	else:hint.text="E · Bounty Board" if game.pc_mode else "Bounty Board"
@@ -594,7 +608,7 @@ func build_ui()->void:
 	var group=ButtonGroup.new()
 	posting_buttons.clear()
 	posting_pages.clear()
-	for entry in [["The Forest","Section  \u00b7  10 levels"],["The Old Sewers","Section  \u00b7  10 levels"]]:
+	for entry in [["The Forest","Section  \u00b7  10 levels  \u00b7  Easy"],["The Old Sewers","Section  \u00b7  10 levels  \u00b7  Medium"],["The Graveyard","Section  \u00b7  10 levels  \u00b7  Medium"]]:
 		var pick=Button.new()
 		pick.toggle_mode=true
 		pick.button_group=group
@@ -659,6 +673,29 @@ func build_ui()->void:
 	sewer_page.box.add_child(sewer_button)
 	posting_pages.append(sewer_page.root)
 	sewer_page.root.hide()
+	# The Graveyard.
+	var graveyard_page:=_posting_page(detail,"The Graveyard")
+	graveyard_depth=graveyard_page.status
+	_page_text(graveyard_page.box,"The dead of an old churchyard have risen with bows in their hands. Walk the walled grounds and put them down.")
+	var graveyard_title=Label.new()
+	graveyard_title.text="LEVELS"
+	FANTASY.label(graveyard_title,18)
+	graveyard_page.box.add_child(graveyard_title)
+	for n in EXPEDITION.floor_count("graveyard"):
+		var graveyard_info:Dictionary=EXPEDITION.DUNGEONS.graveyard.floors[n]
+		_page_text(graveyard_page.box,"Level %d  \u00b7  %s" % [n+1,graveyard_info.name])
+	_page_text(graveyard_page.box,"Levels %d\u2013%d  \u00b7  Unexplored" % [EXPEDITION.floor_count("graveyard")+1,EXPEDITION.total_floors("graveyard")])
+	_page_text(graveyard_page.box,"Each level you go down takes an hour. Your level and experience come with you. If you fall, the portal returns you to the hub as you were when you went in.")
+	var graveyard_button=Button.new()
+	graveyard_button.name="BoardGraveyard"
+	graveyard_button.text="Open the Portal to the Graveyard"
+	graveyard_button.custom_minimum_size.y=48
+	FANTASY.button(graveyard_button,22,true)
+	graveyard_button.add_theme_stylebox_override("normal",style())
+	graveyard_button.pressed.connect(choose_graveyard)
+	graveyard_page.box.add_child(graveyard_button)
+	posting_pages.append(graveyard_page.root)
+	graveyard_page.root.hide()
 	var close=Button.new()
 	close.text="Close"
 	FANTASY.button(close,20)

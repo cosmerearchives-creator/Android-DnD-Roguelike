@@ -14,12 +14,12 @@ const ATTACHMENT_NAME:String="GnomeMindcrystalStaffGrip"
 const MESH_NAME:String="MindcrystalStaffEquipped"
 static func asset_for_origin(origin:String)->String:
     if origin==GNOME_ID:return GNOME_MODEL
-    if origin=="unknown_shifter":return SHIFTER_MODEL
+    if origin=="unknown_shifter":return "res://assets/shifter_v2/shifter_v2_playable.scn"
     match origin:
         "unknown_tiefling":return "res://assets/tiefling_cleric/tiefling_cleric_playable.scn"
         "unknown_aasimar":return "res://assets/aasimar_paladin/aasimar_paladin_playable.scn"
-        "unknown_sea_elf_archer":return "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"
-        "unknown_sea_elf":return "res://assets/origin_preview_local/unknown_sea_elf_source.glb"
+        "unknown_sea_elf_archer":return "res://assets/sea_elf_rogue/sea_elf_rogue_playable.scn"
+        "unknown_sea_elf":return "res://assets/sea_elf_artificer/sea_elf_artificer_playable.scn"
     return ""
 static func attach(model:Node3D,equipped:bool)->bool:
     if model==null:return false

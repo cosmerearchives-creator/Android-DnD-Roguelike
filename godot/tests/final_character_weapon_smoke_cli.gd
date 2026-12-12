@@ -20,7 +20,7 @@ func _run()->void:
             var actor=original.instantiate() as Node3D
             if actor==null:_fail("invalid actor "+id);return
             var rig=actor.find_child("Skeleton3D",true,false) as Skeleton3D
-            if rig==null or rig.get_bone_count()!=(52 if actor.has_meta("holds_sword") else 56 if actor.has_meta("holds_gear") else 28):_fail("original skeleton mismatch "+id);return
+            if rig==null or rig.get_bone_count()!=int({"unknown_sea_elf_archer":65,"unknown_sea_elf":35,"unknown_tiefling":56}.get(id,52 if actor.has_meta("holds_sword") else 28)):_fail("original skeleton mismatch "+id);return
             if actor.has_meta("holds_gear"):
                 # Replacement Tiefling Cleric: mace and shield are in her model, nothing is mounted.
                 for slot in SIGNATURE.ASSIGNMENTS[id]:

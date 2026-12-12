@@ -105,7 +105,7 @@ func run()->void:
 	hub.player.global_position=hub.hub_scenery.get_node("BountyBoardCartographersShrine").to_global(Vector3(0,0,1.45))
 	press_e(hub)
 	check(hq.menu_open() and paused,"E opens the board")
-	check(hq.posting_buttons.size()==2 and hq.posting_pages[0].visible and not hq.posting_pages[1].visible,"board opens on the first posting")
+	check(hq.posting_buttons.size()==3 and hq.posting_pages[0].visible and not hq.posting_pages[1].visible,"board opens on the first posting")
 	hq.posting_buttons[1].button_pressed=true
 	hq.posting_buttons[1].pressed.emit()
 	check(not hq.posting_pages[0].visible and hq.posting_pages[1].visible,"picking the sewers shows its page")

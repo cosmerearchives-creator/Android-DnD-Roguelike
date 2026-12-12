@@ -64,6 +64,6 @@ static func first_level(character_class:String)->Array:
 static func detail(spell:String)->Dictionary:
     return SPELLS.get(spell,{}).duplicate(true)
 static func ability(character_class:String)->String:
-    return "INT" if character_class in ["Wizard","Artificer"] else "CHA" if character_class=="Paladin" else "WIS"
+    return "INT" if character_class in ["Wizard","Artificer","Fighter","Rogue"] else "CHA" if character_class=="Paladin" else "WIS"
 static func prepare_limit(character_class:String,ability_score:int)->int:
     return maxi(1,1+int(floor((ability_score-10)/2.0)))

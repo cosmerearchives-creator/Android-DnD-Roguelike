@@ -630,6 +630,7 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		if mob.body != target: continue
 		outcome.valid = true
 		outcome.kind = str(mob.kind)
+		var caught_off_guard:bool=bool(attack_stats.get("assassinate",false)) and not bool(mob.get("provoked",false)) and str(mob.get("awareness",""))!="detected"
 		mob.provoked = not bool(mob.get("training_dummy",false))
 		var attacker_status:Array=attack_stats.get("conditions",[])
 		var defender_status:Array=mob.get("conditions",[])
@@ -650,24 +651,35 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 		else:
 			var guided:bool=float(mob.get("guiding_bolt_left",0.0))>0.0
 			if guided:mob.erase("guiding_bolt_left")
-			var advantage:bool=bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage) or guided
+			var advantage:bool=bool(attack_stats.get("advantage",false)) or bool(modifiers.advantage) or guided or caught_off_guard
 			var disadvantage:bool=bool(attack_stats.get("disadvantage",false)) or bool(modifiers.disadvantage)
 			sneak_attack=bool(attack_stats.get("rogue_sneak_attack",false)) and advantage and not disadvantage
-			roll=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
-				advantage,disadvantage,bool(attack_stats.get("halfling_lucky",false)))
-			roll["critical"]=bool(roll.critical) or (bool(roll.hit) and bool(modifiers.auto_critical))
+			if int(attack_stats.get("forced_roll",0))>0:
+				# A Portent die stands in for the d20.
+				var fixed:int=int(attack_stats.forced_roll)
+				roll={"natural":fixed,"total":fixed+int(attack_stats.attack_bonus),"first":fixed,"second":0}
+				roll["hit"]=fixed==20 or (fixed!=1 and int(roll.total)>=int(mob.stats.ac))
+				roll["critical"]=fixed==20
+			else:
+				roll=COMBAT.attack_roll_with_advantage(rng,int(attack_stats.attack_bonus),int(mob.stats.ac),
+					advantage,disadvantage,bool(attack_stats.get("halfling_lucky",false)))
+			roll["critical"]=bool(roll.critical) or (bool(roll.hit) and (bool(modifiers.auto_critical) or caught_off_guard or int(roll.natural)>=int(attack_stats.get("crit_on",21))))
+			if caught_off_guard:outcome["assassinate"]=true
 			outcome["roll_text"]="rolled %d%+d=%d" % [int(roll.natural),int(roll.total)-int(roll.natural),int(roll.total)]
 		outcome.hit = bool(roll.hit)
 		outcome.critical = bool(roll.critical)
 		if bool(roll.hit):
 			var raw_damage:int=int(attack_stats.shared_damage) if attack_stats.has("shared_damage") else COMBAT.damage_roll(rng,attack_stats,bool(roll.critical))
 			if sneak_attack:
-				raw_damage+=COMBAT.damage_roll(rng,{"damage_dice":1,"damage_sides":6},bool(roll.critical))
+				raw_damage+=COMBAT.damage_roll(rng,{"damage_dice":maxi(1,int(attack_stats.get("sneak_dice",1))),"damage_sides":6},bool(roll.critical))
 				outcome["sneak_attack"]=true
 			if bool(outcome.get("saved",false)):raw_damage=int(raw_damage/2)
 			var defending_race:Dictionary=mob.get("racial_profile",{})
 			var resist:Array=CORE.resistances(str(defending_race.get("race","")),str(defending_race.get("subrace","")))
 			var damage:int=CORE.apply_damage(raw_damage,str(attack_stats.get("attack_type","")),resist)
+			if bool(attack_stats.get("fire_snake",false)):
+				var scorch:=COMBAT.damage_roll(rng,{"damage_dice":1,"damage_sides":10},bool(roll.critical))
+				damage+=CORE.apply_damage(scorch,"fire",resist)
 			if bool(attack_stats.get("divine_favor",false)):
 				var radiant:=COMBAT.damage_roll(rng,{"damage_dice":1,"damage_sides":4},bool(roll.critical))
 				damage+=CORE.apply_damage(radiant,"radiant",resist)
@@ -680,6 +692,9 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			if CONDITIONS.all_damage_resistant(defender_status):damage=int(damage/2)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			if damage>0:mob["conditions"]=CONDITIONS.remove_condition(defender_status,"unconscious","Sleep")
+			if damage>0:
+				mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),"incapacitated","Hypnotic Gaze")
+				mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),"charmed","Hypnotic Gaze")
 			# Turn Undead ends as soon as the turned creature takes damage.
 			if damage>0 and mob.has("turned_left"):
 				mob.erase("turned_left")
@@ -722,11 +737,17 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 ## A turned creature runs from the cleric, cannot attack and takes no reactions.
 const TURN_SECONDS:=60.0
 func turn_undead(radius_ft:float,dc:int)->Dictionary:
+	return scare(radius_ft,dc,["undead"])
+
+## Channel Divinity fear: every creature of the given types (any when empty) within the
+## radius makes a Wisdom save or flees for a minute. Damage ends it. `only` limits it to one creature.
+func scare(radius_ft:float,dc:int,types:Array=[],only:CharacterBody3D=null)->Dictionary:
 	var result:={"undead":0,"turned":0}
 	for mob in mobs:
 		var body:CharacterBody3D=mob.get("body",null)
 		if not is_instance_valid(body) or int(mob.get("hp",0))<=0:continue
-		if str(mob.get("stats",{}).get("creature_type",""))!="undead":continue
+		if only!=null and body!=only:continue
+		if not types.is_empty() and str(mob.get("stats",{}).get("creature_type","")) not in types:continue
 		if flat_distance(body.global_position,player.global_position)>radius_ft*FOOT:continue
 		result.undead+=1
 		if _mob_saves_against_spell(mob,"WIS",dc):continue
@@ -1113,15 +1134,17 @@ func _ranged_attack_pressed(mob:Dictionary)->bool:
 ## animation, flies to the player, and the hit (or miss) lands when it arrives.
 const THROW_RELEASE:=0.62
 const BOULDER_SPEED:=16.0
+const ARROW_SPEED:=32.0
 var pending_throws:Array=[]
 
 func _start_throw(mob:Dictionary,hit:bool,damage:int,label:String)->void:
 	_set_anim(mob,"throw")
-	mob.attack_anim=SEWER_ENEMIES.THROW_SECONDS
+	var seconds:float=float(mob.stats.get("throw_seconds",SEWER_ENEMIES.THROW_SECONDS))
+	mob.attack_anim=seconds
 	if bool(mob.get("hidden",false)):
 		mob["hidden"]=false
 		mob["spotted_by_player"]=true
-	pending_throws.append({"mob":mob,"wait":SEWER_ENEMIES.THROW_SECONDS*THROW_RELEASE,"hit":hit,"damage":damage,"label":label,"rock":null})
+	pending_throws.append({"mob":mob,"wait":seconds*THROW_RELEASE,"hit":hit,"damage":damage,"label":label,"rock":null})
 
 func _update_throws(delta:float)->void:
 	for index in range(pending_throws.size()-1,-1,-1):
@@ -1136,23 +1159,39 @@ func _update_throws(delta:float)->void:
 			throw.wait=float(throw.wait)-delta*float(gameplay_speed)
 			if float(throw.wait)>0.0:continue
 			var rock:=MeshInstance3D.new()
-			var ball:=SphereMesh.new()
-			ball.radius=0.32
-			ball.height=0.64
-			rock.mesh=ball
+			var arrow:bool=str(mob.stats.get("thrown_projectile",""))=="arrow"
 			var material:=StandardMaterial3D.new()
-			material.albedo_color=Color(0.42,0.38,0.33)
+			if arrow:
+				var shaft:=CylinderMesh.new()
+				shaft.top_radius=0.015
+				shaft.bottom_radius=0.015
+				shaft.height=0.9
+				rock.mesh=shaft
+				material.albedo_color=Color(0.55,0.42,0.28)
+			else:
+				var ball:=SphereMesh.new()
+				ball.radius=0.32
+				ball.height=0.64
+				rock.mesh=ball
+				material.albedo_color=Color(0.42,0.38,0.33)
 			material.roughness=1.0
 			rock.material_override=material
 			add_child(rock)
-			rock.global_position=body.global_position+Vector3(0.0,2.4,0.0)-body.global_transform.basis.z*0.2
+			rock.global_position=body.global_position+Vector3(0.0,1.3 if arrow else 2.4,0.0)-body.global_transform.basis.z*0.2
+			throw["arrow"]=arrow
 			throw.rock=rock
 			continue
 		var rock_node:Node3D=throw.rock
 		var target:Vector3=player.global_position+Vector3(0.0,1.0,0.0)
 		var to_target:Vector3=target-rock_node.global_position
-		var step:float=BOULDER_SPEED*delta*float(gameplay_speed)
-		rock_node.rotate_x(delta*6.0)
+		var flying_arrow:bool=bool(throw.get("arrow",false))
+		var step:float=(ARROW_SPEED if flying_arrow else BOULDER_SPEED)*delta*float(gameplay_speed)
+		if flying_arrow:
+			if to_target.length()>0.01:
+				# The shaft's long axis (Y) points along the flight.
+				rock_node.global_transform.basis=Basis(Quaternion(Vector3.UP,to_target.normalized()))
+		else:
+			rock_node.rotate_x(delta*6.0)
 		if to_target.length()<=maxf(step,0.5):
 			rock_node.queue_free()
 			pending_throws.remove_at(index)
@@ -1160,6 +1199,49 @@ func _update_throws(delta:float)->void:
 				on_player_hit.call(str(mob.kind),bool(throw.hit),int(throw.damage),str(throw.label),body.global_position)
 		else:
 			rock_node.global_position+=to_target.normalized()*step
+
+## Companions the player has conjured (cannon, steel defender). Each is a Node3D with `hp`, `ac`
+## and `take_hit(damage)`. A hostile creature that finds one nearer than the player fights it instead.
+var decoys:Array=[]
+
+func _nearest_decoy(from:Vector3,max_distance:float)->Node3D:
+	var best:Node3D=null
+	var best_distance:=max_distance
+	for decoy in decoys:
+		if not is_instance_valid(decoy) or int(decoy.hp)<=0:continue
+		var d:float=flat_distance(from,decoy.global_position)
+		if d<best_distance:
+			best=decoy
+			best_distance=d
+	return best
+
+func _decoy_engaged(mob:Dictionary,player_distance:float)->bool:
+	var body:CharacterBody3D=mob.body
+	var decoy:=_nearest_decoy(body.global_position,player_distance)
+	if decoy==null:return false
+	var stats:Dictionary=mob.stats
+	var toward:Vector3=decoy.global_position-body.global_position
+	toward.y=0.0
+	var distance:float=toward.length()
+	var thrown:bool=bool(stats.get("thrown_attack",false))
+	var reach:float=float(stats.reach_ft)*FOOT*0.90
+	var in_range:bool=distance<=reach or (thrown and distance<=float(stats.thrown_range_ft)*FOOT)
+	mob["decoy_dir"]=Vector3.ZERO if in_range else toward.normalized()
+	if in_range and float(mob.attack_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])) and CONDITIONS.can_act(mob.get("conditions",[])):
+		var attack:Dictionary=stats
+		if thrown and distance>reach:
+			attack=stats.duplicate()
+			attack["damage_dice"]=int(stats.thrown_dice)
+			attack["damage_sides"]=int(stats.thrown_sides)
+			attack["damage_bonus"]=int(stats.thrown_bonus)
+		var roll:Dictionary=COMBAT.attack_roll_with_advantage(rng,int(stats.attack_bonus)-_bane_penalty(mob),int(decoy.ac))
+		var damage:int=COMBAT.damage_roll(rng,attack,bool(roll.critical)) if bool(roll.hit) else 0
+		mob.attack_cooldown=ACTIONS.ROUND_SECONDS
+		mob["actions"]=ACTIONS.spend(mob.get("actions",{}))
+		attack_events+=1
+		_set_anim(mob,"attack")
+		decoy.take_hit(damage,str(mob.kind),bool(roll.hit))
+	return true
 
 func _enemy_attack(mob: Dictionary) -> void:
 	if bool(mob.get("training_dummy",false)):return
@@ -1370,6 +1452,8 @@ func _physics_process(delta: float) -> void:
 			direction=Vector3.ZERO
 			if command=="Approach" and distance>5.0*FOOT:direction=approach.normalized()
 			if command=="Flee":direction=-approach.normalized()
+		elif hostile and _decoy_engaged(mob,distance):
+			direction=mob.get("decoy_dir",Vector3.ZERO)
 		elif hostile:
 			direction = player.global_position-body.global_position
 			direction.y=0.0

@@ -53,7 +53,7 @@ func run()->void:
 	hub.player.global_position=hub.hub_scenery.get_node("BountyBoardCartographersShrine").to_global(Vector3(0,0,1.45))
 	press_e(hub)
 	check(q.menu_open() and paused,"E opens paused board")
-	check(q.posting_buttons.size()==2 and q.posting_buttons[0].text.begins_with("The Forest") and q.posting_buttons[1].text.begins_with("The Old Sewers"),"board offers the Forest and the Old Sewers")
+	check(q.posting_buttons.size()==3 and q.posting_buttons[0].text.begins_with("The Forest") and q.posting_buttons[1].text.begins_with("The Old Sewers") and q.posting_buttons[2].text.begins_with("The Graveyard"),"board offers the Forest, the Old Sewers and the Graveyard")
 	check(q.panel.find_child("BoardForest",true,false)!=null,"the Forest posting has its portal button")
 	await capture("board-menu")
 	hub.player_hp=7

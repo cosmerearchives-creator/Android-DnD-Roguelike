@@ -63,6 +63,9 @@ const GENERAL_DESCRIPTIONS={
 	"Off-Hand Attack":"Make a permitted two-weapon fighting bonus attack.",
 	"Second Wind":"Regain hit points using your fighter's bonus action.",
 	"Retreat Dash":"Use the Expeditious Retreat spell's bonus-action Dash.",
+	"Cunning Dash":"Rogue Cunning Action: take the Dash action as a bonus action.",
+	"Cunning Disengage":"Rogue Cunning Action: take the Disengage action as a bonus action.",
+	"Cunning Hide":"Rogue Cunning Action: take the Hide action as a bonus action.",
 	"Sustain Witch Bolt":"Deal continuing damage to the tethered target."
 }
 const SPECIFIC_DESCRIPTIONS={
@@ -169,6 +172,17 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 		result.append({"id":"War Priest","category":"bonus","Mana Cost":"0","Range/Area":"Weapon reach",
 			"Cost":"Bonus Action","School":"Martial","Counter":"AC","Damage":"Weapon",
 			"description":GENERAL_DESCRIPTIONS["War Priest"],"kind":"general"})
+	if character_class=="Rogue" and int(character.get("level",1))>=2:
+		for cunning in ["Cunning Dash","Cunning Disengage","Cunning Hide"]:
+			result.append({"id":cunning,"category":"bonus","Mana Cost":"0","Range/Area":"Self",
+				"Cost":"Bonus Action","School":"Martial","Counter":"—","Damage":"—",
+				"description":str(GENERAL_DESCRIPTIONS[cunning]),"kind":"general"})
+	if character_class=="Wizard" and int(character.get("level",1))>=2:
+		match str(character.get("subclass","")):
+			"School of Divination":
+				result.append({"id":"Portent","category":"free","Mana Cost":"0","Range/Area":"Self","Cost":"Free (one Portent die)","School":"Divination","Counter":"—","Damage":"—","description":"Two d20 are foretold after each long rest. Spend the best one to replace your next attack roll.","kind":"school"})
+			"School of Enchantment":
+				result.append({"id":"Hypnotic Gaze","category":"action","Mana Cost":"0","Range/Area":"5 ft.","Cost":"Action","School":"Enchantment","Counter":"WIS save","Damage":"—","description":"A creature within 5 ft that fails a Wisdom save is charmed and incapacitated for six seconds. Damage ends it.","kind":"school"})
 	if character_class=="Cleric" and int(character.get("level",1))>=2:
 		result.append({"id":"Turn Undead","category":"action","Mana Cost":"0","Range/Area":"30 ft.",
 			"Cost":"Action (Channel Divinity)","School":"Divine","Counter":"WIS save","Damage":"—",
@@ -179,17 +193,41 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 				"Cost":"Action (Channel Divinity)","School":"Divine","Counter":"WIS save","Damage":"2d10 + level Radiant",
 				"description":"Channel Divinity (once per short or long rest): sunlight bursts from you. Every hostile creature within 30 ft that you can see takes 2d10 + your cleric level radiant damage, half on a successful Wisdom save. Magical darkness within 30 ft is dispelled (no such effects exist yet).",
 				"kind":"general","DamageType":"radiant"})
+	if character_class=="Wizard":result.append_array(preload("res://wizard_school.gd").catalog(character))
+	if character_class in ["Cleric","Wizard"]:result.append_array(preload("res://second_level_spells.gd").catalog(character,character_class))
+	if character_class in ["Cleric","Wizard","Paladin"]:result.append_array(preload("res://extra_spells.gd").catalog(character,character_class))
+	if character_class=="Artificer":result.append_array(preload("res://artificer_features.gd").catalog(character))
+	if character_class=="Paladin":result.append_array(preload("res://paladin_oath.gd").catalog(character))
 	if character_class=="Paladin" and int(character.get("level",1))>=2:
 		result.append({"id":"Divine Smite","category":"bonus","Mana Cost":"1","Range/Area":"Weapon reach",
 			"Cost":"Free (on hit)","School":"Divine","Counter":"AC","Damage":"2d8 Radiant (+1d8 vs undead or fiends)",
 			"description":"Toggle: your next melee weapon hit spends 1 mana to deal 2d8 extra radiant damage (3d8 against undead or fiends); dice double on a critical hit. A miss costs nothing and the smite stays ready.",
 			"kind":"toggle","DamageType":"radiant"})
+	if character_class=="Fighter":result.append_array(preload("res://fighter_features.gd").catalog(character))
 	if character_class=="Fighter":
 		result.append({"id":"Second Wind","category":"bonus","Mana Cost":"0","Range/Area":"Self",
 			"Cost":"Bonus Action","School":"Martial","Counter":"—","Damage":"1d10 + level healing",
 			"description":GENERAL_DESCRIPTIONS["Second Wind"],"kind":"general"})
 	if character_class=="Monk":
 		result.append({"id":"Martial Arts Bonus Strike","category":"bonus","Mana Cost":"0","Range/Area":"5 ft.","Cost":"Bonus Action","School":"Martial","Counter":"AC","Damage":"1d4 + ability Bludgeoning","description":"Bonus-action unarmed attack after an eligible Monk primary attack.","kind":"monk","DamageType":"bludgeoning"})
+		if int(character.get("level",1))>=2:
+			result.append({"id":"Flurry of Blows","category":"bonus","Mana Cost":"0 (1 ki)","Range/Area":"5 ft.","Cost":"Bonus Action (1 ki)","School":"Martial","Counter":"AC","Damage":"2 unarmed strikes","description":"Ki: after your Attack action, spend 1 ki to make two unarmed strikes as a bonus action. At level 3 (Way of the Open Hand) the first hit can knock the target prone (Dexterity save) and the second can push it 15 ft (Strength save).","kind":"monk"})
+			result.append({"id":"Patient Defense","category":"bonus","Mana Cost":"0 (1 ki)","Range/Area":"Self","Cost":"Bonus Action (1 ki)","School":"Martial","Counter":"—","Damage":"—","description":"Ki: spend 1 ki to take the Dodge action as a bonus action.","kind":"monk"})
+			result.append({"id":"Step of the Wind: Dash","category":"bonus","Mana Cost":"0 (1 ki)","Range/Area":"Self","Cost":"Bonus Action (1 ki)","School":"Martial","Counter":"—","Damage":"—","description":"Ki: spend 1 ki to take the Dash action as a bonus action.","kind":"monk"})
+			result.append({"id":"Step of the Wind: Disengage","category":"bonus","Mana Cost":"0 (1 ki)","Range/Area":"Self","Cost":"Bonus Action (1 ki)","School":"Martial","Counter":"—","Damage":"—","description":"Ki: spend 1 ki to take the Disengage action as a bonus action.","kind":"monk"})
+		if int(character.get("level",1))>=3:
+			var way:String=str(character.get("subclass",""))
+			if way=="Way of Shadow":
+				result.append({"id":"Shadow Arts: Darkvision","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"Self","Cost":"Action (2 ki)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki to gain darkvision out to 60 ft for one hour.","kind":"monk"})
+				result.append({"id":"Shadow Arts: Pass without Trace","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"Self","Cost":"Action (2 ki)","School":"Shadow","Counter":"—","Damage":"—","description":"Spend 2 ki to gain +10 to Stealth checks for one hour.","kind":"monk"})
+			elif way=="Way of the Four Elements":
+				var discipline:String=str(character.get("discipline",""))
+				if discipline=="Fangs of the Fire Snake":
+					result.append({"id":"Fangs of the Fire Snake","category":"free","Mana Cost":"0 (1 ki)","Range/Area":"Self","Cost":"Free (1 ki)","School":"Elemental","Counter":"AC","Damage":"+1d10 Fire","description":"Spend 1 ki: for six seconds your unarmed strikes deal an extra 1d10 fire damage. (The extra 10 ft of reach is not built.)","kind":"monk","DamageType":"fire"})
+				elif discipline=="Fist of Four Thunders":
+					result.append({"id":"Fist of Four Thunders","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"15 ft.","Cost":"Action (2 ki)","School":"Elemental","Counter":"CON save","Damage":"2d8 Thunder","description":"Spend 2 ki: every creature within 15 ft makes a Constitution save or takes 2d8 thunder damage and is pushed 10 ft; half damage on a success.","kind":"monk","DamageType":"thunder","area":true})
+				elif discipline=="Water Whip":
+					result.append({"id":"Water Whip","category":"action","Mana Cost":"0 (2 ki)","Range/Area":"30 ft.","Cost":"Action (2 ki)","School":"Elemental","Counter":"DEX save","Damage":"3d10 Bludgeoning","description":"Spend 2 ki: a creature within 30 ft makes a Dexterity save or takes 3d10 bludgeoning damage and is pulled to you and knocked prone; half damage and no pull on a success.","kind":"monk","DamageType":"bludgeoning"})
 		if str(character.get("origin_id",""))=="unknown_shifter":
 			result.append({"id":"Shifting","category":"bonus","Mana Cost":"0","Range/Area":"Self","Cost":"Bonus Action","School":"Primal","Counter":"—","Damage":"Temporary HP","description":"Shift for 60 seconds once per short or long rest. Gain level + CON modifier temporary HP.","kind":"monk"})
 			result.append({"id":"End Shifting","category":"free","Mana Cost":"0","Range/Area":"Self","Cost":"Free","School":"Primal","Counter":"—","Damage":"—","description":"End Shifting voluntarily.","kind":"monk"})

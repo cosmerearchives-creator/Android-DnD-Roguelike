@@ -288,6 +288,7 @@ func _cast_class_spell(spell:String,damage_type:String="",area_direction:=Vector
 	elif target!=null:
 		var strike=game.CLASS_CASTING.strike_profile(game._hero_class,game.player_character.get("scores",{}),spell,level,int(game.player_character.get("level",1)))
 		strike["spell"]=spell
+		strike["spell_level"]=level
 		if spell=="Chromatic Orb":strike["attack_type"]=damage_type
 		if spell=="Shocking Grasp":
 			strike["advantage"]=bool(game.enemies.mob_for_target(target).get("stats",{}).get("metal_armor",false))
@@ -359,6 +360,8 @@ func _cast_self_area(spell: String, forward := Vector2.ZERO, level := 1) -> void
 		if absf(offset.y)>15.0*game.FOOT:continue
 		if not game.CLASS_CASTING.in_self_area(spell,Vector2(offset.x,offset.z),forward,game.FOOT):continue
 		if game._line_blocked(game.player,target) or not game._can_attack_target(target):continue
+		# Evocation, Sculpt Spells: creatures you have charmed are spared from your evocation spells.
+		if preload("res://wizard_school.gd").school(game)=="School of Evocation" and int(game.player_character.get("level",1))>=2 and game.CONDITIONS.has_condition(mob.get("conditions",[]),"charmed"):continue
 		targets.append(target)
 	var strike=game.CLASS_CASTING.strike_profile(game._hero_class,game.player_character.get("scores",{}),spell,level,int(game.player_character.get("level",1)))
 	strike["shared_damage"]=game.COMBAT.damage_roll(game.rng,strike)

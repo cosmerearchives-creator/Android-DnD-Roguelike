@@ -23,6 +23,16 @@ const PALADIN_MANA:=2
 static func casts_at_level(class_id:String,level:int)->bool:
 	return is_caster(class_id) and (class_id!="Paladin" or level>=PALADIN_CASTING_LEVEL)
 
+## Fighters casting as Eldritch Knights from level 3 (Intelligence, a small mana pool).
+static func eldritch_knight(class_id:String,record:Dictionary)->bool:
+	return (class_id=="Fighter" and int(record.get("level",1))>=3 and str(record.get("subclass","")).begins_with("Eldritch Knight")) \
+		or (class_id=="Rogue" and int(record.get("level",1))>=3 and str(record.get("subclass","")).begins_with("Arcane Trickster"))
+## Arcane Tricksters favour enchantment and illusion; Sleep is the one such spell that is live.
+const ARCANE_TRICKSTER_SPELLS:=["Sleep","Shield","Magic Missile"]
+const ARCANE_TRICKSTER_CANTRIPS:=["Minor Illusion","Fire Bolt"]
+const ELDRITCH_KNIGHT_SPELLS:=["Shield","Magic Missile","Burning Hands","Thunderwave","Mage Armor"]
+const ELDRITCH_KNIGHT_CANTRIPS:=["Fire Bolt","Shocking Grasp"]
+
 static func light_domain(record:Dictionary)->bool:
 	return str(record.get("subclass",""))=="Light Domain"
 
@@ -51,12 +61,23 @@ static func prepared(class_id:String,_scores:Dictionary,_spellbook:Array,_select
 	return SPELLS.first_level(class_id) if is_caster(class_id) else []
 
 static func available_spells(class_id:String,record:Dictionary)->Array:
+	if eldritch_knight(class_id,record):
+		return (ARCANE_TRICKSTER_CANTRIPS+ARCANE_TRICKSTER_SPELLS) if class_id=="Rogue" else (ELDRITCH_KNIGHT_CANTRIPS+ELDRITCH_KNIGHT_SPELLS)
 	var unlocked:Array=SPELLS.cantrips(class_id)
 	if str(record.get("race",""))=="Aasimar" and "Light" not in unlocked:unlocked.append("Light")
 	if not is_caster(class_id) or not casts_at_level(class_id,int(record.get("level",1))):return unlocked
 	# Preserve racial cantrips without needing Wizard cantrip selection.
 	if str(record.get("subrace",""))=="Forest Gnome" or str(record.get("origin_id",""))=="unknown_gnome":
 		if "Minor Illusion" not in unlocked:unlocked.append("Minor Illusion")
+	if class_id=="Paladin" and int(record.get("level",1))>=3:
+		var oath_spells:Array=["Sanctuary"] if str(record.get("subclass","")).begins_with("Oath of Devotion") else ["Bane"] if str(record.get("subclass","")).begins_with("Oath of Vengeance") else ["Inflict Wounds"] if str(record.get("subclass","")).begins_with("Oathbreaker") else []
+		for spell in oath_spells:
+			if spell not in unlocked:unlocked.append(spell)
+	if class_id=="Artificer" and int(record.get("level",1))>=3:
+		# Specialist spells are always prepared.
+		var extra:Array=["Shield","Thunderwave"] if str(record.get("subclass","")).begins_with("Artillerist") else ["Healing Word","Ray of Sickness"] if str(record.get("subclass","")).begins_with("Alchemist") else ["Shield"] if str(record.get("subclass","")).begins_with("Battle Smith") else []
+		for spell in extra:
+			if spell not in unlocked:unlocked.append(spell)
 	if int(record.get("level",1))>=1:
 		var regular:Array=SPELLS.first_level(class_id)
 		if class_id=="Cleric" and light_domain(record):
@@ -99,7 +120,7 @@ static func available_slot_levels(class_id: String, state: Dictionary) -> Array[
 	# Only first-level spells are currently live. Higher levels must be
 	# explicitly implemented; sufficient mana alone does not unlock a tier.
 	var levels:Array[int]=[]
-	if not is_caster(class_id):return levels
+	if not is_caster(class_id) and not (class_id in ["Fighter","Rogue"] and state.get("resources",{}).has(MANA)):return levels
 	var budget:int=remaining(state,MANA)
 	for tier in state.get("mana_spell_levels",[1]):
 		var n:int=int(tier)
@@ -142,6 +163,9 @@ static func preferred_reaction(priority: Array[String], eligible: Array[String])
 	return ""
 
 static func register_resources(class_id:String,scores:Dictionary,state:Dictionary,record:Dictionary={})->void:
+	if eldritch_knight(class_id,record):
+		REST.register_resource(state,MANA,2,"long")
+		return
 	if not casts_at_level(class_id,int(record.get("level",1))):return
 	var resources:Dictionary=state.get("resources",{}).duplicate(true)
 	# Preserve resources from older slot-based saves without duplicating points.
@@ -149,7 +173,8 @@ static func register_resources(class_id:String,scores:Dictionary,state:Dictionar
 		resources[MANA]=resources["spell_slots_1"].duplicate(true)
 	resources.erase("spell_slots_1")
 	state["resources"]=resources
-	var points:int=3 if int(record.get("level",1))>=2 and class_id in ["Bard","Cleric","Druid","Sorcerer","Wizard"] else PALADIN_MANA if class_id=="Paladin" else 2
+	var level:int=int(record.get("level",1))
+	var points:int=(2 if level<2 else 3 if level==2 else 4) if class_id in ["Bard","Cleric","Druid","Sorcerer","Wizard"] else (PALADIN_MANA if level<=2 else PALADIN_MANA+1) if class_id in ["Paladin","Artificer"] else 2
 	REST.register_resource(state,MANA,points,"long")
 	if class_id=="Cleric":
 		var resource:=WARDING_FLARE if light_domain(record) else WAR_PRIEST

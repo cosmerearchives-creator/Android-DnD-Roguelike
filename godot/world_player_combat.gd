@@ -82,7 +82,18 @@ func _on_enemy_grapple_ended(attacker:CharacterBody3D)->void:
 
 func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String, attacker_position:Vector3=Vector3.INF) -> void:
 	if game.player_hp <= 0: return
+	if hit and damage>0:preload("res://extra_spells.gd").rebuke(game,attacker_position)
+	if hit:damage=preload("res://fighter_features.gd").parry(game,damage,attack_name in ["Arrow","Boulder"])
+	# Monk Deflect Missiles (level 3): the reaction cuts a ranged weapon hit by 1d10 + DEX + level.
+	if hit and damage>0 and attack_name in ["Arrow","Boulder"] and game._hero_class=="Monk" and int(game.player_character.get("level",1))>=3 \
+			and game.ACTIONS.available(game.player_actions,game.player_conditions,"reaction"):
+		var level:int=int(game.player_character.get("level",1))
+		var cut:int=game.rng.randi_range(1,10)+game.CORE.modifier(int(game.player_character.get("scores",{}).get("DEX",10)))+level
+		damage=maxi(0,damage-cut)
+		game.player_actions=game.ACTIONS.spend(game.player_actions,"reaction")
+		game._show_combat_notice("Deflect Missiles: -%d damage%s" % [cut," (caught the missile)" if damage==0 else ""])
 	if hit:
+		damage=preload("res://wizard_school.gd").absorb(game,damage)
 		if damage>0 and is_instance_valid(game.damage_feedback) and is_instance_valid(game.player) and is_instance_valid(game.camera):
 			var source:Vector3=attacker_position if attacker_position.is_finite() else game.player.global_position
 			game.damage_feedback.indicate(source,game.player.global_position,game.camera.global_transform.basis)
@@ -210,6 +221,7 @@ func _sync_crouch_stance()->void:
 func _reveal_attack_noise()->void:
 	# A swing with no target is still an audible action and ends hiding.
 	game.player_hidden=false
+	if str(game.player_concentration.get("spell",""))=="Invisibility":game.end_concentration()
 	_sync_crouch_stance()
 	game.player_stealth_total=-1
 	if is_instance_valid(game.enemies):game.enemies.register_player_noise("attack")
@@ -332,15 +344,32 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 	if not strike.has("saving_throw") and game.class_effect_active("Divine Favor") and strike.has("attack_type"):
 		strike["divine_favor"]=true
 	strike["conditions"]=game.player_conditions
+	if game._hero_class=="Monk" and float(game.origin_actions.monk_effects.get("fire_snake",0.0))>0.0 and str(strike.get("weapon",""))=="" and bool(strike.get("melee",true)) and not strike.has("saving_throw"):
+		strike["fire_snake"]=true
 	strike["advantage"]=bool(strike.get("advantage",false)) or (game._faerie_fire_marks(target) and game._player_can_see(target)) or not game.enemies.mob_can_see_player(game.enemies.mob_for_target(target))
 	strike["disadvantage"]=bool(strike.get("disadvantage",false)) or not game._player_can_see(target) or game.LIGHTING.sunlight_disadvantage(game.player_racial_profile,game._sunlight_at(game.player.global_position),game._sunlight_at(target.global_position))
+	preload("res://paladin_oath.gd").modify_strike(game,strike,target)
+	preload("res://extra_spells.gd").modify_strike(game,strike,target)
+	preload("res://artificer_features.gd").modify_strike(game,strike)
+	preload("res://fighter_features.gd").modify_strike(game,strike)
 	var rules=game.WEAPON_STATS.data(strike.get("weapon",""))
 	if game._hero_class=="Rogue" and rogue_sneak_attack_left<=0.0 and not rules.is_empty():
 		var properties:Array=rules.get("properties",[])
 		strike["rogue_sneak_attack"]="finesse" in properties or "ammunition" in properties or str(strike.get("weapon",""))=="dart"
+		# 2014: Sneak Attack is 1d6 at level 1, then one more die every two levels.
+		strike["sneak_dice"]=(int(game.player_character.get("level",1))+1)/2
+		# Assassin (level 3): Assassinate.
+		strike["assassinate"]=int(game.player_character.get("level",1))>=3 and (str(game.player_character.get("subclass","")).begins_with("Assassin") or str(game.player_character.get("origin_id",""))=="unknown_sea_elf_archer")
 	var smiting:bool=divine_smite_armed and not rules.is_empty() and bool(strike.get("melee",true)) and not (rules.get("properties",[]) as Array).has("ammunition") and str(strike.get("weapon",""))!="dart" and game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.MANA)>=1
 	if smiting:strike["divine_smite"]=true
+	if not strike.has("saving_throw") and not strike.has("forced_roll") and game.has_meta("portent_roll"):
+		strike["forced_roll"]=preload("res://wizard_school.gd").take_portent_roll(game)
+	var corpse_type:String=str(game.enemies.mob_for_target(target).get("stats",{}).get("creature_type",""))
 	var result:Dictionary=game.enemies.damage_target(target,strike)
+	preload("res://fighter_features.gd").after_strike(game,strike,target,bool(result.get("hit",false)))
+	preload("res://extra_spells.gd").after_strike(game,strike,target,bool(result.get("hit",false)))
+	if bool(result.get("defeated",false)) and strike.has("spell_level"):
+		preload("res://wizard_school.gd").on_spell_kill(game,str(strike.get("spell","")),int(strike.spell_level),target,corpse_type=="undead")
 	if smiting and bool(result.get("hit",false)):
 		# The smite is declared after the hit lands, so a miss costs nothing.
 		game.CLASS_CASTING.spend_mana(game.rest_state,1)
@@ -359,5 +388,6 @@ func _resolve_player_strike(target:CharacterBody3D,strike:Dictionary)->bool:
 		game._show_combat_notice("Hit %s for %d (%d HP left)%s" % [
 			str(result.kind),int(result.damage),int(result.remaining_hp),"  Divine Smite!" if bool(result.get("smite",false)) else ""])
 	if bool(result.get("sneak_attack",false)):game._show_combat_notice("Sneak Attack: %d total damage" % int(result.damage))
+	if bool(result.get("assassinate",false)):game._show_combat_notice("Assassinate!")
 	game._refresh_target()
 	return bool(result.hit)

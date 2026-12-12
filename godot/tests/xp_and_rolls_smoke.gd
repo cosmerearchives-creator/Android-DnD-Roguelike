@@ -1,5 +1,5 @@
 extends SceneTree
-## Experience is a tenth of the Monster Manual amount (rounded up), and an
+## Experience is half of the Monster Manual amount (rounded up), and an
 ## attack is decided by its roll when it is made: moving afterwards changes nothing.
 const SHIFTER=preload("res://predefined_shifter.gd")
 const EXPEDITION=preload("res://expedition_progress.gd")
@@ -9,7 +9,7 @@ func _initialize()->void:call_deferred("run")
 func check(ok:bool,why:String)->void:
 	if not ok:failures.append(why);printerr("XP_ROLLS_FAIL ",why)
 func run()->void:
-	for pair in [[0,0],[1,1],[10,1],[25,3],[50,5],[100,10],[450,45],[451,46]]:
+	for pair in [[0,0],[1,1],[10,5],[25,13],[50,25],[100,50],[450,225],[451,226]]:
 		check(PROGRESSION.scaled_xp(pair[0])==pair[1],"%d xp scales to %d, got %d" % [pair[0],pair[1],PROGRESSION.scaled_xp(pair[0])])
 	var hero=ConfigFile.new()
 	SHIFTER.write(hero)
@@ -28,7 +28,7 @@ func run()->void:
 	var owner:String=w._combat_owner_key()
 	PROGRESSION.start_mission(owner)
 	PROGRESSION.award(w,25)
-	check(PROGRESSION.xp(owner)==3,"a kobold kill awards 3 xp, got %d" % PROGRESSION.xp(owner))
+	check(PROGRESSION.xp(owner)==13,"a kobold kill awards 13 xp, got %d" % PROGRESSION.xp(owner))
 	# Player attack: resolved on the press.
 	w.set_physics_process(false)
 	w.enemies.set_physics_process(false)
@@ -69,5 +69,9 @@ func run()->void:
 	w.player.global_position+=Vector3(-20,0,0)
 	for i in 30:await process_frame
 	check(w.player_hp==after_hit,"stepping away afterwards does not undo or add damage")
+	# Level 3 at 900 XP, and the mana pool grows with it.
+	check(PROGRESSION.level_for(299)==1 and PROGRESSION.level_for(300)==2 and PROGRESSION.level_for(899)==2 and PROGRESSION.level_for(900)==3,"levels at 300 and 900 XP")
+	check(PROGRESSION.full_caster_mana(1)==2 and PROGRESSION.full_caster_mana(2)==3 and PROGRESSION.full_caster_mana(3)==4,"full caster mana 2, 3, 4")
+	check(PROGRESSION.paladin_mana(2)==2 and PROGRESSION.paladin_mana(3)==3,"paladin mana 2, 3")
 	print("XP_ROLLS_RESULT failures=",failures.size())
 	quit(1 if failures.size()>0 else 0)

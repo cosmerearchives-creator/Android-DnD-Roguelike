@@ -68,6 +68,10 @@ func _general_ability_available(name:String)->bool:
 			game.TINKERING_LIGHT:
 				var gear=game.INVENTORY.new()
 				return game._hero_class=="Artificer" and gear.equipped_id("Main Hand")!="" and (gear.count_of("tinker_tools")>0 or gear.count_of("smith_tools")>0)
+	if name in ["Cunning Dash","Cunning Disengage","Cunning Hide"]:
+		return game._hero_class=="Rogue" and int(game.player_character.get("level",1))>=2 and game.player_hp>0 \
+			and game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus") \
+			and (name!="Cunning Hide" or game._can_hide_now())
 	if name=="Hide":
 		return game.ACTIONS.available(game.player_actions,game.player_conditions) and game._can_hide_now()
 	return game.ACTIONS.available(game.player_actions,game.player_conditions)
@@ -113,6 +117,8 @@ func _open_general_abilities()->void:
 	if _is_player_fighter():abilities.append("Second Wind")
 	if game._hero_class=="Cleric" and not game.CLASS_CASTING.light_domain(game.player_character) and bool(game.player_character.get("complete",false)):abilities.append("War Priest")
 	if game._hero_class=="Paladin":abilities.append_array(["Lay on Hands","Lay on Hands: Neutralize Poison","Divine Sense"])
+	if game._hero_class=="Rogue" and int(game.player_character.get("level",1))>=2:
+		abilities.append_array(["Cunning Dash","Cunning Disengage","Cunning Hide"])
 	if game._hero_class=="Cleric" and int(game.player_character.get("level",1))>=2:
 		abilities.append("Turn Undead")
 		if game.CLASS_CASTING.light_domain(game.player_character):abilities.append("Radiance of the Dawn")
@@ -315,7 +321,7 @@ func _use_general_ability(name:String)->void:
 		"Second Wind":
 			if not game.spend_rest_resource(game.SECOND_WIND_RESOURCE):return
 			game.player_actions=game.ACTIONS.spend(game.player_actions,"bonus")
-			var healing=mini(game.rng.randi_range(1,10)+1,game._effective_player_max_hp()-game.player_hp)
+			var healing=mini(game.rng.randi_range(1,10)+int(game.player_character.get("level",1)),game._effective_player_max_hp()-game.player_hp)
 			game.player_hp+=healing
 			game._save_combat_status()
 			game._show_combat_notice("Second Wind restored %d HP" % healing)
@@ -327,6 +333,23 @@ func _use_general_ability(name:String)->void:
 		"Stand Up":
 			game.player_stand_left=3.0
 			game._show_combat_notice("Standing up (3 seconds of movement)")
+		"Cunning Dash","Cunning Disengage":
+			var plain:String=name.replace("Cunning ","")
+			game.player_actions=game.ACTIONS.spend(game.player_actions,"bonus")
+			game.player_actions[plain.to_lower()]=game.ACTIONS.ROUND_SECONDS
+			game._show_combat_notice("Cunning Action: %s active for six seconds" % plain)
+		"Cunning Hide":
+			var cunning_gear=game.INVENTORY.new()
+			var cunning_armor:bool=game.ARMOR.stealth_disadvantage(cunning_gear.equipped_id("Body"))
+			var cunning_roll:Dictionary=game.STEALTH.hide(game.rng,game._guided_skill_bonus("Stealth"),
+				cunning_armor,str(game.player_character.get("race",""))=="Halfling")
+			game.player_actions=game.ACTIONS.spend(game.player_actions,"bonus")
+			game.player_hidden=true
+			game._sync_crouch_stance()
+			game.player_stealth_total=int(cunning_roll.total)
+			if is_instance_valid(game.enemies):game.enemies.player_hides()
+			game._refresh_condition_icons()
+			game._show_combat_notice("Cunning Action: Hide (Stealth %d)" % game.player_stealth_total)
 		"Dodge","Dash","Disengage":
 			if game.class_effect_active("Witch Bolt"):game.end_concentration()
 			game.player_actions=game.ACTIONS.begin(game.player_actions,name)

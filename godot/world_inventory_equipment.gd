@@ -284,6 +284,7 @@ func _refresh_player_ac()->void:
 	if game.class_effect_active("Mage Armor") and game.ARMOR.data(body_id).is_empty():player_cached_ac+=3
 	if game.class_effect_active("Shield of Faith"):player_cached_ac+=2
 	if game.class_effect_active("Shield"):player_cached_ac+=5
+	player_cached_ac+=preload("res://artificer_features.gd").ac_bonus(game)
 	if is_instance_valid(game.enemies):game.enemies.player_ac=player_cached_ac
 
 func _character_sheet_summary()->Dictionary:

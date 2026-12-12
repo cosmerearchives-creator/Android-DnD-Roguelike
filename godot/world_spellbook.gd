@@ -173,6 +173,7 @@ func _spend_casting_slot(spell: String) -> int:
 	game._persist_rest_state()
 	_manual_spell = ""
 	_manual_level = 0
+	preload("res://wizard_school.gd").on_spell_cast(game,spell,level)
 	return level
 
 func _select_book_spell(spell: String) -> void:

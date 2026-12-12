@@ -7,12 +7,14 @@ const COMBAT:=preload("res://creature_combat_stats.gd")
 const ACTIONS:=preload("res://combat_action_rules.gd")
 const KOBOLD_CLIPS:=preload("res://kobold_animations.gd")
 const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/sewer_boss/hob_boss.glb",
-	"Axe Ogre":"res://assets/ogres/axe_ogre_playable.scn","Boulder Ogre":"res://assets/ogres/boulder_ogre_playable.scn"}
+	"Axe Ogre":"res://assets/ogres/axe_ogre_playable.scn","Boulder Ogre":"res://assets/ogres/boulder_ogre_playable.scn",
+	"Skeleton Archer":"res://assets/skeleton_archer/skeleton_archer_playable.scn"}
 const CLIPS:={
 	"Kobold":{"idle":"Idle","walk":"Walk","attack":"Attack"},
 	"Hobgoblin":{"idle":"Idle","walk":"Walking","attack":"Shield_Push_Left"},
 	"Axe Ogre":{"idle":"Idle","walk":"Walk","attack":"Attack"},
-	"Boulder Ogre":{"idle":"Idle","walk":"Walk","attack":"Attack","throw":"Throw"}}
+	"Boulder Ogre":{"idle":"Idle","walk":"Walk","attack":"Attack","throw":"Throw"},
+	"Skeleton Archer":{"idle":"Idle","walk":"Walk","attack":"Attack","throw":"Shoot"}}
 const THROW_SECONDS:=3.0
 const LARGE:=["Axe Ogre","Boulder Ogre"]
 const SPAWNS:=[
@@ -198,7 +200,7 @@ static func animate(mob:Dictionary,state:String)->void:
 	if state=="throw":
 		# The whole pick-up-and-throw takes THROW_SECONDS.
 		anim.stop()
-		anim.play(clip,-1.0,anim.get_animation(clip).length/THROW_SECONDS)
+		anim.play(clip,-1.0,anim.get_animation(clip).length/float(mob.stats.get("throw_seconds",THROW_SECONDS)))
 	elif state=="attack":
 		# Fit a long swing into the creature's attack interval.
 		var interval:float=float(mob.stats.get("attack_interval",1.5))

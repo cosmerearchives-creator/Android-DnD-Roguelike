@@ -9,6 +9,88 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — More level 3 spells
+
+- Wizard (level 3, 2 mana each, Intelligence): Hold Person (humanoids, paralyzed for a minute, repeat saves, concentration), Misty Step (bonus action, 30 ft), Shatter (3d8 thunder, 10 ft, Constitution save), Invisibility (ends when you attack or cast, concentration) and Web (restrains, concentration). Not built: Mirror Image, Blindness/Deafness, Acid Arrow and the rest.
+- Cleric (level 3, 2 mana each): Hold Person, Lesser Restoration (one of blinded, deafened, paralyzed or poisoned) and Aid (+5 maximum and current HP). The game only has the Light and War domains, so there are no other domain spells to add. Not built: Silence, Prayer of Healing, Blindness/Deafness.
+- Paladin oath spells (1 mana): Ancients get Ensnaring Strike (the weapon hit may restrain; the per-round thorn damage is not built). Vengeance gets Hunter's Mark (+1d6 on weapon hits against the marked creature) and Bane. Oathbreaker gets Hellish Rebuke (a toggle: when hit, the reaction and 1 mana scorch the attacker for 2d10, Dexterity save for half) and Inflict Wounds. Devotion gets Sanctuary and Protection from Evil and Good. Speak with Animals and Crown of Madness are not built.
+- The Artificer's cannon test now also checks that a creature walks over to attack a companion.
+
+## Unreleased — 2026-12-12 — Artificer companions
+
+- The Eldritch Cannon (5 x level HP, AC 18) and Steel Defender (2 + Intelligence + 5 x level HP, AC 15) can now be attacked. A hostile creature that already noticed you and finds one nearer than you fights it (in reach, or in thrown range for throwers) until it is destroyed, then comes back for you. Each shows its HP above it.
+- Not built: repairing a companion, the Steel Defender's Deflect Attack, and enemies' projectile arrows flying at a companion (thrown attacks on a companion hit instantly).
+
+## Unreleased — 2026-12-12 — Wizard schools, second pass
+
+- Conjuration: Minor Conjuration conjures a three-foot crate for an hour that blocks movement and sight (cover). One at a time.
+- Illusion: Minor Illusion exists now (it was listed but not castable): Sound, Image, and for the School of Illusion both together. Creatures within 30 ft that hear it, or within 60 ft that can see it, go to investigate the spot. The Forest Gnome gets the single-sense versions.
+- Evocation: Sculpt Spells spares creatures you have charmed from your area evocation spells (Burning Hands, Thunderwave).
+- Transmutation: still no effect (Minor Alchemy needs materials to change). Left unbuilt on purpose.
+- Wizards at level 3 now have Scorching Ray and Flaming Sphere (2 mana each, with Intelligence) from the Cleric's spell code.
+- The Arcane Ward and the Portent dice now reset on a long rest.
+
+## Unreleased — 2026-12-12 — Rogue archetypes
+
+- A level 3 Rogue now picks a Roguish Archetype in a popup (the Sea Elf origin stays the Assassin). Assassinate is now only for Assassins.
+- Thief: Second-Story Work, a longer running jump (about 15% per Dexterity modifier). Fast Hands is not built because using an item costs no action in this game, and there is no climbing.
+- Arcane Trickster: Intelligence casting with 2 mana, Minor Illusion, Fire Bolt, Sleep, Shield and Magic Missile (the rules want two enchantment or illusion spells; only Sleep is live). Mage Hand Legerdemain is not built.
+
+## Unreleased — 2026-12-12 — Fighter levels 2-3
+
+- Level 2: Action Surge (one extra action, back after a short or long rest).
+- Level 3: a popup picks the Martial Archetype. Champion: Improved Critical (weapon attacks crit on 19-20). Battle Master: four d8 superiority dice (short rest) for Trip Attack, Menacing Attack, Pushing Attack, Precision Attack and Parry, at save DC 8 + proficiency + the better of Strength or Dexterity. All five are known (the rules give three) and the other maneuvers are not built. Eldritch Knight: Intelligence casting with 2 mana, Fire Bolt, Shocking Grasp, Shield, Magic Missile, Burning Hands, Thunderwave and Mage Armor; Weapon Bond is not built.
+- Fix: Second Wind now heals 1d10 + fighter level (it was +1 at any level).
+
+## Unreleased — 2026-12-12 — Artificer levels 2-3
+
+- Level 2, Infuse Item: up to two infusions at once, toggled from the actions list and saved. Enhanced Weapon (+1 to hit and damage), Enhanced Defense (+1 AC) and Repeating Shot (+1 on ranged weapons). Mind Sharpener and the other infusions are not built, and infusions are not tied to a particular item.
+- Level 3: a popup picks the Specialist (the Sea Elf origin is the Artillerist). Artificer mana is 3 at level 3.
+- Alchemist: Experimental Elixir, one per long rest (or 1 mana). Healing (2d4 + Intelligence), Swiftness (+10 ft, an hour), Resilience (+1 AC, ten minutes) or Boldness (+1d4 to attack rolls, a minute). Flight and Transformation are not built, so only four results come up. Always has Healing Word and Ray of Sickness.
+- Artillerist: Eldritch Cannon, one per long rest (or 1 mana): Flamethrower, Force Ballista or Protector, fired with a bonus action. Always has Shield and Thunderwave.
+- Battle Smith: Steel Defender, one per long rest (or 1 mana). It follows you and rends the nearest enemy every round. Always has Shield. Battle Ready and Deflect Attack are not built.
+- The cannon and the defender now take hits (see the Artificer companions entry).
+
+## Unreleased — 2026-12-12 — Paladin and Cleric level 3
+
+- Paladin level 3: Channel Divinity (one use per short or long rest) and a Sacred Oath, picked in a popup (the Fallen Aasimar is the Oathbreaker). Devotion: Sacred Weapon (+Charisma to weapon attack rolls for a minute) and Turn the Unholy. Ancients: Nature's Wrath (restrains for six seconds) and Turn the Faithless. Vengeance: Abjure Enemy and Vow of Enmity (advantage against one creature). Oathbreaker: Control Undead (charms an undead creature for an hour, no level cap yet) and Dreadful Aspect (every creature within 30 ft). Frightened creatures flee for a minute and damage ends it.
+- Not built: Divine Health (the game has no disease), oath spells that are not live yet (Ensnaring Strike, Hunter's Mark, Hellish Rebuke and others), Control Undead's 'ally' control and Abjure Enemy's disadvantage for undead.
+- Cleric level 3: second-level spells at 2 mana each. Light Domain gets Scorching Ray (three 2d6 fire rays) and Flaming Sphere (concentration, burns neighbours every round, bonus action to ram). Every Cleric gets Spiritual Weapon (1d8 + Wisdom force, bonus action strikes for a minute). Other domains' own second-level spells and the rest of the Cleric list are not built.
+- Fix: Grim Harvest now reads the target's creature type before the spell kills it.
+
+## Unreleased — 2026-12-12 — Wizard schools
+
+- A level 2 Wizard now chooses one of the eight 2014 arcane traditions in a popup (saved per character). Level 3 adds one more mana, as before; second-level spells are still not live.
+- Abjuration: Arcane Ward (2 x level + Intelligence HP) appears when you cast a leveled abjuration spell, soaks damage before your hit points, and mends by twice a later abjuration spell's level. It resets when the area reloads, not on a long rest.
+- Divination: Portent. Two d20 are foretold after each long rest; the Portent action spends the best one on your next attack roll. It does not yet replace saves, ability checks or enemy rolls.
+- Enchantment: Hypnotic Gaze. A creature within 5 ft that fails a Wisdom save is charmed and incapacitated for six seconds; damage ends it.
+- Necromancy: Grim Harvest heals twice the spell's level (three times for necromancy spells) when a leveled spell kills a creature that is not undead. Only spells cast through the main spell path count.
+- Conjuration, Evocation, Illusion and Transmutation can be chosen, but their level 2 features have nothing to act on yet (no conjured objects, no allies, every cantrip already known, no materials), so they do nothing in play.
+
+## Unreleased — 2026-12-12 — Monk traditions
+
+- A level 3 Monk now chooses a Monastic Tradition in a popup (and a Four Elements monk then picks one elemental discipline). The choice is saved per character. Open Hand Technique is now only for the Way of the Open Hand; Deflect Missiles stays for every Monk.
+- Way of Shadow: Shadow Arts for 2 ki each, Darkvision (60 ft) or Pass without Trace (+10 Stealth), for one hour. Darkness and Silence are not built because the game has no magical darkness or silence yet, and Minor Illusion is not added.
+- Way of the Four Elements: one discipline. Fangs of the Fire Snake (1 ki, +1d10 fire on unarmed strikes for six seconds, without the extra reach), Fist of Four Thunders (2 ki, 2d8 thunder in 15 ft, Constitution save, 10 ft push) or Water Whip (2 ki, 3d10 within 30 ft, Dexterity save, pull and prone). Elemental Attunement and the other disciplines are not built.
+
+## Unreleased — 2026-12-12 — Monk levels 2-3
+
+- Monk level 2: Ki (as many points as your level, back after a short or long rest). Flurry of Blows (bonus, 1 ki, two unarmed strikes after your attack), Patient Defense (bonus Dodge) and Step of the Wind (bonus Dash or Disengage). Unarmored Movement: +10 ft speed with no armor or shield. The Martial Arts bonus strike now uses your level's die.
+- Level 3, Way of the Open Hand: Open Hand Technique on Flurry of Blows hits. The first blow can knock the target prone (Dexterity save), the second can push it 15 ft (Strength save), at your ki save DC (8 + proficiency + Wisdom). Deflect Missiles: your reaction cuts an arrow or boulder hit by 1d10 + Dexterity + level. Catching the missile and throwing it back, and the third option (no reactions), are not built yet. The other Monk ways (Shadow, Four Elements) are not built.
+
+## Unreleased — 2026-12-12 — Level 3 groundwork and Rogue levels 2-3
+
+- Experience is now half the Monster Manual amount (rounded up) and the level cap is 3 (300 and 900 XP). Mana: full casters 2/3/4, Paladin 2 then 3.
+- Rogue level 2: Cunning Action as three bonus actions (Dash, Disengage, Hide). Level 3: Sneak Attack becomes 2d6 (one more die every two levels).
+- Assassin (level 3): Assassinate. Against a creature that has not noticed you, you attack with advantage and any hit is a critical hit. Real-time adaptation of "has not taken a turn / is surprised". The disguise and poisoner's kit proficiencies are not added because those kits do not exist yet.
+
+## Unreleased — 2026-12-12 — Graveyard, Skeleton Archers and three new origin models
+
+- New section: The Graveyard (10 levels planned, level 1 Restless Grounds built, Medium difficulty). A walled churchyard with a gate, plaza and angel statue, a stream with two stone bridges, a chapel, two mausoleums, a cave, open graves and tombstones. Height is terrain only. It is on the Bounty Board with the Forest (Easy) and the Old Sewers (Medium).
+- Five Skeleton Archers stand in random places on every visit. 2014 Skeleton stats (AC 13, 13 HP) with a shortbow (+4, 80/320 ft, 1d6+2): they shoot arrows from range and draw a shortsword up close. They are undead, so Turn Undead works on them. Vulnerability to bludgeoning is not modelled yet.
+- New models: Sea Elf Rogue (bow in the model), Sea Elf Artificer (cannon in the model) and Shifter, each with the original character's own clips moved onto the new rig (`tools/bake_origin_v2.gd`). The Rogue and Artificer no longer mount a second weapon.
+- Release note: the new model files and the Skeleton Archer must be recorded in `scripts/release_asset_provenance_v285.json` before the next release.
+
 ## Unreleased — 2026-12-12 — Cleric level 2
 
 - Clerics get Channel Divinity at level 2: one use, restored by a short or long rest.

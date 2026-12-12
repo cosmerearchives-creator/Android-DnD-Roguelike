@@ -260,6 +260,16 @@ func _execute_action_direct(id:String)->void:
 			game._attack_once()
 		"monk":
 			game._shift_command(id)
+		"fighter":
+			preload("res://fighter_features.gd").use(game,id)
+		"artificer":
+			preload("res://artificer_features.gd").use(game,id)
+		"oath":
+			preload("res://paladin_oath.gd").use(game,id)
+		"second":
+			preload("res://second_level_spells.gd").use(game,id)
+		"school":
+			preload("res://wizard_school.gd").use(game,id)
 		"general":
 			game._use_general_ability(id)
 		"spell":

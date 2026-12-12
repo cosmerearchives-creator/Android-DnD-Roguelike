@@ -27,10 +27,10 @@ const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_t
 const ROSTER := [
     {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/tiefling_cleric/tiefling_cleric_playable.scn"},
     {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/aasimar_paladin/aasimar_paladin_playable.scn"},
-    {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
+    {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/sea_elf_rogue/sea_elf_rogue_playable.scn"},
     {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/gnome_staff/gnome_playable.scn"},
-    {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/origin_preview_local/unknown_shifter_source.glb"},
-    {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","subrace":"Sea Elf","class":"Artificer","subclass":"Artillerist (Level 3)","type":"Sea Elf Artificer","model":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"}
+    {"id":"unknown_shifter","name":"Unknown Shifter","race":"Shifter","type":"Origin character","model":"res://assets/shifter_v2/shifter_v2_playable.scn"},
+    {"id":"unknown_sea_elf","name":"Unknown Sea Elf","race":"Sea Elf","subrace":"Sea Elf","class":"Artificer","subclass":"Artillerist (Level 3)","type":"Sea Elf Artificer","model":"res://assets/sea_elf_artificer/sea_elf_artificer_playable.scn"}
 ]
 const GOLD := Color("#d7b68d")
 const WHITE := Color("#f8f0e4")

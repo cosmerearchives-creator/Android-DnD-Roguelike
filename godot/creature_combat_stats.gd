@@ -76,6 +76,21 @@ const MONSTERS := {
         "thrown_bonus": 4, "thrown_range_ft": 60, "thrown_long_range_ft": 240,
         "creature_type":"giant", "attack_interval": 2.5, "xp": 450
     },
+    # 2014 Monster Manual Skeleton (CR 1/4) armed with its shortbow: +4, 80/320 ft, 1d6+2
+    # piercing; its shortsword is the melee attack. Undead, so Turn Undead works on it.
+    # (Vulnerability to bludgeoning is not modelled yet.)
+    "Skeleton Archer": {
+        "ac": 13, "hp": 13, "speed_ft": 30, "size":"Medium",
+        "strength":10,"dexterity":14,"constitution":15,"intelligence":6,"wisdom":8,"charisma":5,
+        "attack_bonus": 4, "damage_dice": 1, "damage_sides": 6,
+        "damage_bonus": 2, "attack_type": "piercing", "attack_label": "Shortsword",
+        "reach_ft": 5, "aggressive": true, "notice_m": 22.0, "darkvision_ft":60.0,
+        "thrown_attack": true, "thrown_label": "Arrow", "thrown_dice": 1, "thrown_sides": 6,
+        "thrown_bonus": 2, "thrown_range_ft": 80, "thrown_long_range_ft": 320,
+        "thrown_projectile": "arrow", "throw_seconds": 1.6,
+        "condition_immunities":["poisoned","exhaustion"],
+        "creature_type":"undead", "attack_interval": 1.5, "xp": 50
+    },
     "Wolf": {
         "ac": 13, "hp": 11, "speed_ft": 40, "size":"Medium",
         "strength":12,"dexterity":15,"constitution":12,"intelligence":3,"wisdom":12,"charisma":6,

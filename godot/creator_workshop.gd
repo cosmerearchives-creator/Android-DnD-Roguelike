@@ -89,8 +89,8 @@ var _origin_handoff_id:String=""
 const ORIGINAL_WORKSHOP_MODELS:Dictionary={
 	"unknown_tiefling":"res://assets/tiefling_cleric/tiefling_cleric_playable.scn",
 	"unknown_aasimar":"res://assets/aasimar_paladin/aasimar_paladin_playable.scn",
-	"unknown_sea_elf_archer":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb",
-	"unknown_sea_elf":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"
+	"unknown_sea_elf_archer":"res://assets/sea_elf_rogue/sea_elf_rogue_playable.scn",
+	"unknown_sea_elf":"res://assets/sea_elf_artificer/sea_elf_artificer_playable.scn"
 }
 var _original_workshop_model:=false
 var _expertise:Array=[]

@@ -132,6 +132,7 @@ func _begin_rest(kind:String)->void:
 		if bool(result.get("recover_exhaustion",false)):
 			game.player_conditions=game.CONDITIONS.recover_exhaustion(game.player_conditions)
 		game.player_hp=game._effective_player_max_hp()
+		preload("res://wizard_school.gd").on_long_rest(game)
 		# No spell preparation step at a long rest. Eligible magic is
 		# granted automatically by the shared class/race/level catalog.
 		report="%s complete. HP restored; %d Hit Dice recovered." % ["Trance" if trance else "Long rest",int(result.get("hit_dice",0))]

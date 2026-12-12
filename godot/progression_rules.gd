@@ -3,13 +3,13 @@ extends RefCounted
 ## - Missions (bounties, sewers): every run starts at level 1 and earns XP.
 ## - Hub and Eclipsed Wilds: the character is at the highest level they have
 ##   reached on a mission. No XP is earned outside missions.
-## Each character is tracked separately. Level 2 is the highest so far.
+## Each character is tracked separately. Level 3 is the highest so far.
 const REST:=preload("res://rest_rules.gd")
 const SAVE:="user://progression.cfg"
-const THRESHOLDS:=[0,300] # XP needed for level 1, level 2
-## Everything gives a tenth of its Monster Manual experience, rounded up
-## (a 25 XP kobold gives 3, a 10 XP beetle gives 1).
-const XP_PERCENT:=10
+const THRESHOLDS:=[0,300,900] # XP needed for level 1, 2 and 3 (2014 values)
+## Everything gives half of its Monster Manual experience, rounded up
+## (a 25 XP kobold gives 13, a 10 XP beetle gives 5, a 50 XP skeleton gives 25).
+const XP_PERCENT:=50
 
 static func scaled_xp(amount:int)->int:
 	if amount<=0:return 0
@@ -81,6 +81,7 @@ static func apply(game:Node)->void:
 	if game.combat_arena_mode or game.testing_branch_room:return
 	var owner:String=game._combat_owner_key()
 	game.player_character["level"]=level_for(xp(owner)) if is_mission(game) else best_level(owner)
+	preload("res://subclass_choice.gd").apply(game)
 
 ## Fit saved Hit Dice and spell points to the level, keeping what was spent.
 static func fit_rest_state(state:Dictionary,character_class:String,level:int)->void:
@@ -91,13 +92,26 @@ static func fit_rest_state(state:Dictionary,character_class:String,level:int)->v
 	spent[character_class]=mini(int(spent.get(character_class,0)),level)
 	state["spent"]=spent
 	var resources:Dictionary=state.get("resources",{}).duplicate(true)
-	if character_class in FULL_CASTERS:_resize(resources,"mana",3 if level>=2 else 2)
+	if character_class in FULL_CASTERS:_resize(resources,"mana",full_caster_mana(level))
 	if character_class=="Paladin":_resize(resources,"lay_on_hands",5*level)
+	if character_class=="Artificer":_resize(resources,"mana",paladin_mana(level))
+	if character_class in ["Fighter","Rogue"]:_resize(resources,"mana",2)
 	state["resources"]=resources
 	# Paladins start casting at level 2 with a small mana pool (Divine Smite and spells).
-	if character_class=="Paladin" and level>=2:REST.register_resource(state,"mana",2,"long")
+	if character_class=="Paladin" and level>=2:REST.register_resource(state,"mana",paladin_mana(level),"long")
+	# Monks gain Ki at level 2: as many points as their level, back after a short or long rest.
+	if character_class=="Monk" and level>=2:REST.register_resource(state,"ki",level,"short")
 	# Clerics gain Channel Divinity at level 2 (one use per short or long rest).
 	if character_class=="Cleric" and level>=2:REST.register_resource(state,"channel_divinity",1,"short")
+
+## Mana follows the number of first-level slots a 2014 caster has: 2, 3, then 4 at level 3
+## (spell slots are not used; second-level spells are added separately).
+static func full_caster_mana(level:int)->int:
+	return 2 if level<2 else 3 if level==2 else 4
+
+## Half casters: 2 at level 2, 3 at level 3.
+static func paladin_mana(level:int)->int:
+	return 2 if level<=2 else 3
 
 static func _resize(resources:Dictionary,id:String,maximum:int)->void:
 	if not resources.has(id):return
@@ -132,6 +146,9 @@ static func _level_up(game:Node,level:int)->void:
 	game._persist_rest_state()
 	game._save_combat_status()
 	game._update_combat_hud()
+	# A new tradition or school is picked the moment its level is reached.
+	game.get_tree().create_timer(4.5).timeout.connect(func():
+		if is_instance_valid(game):preload("res://subclass_choice.gd").offer_if_needed(game))
 
 static func _announce(game:Node,text:String,seconds:float)->void:
 	var old:=game.get_node_or_null("XpNotice")
