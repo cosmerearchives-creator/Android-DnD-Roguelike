@@ -9,6 +9,13 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Cleric level 2
+
+- Clerics get Channel Divinity at level 2: one use, restored by a short or long rest.
+- Turn Undead (action, 30 ft): each undead makes a Wisdom save against your spell save DC. A failure turns it for 1 minute or until it takes damage; it flees at normal speed, cannot attack and takes no reactions.
+- Light Domain also gets Radiance of the Dawn (action, 30 ft): every hostile creature you can see takes 2d10 + cleric level radiant damage (one roll), half on a successful Wisdom save. Magical darkness is not dispelled yet because no such effect exists.
+- Level 2 mana (3) and the domain spells were already in place. Spell slots are still not used.
+
 ## Unreleased — 2026-12-12 — Tiefling Cleric shield
 
 - The shield is skinned to her left forearm, so animated arm swings flung it across her body. Her left arm now keeps its rest pose (shield upright at her side) in idle, walk, run and attack clips; the rest of her body still animates.

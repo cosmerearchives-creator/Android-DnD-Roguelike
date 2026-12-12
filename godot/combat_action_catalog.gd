@@ -169,6 +169,16 @@ static func build(character_class:String,character:Dictionary,weapon_id:String)-
 		result.append({"id":"War Priest","category":"bonus","Mana Cost":"0","Range/Area":"Weapon reach",
 			"Cost":"Bonus Action","School":"Martial","Counter":"AC","Damage":"Weapon",
 			"description":GENERAL_DESCRIPTIONS["War Priest"],"kind":"general"})
+	if character_class=="Cleric" and int(character.get("level",1))>=2:
+		result.append({"id":"Turn Undead","category":"action","Mana Cost":"0","Range/Area":"30 ft.",
+			"Cost":"Action (Channel Divinity)","School":"Divine","Counter":"WIS save","Damage":"—",
+			"description":"Channel Divinity (once per short or long rest): each undead within 30 ft makes a Wisdom save. On a failure it is turned for 1 minute or until it takes damage: it flees from you, cannot attack and takes no reactions.",
+			"kind":"general"})
+		if str(character.get("subclass",""))=="Light Domain":
+			result.append({"id":"Radiance of the Dawn","category":"action","Mana Cost":"0","Range/Area":"30 ft.",
+				"Cost":"Action (Channel Divinity)","School":"Divine","Counter":"WIS save","Damage":"2d10 + level Radiant",
+				"description":"Channel Divinity (once per short or long rest): sunlight bursts from you. Every hostile creature within 30 ft that you can see takes 2d10 + your cleric level radiant damage, half on a successful Wisdom save. Magical darkness within 30 ft is dispelled (no such effects exist yet).",
+				"kind":"general","DamageType":"radiant"})
 	if character_class=="Paladin" and int(character.get("level",1))>=2:
 		result.append({"id":"Divine Smite","category":"bonus","Mana Cost":"1","Range/Area":"Weapon reach",
 			"Cost":"Free (on hit)","School":"Divine","Counter":"AC","Damage":"2d8 Radiant (+1d8 vs undead or fiends)",

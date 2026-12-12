@@ -680,6 +680,11 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 			if CONDITIONS.all_damage_resistant(defender_status):damage=int(damage/2)
 			mob.hp = maxi(0, int(mob.hp)-damage)
 			if damage>0:mob["conditions"]=CONDITIONS.remove_condition(defender_status,"unconscious","Sleep")
+			# Turn Undead ends as soon as the turned creature takes damage.
+			if damage>0 and mob.has("turned_left"):
+				mob.erase("turned_left")
+				mob.erase("command_left")
+				mob.erase("command_active")
 			outcome.damage = damage
 			outcome.remaining_hp = int(mob.hp)
 			outcome.defeated = int(mob.hp) == 0
@@ -711,6 +716,26 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 							apply_target_condition(target,"poisoned","Ray of Sickness",2.0*ACTIONS.ROUND_SECONDS)
 		return outcome
 	return outcome
+
+## Channel Divinity: Turn Undead. Each undead that sees or hears the cleric within 30 ft
+## makes a Wisdom save; on a failure it is turned for 1 minute or until it takes damage.
+## A turned creature runs from the cleric, cannot attack and takes no reactions.
+const TURN_SECONDS:=60.0
+func turn_undead(radius_ft:float,dc:int)->Dictionary:
+	var result:={"undead":0,"turned":0}
+	for mob in mobs:
+		var body:CharacterBody3D=mob.get("body",null)
+		if not is_instance_valid(body) or int(mob.get("hp",0))<=0:continue
+		if str(mob.get("stats",{}).get("creature_type",""))!="undead":continue
+		if flat_distance(body.global_position,player.global_position)>radius_ft*FOOT:continue
+		result.undead+=1
+		if _mob_saves_against_spell(mob,"WIS",dc):continue
+		mob["turned_left"]=true
+		mob["command_active"]="Flee"
+		mob["command_left"]=TURN_SECONDS
+		mob.erase("command_pending")
+		result.turned+=1
+	return result
 
 func command_target(target:CharacterBody3D,command:String,dc:int)->bool:
 	var mob:=mob_for_target(target)
@@ -1043,6 +1068,7 @@ func resolve_player_movement(before:Vector3,after:Vector3,disengaged:bool)->void
 		var body:CharacterBody3D=mob.get("body",null)
 		if not is_instance_valid(body) or int(mob.get("hp",0))<=0:
 			continue
+		if mob.has("turned_left"):continue # a turned creature takes no reactions
 		var reach:float=float(mob.stats.get("reach_ft",5))*FOOT
 		if flat_distance(before,body.global_position)<=reach and flat_distance(after,body.global_position)>reach:
 			_enemy_reaction_attack(mob)
@@ -1394,7 +1420,7 @@ func _physics_process(delta: float) -> void:
 		if float(mob.get("frost_slow_left",0.0))>0.0:
 			var speed_ft:=float(mob.get("stats",{}).get("speed_ft",30))
 			walking_factor*=maxf(0.0,speed_ft-10.0)/maxf(1.0,speed_ft)
-		if command=="Flee":walking_factor*=2.0
+		if command=="Flee" and not mob.has("turned_left"):walking_factor*=2.0
 		if command=="Grovel":walking_factor=0.0
 		if command!="Grovel" and CONDITIONS.has_condition(condition_state,"prone") and walking_factor>0.0:
 			if float(mob.get("standing_left",0.0))<=0.0:mob["standing_left"]=3.0

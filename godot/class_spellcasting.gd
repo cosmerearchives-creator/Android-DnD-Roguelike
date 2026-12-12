@@ -8,6 +8,8 @@ const MANA:="mana"
 const FIRST_LEVEL_SLOTS:=MANA
 const ARCANE_RECOVERY:="wizard_arcane_recovery"
 const WARDING_FLARE:="warding_flare_uses"
+## Clerics gain Channel Divinity at level 2: one use, back after a short or long rest.
+const CHANNEL_DIVINITY:="channel_divinity"
 const WAR_PRIEST:="war_priest_uses"
 const ONE_DAY:=86400.0
 
@@ -152,6 +154,7 @@ static func register_resources(class_id:String,scores:Dictionary,state:Dictionar
 	if class_id=="Cleric":
 		var resource:=WARDING_FLARE if light_domain(record) else WAR_PRIEST
 		REST.register_resource(state,resource,maxi(1,casting_modifier(class_id,scores)),"long")
+		if int(record.get("level",1))>=2:REST.register_resource(state,CHANNEL_DIVINITY,1,"short")
 
 static func remaining(state:Dictionary,id:String)->int:
 	return int(state.get("resources",{}).get(id,{}).get("remaining",0))

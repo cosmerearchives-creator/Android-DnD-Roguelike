@@ -51,6 +51,11 @@ func _general_ability_available(name:String)->bool:
 		return game.CONDITIONS.has_condition(game.player_conditions,"grappled") and game.ACTIONS.available(game.player_actions,game.player_conditions)
 	if name in ["Grapple","Shove","Knock Prone"]:
 		return game.ACTIONS.available(game.player_actions,game.player_conditions) and is_instance_valid(game._selected_enemy())
+	if name in ["Turn Undead","Radiance of the Dawn"]:
+		return game._hero_class=="Cleric" and int(game.player_character.get("level",1))>=2 \
+			and (name=="Turn Undead" or game.CLASS_CASTING.light_domain(game.player_character)) \
+			and game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.CHANNEL_DIVINITY)>0 \
+			and game.player_hp>0 and game.ACTIONS.available(game.player_actions,game.player_conditions)
 	if name in ["Lay on Hands","Lay on Hands: Neutralize Poison","Healing Hands","Divine Sense",game.TINKERING_LIGHT]:
 		if not game.ACTIONS.available(game.player_actions,game.player_conditions):return false
 		match name:
@@ -108,6 +113,9 @@ func _open_general_abilities()->void:
 	if _is_player_fighter():abilities.append("Second Wind")
 	if game._hero_class=="Cleric" and not game.CLASS_CASTING.light_domain(game.player_character) and bool(game.player_character.get("complete",false)):abilities.append("War Priest")
 	if game._hero_class=="Paladin":abilities.append_array(["Lay on Hands","Lay on Hands: Neutralize Poison","Divine Sense"])
+	if game._hero_class=="Cleric" and int(game.player_character.get("level",1))>=2:
+		abilities.append("Turn Undead")
+		if game.CLASS_CASTING.light_domain(game.player_character):abilities.append("Radiance of the Dawn")
 	if str(game.player_character.get("race",""))=="Aasimar":abilities.append("Healing Hands")
 	if game._hero_class=="Artificer":abilities.append(game.TINKERING_LIGHT)
 	if game._offhand_weapon()!="":abilities.append("Off-Hand Attack")
@@ -116,6 +124,7 @@ func _open_general_abilities()->void:
 		item.text=name if name!="Second Wind" else "Second Wind (%d/1)" % _second_wind_uses()
 		if name=="Lay on Hands":item.text+=" (%d HP)" % game.CLASS_CASTING.remaining(game.rest_state,game.LAY_ON_HANDS)
 		if name=="Divine Sense":item.text+=" (%d uses)" % game.CLASS_CASTING.remaining(game.rest_state,game.DIVINE_SENSE)
+		if name in ["Turn Undead","Radiance of the Dawn"]:item.text+=" (Channel Divinity %d/1)" % game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.CHANNEL_DIVINITY)
 		if name=="War Priest":item.text+=" (%d uses)" % game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.WAR_PRIEST)
 		item.disabled=not _general_ability_available(name)
 		if name in ["Dodge","Dash","Disengage"]:
@@ -221,6 +230,40 @@ func _toggle_tinkering_light()->void:
 	game._sync_spell_light()
 	game._show_combat_notice("Magical Tinkering: "+("light added" if key in tinkered_items else "light ended"))
 
+func _channel_save_dc()->int:
+	return game.CLASS_CASTING.save_dc(game._hero_class,game.player_character.get("scores",{}))
+
+func _channel_divinity_turn_undead()->void:
+	if not game.spend_rest_resource(game.CLASS_CASTING.CHANNEL_DIVINITY):return
+	game._spend_primary_action()
+	var result:Dictionary=game.enemies.turn_undead(30.0,_channel_save_dc())
+	game._reveal_attack_noise()
+	game._show_combat_notice("Turn Undead (WIS DC %d): %d of %d undead turned" % [_channel_save_dc(),int(result.turned),int(result.undead)])
+	game._save_combat_status()
+	game._update_combat_hud()
+
+func _channel_divinity_radiance()->void:
+	if not game.spend_rest_resource(game.CLASS_CASTING.CHANNEL_DIVINITY):return
+	game._spend_primary_action()
+	var strike:Dictionary={"damage_dice":2,"damage_sides":10,"damage_bonus":int(game.player_character.get("level",1)),
+		"attack_type":"radiant","saving_throw":"WIS","save_dc":_channel_save_dc(),"half_damage_on_save":true,"melee":false,"spell":"Radiance of the Dawn"}
+	# One damage roll is shared by every creature caught in the burst.
+	strike["shared_damage"]=game.COMBAT.damage_roll(game.rng,strike)
+	var hit:=0
+	var total:=0
+	for mob in game.enemies.mobs.duplicate():
+		var target:CharacterBody3D=mob.body
+		if not game.enemies.target_is_alive(target):continue
+		if game.enemies.flat_distance(game.player.global_position,target.global_position)>30.0*game.FOOT:continue
+		if game._line_blocked(game.player,target):continue
+		var result:Dictionary=game.enemies.damage_target(target,strike.duplicate())
+		hit+=1
+		total+=int(result.get("damage",0))
+	game._reveal_attack_noise()
+	game._show_combat_notice("Radiance of the Dawn (WIS DC %d): %d creatures, %d radiant damage" % [_channel_save_dc(),hit,total])
+	game._save_combat_status()
+	game._update_combat_hud()
+
 func _use_general_ability(name:String)->void:
 	if is_instance_valid(_abilities_popup):_abilities_popup.hide()
 	if not _general_ability_available(name):
@@ -261,6 +304,10 @@ func _use_general_ability(name:String)->void:
 				game._spend_primary_action()
 				game.enemies.clear_target_condition(sleeper,"unconscious","Sleep")
 				game._show_combat_notice("Creature awakened")
+		"Turn Undead":
+			_channel_divinity_turn_undead()
+		"Radiance of the Dawn":
+			_channel_divinity_radiance()
 		"War Priest":
 			game._attack_once(true)
 		"Off-Hand Attack":

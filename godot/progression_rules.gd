@@ -96,6 +96,8 @@ static func fit_rest_state(state:Dictionary,character_class:String,level:int)->v
 	state["resources"]=resources
 	# Paladins start casting at level 2 with a small mana pool (Divine Smite and spells).
 	if character_class=="Paladin" and level>=2:REST.register_resource(state,"mana",2,"long")
+	# Clerics gain Channel Divinity at level 2 (one use per short or long rest).
+	if character_class=="Cleric" and level>=2:REST.register_resource(state,"channel_divinity",1,"short")
 
 static func _resize(resources:Dictionary,id:String,maximum:int)->void:
 	if not resources.has(id):return
