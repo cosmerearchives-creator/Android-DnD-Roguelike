@@ -27,9 +27,80 @@ const SPAWNS:=[
 ]
 static var _kobold_library:AnimationLibrary
 
-static func populate(enemies:Node3D,floor_number:int=1)->int:
+## Floor 2 is filled differently every visit: groups of kobolds, and groups led by
+## a hobgoblin, dropped on random dry floor away from the entrance.
+const FLOOR2_KOBOLD_GROUPS:=5
+const FLOOR2_HOBGOBLIN_GROUPS:=3
+const GROUP_KEEP_OUT:=22.0 # metres from the entrance
+const GROUP_SPACING:=11.0 # metres between group centres
+
+## Open floor with room around it, so nobody spawns in a wall.
+static func _roomy(cell:Vector2i,walk:Dictionary)->bool:
+	for dx in range(-1,2):
+		for dz in range(-1,2):
+			if not walk.has(Vector2i(cell.x+dx,cell.y+dz)):return false
+	return walk[cell]==1
+
+## Returns [[kind, picture x, picture y], ...] for one random fill of floor 2.
+static func random_floor2(rng:RandomNumberGenerator)->Array:
+	var rows:PackedStringArray=SEWER.FLOOR2.ROWS
+	var walk:Dictionary={}
+	var dry:Array[Vector2i]=[]
+	for j in rows.size():
+		for i in rows[j].length():
+			var ch:String=rows[j][i]
+			if ch=="." :continue
+			var cell:=Vector2i(SEWER.FLOOR2.X0+i,SEWER.FLOOR2.Z0+j)
+			walk[cell]=1 if ch=="f" else 0
+			if ch=="f":dry.append(cell)
+	var entrance:Vector3=SEWER.entrance_at(2)
+	var drain:Vector3=SEWER.descend_at(2)
+	var candidates:Array[Vector2i]=[]
+	for cell in dry:
+		if not _roomy(cell,walk):continue
+		var centre:=Vector3(cell.x+0.5,0.0,cell.y+0.5)
+		if Vector2(centre.x-entrance.x,centre.z-entrance.z).length()<GROUP_KEEP_OUT:continue
+		if Vector2(centre.x-drain.x,centre.z-drain.z).length()<6.0:continue
+		candidates.append(cell)
+	var kinds:Array=[]
+	for i in FLOOR2_HOBGOBLIN_GROUPS:kinds.append("Hobgoblin")
+	for i in FLOOR2_KOBOLD_GROUPS:kinds.append("Kobold")
+	var centres:Array[Vector2i]=[]
+	var out:Array=[]
+	var ppm:float=SEWER.PPM
+	for lead in kinds:
+		var picked:=Vector2i.ZERO
+		var found:=false
+		for attempt in 200:
+			var pick:Vector2i=candidates[rng.randi_range(0,candidates.size()-1)]
+			var apart:=true
+			for other in centres:
+				if Vector2(pick-other).length()<GROUP_SPACING:apart=false;break
+			if apart:picked=pick;found=true;break
+		if not found:continue
+		centres.append(picked)
+		var members:Array=[lead]
+		var followers:int=rng.randi_range(2,3) if lead=="Hobgoblin" else rng.randi_range(3,5)
+		for i in followers:members.append("Kobold")
+		var used:Array[Vector2i]=[]
+		for kind in members:
+			for attempt in 40:
+				var cell:=Vector2i(picked.x+rng.randi_range(-3,3),picked.y+rng.randi_range(-3,3))
+				if not _roomy(cell,walk) or used.has(cell):continue
+				used.append(cell)
+				var px:float=(float(cell.x)+0.5)*ppm+SEWER.CENTRE.x
+				var pz:float=(float(cell.y)+0.5)*ppm+SEWER.CENTRE.y
+				out.append([kind,px,pz])
+				break
+	return out
+
+static func populate(enemies:Node3D,floor_number:int=1,rng:RandomNumberGenerator=null)->int:
 	var made:=0
-	var list:Array=SPAWNS if floor_number!=2 else SEWER.FLOOR2.SPAWNS
+	var list:Array=SPAWNS
+	if floor_number==2:
+		var dice:=rng if rng!=null else RandomNumberGenerator.new()
+		if rng==null:dice.randomize()
+		list=random_floor2(dice)
 	for i in list.size():
 		var row:Array=list[i]
 		if spawn(enemies,row[0],SEWER.spot(row[1],row[2],0.05),i)!=null:made+=1

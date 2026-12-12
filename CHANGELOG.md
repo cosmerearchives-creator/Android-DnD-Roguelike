@@ -9,6 +9,11 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Random sewer floor 2, LAN test builds
+
+- Sewer floor 2 is now filled at random each visit: five kobold groups (4–6 each) and three groups led by a hobgoblin (with 2–3 kobolds), placed on open floor away from the entrance and the drain.
+- New `scripts/lan_build.ps1` builds a production-signed Android test APK and serves it to a phone on the same network; nothing is published.
+
 ## Unreleased — 2026-12-12 — The Forest section
 
 - New section structure: the Bounty Board now lists The Forest and The Old Sewers, each planned as 10 levels (Forest level 1 and Sewers levels 1–2 are built). The goblin bounty is no longer on the board or the portal pedestal.

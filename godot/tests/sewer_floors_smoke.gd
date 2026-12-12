@@ -75,12 +75,19 @@ func run()->void:
 	var q2=two.quest_controller
 	check(q2.floor_number==2,"now on floor two")
 	check(two.world_clock.elapsed>=clock_before+3600.0-1.0,"descending took an hour (%f -> %f)" % [clock_before,two.world_clock.elapsed])
-	check(two.enemies.mobs.size()==SEWER.FLOOR2.SPAWNS.size(),"floor two spawns its own kobolds")
+	var hobgoblins:=0
+	var kobolds:=0
+	for mob in two.enemies.mobs:
+		if mob.kind=="Hobgoblin":hobgoblins+=1
+		else:kobolds+=1
+	check(hobgoblins>=2 and hobgoblins<=3 and kobolds>=20,"floor two is filled with kobold groups and hobgoblin groups (%d hobgoblins, %d kobolds)" % [hobgoblins,kobolds])
 	var level_two:Node3D=two.get_node("SewerLevel")
 	check(level_two.is_walkable(two.player.global_position),"player starts on floor two's stone")
 	check(two.player.global_position.distance_to(SEWER.entrance_at(2))<2.0,"player arrives at floor two's entrance")
-	for spawn in SEWER.FLOOR2.SPAWNS:
-		check(level_two.is_walkable(SEWER.spot(spawn[1],spawn[2])),"kobold at %s,%s stands on floor" % [spawn[1],spawn[2]])
+	for mob in two.enemies.mobs:
+		var at:Vector3=(mob.body as Node3D).global_position
+		check(level_two.is_walkable(at),"%s stands on floor at %s" % [mob.kind,at])
+		check(Vector2(at.x-SEWER.entrance_at(2).x,at.z-SEWER.entrance_at(2).z).length()>=20.0,"nobody starts at the entrance")
 	two.player.global_position=SEWER.descend_at(2)
 	press_e(two)
 	check(q2.menu_open() and q2.descend_button.disabled,"nothing is below floor two yet")
