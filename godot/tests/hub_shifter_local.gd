@@ -19,7 +19,7 @@ func _run()->void:
     for i in 28:
         if current.get_bone_name(i)!=prior.get_bone_name(i) or current.get_bone_parent(i)!=prior.get_bone_parent(i) or not current.get_bone_rest(i).is_equal_approx(prior.get_bone_rest(i)):
             fail("Source bone map lost at "+str(i));return
-    if not hub.gnome_animator.has_animation("Idle_03") or not hub.gnome_animator.has_animation("Running") or not hub.gnome_animator.has_animation("Walking"):
+    if not hub.gnome_animator.has_animation("Idle_4") or not hub.gnome_animator.has_animation("Running") or not hub.gnome_animator.has_animation("Walking"):
         fail("Original movement/idle clips missing");return
     var before=hub.gnome_actor.global_position
     for i in 60:hub._gnome_step(1.0/60.0,Vector2(0,1),false)
@@ -28,5 +28,5 @@ func _run()->void:
     hub._set_playable_origin("unknown_gnome")
     await get_tree().process_frame
     if hub.active_origin_id!="unknown_gnome" or hub.gnome_rig.get_bone_count()!=28:fail("Gnome back-switch failed");return
-    print("HUB_SHIFTER_OK rig=28 pace_1s=",distance," original_clips=Idle_03,Walking,Running gnome_switch=preserved")
+    print("HUB_SHIFTER_OK rig=28 pace_1s=",distance," original_clips=Idle_4,Walking,Running gnome_switch=preserved")
     get_tree().quit(0)

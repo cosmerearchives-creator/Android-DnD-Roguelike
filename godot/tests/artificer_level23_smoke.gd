@@ -67,7 +67,7 @@ func run()->void:
 	w.player_character["level"]=3
 	check(SUB.needs_choice(w),"level 3 artificer picks a specialist")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null,"the specialist popup opens")
+	check(w.get_node_or_null("LevelUp")!=null,"the specialist popup opens")
 	SUB.choose(w,"Alchemist")
 	check(w.player_character.subclass=="Alchemist","Alchemist chosen")
 	PROGRESSION.fit_rest_state(w.rest_state,"Artificer",3)

@@ -63,7 +63,7 @@ func run()->void:
 	w.player_character["level"]=3
 	check(SUB.needs_choice(w),"level 3 fighter picks an archetype")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null,"the archetype popup opens")
+	check(w.get_node_or_null("LevelUp")!=null,"the archetype popup opens")
 	SUB.choose(w,"Champion")
 	check(w.player_character.subclass=="Champion","Champion chosen")
 	var strike:={"weapon":"longsword","attack_bonus":5}

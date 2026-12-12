@@ -14,6 +14,7 @@ const ACTION_ART=preload("res://action_icon_registry.gd")
 const COMBAT_CATALOG=preload("res://combat_action_catalog.gd")
 const LOADOUT=preload("res://spell_loadout.gd")
 const ORIGIN_WEAPONS=preload("res://origin_weapons.gd")
+const REQUEST=preload("res://creation_request.gd")
 const CATALOG_STYLES={
     "Unarmed Fighting":"Your unarmed strikes deal 1d6 + Strength, or 1d8 with both hands empty. A creature you are grappling takes 1d4 each round.",
     "Defense":"+1 Armor Class while you wear armor."}
@@ -41,6 +42,19 @@ const GOLD := Color("#d7b68d")
 const WHITE := Color("#f8f0e4")
 const DIM := Color("#aa9d90")
 var selection := 0
+## Set before the scene opens to work on one character only (see creation_request.gd).
+## Mode "levelup" also needs `game`, because it runs over the paused game.
+var request:Dictionary={}
+var mode:String="roster"
+var only_index:int=-1
+var game:Node
+var level_view:PanelContainer
+var level_box:VBoxContainer
+var level_record:Dictionary={}
+var level_way:String=""
+var level_discipline:String=""
+var locked_picks:Dictionary={}
+var chosen_known:Array[String]=[]
 var current_step: String = "Origin"
 var race_view: Control
 var race_navigation_nodes: Dictionary = {}
@@ -130,13 +144,22 @@ var idle_source_figure:Node3D
 var rng:=RandomNumberGenerator.new()
 func _ready() -> void:
     rng.randomize()
+    if request.is_empty():request=REQUEST.take()
+    mode=str(request.get("mode","roster"))
+    for i in ROSTER.size():
+        if str(ROSTER[i]["id"])==str(request.get("id","")):only_index=i
+    if only_index>=0:selection=only_index
+    else:mode="roster"
     idle_source_figure=IDLE_SOURCE.instantiate()
     idle_source_figure.name="RetargetReferenceRig"
     gnome_sitting_reference=GNOME_SITTING_SOURCE.instantiate()
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     _layout()
     _create_all_stage_characters()
-    _show_roster_overview()
+    if only_index<0:_show_roster_overview()
+    else:
+        _select(only_index)
+        if mode=="levelup":_begin_level_up()
     resized.connect(_reflow)
     call_deferred("_reflow")
     call_deferred("_finish_origin_scene_loading")
@@ -224,9 +247,9 @@ func _layout() -> void:
     portrait_grid.custom_minimum_size.x=412
     scroll.add_child(portrait_grid)
     for i in ROSTER.size():
-        _create_portrait_tile(i)
+        if only_index<0 or i==only_index:_create_portrait_tile(i)
     lcol.add_spacer(false)
-    var note:=_label("Six source models • additional origins to come",16,DIM)
+    var note:=_label("Six source models • additional origins to come" if only_index<0 else "You are only changing this character.",16,DIM)
     note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     lcol.add_child(note)
@@ -315,6 +338,7 @@ func _layout() -> void:
     _create_spell_selection_view()
     _create_background_view()
     _create_abilities_view()
+    _create_level_view()
     back_button=_button("Back")
     back_button.name="Back"
     back_button.add_theme_font_size_override("font_size",17)
@@ -331,15 +355,19 @@ func _layout() -> void:
     back.anchor_right=0.987
     back.anchor_top=0.01
     back.anchor_bottom=0.065
-    back.pressed.connect(func():get_tree().change_scene_to_file("res://front_menu.tscn"))
+    back.visible=mode!="levelup"
+    back.pressed.connect(func():
+        # One character at a time was opened from the hub, so that is where it returns.
+        if only_index>=0:ForestLoading.transition_to_scene("res://world_hub.tscn","Loading the hub")
+        else:get_tree().change_scene_to_file("res://front_menu.tscn"))
     add_child(back)
 func _reflow() -> void:
     if viewport and is_instance_valid(render_area) and render_area.size.x > 0 and render_area.size.y > 0:
         viewport.size=Vector2i(maxi(1,int(render_area.size.x)),maxi(1,int(render_area.size.y)))
 func _select(index:int) -> void:
-    if index<0 or index>=stage_figures.size():
+    if index<0 or index>=stage_figures.size() or stage_figures[index]==null:
         return
-    if current_step!="Origin":
+    if current_step!="Origin" and mode!="levelup":
         _show_step("Origin")
     if selected_origin and selection!=index:
         _reseat_origin(selection)
@@ -349,6 +377,7 @@ func _select(index:int) -> void:
         chosen_wizard_cantrips.clear()
         chosen_wizard_spells.clear()
         chosen_prepared.clear()
+        chosen_known.clear()
         class_choice=str(ORIGIN_WEAPONS.CLASSES[str(ROSTER[index]["id"])][0])
         fighting_style="Unarmed Fighting"
         ability_scores.assign(_starting_scores())
@@ -422,8 +451,8 @@ func _preview_aasimar_slash()->bool:
             return false
     animator.play("origin_preview/SwordSlashOnce")
     animator.animation_finished.connect(func(name:StringName):
-        if name=="origin_preview/SwordSlashOnce" and is_instance_valid(animator) and animator.has_animation("origin_retarget/Idle_03"):
-            animator.play("origin_retarget/Idle_03")
+        if name=="origin_preview/SwordSlashOnce" and is_instance_valid(animator) and animator.has_animation("origin_retarget/Idle_4"):
+            animator.play("origin_retarget/Idle_4")
     ,CONNECT_ONE_SHOT)
     status.text="Previewing original one-handed sword slash. Other details are not assigned."
     return true
@@ -431,6 +460,7 @@ func _preview_aasimar_slash()->bool:
 ## The steps this character goes through. Spells come last because the number of
 ## prepared spells depends on the ability scores.
 func _steps()->Array[String]:
+    if mode=="levelup":return _level_steps()
     var result:Array[String]=["Origin","Race","Subrace","Class","Features"]
     if str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]:result.append("Background")
     result.append("Abilities")
@@ -439,35 +469,60 @@ func _steps()->Array[String]:
     if int(limit.prepared)>0:result.append("Spells")
     return result
 
+## The spell lists to go through on the Spells page, in order.
+func _phases()->Array:
+    var limit:=LOADOUT.limits(_class_id(),_spell_record())
+    var out:Array=[]
+    for key in ["book","known","prepared"]:
+        if int(limit[key])<=0:continue
+        # A level-up skips the lists it adds nothing to; what is prepared can always change.
+        if mode=="levelup" and key!="prepared" and (locked_picks.get(key,[]) as Array).size()>=int(limit[key]):continue
+        out.append(key)
+    return out
+
+func _level_steps()->Array[String]:
+    var result:Array[String]=["Level"]
+    var limit:=LOADOUT.limits(_class_id(),_spell_record())
+    var options:int=LOADOUT.cantrip_pool(_class_id(),_spell_record()).size()
+    if (locked_picks.get("cantrips",[]) as Array).size()<mini(int(limit.cantrips),options):result.append("Cantrips")
+    if not _phases().is_empty():result.append("Spells")
+    return result
+
 func _class_id()->String:
+    if mode=="levelup":return str(game._hero_class)
     var id:=str(ROSTER[selection]["id"])
     return class_choice if ORIGIN_WEAPONS.class_open(id,class_choice) else str(ORIGIN_WEAPONS.CLASSES[id][0])
 
 func _is_last_step(step:String)->bool:
-    return _steps().back()==step and not (step=="Spells" and _class_id()=="Wizard" and spell_phase=="book")
+    return _steps().back()==step and not (step=="Spells" and spell_phase!=str(_phases().back()))
 
 func _next_text(step:String)->String:
-    if _is_last_step(step):return "Save & Play"
+    if _is_last_step(step):return "Finish" if mode=="levelup" else "Save & Play"
     if step=="Spells":return "Prepare Spells"
     var steps:=_steps()
-    return "Proceed to "+str({"Features":"Features","Background":"Background","Abilities":"Ability Scores","Cantrips":"Cantrips","Spells":"Spellbook" if _class_id()=="Wizard" else "Spells"}.get(steps[steps.find(step)+1],steps[steps.find(step)+1]))
+    return "Proceed to "+str({"Features":"Features","Background":"Background","Abilities":"Ability Scores","Cantrips":"Cantrips","Spells":"Spellbook" if "book" in _phases() else "Spells"}.get(steps[steps.find(step)+1],steps[steps.find(step)+1]))
 
 func _proceed() -> void:
     if current_step=="Abilities" and str(ROSTER[selection]["id"])=="unknown_gnome" and _points_remaining()!=0:return
     if current_step in ["Cantrips","Spells"] and not _picks_complete():return
+    if current_step=="Level" and not _level_ready():return
     if _is_last_step(current_step):
         _finish()
         return
     if current_step=="Spells":
-        spell_phase="prepared"
+        var order:=_phases()
+        spell_phase=str(order[order.find(spell_phase)+1])
         _show_step("Spells")
         return
     var steps:=_steps()
     var next:String=steps[steps.find(current_step)+1]
-    if next=="Spells":spell_phase="book" if _class_id()=="Wizard" else "prepared"
+    if next=="Spells":spell_phase=str(_phases()[0])
     _show_step(next)
 
 func _finish()->void:
+    if mode=="levelup":
+        preload("res://level_up.gd").finish(game,level_way,level_discipline,_picks_record() if _steps().size()>1 else {})
+        return
     if str(ROSTER[selection]["id"])=="unknown_shifter":
         _save_predefined_shifter()
     elif ROSTER[selection].has("class"):
@@ -477,12 +532,19 @@ func _finish()->void:
 
 # ---- Spell choices (2014 limits from spell_loadout.gd) ----
 func _spell_record()->Dictionary:
+    if mode=="levelup":
+        var now:=level_record.duplicate()
+        now["spell_picks"]=_picks_record()
+        return now
     var profile:=_selected_origin_profile()
     var scores:Dictionary={}
     for i in ABILITIES.size():scores[ABILITIES[i]]=_final_ability(i)
     profile["scores"]=scores
-    profile["spell_picks"]={"cantrips":chosen_wizard_cantrips,"book":chosen_wizard_spells,"prepared":chosen_prepared}
+    profile["spell_picks"]=_picks_record()
     return profile
+
+func _picks_record()->Dictionary:
+    return {"cantrips":chosen_wizard_cantrips.duplicate(),"book":chosen_wizard_spells.duplicate(),"known":chosen_known.duplicate(),"prepared":chosen_prepared.duplicate()}
 
 func _pick_key()->String:
     return "cantrips" if current_step=="Cantrips" else spell_phase
@@ -491,6 +553,7 @@ func _pick_list()->Array[String]:
     match _pick_key():
         "cantrips":return chosen_wizard_cantrips
         "book":return chosen_wizard_spells
+        "known":return chosen_known
     return chosen_prepared
 
 func _pick_pool()->Array:
@@ -516,10 +579,15 @@ func _trim_picks()->void:
 func _toggle_pick(name:String)->void:
     _show_spell_information(name)
     var picks:=_pick_list()
+    # What was learned at an earlier level stays learned.
+    if name in locked_picks.get(_pick_key(),[]):return
     if name in picks:
         picks.erase(name)
         if _pick_key()=="book":chosen_prepared.erase(name)
-    elif name in _pick_pool() and picks.size()<_pick_limit():picks.append(name)
+    elif name in _pick_pool() and picks.size()<_pick_limit():
+        picks.append(name)
+        # Only one spell may come from outside the archetype's two schools.
+        if _pick_key()=="known" and LOADOUT.fit_known(_class_id(),picks,_pick_pool()).size()<picks.size():picks.erase(name)
     _refresh_picks()
 
 func _fill_picks()->void:
@@ -537,9 +605,9 @@ func _refresh_picks()->void:
         style.set_border_width_all(3 if lit else 1)
         style.border_color=Color("#7fc3a2") if name in free else Color("#F2D391") if lit else Color("#6d5946")
         button.add_theme_stylebox_override("normal",style)
-        button.tooltip_text=str(name)+(" • always known" if name in free else " • chosen" if lit else " • click to choose")
+        button.tooltip_text=str(name)+(" • already learned" if name in locked_picks.get(_pick_key(),[]) else " • always known" if name in free else " • chosen" if lit else " • click to choose")
     var label:=cantrip_selection_count if current_step=="Cantrips" else spell_selection_count
-    var what:String={"cantrips":"cantrips","book":"spells for your spellbook","prepared":"spells to prepare"}[_pick_key()]
+    var what:String={"cantrips":"cantrips","book":"spells for your spellbook","known":"spells to learn (one from any school)","prepared":"spells to prepare"}[_pick_key()]
     label.text="Choose %s: %d / %d%s" % [what,_pick_list().size(),_pick_limit(),"" if free.is_empty() else "   (green: always ready)"]
     action_button.text=_next_text(current_step) if _picks_complete() else "Choose %d more" % (_pick_limit()-_pick_list().size())
     action_button.disabled=not _picks_complete()
@@ -615,6 +683,15 @@ func _save_predefined_gnome()->void:
 func _save_origin_and_enter_hub(save:ConfigFile,expected_origin:String)->void:
     # The original single active slot stays recoverable in separate backups.
     var path:="user://hero.cfg"
+    if mode=="respec":
+        # The same person starting over: keeping their identity keeps their experience.
+        var now:=ConfigFile.new()
+        if now.load(path)==OK and str(now.get_value("hero","origin_id",""))==expected_origin:
+            var identity:=str(now.get_value("hero","generation",""))
+            save.set_value("hero","generation",identity)
+            preload("res://level_up.gd").forget_choices("generation:"+identity)
+            for spent in ["user://rest_status.cfg","user://combat_status.cfg"]:
+                if FileAccess.file_exists(spent):DirAccess.remove_absolute(ProjectSettings.globalize_path(spent))
     if FileAccess.file_exists(path):
         var previous:=FileAccess.get_file_as_bytes(path)
         var directory:="user://previous_character_backups"
@@ -746,7 +823,7 @@ func _build_navigation() -> void:
     left_rail.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
     left_rail.position=Vector2(12,82)
     left_rail.size=Vector2(152,464)
-    var steps:=["Origin","Race","Subrace","Class","Features","Background","Abilities","Cantrips","Spells"]
+    var steps:=["Level","Cantrips","Spells"] if mode=="levelup" else ["Origin","Race","Subrace","Class","Features","Background","Abilities","Cantrips","Spells"]
     for step in steps:
         var line:=HBoxContainer.new()
         line.add_theme_constant_override("separation",5)
@@ -768,7 +845,7 @@ func _build_navigation() -> void:
         detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
         content.add_child(detail)
         race_navigation_nodes[step]={"line":line,"circle":circle,"detail":detail}
-        if step=="Origin":
+        if step==steps[0]:
             circle.text="✓"
             nav_labels.append(detail)
 func _create_portrait_tile(index:int) -> void:
@@ -877,7 +954,7 @@ func _highlight_portrait(index:int) -> void:
         style.content_margin_right=2
         style.content_margin_top=2
         style.content_margin_bottom=2
-        style.border_color=Color("#f5d69a") if i==index else Color("#70604d")
+        style.border_color=Color("#f5d69a") if i==index or only_index>=0 else Color("#70604d")
         style.set_border_width_all(3 if i==index else 1)
         style.bg_color=Color("#10111a")
         frame.add_theme_stylebox_override("panel",style)
@@ -1054,7 +1131,7 @@ func _create_race_view() -> void:
     _create_character_summary(rc)
 func _show_step(next:String)->void:
     current_step=next
-    var viewing_race:=next in ["Race","Subrace","Class","Cantrips","Spells","Features","Background","Abilities"]
+    var viewing_race:=next in ["Race","Subrace","Class","Cantrips","Spells","Features","Background","Abilities","Level"]
     origin_panel.visible=not viewing_race
     character_details_panel.visible=not viewing_race
     race_view.visible=viewing_race
@@ -1065,7 +1142,8 @@ func _show_step(next:String)->void:
     spell_view.visible=next in ["Spells","Features"]
     background_view.visible=next=="Background" and str(ROSTER[selection]["id"]) in ["unknown_gnome","unknown_shifter"]
     abilities_view.visible=next=="Abilities"
-    back_button.visible=next!="Origin"
+    back_button.visible=next!=_steps()[0]
+    level_view.visible=next=="Level"
     # No selected-spell summary: the separate informational panels remain.
     var show_magic:bool=false
     (race_field_values["selected_heading"] as Label).visible=show_magic
@@ -1081,6 +1159,8 @@ func _show_step(next:String)->void:
             _show_wizard_class()
             action_button.text=_next_text("Class")
             action_button.disabled=false
+        elif next=="Level":
+            _show_level()
         elif next=="Cantrips":
             _refresh_cantrip_selection()
         elif next in ["Spells","Features"]:
@@ -1109,7 +1189,9 @@ func _show_step(next:String)->void:
         var detail:Label=state["detail"]
         circle.text="●" if step==next else "–" if step not in plan and step!="Background" else "✓" if plan.find(step)<plan.find(next) else "◯"
         (state["line"] as Control).modulate.a=1.0 if step in plan or step=="Background" else 0.45
-        if step=="Origin":
+        if step=="Level":
+            detail.text="Level %d" % int(level_record.get("level",1))
+        elif step=="Origin":
             detail.text=str(ROSTER[selection]["name"])
         elif step=="Race":
             detail.text=str(ROSTER[selection]["race"])
@@ -1118,9 +1200,9 @@ func _show_step(next:String)->void:
         elif step=="Class":
             detail.text=_class_id()
         elif step=="Cantrips":
-            detail.text="None at level 1" if step not in plan else "%d chosen" % chosen_wizard_cantrips.size()
+            detail.text=("Nothing new" if mode=="levelup" else "None at level 1") if step not in plan else "%d chosen" % chosen_wizard_cantrips.size()
         elif step=="Spells":
-            detail.text="None at level 1" if step not in plan else "%d prepared" % chosen_prepared.size()
+            detail.text=("Nothing new" if mode=="levelup" else "None at level 1") if step not in plan else "%d prepared" % chosen_prepared.size()
         elif step=="Features":
             detail.text="Class and race"
         elif step=="Background":
@@ -1152,6 +1234,9 @@ func _refresh_race_data()->void:
     if str(entry["id"])=="unknown_shifter":
         _refresh_shifter_proficiencies()
     _refresh_ability_summary()
+    if mode=="levelup":
+        (race_field_values["title"] as Label).text=str(ROSTER[selection]["name"])
+        (race_field_values["health"] as Label).text=str(game.player_max_hp)
 
 func _create_character_summary(rc:VBoxContainer)->void:
     var subtitle:=_label("Race",19,GOLD)
@@ -1634,6 +1719,7 @@ func _toggle_wizard_cantrip(name:String)->void:
     if current_step=="Cantrips":_toggle_pick(name)
 
 func _selected_origin_profile()->Dictionary:
+    if mode=="levelup":return level_record.duplicate()
     var entry:Dictionary=ROSTER[selection]
     if entry.has("class"):
         var configuration:=_roster_defaults()
@@ -1873,7 +1959,7 @@ func _refresh_spell_selection()->void:
         _trim_picks()
         names=_free_spells()+_pick_pool()
     _fill_reference_grid(spell_grid,spell_card_buttons,names,features)
-    (spell_view.find_child("ReferencePageTitle",true,false) as Label).text=current_step if features else "Spellbook" if spell_phase=="book" else "Prepared Spells"
+    (spell_view.find_child("ReferencePageTitle",true,false) as Label).text=current_step if features else str({"book":"Spellbook","known":"Spells Known"}.get(spell_phase,"Prepared Spells"))
     (spell_view.find_child("FillPicks",true,false) as Button).visible=not features
     (spell_view.find_child("ReferencePageNote",true,false) as Label).text="Click a feature to read about it." if features else "Click a spell to read about it."
     spell_selection_count.text="Class and racial abilities"
@@ -1887,8 +1973,8 @@ func _refresh_chosen_summary()->void:
     if is_instance_valid(summary_chosen):summary_chosen.text=""
 
 func _go_back()->void:
-    if current_step=="Spells" and _class_id()=="Wizard" and spell_phase=="prepared":
-        spell_phase="book"
+    if current_step=="Spells" and _phases().find(spell_phase)>0:
+        spell_phase=str(_phases()[_phases().find(spell_phase)-1])
         _show_step("Spells")
         return
     var steps:=_steps()
@@ -1932,6 +2018,7 @@ func _refresh_ability_summary()->void:
             (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
         (race_field_values["attack"] as Label).text="%+d" % (2+_ability_modifier(_final_ability(0)))
         (race_field_values["health"] as Label).text=str(preload("res://rest_rules.gd").hit_die(class_id)+_ability_modifier(_final_ability(2)))
+        if mode=="levelup":(race_field_values["health"] as Label).text=str(game.player_max_hp)
         var skills:Array=defaults.get_value("origin","class_skills",[])
         (race_field_values["proficiencies"] as RichTextLabel).text=", ".join(skills)
         (race_field_values["starting_equipment"] as Label).text=", ".join(_roster_equipment(defaults).keys().map(func(id):return str(id).replace("_"," ").capitalize()))
@@ -1941,6 +2028,7 @@ func _refresh_ability_summary()->void:
         (race_field_values["ability_"+ABILITIES[i]] as Label).text=str(_final_ability(i))
     (race_field_values["attack"] as Label).text="+%d" % (2+(_ability_modifier(_final_ability(0)) if _class_id()=="Fighter" else maxi(_ability_modifier(_final_ability(0)),_ability_modifier(_final_ability(1))))) if shifter else "+%d" % (2+_ability_modifier(_final_ability(3)))
     (race_field_values["health"] as Label).text=str((10 if _class_id()=="Fighter" else 8 if shifter else 6)+_ability_modifier(_final_ability(2)))
+    if mode=="levelup":(race_field_values["health"] as Label).text=str(game.player_max_hp)
     if not shifter:(race_field_values["identity"] as Label).text="Forest Gnome • Wizard • Hermit"
     if shifter:
         (race_field_values["identity"] as Label).text="Longtooth Shifter • %s • Hermit" % _class_id()
@@ -2076,6 +2164,99 @@ func _show_abilities()->void:
     (race_field_values["summary_subtitle"] as Label).text="Ability Scores"
     _refresh_abilities()
 
+# ---- Leveling up ----
+func _create_level_view()->void:
+    level_view=PanelContainer.new()
+    level_view.name="LevelPanel"
+    level_view.add_theme_stylebox_override("panel",_frame())
+    level_view.anchor_left=0.14
+    level_view.anchor_right=0.50
+    level_view.anchor_top=0.08
+    level_view.anchor_bottom=0.82
+    race_view.add_child(level_view)
+    level_view.visible=false
+    var scroll:=ScrollContainer.new()
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    level_view.add_child(scroll)
+    level_box=VBoxContainer.new()
+    level_box.name="LevelBox"
+    level_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    level_box.add_theme_constant_override("separation",8)
+    scroll.add_child(level_box)
+
+func _begin_level_up()->void:
+    level_record=game.player_character.duplicate(true)
+    level_record["class"]=game._hero_class
+    var hero:=ConfigFile.new()
+    if hero.load("user://hero.cfg")==OK and (hero.get_value("hero","assigned_scores",[]) as Array).size()==6:
+        ability_scores.assign(hero.get_value("hero","assigned_scores",[]))
+    var mine:=LOADOUT.chosen(_class_id(),level_record)
+    chosen_wizard_cantrips.assign(mine.cantrips)
+    chosen_wizard_spells.assign(mine.book)
+    chosen_known.assign(mine.known)
+    chosen_prepared.assign(mine.prepared)
+    locked_picks={"cantrips":mine.cantrips.duplicate(),"book":mine.book.duplicate(),"known":mine.known.duplicate()}
+    _show_step("Level")
+
+func _level_rule()->Dictionary:
+    var rules:=preload("res://subclass_choice.gd")
+    var rule:Dictionary=rules.OPTIONS.get(_class_id(),{})
+    if rule.is_empty() or int(level_record.get("level",1))<int(rule.level) or str(level_record.get("origin_id","")) in rule.get("skip_origins",[]):return {}
+    return rule
+
+## Nothing can be confirmed until the subclass (and a Four Elements discipline) is picked.
+func _level_ready()->bool:
+    if _level_rule().is_empty():return true
+    if str(level_record.get("subclass",""))=="":return false
+    return str(level_record.subclass)!="Way of the Four Elements" or str(level_record.get("discipline",""))!=""
+
+func _level_text(text:String,size:int,color:Color)->void:
+    var line:=_label(text,size,color)
+    line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    level_box.add_child(line)
+
+func _level_choice(title:String,options:Array,picked:String,pick:Callable)->void:
+    level_box.add_child(HSeparator.new())
+    _level_text(title,20,GOLD)
+    for row in options:
+        var button:=_choice_button(str(row[0]),str(row[0])==picked,true)
+        button.name="Pick_"+str(row[0]).validate_node_name().replace(" ","_")
+        button.pressed.connect(pick.bind(str(row[0])))
+        level_box.add_child(button)
+        _level_text(str(row[1]),14,DIM)
+
+func _show_level()->void:
+    for old in level_box.get_children():
+        level_box.remove_child(old)
+        old.queue_free()
+    var rules:=preload("res://subclass_choice.gd")
+    var lessons:=preload("res://level_up.gd")
+    var level:int=int(level_record.get("level",1))
+    var heading:=_label("%s  •  Level %d" % [_class_id(),level],28,WHITE)
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    level_box.add_child(heading)
+    _level_text("Hit points: %d" % int(game.player_max_hp),18,WHITE)
+    for step in range(mini(lessons.seen(game._combat_owner_key())+1,level),level+1):
+        for gain in (lessons.GAINS.get(_class_id(),{}) as Dictionary).get(step,[]):_level_text("•  "+str(gain),17,WHITE)
+    var rule:=_level_rule()
+    # A subclass already sworn stays; only an open choice is shown.
+    if not rule.is_empty() and str(game.player_character.get("subclass",""))=="":
+        _level_choice(str(rule.title),rule.choices,level_way,func(name:String):
+            level_way=name
+            level_discipline=""
+            level_record["subclass"]=name
+            level_record.erase("discipline")
+            _show_step("Level"))
+    if not rule.is_empty() and str(level_record.get("subclass",""))=="Way of the Four Elements" and str(game.player_character.get("discipline",""))=="":
+        _level_choice("Choose your elemental discipline",rules.DISCIPLINES,level_discipline,func(name:String):
+            level_discipline=name
+            level_record["discipline"]=name
+            _show_step("Level"))
+    (race_field_values["summary_subtitle"] as Label).text="Level %d" % level
+    (race_field_values["health"] as Label).text=str(game.player_max_hp)
+    action_button.disabled=not _level_ready()
+    action_button.text=_next_text("Level") if _level_ready() else "Make your choice"
+
 func _create_bench_clearing()->void:
     var clearing:=Node3D.new()
     clearing.name="OriginGrassClearing"
@@ -2109,6 +2290,11 @@ func _create_all_stage_characters()->void:
     # This scene owns six user-supplied rigs simultaneously, preserving original source rigs.
     # Add a dedicated fifth bench for the Sea Elf; preserve all earlier seat positions.
     for i in ROSTER.size():
+        if only_index>=0 and i!=only_index:
+            # Only the character being worked on is here.
+            stage_figures.append(null)
+            stage_seats.append({})
+            continue
         var entry:Dictionary=ROSTER[i]
         var packed:=load(str(entry["model"])) as PackedScene
         if packed==null:
@@ -2408,6 +2594,7 @@ func _handle_stage_click(location:Vector2)->void:
     var closest_distance:=INF
     for i in stage_figures.size():
         var figure:Node3D=stage_figures[i]
+        if figure==null:continue
         for node in figure.find_children("*","MeshInstance3D",true,false):
             var part:=node as MeshInstance3D
             var inverse:=part.global_transform.affine_inverse()

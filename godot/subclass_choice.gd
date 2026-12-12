@@ -56,8 +56,14 @@ static func needs_choice(game:Node)->bool:
 	if str(game.player_character.get("subclass",""))=="":return true
 	return game.player_character.subclass=="Way of the Four Elements" and str(game.player_character.get("discipline",""))==""
 
-static func offer_if_needed(game:Node)->void:
+static func offer_if_needed(game:Node,leveled:bool=false)->void:
 	if game.get_node_or_null("SubclassChoice")!=null:return
+	var lessons:=load("res://level_up.gd")
+	if lessons.has_screen(game):
+		# The six origins level up on the character screen; the small windows below are
+		# only for characters from the older creator.
+		if is_instance_valid(game.player) and not game.get_tree().paused and lessons.needed(game,leveled):lessons.open(game)
+		return
 	if not needs_choice(game):
 		# With the subclass settled, pick the spells the new level opened.
 		preload("res://spell_picker.gd").offer_if_needed(game)
@@ -121,6 +127,7 @@ static func choose(game:Node,name:String,discipline:bool=false)->void:
 	if layer!=null:
 		game.remove_child(layer)
 		layer.queue_free()
+	load("res://level_up.gd").close(game)
 	game.get_tree().paused=false
 	game._sync_pc_mouse_mode()
 	game._show_combat_notice("%s chosen" % name)

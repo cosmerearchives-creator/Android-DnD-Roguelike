@@ -73,18 +73,11 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 				var reference:Node3D=(load(game.GNOME_IDLE_REFERENCE_PATH) as PackedScene).instantiate() as Node3D
 				var mapping:Dictionary=game.SOURCE_IDLE_RETARGET.install(model,reference)
 				reference.free()
-				if not bool(mapping.get("ok",false)) or not game.origin_source_anim.has_animation("origin_retarget/Idle_03"):
+				if not bool(mapping.get("ok",false)) or not game.origin_source_anim.has_animation("origin_retarget/Idle_4"):
 					push_error("STOP: Original Gnome idle source retarget incompatible: "+str(mapping))
 			elif game._origin_visual_id()=="unknown_sea_elf":
 				if not preload("res://origin_signature_equipment.gd").install_artificer_attack(model):
 					push_error("STOP: original Artificer cannon attack retarget incompatible")
-			elif game._origin_visual_id()==game.SHIFTER_MONK.ID and game.origin_source_anim.has_animation("Idle_03"):
-				# Keep original idle track untouched, force a separate runtime loop.
-				var source_idle:Animation=game.origin_source_anim.get_animation("Idle_03").duplicate(true)
-				source_idle.loop_mode=Animation.LOOP_LINEAR
-				var library=AnimationLibrary.new()
-				library.add_animation("Idle_03",source_idle)
-				game.origin_source_anim.add_animation_library("runtime_idle",library)
 			if game._is_predefined_gnome() and not game.GNOME_STAFF.attach(model,game.player_weapon_item==game.GNOME_STAFF.ID):
 				push_error("STOP: User-provided Gnome staff rig attachment incompatible")
 			elif not game._is_predefined_gnome():

@@ -8,7 +8,8 @@ const RETARGET:=preload("res://mixamo_retarget.gd")
 const SUPPLIED:="res://assets/aasimar_paladin/aasimar_paladin_v2.glb"
 const OUT:="res://assets/aasimar_paladin/aasimar_paladin_playable.scn"
 const OLD_AASIMAR:="res://assets/origin_preview_local/unknown_aasimar_source.glb"
-const SHIFTER:="res://assets/origin_preview_local/unknown_shifter_source.glb"
+## The idle every playable character shares.
+const SET_1:="res://assets/animation_set_1/animation_set_1.glb"
 ## Mixamo bone -> her bone (her right hand holds the sword; the character's left is +X).
 const MAP:={"Hips":"Bone_000","Spine":"Bone_003","Spine1":"Bone_002","Spine2":"Bone_001","Neck":"Bone_021","Head":"Bone_020",
 	"RightShoulder":"Bone_019","RightArm":"Bone_018","RightForeArm":"Bone_017","RightHand":"Bone_016",
@@ -16,7 +17,7 @@ const MAP:={"Hips":"Bone_000","Spine":"Bone_003","Spine1":"Bone_002","Spine2":"B
 	"LeftUpLeg":"Bone_011","LeftLeg":"Bone_010","LeftFoot":"Bone_009","LeftToeBase":"Bone_008",
 	"RightUpLeg":"Bone_007","RightLeg":"Bone_006","RightFoot":"Bone_005","RightToeBase":"Bone_004"}
 ## clip -> [source file, source clip, looping]
-const CLIPS:={"Idle":[SHIFTER,"Idle_03",true],"Walking":[OLD_AASIMAR,"Walking",true],"Running":[OLD_AASIMAR,"Running",true],
+const CLIPS:={"Idle_4":[SET_1,"Idle_4",true],"Walking":[OLD_AASIMAR,"Walking",true],"Running":[OLD_AASIMAR,"Running",true],
 	"Right_Hand_Sword_Slash":[OLD_AASIMAR,"Right_Hand_Sword_Slash",false],"Axe_Spin_Attack":[OLD_AASIMAR,"Axe_Spin_Attack",false],
 	"Double_Combo_Attack":[OLD_AASIMAR,"Double_Combo_Attack",false]}
 
@@ -50,8 +51,7 @@ func _run()->void:
 		var made:=RETARGET.convert(rig,RETARGET.offset(rig,model),rig_path,src[1],RETARGET.offset(src[1],src[0]),clip,MAP,spec[2],true)
 		main.add_animation(name,made)
 		print("CLIP ",name," <- ",spec[1])
-		if name=="Idle":
-			for idle in ["Idle_03","Idle_10","Idle_4"]:idles.add_animation(idle,made)
+		if name=="Idle_4":idles.add_animation(name,made)
 	idles.set_meta("authored",true)
 	var seats:=AnimationLibrary.new()
 	var sitter:Node3D=(load(SEATING) as PackedScene).instantiate()

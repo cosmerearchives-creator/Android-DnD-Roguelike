@@ -92,7 +92,9 @@ func initialize_character(starting:Dictionary,owner:String,character_class:Strin
 	var marker:=ConfigFile.new()
 	var marker_path:="user://character_inventory_origin.cfg"
 	var marked:bool=marker.load(marker_path)==OK
-	if marked and str(marker.get_value("origin","owner",""))==owner:return false
+	# The party shares one inventory, so it is filled once per game: another character
+	# entering play must never empty it. New Game removes the marker.
+	if marked:return false
 	# Only an explicitly newly created generation may reset the current
 	# single-character inventory. Existing legacy saves have no generation.
 	var hero:=ConfigFile.new()

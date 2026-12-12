@@ -7,7 +7,8 @@ const RETARGET:=preload("res://mixamo_retarget.gd")
 const SUPPLIED:="res://assets/tiefling_cleric/tiefling_cleric_v2.glb"
 const OUT:="res://assets/tiefling_cleric/tiefling_cleric_playable.scn"
 const OLD_TIEFLING:="res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"
-const SHIFTER:="res://assets/origin_preview_local/unknown_shifter_source.glb"
+## The idle every playable character shares.
+const SET_1:="res://assets/animation_set_1/animation_set_1.glb"
 ## Mixamo bone -> her bone (her right hand holds the sword; the character's left is +X).
 const MAP:={"Hips":"Bone_000","Spine":"Bone_001","Spine1":"Bone_004","Spine2":"Bone_003","Neck":"Bone_002","Head":"Bone_030",
 	"RightShoulder":"Bone_025","RightArm":"Bone_024","RightForeArm":"Bone_023","RightHand":"Bone_022",
@@ -15,7 +16,7 @@ const MAP:={"Hips":"Bone_000","Spine":"Bone_001","Spine1":"Bone_004","Spine2":"B
 	"LeftUpLeg":"Bone_021","LeftLeg":"Bone_020","LeftFoot":"Bone_019","LeftToeBase":"Bone_018",
 	"RightUpLeg":"Bone_017","RightLeg":"Bone_016","RightFoot":"Bone_015","RightToeBase":"Bone_014"}
 ## clip -> [source file, source clip, looping]
-const CLIPS:={"Idle":[SHIFTER,"Idle_03",true],"Walking":[OLD_TIEFLING,"Walking",true],"Running":[OLD_TIEFLING,"Running",true],
+const CLIPS:={"Idle_4":[SET_1,"Idle_4",true],"Walking":[OLD_TIEFLING,"Walking",true],"Running":[OLD_TIEFLING,"Running",true],
 	"Axe_Spin_Attack":[OLD_TIEFLING,"Axe_Spin_Attack",false]}
 
 ## Bench clips for the character-select stage (the gnome's sitting source, Mixamo-named).
@@ -48,8 +49,7 @@ func _run()->void:
 		var made:=RETARGET.convert(rig,RETARGET.offset(rig,model),rig_path,src[1],RETARGET.offset(src[1],src[0]),clip,MAP,spec[2],true)
 		main.add_animation(name,made)
 		print("CLIP ",name," <- ",spec[1])
-		if name=="Idle":
-			for idle in ["Idle_03","Idle_10","Idle_4"]:idles.add_animation(idle,made)
+		if name=="Idle_4":idles.add_animation(name,made)
 	idles.set_meta("authored",true)
 	var seats:=AnimationLibrary.new()
 	var sitter:Node3D=(load(SEATING) as PackedScene).instantiate()

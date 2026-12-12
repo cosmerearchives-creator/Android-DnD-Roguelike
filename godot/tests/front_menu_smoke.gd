@@ -19,7 +19,7 @@ func _test() -> void:
     for child in menu.get_children():
         if child is Button and scroll.get_global_rect().intersects(child.get_global_rect()) and canvas_view.encloses(child.get_global_rect()):
             visible+=1
-    if visible<3:
+    if visible<2:
         printerr("MENU_OFFSCREEN")
         quit(1)
     else:

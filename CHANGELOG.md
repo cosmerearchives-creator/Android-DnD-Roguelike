@@ -9,6 +9,19 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — Archer rescue, sounds, starting over
+
+- Footsteps: the player's steps follow the walk and run animations and change with the ground (grass, stone, water); running is louder and sneaking quieter. Creatures within about 14 m have their own steps (ogres thud, beetles skitter, skeletons click, twig blights creak).
+- Each creature type makes its own sound the moment it notices you: kobold, goblin, hobgoblin, both ogres, skeleton, fire beetle, twig blight, wolf and hostile adventurer. It sounds again only after losing you. Magical silence mutes it.
+- A wounded archer lies at a random dry spot in the first half of Old Sewers level 1. A character with the Medicine skill can treat him; he then follows, fights with his bow and can be attacked. Bring him out alive and he stays in town to talk to. If he dies, or you die or leave without him, he is there again next time.
+- All six origins and the archer now stand in the supplied Idle 4 animation.
+- The first switch to an unplayed character asks whether to use the default level 1 character or customize them. Customizing opens the character screen with only that character.
+- Leveling up opens the same screen for that character and replaces the old subclass and spell windows. It opens the first time a character reaches each level.
+- Vae can take the current character back to level 1 creation. Experience, items and Essence stay.
+- Main menu: Continue (when there is a saved game) and New Game. New Game clears all progress after asking, keeps settings, and copies the old game to `previous_games` in the save folder.
+- Fixed: creating a second character emptied the party's shared inventory. A level-up choice was skipped when another window was open at that moment.
+- `docs/ANIMATIONS.md` lists every animation, who uses it and for what; `godot/tools/list_animations.gd` rebuilds it.
+
 ## Unreleased — 2026-12-12 — Character choices
 
 - Character creation: each origin shows two class places. The Unknown Shifter can be a Monk or a Fighter; every other second class shows as "Coming soon". Race, subrace, background, skills and weapon type stay tied to the origin. Steps now run Origin, Race, Subrace, Class, Features, Background, Abilities, Cantrips, Spells, because the number of prepared spells depends on ability scores. Non-casters skip the last two.

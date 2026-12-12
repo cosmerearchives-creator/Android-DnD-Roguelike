@@ -106,12 +106,12 @@ func run()->void:
 	w.player_character["subclass"]=""
 	w.player_character.erase("discipline")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null and paused,"the tradition popup opens and pauses the game")
+	check(w.get_node_or_null("LevelUp")!=null and paused,"the tradition popup opens and pauses the game")
 	SUB.choose(w,"Way of the Four Elements")
-	check(w.get_node_or_null("SubclassChoice")!=null and SUB.needs_choice(w),"a Four Elements monk is then asked for a discipline")
+	check(w.get_node_or_null("LevelUp")!=null and SUB.needs_choice(w),"a Four Elements monk is then asked for a discipline")
 	SUB.choose(w,"Water Whip",true)
 	await process_frame
-	check(w.get_node_or_null("SubclassChoice")==null and not paused and not SUB.needs_choice(w),"the popup closes once both choices are made")
+	check(w.get_node_or_null("LevelUp")==null and not paused and not SUB.needs_choice(w),"the popup closes once both choices are made")
 	# Four Elements and a discipline.
 	w.player_character["subclass"]="Way of the Four Elements"
 	w.player_character["discipline"]="Water Whip"

@@ -20,7 +20,7 @@ func _run()->void:
     add_child(screen)
     await get_tree().process_frame
     var main:=_labels(screen)
-    if main!=["New Character","Enter Hub","Mobile Combat Arena","Settings"]:
+    if main!=["New Game","Settings"]:
         _fail("main buttons="+str(main))
         return
     screen.settings()

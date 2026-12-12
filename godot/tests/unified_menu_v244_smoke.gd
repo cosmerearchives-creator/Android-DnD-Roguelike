@@ -34,7 +34,7 @@ func _run()->void:
                 actual.append(item.text)
                 if absf(item.custom_minimum_size.y-54.0)>0.1:
                     fail("Button touch dimensions diverged");return
-        if actual!=["New Character","Enter Hub","Mobile Combat Arena","Settings"]:
+        if actual!=["New Game","Settings"]:
             fail("Unapproved main controls: "+str(actual));return
         print("UNIFIED_MENU_V244_LAYOUT_OK ",screen," buttons=",actual.size())
         menu.queue_free()

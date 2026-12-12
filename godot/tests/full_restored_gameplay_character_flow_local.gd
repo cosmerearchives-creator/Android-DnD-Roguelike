@@ -30,9 +30,8 @@ func _run()->void:
     if result!=OK:_fail("front menu load failed "+str(result));return
     await _frame_count()
     var menu:=current_scene
-    var new_button:=_button(menu,"New Character")
-    var enter_button:=_button(menu,"Enter Hub")
-    if new_button==null or enter_button==null:_fail("Main menu actions absent");return
+    var new_button:=_button(menu,"New Game")
+    if new_button==null:_fail("Main menu actions absent");return
     print("RESTORED_GAMEPLAY_MENU_OK ",chosen)
     new_button.pressed.emit()
     if paused and current_scene==menu:
@@ -40,7 +39,7 @@ func _run()->void:
         if opening.has_method("_advance") and opening.dialogue==STORY.script_for("intro"):
             for line in opening.dialogue:opening._advance()
         else:
-            _fail("New Character opening cinematic does not match the approved dialogue");return
+            _fail("New Game opening cinematic does not match the approved dialogue");return
     for wait_index in 600:
         await process_frame
         if not root.get_node("ForestLoading").visible and current_scene!=menu:break
@@ -48,7 +47,7 @@ func _run()->void:
     if selector==null or selector.name!="OriginCharacterSelect":
         # The actual node name is not constrained, just must have the ROSTER.
         if selector==null or not selector.get("ROSTER") is Array:
-            _fail("New Character did not reach creator: "+str(selector));return
+            _fail("New Game did not reach creator: "+str(selector));return
     selector._select(int(info["index"]))
     if str(selector.ROSTER[selector.selection]["id"])!=str(info["id"]):
         _fail("Chosen origin missing from roster");return
@@ -188,13 +187,13 @@ func _run()->void:
         await process_frame
         if not root.get_node("ForestLoading").visible and current_scene!=menu:break
     menu=current_scene
-    var enter_again:=_button(menu,"Enter Hub")
+    var enter_again:=_button(menu,"Continue")
     if enter_again==null:_fail("Back to main menu missing");return
     enter_again.pressed.emit()
     await _frame_count(6)
     hub=current_scene
     if hub==null or not bool(hub.hub_mode) or str(hub.player_character.get("origin_id",""))!=str(info["id"]) or hub.get_node_or_null("HubSceneryOnly")==null:
-        _fail("Original gameplay / saved character not restored via Enter Hub");return
+        _fail("Original gameplay / saved character not restored via Continue");return
     print("RESTORED_GAMEPLAY_PASS ",chosen," menu>creator>hub>menu>saved_hub with original gameplay controller, HUD, camera and persistent class")
     # Test the normal in-game route out of the loaded hub, and only then
     # terminate the test SceneTree. Packed immediate scene quitting can race
@@ -209,7 +208,7 @@ func _run()->void:
         root.get_texture().get_image().save_png("user://full-hub-verification.png")
     hub._leave_world()
     await _frame_count(12)
-    if current_scene==null or not is_instance_valid(_button(current_scene,"New Character")):
+    if current_scene==null or not is_instance_valid(_button(current_scene,"New Game")):
         _fail("Final return to main menu failed")
         return
     print("RESTORED_GAMEPLAY_READY_FOR_ENGINE_SHUTDOWN ",chosen)

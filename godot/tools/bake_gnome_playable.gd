@@ -201,8 +201,8 @@ func _run()->void:
 			copy.track_set_path(track,NodePath(rig_path+":"+str(names.get(bone,bone))))
 		if clip=="Idle":
 			poses=copy
-			main.add_animation("Idle_03",copy)
-			for name in ["Idle_03","Idle_10","Idle_4"]:idles.add_animation(name,copy)
+			main.add_animation("Idle_4",copy)
+			idles.add_animation("Idle_4",copy)
 		else:main.add_animation(clip,copy)
 	idles.set_meta("authored",true)
 	var seats:=AnimationLibrary.new()

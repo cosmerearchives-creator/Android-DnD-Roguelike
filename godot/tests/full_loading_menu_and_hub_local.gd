@@ -22,12 +22,12 @@ func _run()->void:
     if start!=OK:_fail("menu failed");return
     await _frames(5)
     var menu=current_scene
-    var button=_button(menu,"New Character")
-    if button==null:_fail("New Character button missing");return
+    var button=_button(menu,"New Game")
+    if button==null:_fail("New Game button missing");return
     button.pressed.emit()
     var loading=root.get_node_or_null("ForestLoading")
     if loading==null or not loading.visible or loading.loading_scene_target!="res://origin_character_select.tscn":
-        _fail("No loading overlay immediately after New Character");return
+        _fail("No loading overlay immediately after New Game");return
     if not "character" in loading.subtitle.text.to_lower():
         _fail("Character loading message absent: "+loading.subtitle.text);return
     print("LOADING_FLOW_CHARACTER_OVERLAY_IMMEDIATE_OK ",loading.subtitle.text)
@@ -55,11 +55,11 @@ func _run()->void:
         _fail("Could not return to menu");return
     await _frames(5)
     menu=current_scene
-    button=_button(menu,"Enter Hub")
-    if button==null:_fail("Enter Hub button missing");return
+    button=_button(menu,"Continue")
+    if button==null:_fail("Continue button missing");return
     button.pressed.emit()
     if not loading.visible or loading.loading_scene_target!="res://world_hub.tscn":
-        _fail("No visible loading overlay immediately after Enter Hub");return
+        _fail("No visible loading overlay immediately after Continue");return
     if not "hub" in loading.subtitle.text.to_lower():
         _fail("Hub loading message absent: "+loading.subtitle.text);return
     print("LOADING_FLOW_HUB_OVERLAY_IMMEDIATE_OK ",loading.subtitle.text)

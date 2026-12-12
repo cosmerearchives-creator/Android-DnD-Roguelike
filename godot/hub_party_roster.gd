@@ -89,6 +89,20 @@ static func hero(id:String)->Dictionary:
     cfg.load(SAVE)
     var value:Variant=cfg.get_value(id,"hero",baseline(id))
     return (value as Dictionary).duplicate(true) if value is Dictionary else baseline(id)
+## Has this character been played yet? Until then the player is asked whether to use the
+## default level 1 character or make their own.
+static func is_set_up(id:String)->bool:
+    var cfg:=ConfigFile.new()
+    cfg.load(SAVE)
+    if bool(cfg.get_value(id,"set_up",false)) or int(cfg.get_value(id,"hp",-1))>=0:return true
+    return str(hero(id).get("generation",""))!="hub-character:"+id
+
+static func mark_set_up(id:String)->void:
+    var cfg:=ConfigFile.new()
+    cfg.load(SAVE)
+    cfg.set_value(id,"set_up",true)
+    cfg.save(SAVE)
+
 static func stats(id:String)->Dictionary:
     var cfg:=ConfigFile.new()
     cfg.load(SAVE)

@@ -43,9 +43,9 @@ func run()->void:
 	w.player_character["level"]=2
 	check(SUB.needs_choice(w),"level 2 wizard must choose a school")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null,"the school popup opens")
+	check(w.get_node_or_null("LevelUp")!=null,"the school popup opens")
 	SUB.choose(w,"School of Abjuration")
-	check(w.get_node_or_null("SubclassChoice")==null and w.player_character.subclass=="School of Abjuration","choosing closes the popup and applies the school")
+	check(w.get_node_or_null("LevelUp")==null and w.player_character.subclass=="School of Abjuration","choosing closes the popup and applies the school")
 	check(SCHOOL.SCHOOLS.size()==8,"all eight schools are offered")
 	PROGRESSION.fit_rest_state(w.rest_state,"Wizard",2)
 	w.CLASS_CASTING.register_resources("Wizard",w.player_character.scores,w.rest_state,{"level":2,"class":"Wizard"})

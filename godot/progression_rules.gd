@@ -167,8 +167,14 @@ static func _level_up(game:Node,level:int)->void:
 	game._save_combat_status()
 	game._update_combat_hud()
 	# A new tradition or school is picked the moment its level is reached.
-	game.get_tree().create_timer(4.5).timeout.connect(func():
-		if is_instance_valid(game):preload("res://subclass_choice.gd").offer_if_needed(game))
+	_offer_later(game,4.5)
+
+## Waits while another window has the game paused, so a level-up is never skipped.
+static func _offer_later(game:Node,seconds:float)->void:
+	game.get_tree().create_timer(seconds).timeout.connect(func():
+		if not is_instance_valid(game) or not game.is_inside_tree():return
+		if game.get_tree().paused:_offer_later(game,1.0)
+		elif game.player_hp>0:preload("res://subclass_choice.gd").offer_if_needed(game,true))
 
 static func _announce(game:Node,text:String,seconds:float)->void:
 	var old:=game.get_node_or_null("XpNotice")

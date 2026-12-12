@@ -78,7 +78,7 @@ func run()->void:
 	w.player_character["origin_id"]="unknown_shifter"
 	check(SUB.needs_choice(w),"a level 3 rogue picks an archetype")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null,"the archetype popup opens")
+	check(w.get_node_or_null("LevelUp")!=null,"the archetype popup opens")
 	SUB.choose(w,"Arcane Trickster")
 	check(w.player_character.subclass=="Arcane Trickster","Arcane Trickster chosen")
 	w.rest_state["resources"].erase("mana")

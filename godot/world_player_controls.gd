@@ -13,7 +13,7 @@ func _ready()->void:
 
 func _sync_pc_mouse_mode() -> void:
 	if not game.pc_mode: return
-	var ui_open= (is_instance_valid(game.quest_controller) and game.quest_controller.menu_open()) or game.pending_ground_spell!="" or ForestLoading.visible or is_instance_valid(game.inventory_panel) or is_instance_valid(game.loot_dialog) or (is_instance_valid(_pc_pause) and _pc_pause.visible) or (is_instance_valid(game.menu_panel) and game.menu_panel.visible) or (is_instance_valid(game._rest_popup) and game._rest_popup.visible)
+	var ui_open= game.get_tree().get_first_node_in_group("modal_ui")!=null or (is_instance_valid(game.quest_controller) and game.quest_controller.menu_open()) or game.pending_ground_spell!="" or ForestLoading.visible or is_instance_valid(game.inventory_panel) or is_instance_valid(game.loot_dialog) or (is_instance_valid(_pc_pause) and _pc_pause.visible) or (is_instance_valid(game.menu_panel) and game.menu_panel.visible) or (is_instance_valid(game._rest_popup) and game._rest_popup.visible)
 	game.mouse_looking = not ui_open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if ui_open else Input.MOUSE_MODE_CAPTURED

@@ -10,12 +10,11 @@ const REVIEW_PATH := "user://animation_lab.cfg"
 const MOVEMENT := {"Walking":"Walk", "Running":"Run"}
 const ORIGIN_CLIPS := {
     "unknown_gnome": {
-        "origin_retarget/Idle_03":"Idle 03", "origin_retarget/Idle_10":"Idle 10",
         "origin_retarget/Idle_4":"Idle 4", "Attack":"Staff attack",
         "Left_Hand_Staff_Casting":"Staff casting"
     },
     "unknown_shifter": {
-        "Idle_03":"Idle 03", "Idle_10":"Idle 10", "Idle_4":"Idle 4",
+        "Idle_4":"Idle 4",
         "_360_Power_Spin_Jump":"Spin jump", "Female_Crouch_Pick_Throw_Forward":"Crouch and throw",
         "Punch_Combo":"Punch combo", "Punch_Combo_1":"Punch combo 1",
         "Punch_Combo_2":"Punch combo 2", "Punch_Combo_5":"Punch combo 5"

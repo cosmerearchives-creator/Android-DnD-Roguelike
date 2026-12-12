@@ -52,9 +52,9 @@ func run()->void:
 	w.player_character["level"]=3
 	check(SUB.needs_choice(w),"a level 3 paladin swears an oath")
 	SUB.offer_if_needed(w)
-	check(w.get_node_or_null("SubclassChoice")!=null,"the oath popup opens")
+	check(w.get_node_or_null("LevelUp")!=null,"the oath popup opens")
 	SUB.choose(w,"Oath of Vengeance")
-	check(w.player_character.subclass=="Oath of Vengeance" and w.get_node_or_null("SubclassChoice")==null,"the oath is chosen")
+	check(w.player_character.subclass=="Oath of Vengeance" and w.get_node_or_null("LevelUp")==null,"the oath is chosen")
 	PROGRESSION.fit_rest_state(w.rest_state,"Paladin",3)
 	OATH.register(w.rest_state,"Paladin",3)
 	check(w.CLASS_CASTING.remaining(w.rest_state,"channel_divinity")==1,"level 3 paladin has one Channel Divinity")

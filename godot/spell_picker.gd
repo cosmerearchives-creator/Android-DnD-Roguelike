@@ -22,6 +22,7 @@ static func open(game:Node,mode:String)->void:
 	layer.name=NODE_NAME
 	layer.layer=80
 	layer.process_mode=Node.PROCESS_MODE_ALWAYS
+	layer.add_to_group("modal_ui")
 	var mine:=LOADOUT.chosen(game._hero_class,game.player_character)
 	layer.set_meta("mode",mode)
 	layer.set_meta("picks",mine.duplicate(true))
@@ -179,6 +180,7 @@ static func confirm(game:Node)->void:
 	var layer:=game.get_node_or_null(NODE_NAME)
 	if layer==null:return
 	LOADOUT.store(game,layer.get_meta("picks"))
+	layer.remove_from_group("modal_ui")
 	game.remove_child(layer)
 	layer.queue_free()
 	game.get_tree().paused=false

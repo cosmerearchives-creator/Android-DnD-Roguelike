@@ -3,7 +3,8 @@ extends RefCounted
 ## Build preview-only idle animations from an existing user-supplied Shifter rig.
 ## The source and target Skeleton3D hierarchies, names, rest poses and skins remain intact.
 const SHIFTER_PATH="res://assets/origin_preview_local/unknown_shifter_source.glb"
-const IDLE_NAMES=["Idle_03","Idle_10","Idle_4"]
+## Every character stands in the supplied Idle 4.
+const IDLE_NAMES=["Idle_4"]
 static func _find_rig(figure:Node3D)->Skeleton3D:
     return figure.find_child("Skeleton3D",true,false) as Skeleton3D
 static func _find_player(figure:Node3D)->AnimationPlayer:

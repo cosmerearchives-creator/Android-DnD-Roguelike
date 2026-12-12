@@ -52,7 +52,19 @@ const CUE_SPECS:={
 	"resist":{"dur":0.16,"f0":150,"f1":120,"tone":0.7,"noise":0.3,"lp":0.1,"atk":0.003,"dec":8.0},
 	"crit":{"dur":0.3,"f0":1500,"f1":2300,"tone":0.8,"harm":0.5,"atk":0.001,"dec":4.0},
 	"defeat":{"dur":0.4,"f0":140,"f1":50,"tone":0.8,"noise":0.4,"lp":0.2,"atk":0.002,"dec":3.0}}
-const LOUDNESS_DB:={"cast":-9.0,"hit":-5.0,"cue":-8.0,"hurt":-8.0}
+## Footsteps by ground, and by feet for creatures that do not sound like boots.
+const STEP_SPECS:={
+	"grass":{"dur":0.13,"f0":95,"f1":60,"tone":0.12,"noise":0.8,"lp":0.35,"atk":0.018,"dec":3.0,"crackle":40},
+	"stone":{"dur":0.10,"f0":170,"f1":80,"tone":0.5,"noise":0.55,"lp":0.5,"atk":0.001,"dec":7.0},
+	"water":{"dur":0.26,"f0":320,"f1":620,"tone":0.22,"noise":0.9,"lp":0.45,"atk":0.02,"dec":2.6,"crackle":60},
+	"heavy":{"dur":0.30,"f0":72,"f1":34,"tone":0.9,"noise":0.45,"lp":0.12,"atk":0.003,"dec":4.5},
+	"bone":{"dur":0.07,"f0":1250,"f1":700,"tone":0.5,"harm":0.5,"noise":0.4,"lp":0.7,"atk":0.001,"dec":8.0},
+	"skitter":{"dur":0.035,"f0":2600,"f1":1900,"tone":0.2,"noise":0.7,"hp":0.5,"atk":0.001,"dec":7.0},
+	"twig":{"dur":0.08,"f0":520,"f1":300,"tone":0.35,"noise":0.6,"lp":0.6,"atk":0.002,"dec":6.0,"crackle":90}}
+const VOICES_BY_KIND:=preload("res://creature_voices.gd")
+const LOUDNESS_DB:={"cast":-9.0,"hit":-5.0,"cue":-8.0,"hurt":-8.0,"step":-21.0,"notice":-7.0}
+## A pack noticing you together calls out as one, not as a wall of noise.
+const QUIET_MS:={"notice":220}
 static var _cache:Dictionary={}
 const BUS_NAME:="CombatSoundBus"
 const VOICES:=10
@@ -109,7 +121,8 @@ static func _render(spec:Dictionary,seed_value:int)->AudioStreamWAV:
 static func stream(kind:String,name:String)->AudioStreamWAV:
 	var key:=kind+":"+name
 	if _cache.has(key):return _cache[key]
-	var table:Dictionary=CAST_SPECS if kind=="cast" else HIT_SPECS if kind in ["hit","hurt"] else CUE_SPECS
+	if kind=="notice":return VOICES_BY_KIND.stream(name)
+	var table:Dictionary=CAST_SPECS if kind=="cast" else HIT_SPECS if kind in ["hit","hurt"] else STEP_SPECS if kind=="step" else CUE_SPECS
 	var spec:Dictionary=table.get(name,table.get("arcane",CUE_SPECS.miss))
 	_cache[key]=_render(spec,hash(key))
 	return _cache[key]
@@ -142,17 +155,19 @@ static func play(context:Node,kind:String,name:String,extra_db:float=0.0)->void:
 	var last:Dictionary=bus.get_meta("last")
 	var key:=kind+":"+name
 	var now:=Time.get_ticks_msec()
-	if now-int(last.get(key,-1000))<45:return
+	if now-int(last.get(key,-1000))<int(QUIET_MS.get(kind,45)):return
 	last[key]=now
 	var chosen:AudioStreamPlayer=null
 	for voice in bus.get_children():
 		if not (voice as AudioStreamPlayer).playing:
 			chosen=voice
 			break
+	# Footsteps never cut off a fight sound.
+	if chosen==null and kind=="step":return
 	if chosen==null:chosen=bus.get_child(0) as AudioStreamPlayer
 	chosen.stream=stream(kind,name)
 	chosen.volume_db=float(LOUDNESS_DB.get("hit" if kind=="hurt" else kind,-8.0))+extra_db
-	chosen.pitch_scale=randf_range(0.96,1.05)
+	chosen.pitch_scale=randf_range(0.86,1.14) if kind=="step" else randf_range(0.96,1.05)
 	chosen.play()
 
 ## A spell or ability was cast. Healing spells share one sound; everything else follows its element.

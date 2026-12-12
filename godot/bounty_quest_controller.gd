@@ -13,6 +13,8 @@ const SEWER_ENEMIES=preload("res://sewer_enemies.gd")
 const EXPEDITION=preload("res://expedition_progress.gd")
 const PROGRESSION=preload("res://progression_rules.gd")
 const STORY=preload("res://story_progress.gd")
+const ARCHER=preload("res://wounded_archer.gd")
+const TALK=preload("res://talk_box.gd")
 const STORY_SCENE=preload("res://story_cinematic.gd")
 const POSITIONS=[Vector3(-13,0,-11),Vector3(13,0,-11),Vector3(0,0,13)]
 # In front of the portal platform, facing the ring.
@@ -69,10 +71,13 @@ func setup()->void:
 		game.enemies.enemy_defeated.connect(_on_sewer_defeat)
 		if game.dungeon=="graveyard":sewer_left=GRAVEYARD_ENEMIES.populate(game.enemies,game.get_node("GraveyardLevel"),floor_number)
 		elif game.dungeon=="forest":sewer_left=FOREST_ENEMIES.populate(game.enemies,game.get_node("ForestLevel"),floor_number)
-		else:sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
+		else:
+			sewer_left=SEWER_ENEMIES.populate(game.enemies,floor_number)
+			ARCHER.place(game,floor_number)
 		_show_sewer_count()
 		return
 	if game.hub_mode:
+		ARCHER.place(game)
 		if bool(state.get("from_sewer",false)):
 			state.erase("from_sewer")
 			if bool(state.get("sewer_death",false)):
@@ -177,6 +182,8 @@ func menu_open()->bool:
 	return (is_instance_valid(panel) and panel.visible) or (is_instance_valid(destinations_panel) and destinations_panel.visible) or (is_instance_valid(descend_panel) and descend_panel.visible)
 
 func nearby()->String:
+	var archer:=ARCHER.find(game)
+	if archer!=null and not transitioning and game.player_hp>0 and archer.can_talk():return "archer"
 	if game.sewer_mode and not transitioning and game.player_hp>0:
 		if game.enemies.flat_distance(game.player.global_position,_descend_point())<=3.0:return "sewer_descend"
 		return "sewer_exit" if game.enemies.flat_distance(game.player.global_position,_way_out_point())<=2.8 else ""
@@ -186,7 +193,7 @@ func nearby()->String:
 	var pedestal:Node3D=game.hub_scenery.get("portal_pedestal") as Node3D
 	var pedestal_distance:float=game.enemies.flat_distance(game.player.global_position,pedestal.global_position) if is_instance_valid(pedestal) else INF
 	var vae:Node3D=game.hub_scenery.get_node_or_null("VaelithAstralElf")
-	if is_instance_valid(vae) and STORY.next_vae_dialogue()!="":
+	if is_instance_valid(vae):
 		var vae_distance:float=game.enemies.flat_distance(game.player.global_position,vae.global_position)
 		if vae_distance<=2.6 and vae_distance<board_distance and vae_distance<pedestal_distance:return "vae"
 	if board_distance<=3.0:return "board"
@@ -195,6 +202,7 @@ func nearby()->String:
 
 func interact()->bool:
 	match nearby():
+		"archer":ARCHER.find(game).talk();return true
 		"vae":talk_to_vae();return true
 		"sewer_exit":leave_sewer();return true
 		"sewer_descend":open_descend();return true
@@ -315,6 +323,7 @@ func descend()->void:
 	if transitioning or not EXPEDITION.has_floor(game.dungeon,floor_number+1):return
 	transitioning=true
 	close_descend()
+	_carry_archer()
 	# A floor takes an hour; the clock, health and spent resources all carry down.
 	game.advance_wait(EXPEDITION.HOURS_PER_FLOOR*3600.0)
 	game._persist_world_clock()
@@ -344,12 +353,27 @@ func enter_dungeon(dungeon:String)->void:
 	transitioning=true
 	close_destinations()
 	PROGRESSION.start_mission(game._combat_owner_key())
+	STORY.remember(ARCHER.HP_KEY,0)
 	EXPEDITION.set_current_floor(1,dungeon)
 	game.get_tree().paused=false
 	game.get_tree().call_deferred("change_scene_to_file",str(EXPEDITION.DUNGEONS[dungeon].scene))
 
+## He goes down to the next level only if he is close by and on his feet.
+func _carry_archer()->void:
+	var archer:=ARCHER.find(game)
+	STORY.remember(ARCHER.HP_KEY,archer.hp if archer!=null and archer.with_player() else 0)
+
 func leave_sewer()->void:
 	if transitioning:return
+	var archer:=ARCHER.find(game)
+	if archer!=null and archer.state in ["rising","follow"]:
+		if archer.with_player():
+			STORY.mark(ARCHER.SAVED_FLAG)
+			STORY.remember(ARCHER.HP_KEY,0)
+		elif not archer.get_meta("left_warned",false):
+			archer.set_meta("left_warned",true)
+			game._show_combat_notice("The archer is not with you yet. Leave again to go without him.")
+			return
 	transitioning=true
 	game._persist_world_clock()
 	game._persist_rest_state()
@@ -375,7 +399,9 @@ func _finish_sewer_death()->void:
 
 func talk_to_vae()->void:
 	var kind:String=STORY.next_vae_dialogue()
-	if kind.is_empty():return
+	if kind.is_empty():
+		ask_vae()
+		return
 	var event:String="spoke_before_portal" if kind=="guidance" else "first_activation_dialogue_seen"
 	if not STORY.mark(event):
 		game._show_combat_notice("Could not save Vae's conversation.")
@@ -385,6 +411,22 @@ func talk_to_vae()->void:
 	game.get_tree().root.add_child(scene)
 	game.stick=Vector2.ZERO
 	print("STORY_VAE_DIALOGUE ",kind)
+
+## Once her story is told, Vae can take the current character back to level 1.
+func ask_vae()->void:
+	if menu_open() or transitioning or TALK.is_open(game):return
+	game.stick=Vector2.ZERO
+	var id:String=str(game.player_character.get("origin_id",""))
+	var choices:Array=[["Nothing right now."]]
+	if not game.hub_party_controller.ROSTER.entry(id).is_empty():
+		choices.push_front(["I want to start over from level 1.",_vae_restart.bind(id)])
+	TALK.open(game,"Vae","Hello again. If the one you are bound to is not who they should be, I can loosen the thread and let you weave them again.",choices)
+
+func _vae_restart(id:String)->void:
+	var box:=game.get_node("TalkBox")
+	box.say("Vae","You will make %s again from level 1, then choose again for each level already earned. The experience, items and Essence all stay. Shall I?" % str(game.hub_party_controller.ROSTER.entry(id).name),[
+		["Yes, start over.",func():game.hub_party_controller.customize(id,"respec")],
+		["No, leave them as they are."]])
 
 func open_board()->void:
 	if menu_open():return
@@ -513,7 +555,8 @@ func _process(delta:float)->void:
 			return
 	var target=nearby()
 	hint.visible=target!=""
-	if target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
+	if target=="archer":hint.text=("E - " if game.pc_mode else "")+ARCHER.find(game).prompt()
+	elif target=="vae":hint.text="E - Speak with Vae" if game.pc_mode else "Speak with Vae"
 	elif target=="sewer_exit":hint.text="E - Return to the Hub" if game.pc_mode else "Return to the Hub"
 	elif target=="sewer_descend":
 		var way:String="The Cave" if game.dungeon in ["forest","graveyard"] else "The Drain"

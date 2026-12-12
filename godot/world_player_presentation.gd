@@ -52,7 +52,7 @@ func play_imported_animation(state: String) -> void:
 		# Keep the existing world/camera/action cadence. Reuse ONLY source clips.
 		if not attack_clip.is_empty() and game.origin_source_anim.assigned_animation==attack_clip and game.origin_source_anim.is_playing():return
 		if state=="idle":
-			var idle_clip:String="origin_retarget/Idle_03" if game._is_predefined_gnome() else "runtime_idle/Idle_03" if game._origin_visual_id()==game.SHIFTER_MONK.ID else "Idle_03"
+			var idle_clip:String="origin_retarget/Idle_4"
 			if not game.origin_source_anim.has_animation(idle_clip):
 				game.origin_source_anim.stop()
 				return

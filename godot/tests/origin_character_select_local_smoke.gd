@@ -44,7 +44,7 @@ func _run()->void:
             _fail("Title mismatch "+ids[i])
             return
         var p:=screen.model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-        if screen.chosen_idle_clip not in ["Idle_03","Idle_10","Idle_4"] or not screen.idle_source.begins_with("retargeted looping source idle"):
+        if screen.chosen_idle_clip not in ["Idle_4"] or not screen.idle_source.begins_with("retargeted looping source idle"):
             _fail("Retargeted idle not chosen for "+ids[i])
             return
         var expected_animation:String="origin_seating/Sit_to_standTransition_Female_2"

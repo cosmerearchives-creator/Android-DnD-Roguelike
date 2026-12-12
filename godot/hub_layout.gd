@@ -37,12 +37,20 @@ static func place(id:String)->Transform3D:
 static func hero(id:String)->Transform3D:
 	return place(HEROES[id])
 
+## The rescued archer waits beside the path from the portal. A marker named "RescuedArcher"
+## under Layout moves him.
+static func archer()->Transform3D:
+	if not _read:_load()
+	if _saved.has("RescuedArcher"):return _saved["RescuedArcher"]
+	var gate:Transform3D=place("Portal").orthonormalized()
+	return Transform3D(gate.basis*Basis(Vector3.UP,deg_to_rad(-60.0)),gate*Vector3(3.6,0,6.2))
+
 static func _load()->void:
 	_read=true
 	var scene:Node3D=(load(SCENE) as PackedScene).instantiate() as Node3D
 	var layout:=scene.get_node_or_null("Layout") as Node3D
 	if layout!=null:
 		for marker in layout.get_children():
-			if marker is Node3D and DEFAULTS.has(str(marker.name)):
+			if marker is Node3D and (DEFAULTS.has(str(marker.name)) or str(marker.name)=="RescuedArcher"):
 				_saved[str(marker.name)]=layout.transform*(marker as Node3D).transform
 	scene.free()

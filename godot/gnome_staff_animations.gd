@@ -4,6 +4,8 @@ extends RefCounted
 ## staff is part of that skeleton, so it follows her right hand exactly.
 ## Neither supplied model, skeleton or animation file is modified.
 const SOURCE:="res://assets/origin_preview_local/unknown_gnome_grip.glb"
+## Her standing idle: the supplied animation set every character shares.
+const IDLE_SOURCE:="res://assets/animation_set_1/animation_set_1.glb"
 const CLIPS:=["Walking","Running","Attack","spear_stab","Left_Hand_Staff_Casting"]
 const LOOPING:=["Walking","Running","Idle"]
 const FPS:=30
@@ -94,7 +96,10 @@ static func _build_all(figure:Node3D,rig:Skeleton3D)->AnimationLibrary:
 	for clip in CLIPS:
 		if animator.has_animation(clip):
 			library.add_animation(clip,_convert(rig,_offset(rig,figure),path,from,_offset(from,model),animator.get_animation(clip),clip))
-	library.add_animation("Idle",_convert(rig,_offset(rig,figure),path,from,_offset(from,model),null,"Idle"))
+	var calm:Node3D=(load(IDLE_SOURCE) as PackedScene).instantiate()
+	var calm_rig:=calm.find_child("Skeleton3D",true,false) as Skeleton3D
+	library.add_animation("Idle",_convert(rig,_offset(rig,figure),path,calm_rig,_offset(calm_rig,calm),(calm.find_child("AnimationPlayer",true,false) as AnimationPlayer).get_animation("Idle_4"),"Idle"))
+	calm.free()
 	model.free()
 	return library
 
@@ -190,7 +195,7 @@ static func _convert(rig:Skeleton3D,rig_at:Transform3D,rig_path:String,from:Skel
 			clip.rotation_track_insert_key(tracks[bone],time,own.normalized())
 		var move:Vector3=(from_at*posed[their_hips].origin-their_rest_hips)*scale
 		# Walking and running stay on the spot; the game moves the character.
-		if clip_name in ["Walking","Running"]:
+		if clip_name in LOOPING:
 			move.x=0.0
 			move.z=0.0
 		if source==null:move.y=breath*0.003

@@ -32,13 +32,13 @@ func _show(path:String)->Node3D:
 func _idle(model:Node3D)->void:
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	if player==null:return
-	var clip:="Idle_03"
+	var clip:="Idle_4"
 	if not player.has_animation(clip):
 		var reference:Node3D=(load(RETARGET.SHIFTER_PATH) as PackedScene).instantiate() as Node3D
 		add_child(reference,false,Node.INTERNAL_MODE_FRONT)
 		RETARGET.install(model,reference)
 		reference.free()
-		clip="origin_retarget/Idle_03"
+		clip="origin_retarget/Idle_4"
 	if player.has_animation(clip):
 		player.play(clip)
 		player.advance(0.0)

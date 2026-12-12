@@ -38,27 +38,45 @@ static func _load()->ConfigFile:
 	cfg.load(SAVE)
 	return cfg
 
+## Everything that is progress. Settings (display, sound, performance, weapon fitting) and
+## downloaded content are not in this list and always survive a New Game.
+const PROGRESS:Array[String]=["hero.cfg","hub_party_roster.cfg","inventory_v1.json","character_inventory_origin.cfg",
+	"hub_essence_bank.json","gnome_mindcrystal_grant.cfg","combat_status.cfg","rest_status.cfg","progression.cfg",
+	"expedition.cfg","expedition_terrain.cfg","forests_story.cfg","forests_portal_snapshot_combat_status.cfg",
+	"forests_portal_snapshot_rest_status.cfg","world_clock.cfg","bounty_quest.cfg","quest_progress.cfg","tracked_quest.cfg",
+	"combat_action_preferences.cfg","origin_creation_handoff.cfg","world_app_session.cfg"]
+const OLD_GAMES:String="user://previous_games"
+
+## Is there a game to continue?
+static func has_progress()->bool:
+	return FileAccess.file_exists("user://hero.cfg") or FileAccess.file_exists("user://hub_party_roster.cfg")
+
+## New Game starts from scratch. The old game is first copied to previous_games, and nothing
+## is removed unless every copy is good; if a file cannot be removed, all are put back.
 static func reset_for_new_game()->bool:
-	# New Game resets the story and elapsed days, not the shared inventory,
-	# character roster, Essence, display preferences or downloaded content.
-	# Keep an in-memory rollback copy of each affected file so a filesystem
-	# failure cannot silently discard the prior story or clock state.
-	var targets:=[SAVE,"user://world_clock.cfg","user://bounty_quest.cfg"]
 	var originals:Dictionary={}
-	for path in targets:
-		if FileAccess.file_exists(path):
-			originals[path]=FileAccess.get_file_as_bytes(path)
-			if originals[path].is_empty():return false
-	for path in targets:
-		if FileAccess.file_exists(path):
-			if DirAccess.remove_absolute(ProjectSettings.globalize_path(path))!=OK:
-				for restore in originals:
-					var output:=FileAccess.open(str(restore),FileAccess.WRITE)
-					if output!=null:
-						output.store_buffer(originals[restore])
-						output.close()
-				return false
+	for name in PROGRESS:
+		var path:String="user://"+name
+		if not FileAccess.file_exists(path):continue
+		originals[path]=FileAccess.get_file_as_bytes(path)
+		if originals[path].is_empty() and FileAccess.get_open_error()!=OK:return false
+	if originals.is_empty():return true
+	var folder:="%s/%d_%d" % [OLD_GAMES,int(Time.get_unix_time_from_system()),Time.get_ticks_msec()]
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))!=OK:return false
+	for path in originals:
+		if not _put(folder.path_join(str(path).get_file()),originals[path]):return false
+	for path in originals:
+		if DirAccess.remove_absolute(ProjectSettings.globalize_path(path))!=OK:
+			for restore in originals:_put(str(restore),originals[restore])
+			return false
 	return true
+
+static func _put(path:String,bytes:PackedByteArray)->bool:
+	var output:=FileAccess.open(path,FileAccess.WRITE)
+	if output==null:return false
+	output.store_buffer(bytes)
+	output.close()
+	return FileAccess.get_file_as_bytes(path)==bytes
 
 static func flag(name:String)->bool:
 	return bool(_load().get_value("story",name,false))
@@ -66,6 +84,15 @@ static func flag(name:String)->bool:
 static func mark(name:String,value:bool=true)->bool:
 	var cfg:=_load()
 	cfg.set_value("story",name,value)
+	return cfg.save(SAVE)==OK
+
+## Other small things the story remembers (numbers and words).
+static func value(name:String,fallback:Variant)->Variant:
+	return _load().get_value("story",name,fallback)
+
+static func remember(name:String,what:Variant)->bool:
+	var cfg:=_load()
+	cfg.set_value("story",name,what)
 	return cfg.save(SAVE)==OK
 
 static func script_for(kind:String)->Array[String]:

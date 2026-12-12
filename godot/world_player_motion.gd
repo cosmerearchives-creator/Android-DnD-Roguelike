@@ -140,7 +140,9 @@ func animate_player(dt:float,direction:Vector3,is_running:bool)->void:
 	else:
 		# The Attack OneShot is filtered to the upper bones; legs continue
 		# the current walk/run/sneak/idle animation without interruption.
-		game.play_imported_animation("sneak" if game.sneaking else "run" if is_running and direction.length() > 0.1 else "walk" if direction.length() > 0.1 else "idle")
+		var gait:String="idle" if direction.length()<=0.1 else "sneak" if game.sneaking else "run" if is_running else "walk"
+		game.play_imported_animation("sneak" if game.sneaking else gait)
+		preload("res://footsteps.gd").player(game,gait)
 	if game.punch_left>0.0:
 		game.punch_left=maxf(0.0,game.punch_left-dt)
 	# Advance only the attack-overlay lifetime; the AnimationTree itself

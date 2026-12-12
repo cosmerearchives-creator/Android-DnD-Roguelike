@@ -472,7 +472,7 @@ func _set_playable_origin(origin_id:String)->void:
     var capsule=gnome_actor.get_node("GnomeCapsuleCollision") as CollisionShape3D
     (capsule.shape as CapsuleShape3D).height=1.65 if origin_id=="unknown_shifter" else 1.18
     capsule.position.y=(capsule.shape as CapsuleShape3D).height*0.5+0.025
-    gnome_animator.play("Idle_03" if origin_id=="unknown_shifter" and gnome_animator.has_animation("Idle_03") else "Walking")
+    gnome_animator.play("Idle_4" if origin_id=="unknown_shifter" and gnome_animator.has_animation("Idle_4") else "Walking")
     gnome_animator.seek(0.1,true)
     gnome_animator.pause()
     var hint=get_node_or_null("HubUI/ControlsRoot/HubControlsHint") as Label
@@ -511,7 +511,7 @@ func _gnome_step(delta:float, axis:Vector2, sprint:bool=false)->void:
             gnome_animator.play(wanted)
     else:
         if gnome_animator.is_playing():
-            gnome_animator.play("Idle_03" if active_origin_id=="unknown_shifter" and gnome_animator.has_animation("Idle_03") else "Walking")
+            gnome_animator.play("Idle_4" if active_origin_id=="unknown_shifter" and gnome_animator.has_animation("Idle_4") else "Walking")
             gnome_animator.seek(0.1,true)
             gnome_animator.pause()
 

@@ -160,14 +160,23 @@ func main_menu():
 	clear()
 	heading("THE AMNESIA DIMENSION",34)
 	_note("MAIN MENU")
-	button("New Character",_enter_character_select)
-	button("Enter Hub",_enter_hub)
+	if STORY.has_progress():button("Continue",_enter_hub)
+	button("New Game",_new_game)
 	button("Settings",settings)
+
+func _new_game()->void:
+	if not STORY.has_progress():
+		_enter_character_select()
+		return
+	clear()
+	heading("NEW GAME",34)
+	_note("This starts from scratch: every character, level, item and story event begins again. Your settings stay. The current game is kept in a backup folder, but it can't be continued from this menu.")
+	button("Start from scratch",_enter_character_select)
+	button("Back",main_menu)
 
 func _enter_character_select()->void:
 	if ForestLoading.visible:return
 	# A fresh run always starts on Day 1 at 8 AM and replays Vae's intro.
-	# Existing character profiles, shared Essence and downloaded PCKs survive.
 	if not STORY.reset_for_new_game():
 		push_error("NEW_GAME: could not reset story and world time safely")
 		_note("Could not start a fresh story. Existing progress was kept.")

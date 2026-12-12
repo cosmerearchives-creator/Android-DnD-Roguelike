@@ -1,13 +1,15 @@
 extends SceneTree
 ## Builds the playable .scn for the three replacement origin models (Sea Elf Rogue, Sea Elf
-## Artificer, Shifter) and the Graveyard's Skeleton Archer by moving the original characters' own clips onto the supplied rigs.
+## Artificer, Shifter), the Graveyard's Skeleton Archer and the sewer's wounded archer by moving the original characters' own clips onto the supplied rigs.
 ## The supplied .glb files are only read.
-##   godot --headless --path . -s tools/bake_origin_v2.gd -- rogue|artificer|shifter|skeleton_archer
+##   godot --headless --path . -s tools/bake_origin_v2.gd -- rogue|artificer|shifter|skeleton_archer|wounded_archer
 const RETARGET:=preload("res://mixamo_retarget.gd")
 const OLD_ARCHER:="res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"
 const OLD_ARTIFICER:="res://assets/origin_preview_local/unknown_sea_elf_source.glb"
 const OLD_SHIFTER:="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const OLD_AASIMAR:="res://assets/origin_preview_local/unknown_aasimar_source.glb"
+## Supplied 12 December 2026: only its animations are used. Every character's idle comes from here.
+const SET_1:="res://assets/animation_set_1/animation_set_1.glb"
 const SEATING:="res://assets/origin_preview_local/unknown_gnome_sitting_source.glb"
 const SEAT_CLIPS:=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
 ## Character's right is -X. Mixamo bone -> supplied bone.
@@ -18,16 +20,16 @@ const CONFIGS:={
 			"LeftShoulder":"Bone_017","LeftArm":"Bone_016","LeftForeArm":"Bone_015","LeftHand":"Bone_014",
 			"LeftUpLeg":"Bone_006","LeftLeg":"Bone_005","LeftFoot":"Bone_004","LeftToeBase":"Bone_023",
 			"RightUpLeg":"Bone_009","RightLeg":"Bone_008","RightFoot":"Bone_007","RightToeBase":"Bone_025"},
-		"clips":{"Idle":[OLD_SHIFTER,"Idle_03",true],"Walking":[OLD_ARCHER,"Walking",true],"Running":[OLD_ARCHER,"Running",true],"Archery_Shot":[OLD_ARCHER,"Archery_Shot",false]},
-		"idles":["Idle_03","Idle_10","Idle_4"]},
+		"clips":{"Idle_4":[SET_1,"Idle_4",true],"Walking":[OLD_ARCHER,"Walking",true],"Running":[OLD_ARCHER,"Running",true],"Archery_Shot":[OLD_ARCHER,"Archery_Shot",false]},
+		"idles":["Idle_4"]},
 	"artificer":{"src":"res://assets/sea_elf_artificer/sea_elf_artificer.glb","out":"res://assets/sea_elf_artificer/sea_elf_artificer_playable.scn","name":"SeaElfArtificerPlayable","gear":true,
 		"map":{"Hips":"Bone_001","Spine":"Bone_003","Spine1":"Bone_002","Neck":"Bone_013","Head":"Bone_012",
 			"RightShoulder":"Bone_021","RightArm":"Bone_020","RightForeArm":"Bone_019","RightHand":"Bone_018",
 			"LeftShoulder":"Bone_017","LeftArm":"Bone_016","LeftForeArm":"Bone_015","LeftHand":"Bone_014",
 			"LeftUpLeg":"Bone_011","LeftLeg":"Bone_010","LeftFoot":"Bone_009","LeftToeBase":"Bone_008",
 			"RightUpLeg":"Bone_007","RightLeg":"Bone_006","RightFoot":"Bone_005","RightToeBase":"Bone_004"},
-		"clips":{"Idle":[OLD_SHIFTER,"Idle_03",true],"Walking":[OLD_ARTIFICER,"Walking",true],"Running":[OLD_ARTIFICER,"Running",true]},
-		"idles":["Idle_03","Idle_10","Idle_4"],
+		"clips":{"Idle_4":[SET_1,"Idle_4",true],"Walking":[OLD_ARTIFICER,"Walking",true],"Running":[OLD_ARTIFICER,"Running",true]},
+		"idles":["Idle_4"],
 		"signature":{"CannonShot":[OLD_ARCHER,"hand_crossbow"]}},
 	"shifter":{"src":"res://assets/shifter_v2/shifter_v2.glb","out":"res://assets/shifter_v2/shifter_v2_playable.scn","name":"ShifterPlayable","gear":false,
 		"map":{"Hips":"Bone_000","Spine":"Bone_003","Spine1":"Bone_002","Spine2":"Bone_001","Neck":"Bone_021","Head":"Bone_020",
@@ -35,13 +37,13 @@ const CONFIGS:={
 			"LeftShoulder":"Bone_019","LeftArm":"Bone_018","LeftForeArm":"Bone_017","LeftHand":"Bone_016",
 			"LeftUpLeg":"Bone_011","LeftLeg":"Bone_010","LeftFoot":"Bone_009","LeftToeBase":"Bone_008",
 			"RightUpLeg":"Bone_007","RightLeg":"Bone_006","RightFoot":"Bone_005","RightToeBase":"Bone_004"},
-		"clips":{"Idle_03":[OLD_SHIFTER,"Idle_03",true],"Idle_10":[OLD_SHIFTER,"Idle_10",true],"Idle_4":[OLD_SHIFTER,"Idle_4",true],
+		"clips":{"Idle_4":[SET_1,"Idle_4",true],
 			"Walking":[OLD_SHIFTER,"Walking",true],"Running":[OLD_SHIFTER,"Running",true],
 			"Punch_Combo":[OLD_SHIFTER,"Punch_Combo",false],"Punch_Combo_1":[OLD_SHIFTER,"Punch_Combo_1",false],
 			"Punch_Combo_2":[OLD_SHIFTER,"Punch_Combo_2",false],"Punch_Combo_5":[OLD_SHIFTER,"Punch_Combo_5",false],
 			"Female_Crouch_Pick_Throw_Forward":[OLD_SHIFTER,"Female_Crouch_Pick_Throw_Forward",false],
 			"_360_Power_Spin_Jump":[OLD_SHIFTER,"_360_Power_Spin_Jump",false]},
-		"idles":["Idle_03","Idle_10","Idle_4"],"idle_from":"Idle_03"},
+		"idles":["Idle_4"]},
 	# The undead archer: a 30-bone rig that has no clips of its own and no neck bone.
 	"skeleton_archer":{"src":"res://assets/skeleton_archer/skeleton_archer.glb","out":"res://assets/skeleton_archer/skeleton_archer_playable.scn","name":"SkeletonArcher","gear":true,"seats":false,"still_idle":true,
 		"map":{"Hips":"Bone_000","Spine":"Bone_001","Spine1":"Bone_003","Spine2":"Bone_002","Head":"Bone_020",
@@ -51,6 +53,17 @@ const CONFIGS:={
 			"RightUpLeg":"Bone_011","RightLeg":"Bone_010","RightFoot":"Bone_009","RightToeBase":"Bone_008"},
 		"clips":{"Idle":[OLD_SHIFTER,"Idle_03",true],"Walk":[OLD_SHIFTER,"Walking",true],"Run":[OLD_SHIFTER,"Running",true],
 			"Attack":[OLD_AASIMAR,"Right_Hand_Sword_Slash",false],"Shoot":[OLD_ARCHER,"Archery_Shot",false]},
+		"idles":[]},
+	# The guard found hurt in the Old Sewers: a 36-bone rig that arrives without clips.
+	"wounded_archer":{"src":"res://assets/wounded_archer/wounded_archer_guard.glb","out":"res://assets/wounded_archer/wounded_archer_playable.scn","name":"WoundedArcher","gear":true,"seats":false,
+		"map":{"Hips":"Bone_000","Spine":"Bone_001","Spine2":"Bone_008","Neck":"Bone_024","Head":"Bone_023",
+			"RightShoulder":"Bone_017","RightArm":"Bone_016","RightForeArm":"Bone_015","RightHand":"Bone_014",
+			"LeftShoulder":"Bone_021","LeftArm":"Bone_020","LeftForeArm":"Bone_019","LeftHand":"Bone_018",
+			"LeftUpLeg":"Bone_004","LeftLeg":"Bone_003","LeftFoot":"Bone_002","LeftToeBase":"Bone_010",
+			"RightUpLeg":"Bone_007","RightLeg":"Bone_006","RightFoot":"Bone_005","RightToeBase":"Bone_012"},
+		"clips":{"Idle_4":[SET_1,"Idle_4",true],"Walking":[SET_1,"Walking",true],"Running":[SET_1,"Running",true],
+			"Archery_Shot_1":[SET_1,"Archery_Shot_1",false],"Groan_Holding_Stomach_in_Sleep":[SET_1,"Groan_Holding_Stomach_in_Sleep",true],
+			"Stand_Up3":[SET_1,"Stand_Up3",false],"Talk_with_Left_Hand_on_Hip":[SET_1,"Talk_with_Left_Hand_on_Hip",true]},
 		"idles":[]}
 }
 
@@ -96,7 +109,7 @@ func _run()->void:
 		if item[2]=="sig":signature.add_animation(name,made)
 		else:main.add_animation(name,made)
 		print("CLIP ",name," <- ",spec[1])
-		if name=="Idle" or name==str(cfg.get("idle_from","")):
+		if name=="Idle_4":
 			for idle in cfg.idles:idles.add_animation(idle,made)
 	idles.set_meta("authored",true)
 	var seats:=AnimationLibrary.new()

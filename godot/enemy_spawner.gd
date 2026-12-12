@@ -27,6 +27,8 @@ const STEALTH = preload("res://stealth_rules.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
+const FOOTSTEPS=preload("res://footsteps.gd")
+const VOICES=preload("res://creature_voices.gd")
 const HOSTILE_KIND = "Hostile Adventurer"
 const HOSTILE_WEAPON = "scimitar" # only a compatibility default, not the spawn selection
 const LOOTABLE_FAMILIES = ["one_handed_slash","one_handed_thrust","one_handed_blunt","two_handed_slash","two_handed_blunt","polearm_thrust","polearm_sweep","flexible"]
@@ -1452,6 +1454,9 @@ func _physics_process(delta: float) -> void:
 		elif mob.has("mobile_ai_accumulated"):
 			tick_delta+=float(mob.mobile_ai_accumulated)
 			mob.mobile_ai_accumulated=0.0
+		if is_instance_valid(world_lighting):
+			if not mob.has("step_from"):VOICES.prepare(str(mob.kind))
+			FOOTSTEPS.moved(world_lighting,mob,body.global_position,str(mob.kind))
 		mob.attack_cooldown = maxf(0.0, float(mob.attack_cooldown)-tick_delta*float(gameplay_speed))
 		advance_spell_timers(mob,tick_delta*float(gameplay_speed))
 		mob["conditions"]=CONDITIONS.advance(mob.get("conditions",[]),tick_delta*float(gameplay_speed))
@@ -1485,12 +1490,17 @@ func _physics_process(delta: float) -> void:
 		mob["awareness_timer"]=maxf(0.0,float(mob.get("awareness_timer",0.0))-tick_delta*float(gameplay_speed))
 		mob["search_cooldown"]=maxf(0.0,float(mob.get("search_cooldown",0.0))-tick_delta*float(gameplay_speed))
 		if hostile:
+			if not bool(mob.get("noticed_player",false)):
+				mob["noticed_player"]=true
+				if is_instance_valid(world_lighting):FOOTSTEPS.noticed(world_lighting,str(mob.kind),body.global_position)
 			mob["awareness"]="detected"
 			mob["last_known"]=player.global_position
 			mob["awareness_timer"]=STEALTH.AWARENESS_SECONDS
 		elif str(mob.get("awareness",""))=="detected":
 			mob["awareness"]="searching"
-		if float(mob.awareness_timer)<=0.0 and not hostile:mob["awareness"]="unaware"
+		if float(mob.awareness_timer)<=0.0 and not hostile:
+			mob["awareness"]="unaware"
+			mob["noticed_player"]=false
 		var direction: Vector3 = Vector3.ZERO if bool(mob.get("native_bounty",false)) else mob.direction
 		var command:=str(mob.get("command_active","")) if mob.has("command_left") else ""
 		if command!="":

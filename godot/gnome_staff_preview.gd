@@ -3,7 +3,7 @@ extends Node3D
 ## The playable gnome, to drop into a scene. Pick which animation she plays
 ## in the Inspector.
 const MODEL:="res://assets/gnome_staff/gnome_playable.scn"
-@export_enum("Idle_03","Walking","Running","Attack","spear_stab","Left_Hand_Staff_Casting") var animation:="Attack":
+@export_enum("Idle_4","Walking","Running","Attack","spear_stab","Left_Hand_Staff_Casting") var animation:="Attack":
 	set(v):
 		animation=v
 		_play()

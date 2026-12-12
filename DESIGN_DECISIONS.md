@@ -795,3 +795,10 @@ Eclipsed Wilds terrain streaming and scenery rendering are now separate. Optimiz
 - Changeable: the base class, limited to classes that suit the origin's model and weapon. Each origin has a second class place; only the Shifter's (Fighter) is open.
 - Cantrips known, spellbooks and prepared spells follow the 2014 limits (`godot/spell_loadout.gd`). This replaces the earlier rule that every eligible spell unlocks automatically. Mana still pays for spells instead of slots.
 - Adaptation: prepared spells can also be changed freely in the hub, not only after a long rest.
+
+## 2026-12-12 — Archer rescue, starting over
+
+- The wounded archer can only be helped by a character proficient in Medicine; there is no roll. He uses the 2014 Scout: AC 13, 16 hit points, longbow +4 for 1d8+2, two shots a round. He only shoots at creatures that have already noticed the party.
+- New Game clears all progress (characters, items, Essence, levels, story). This replaces the earlier rule that New Character kept the roster and inventory. Settings are never cleared.
+- Going back to level 1 with Vae keeps the character's highest level, so the levels already earned are chosen again at once. It also refreshes hit points and limited-use abilities, because the class may change.
+- The level-up screen appears the first time a character reaches a level. Missions restart at level 1, and levels gained again on later missions keep the earlier choices without asking.

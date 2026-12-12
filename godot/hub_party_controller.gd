@@ -4,6 +4,7 @@ extends Node
 const ROSTER=preload("res://hub_party_roster.gd")
 const BANK=preload("res://hub_essence_bank.gd")
 const LAYOUT=preload("res://hub_layout.gd")
+const TALK=preload("res://talk_box.gd")
 const IDLE=preload("res://origin_idle_retarget.gd")
 const IDLE_REFERENCE="res://assets/origin_preview_local/unknown_shifter_source.glb"
 const NEAR_RADIUS:float=2.7
@@ -80,14 +81,14 @@ func _spawn(id:String)->void:
     # Her staff is part of her model; it is only put away if she unequipped it.
     if id=="unknown_gnome":
         preload("res://gnome_staff_equipment.gd").attach(actor,str(ownership.get("Main Hand","mindcrystal_staff"))=="mindcrystal_staff")
-    if animation.has_animation("Idle_03"):
-        _set_loop(animation,"Idle_03")
+    if animation.has_animation("Idle_4"):
+        _set_loop(animation,"Idle_4")
     else:
         var reference:Node3D=(load(IDLE_REFERENCE) as PackedScene).instantiate() as Node3D
         game.hub_scenery.add_child(reference)
         var report:Dictionary=IDLE.install(actor,reference)
         reference.free()
-        if not bool(report.get("ok",false)) or not animation.has_animation("origin_retarget/Idle_03"):
+        if not bool(report.get("ok",false)) or not animation.has_animation("origin_retarget/Idle_4"):
             push_error("HUB_PARTY_ASSET_GATE: idle map mismatch "+id+" "+str(report))
             actor.queue_free()
             return
@@ -96,7 +97,7 @@ func _spawn(id:String)->void:
                 push_error("HUB_PARTY_ASSET_GATE: unmapped idle bones for "+id)
                 actor.queue_free()
                 return
-        _set_loop(animation,"origin_retarget/Idle_03")
+        _set_loop(animation,"origin_retarget/Idle_4")
     var label:=Label3D.new()
     label.text=str(row.name)
     label.font_size=28
@@ -126,10 +127,10 @@ func _set_motion(actor:Node3D,moving:bool)->void:
     elif not moving:
         if anim.has_animation("hub_party_idle/PartyIdle"):
             if anim.current_animation!="hub_party_idle/PartyIdle":anim.play("hub_party_idle/PartyIdle")
-        elif anim.has_animation("Idle_03"):
-            if anim.current_animation!="Idle_03":anim.play("Idle_03")
-        elif anim.has_animation("origin_retarget/Idle_03"):
-            if anim.current_animation!="origin_retarget/Idle_03":anim.play("origin_retarget/Idle_03")
+        elif anim.has_animation("Idle_4"):
+            if anim.current_animation!="Idle_4":anim.play("Idle_4")
+        elif anim.has_animation("origin_retarget/Idle_4"):
+            if anim.current_animation!="origin_retarget/Idle_4":anim.play("origin_retarget/Idle_4")
 func nearby()->String:
     if not game.hub_mode or not is_instance_valid(game.player):return ""
     var nearest:String=""
@@ -147,7 +148,37 @@ func nearby()->String:
 func interact()->bool:
     var target:String=nearby()
     if target=="":return false
+    if not ROSTER.is_set_up(target):return ask_first_time(target)
     return switch_to(target)
+
+## The first time a character is taken over.
+func ask_first_time(id:String)->bool:
+    if game.get_tree().paused or is_instance_valid(game.inventory_panel) or game.player_hp<=0:return false
+    var row:Dictionary=ROSTER.entry(id)
+    game.stick=Vector2.ZERO
+    return TALK.open(game,str(row.name),"You have not played this character before.\n\nUse the ready-made level 1 %s, or make your own choices for class, abilities and spells?" % str(row["class"]),[
+        ["Use the default character",func():_switch_after_talk(id)],
+        ["Customize the character",func():customize(id,"create")],
+        ["Not now"]])!=null
+
+func _switch_after_talk(id:String)->void:
+    # The chat box is still closing; switching needs the game running again.
+    (func():
+        if not switch_to(id):return
+        ROSTER.mark_set_up(id)
+        # A ready-made character comes with the suggested spells, so nothing is left to choose.
+        var spells:=preload("res://spell_loadout.gd")
+        if spells.needs_choice(game):spells.store(game,spells.resolve(game._hero_class,game.player_character))).call_deferred()
+
+## Opens the character screen for one character only. Leaving it without saving changes nothing.
+func customize(id:String,how:String)->void:
+    game._save_combat_status()
+    game._persist_rest_state()
+    save_current()
+    preload("res://creation_request.gd").ask(id,how)
+    (func():
+        game.get_tree().paused=false
+        ForestLoading.transition_to_scene("res://origin_character_select.tscn","Loading character creation")).call_deferred()
 func switch_to(id:String)->bool:
     if not game.hub_mode or not is_instance_valid(game.player) or id!=nearby() or game.player_hp<=0:return false
     if is_instance_valid(game.inventory_panel) or game.get_tree().paused or game.menu_panel.visible:return false

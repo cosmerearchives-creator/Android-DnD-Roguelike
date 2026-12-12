@@ -29,9 +29,8 @@ func _run()->void:
     if result!=OK:_fail("front menu load failed "+str(result));return
     await _frame_count()
     var menu:=current_scene
-    var new_button:=_button(menu,"New Character")
-    var enter_button:=_button(menu,"Enter Hub")
-    if new_button==null or enter_button==null:_fail("Main menu actions absent");return
+    var new_button:=_button(menu,"New Game")
+    if new_button==null:_fail("Main menu actions absent");return
     print("FULL_INTEGRATED_MENU_OK ",chosen)
     new_button.pressed.emit()
     await _frame_count(5)
@@ -39,7 +38,7 @@ func _run()->void:
     if selector==null or selector.name!="OriginCharacterSelect":
         # The actual node name is not constrained, just must have the ROSTER.
         if selector==null or not selector.get("ROSTER") is Array:
-            _fail("New Character did not reach creator: "+str(selector));return
+            _fail("New Game did not reach creator: "+str(selector));return
     selector._select(int(info["index"]))
     if str(selector.ROSTER[selector.selection]["id"])!=str(info["id"]):
         _fail("Chosen origin missing from roster");return
@@ -93,20 +92,20 @@ func _run()->void:
     hub._exit_hub()
     await _frame_count(5)
     menu=current_scene
-    var enter_again:=_button(menu,"Enter Hub")
+    var enter_again:=_button(menu,"Continue")
     if enter_again==null:_fail("Back to main menu missing");return
     enter_again.pressed.emit()
     await _frame_count(6)
     hub=current_scene
     if hub==null or not hub.has_method("_gnome_step") or str(hub.active_origin_id)!=str(info["id"]):
-        _fail("Saved character not restored via Enter Hub");return
+        _fail("Saved character not restored via Continue");return
     print("FULL_INTEGRATED_PASS ",chosen," menu>creator>hub>menu>saved_hub with original rig and persistent class")
     # Test the normal in-game route out of the loaded hub, and only then
     # terminate the test SceneTree. Packed immediate scene quitting can race
     # rendering-resource destruction even though regular hub exit is clean.
     hub._exit_hub()
     await _frame_count(12)
-    if current_scene==null or not is_instance_valid(_button(current_scene,"New Character")):
+    if current_scene==null or not is_instance_valid(_button(current_scene,"New Game")):
         _fail("Final return to main menu failed")
         return
     print("FULL_INTEGRATED_READY_FOR_ENGINE_SHUTDOWN ",chosen)
