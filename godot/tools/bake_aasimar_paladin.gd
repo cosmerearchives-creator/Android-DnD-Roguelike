@@ -4,16 +4,17 @@ extends SceneTree
 ## skeleton, plus an idle. The supplied .glb is only read.
 ##   godot --headless --path . -s tools/bake_aasimar_paladin.gd
 const RETARGET:=preload("res://mixamo_retarget.gd")
-const SUPPLIED:="res://assets/aasimar_paladin/aasimar_paladin_custom.glb"
+## The second supplied model (52 bones); the first one stays on disk, unused.
+const SUPPLIED:="res://assets/aasimar_paladin/aasimar_paladin_v2.glb"
 const OUT:="res://assets/aasimar_paladin/aasimar_paladin_playable.scn"
 const OLD_AASIMAR:="res://assets/origin_preview_local/unknown_aasimar_source.glb"
 const SHIFTER:="res://assets/origin_preview_local/unknown_shifter_source.glb"
 ## Mixamo bone -> her bone (her right hand holds the sword; the character's left is +X).
-const MAP:={"Hips":"Bone_000","Spine":"Bone_002","Spine1":"Bone_001","Neck":"Bone_013","Head":"Bone_012",
-	"RightShoulder":"Bone_007","RightArm":"Bone_006","RightForeArm":"Bone_005","RightHand":"Bone_004",
-	"LeftShoulder":"Bone_011","LeftArm":"Bone_010","LeftForeArm":"Bone_009","LeftHand":"Bone_008",
-	"LeftUpLeg":"Bone_017","LeftLeg":"Bone_016","LeftFoot":"Bone_015","LeftToeBase":"Bone_014",
-	"RightUpLeg":"Bone_021","RightLeg":"Bone_020","RightFoot":"Bone_019","RightToeBase":"Bone_018"}
+const MAP:={"Hips":"Bone_000","Spine":"Bone_003","Spine1":"Bone_002","Spine2":"Bone_001","Neck":"Bone_021","Head":"Bone_020",
+	"RightShoulder":"Bone_019","RightArm":"Bone_018","RightForeArm":"Bone_017","RightHand":"Bone_016",
+	"LeftShoulder":"Bone_015","LeftArm":"Bone_014","LeftForeArm":"Bone_013","LeftHand":"Bone_012",
+	"LeftUpLeg":"Bone_011","LeftLeg":"Bone_010","LeftFoot":"Bone_009","LeftToeBase":"Bone_008",
+	"RightUpLeg":"Bone_007","RightLeg":"Bone_006","RightFoot":"Bone_005","RightToeBase":"Bone_004"}
 ## clip -> [source file, source clip, looping]
 const CLIPS:={"Idle":[SHIFTER,"Idle_03",true],"Walking":[OLD_AASIMAR,"Walking",true],"Running":[OLD_AASIMAR,"Running",true],
 	"Right_Hand_Sword_Slash":[OLD_AASIMAR,"Right_Hand_Sword_Slash",false],"Axe_Spin_Attack":[OLD_AASIMAR,"Axe_Spin_Attack",false],

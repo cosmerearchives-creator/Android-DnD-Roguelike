@@ -87,7 +87,7 @@ var _starting_equipment:Dictionary={}
 var _equipment_choices:Array=[]
 var _origin_handoff_id:String=""
 const ORIGINAL_WORKSHOP_MODELS:Dictionary={
-	"unknown_tiefling":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb",
+	"unknown_tiefling":"res://assets/tiefling_cleric/tiefling_cleric_playable.scn",
 	"unknown_aasimar":"res://assets/aasimar_paladin/aasimar_paladin_playable.scn",
 	"unknown_sea_elf_archer":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb",
 	"unknown_sea_elf":"res://assets/origin_preview_local/unknown_sea_elf_source.glb"

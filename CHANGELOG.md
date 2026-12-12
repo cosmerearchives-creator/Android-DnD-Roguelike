@@ -9,6 +9,12 @@
 - Remaining verification: GitHub CI/release artifacts and update manifests; physical Android/touch QA; prolonged manual PC play; exact hammer-head/anvil alignment over the full swing; live spell effects that remain informational/disabled. Do not represent these as verified by this release candidate.
 # Consolidated change log (non-destructive index)
 
+## Unreleased — 2026-12-12 — New Aasimar Paladin and Tiefling Cleric models
+
+- The Aasimar Paladin uses the newly supplied model (52 bones, sword in the mesh) with the same clips as before, retargeted onto its skeleton. The first custom model stays on disk, unused.
+- The Tiefling Cleric uses the replacement model (56 bones, with a tail, mace and shield in the mesh); walk, run, attack and idle clips are retargeted onto it. Its tail is not animated yet. The old Sunforged Scepter and Aegis props are no longer mounted on it, since the model carries its own gear.
+- Bake tool: `godot/tools/bake_tiefling_cleric.gd`. The new skeleton archer model was received and is stored outside the project until the graveyard section is planned.
+
 ## Unreleased — 2026-12-12 — Random sewer floor 2, LAN test builds
 
 - Sewer floor 2 is now filled at random each visit: five kobold groups (4–6 each) and three groups led by a hobgoblin (with 2–3 kobolds), placed on open floor away from the entrance and the drain.

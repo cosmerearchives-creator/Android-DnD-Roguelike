@@ -65,6 +65,8 @@ static func attach(model:Node3D,origin:String,slot:String,item:String)->bool:
     # The custom Aasimar Paladin holds her sword in the model itself; mounting
     # the old greatsword would put a second blade in her hand.
     if model.has_meta("holds_sword") and slot=="Main Hand":return true
+    # The replacement Tiefling Cleric carries her mace and shield in the model.
+    if model.has_meta("holds_gear"):return true
     var name:String="OriginSignature"+slot.replace(" ","")
     var old=model.find_child(name,true,false)
     if old!=null:

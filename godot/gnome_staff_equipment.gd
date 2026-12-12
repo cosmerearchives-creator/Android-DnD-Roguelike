@@ -16,7 +16,7 @@ static func asset_for_origin(origin:String)->String:
     if origin==GNOME_ID:return GNOME_MODEL
     if origin=="unknown_shifter":return SHIFTER_MODEL
     match origin:
-        "unknown_tiefling":return "res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"
+        "unknown_tiefling":return "res://assets/tiefling_cleric/tiefling_cleric_playable.scn"
         "unknown_aasimar":return "res://assets/aasimar_paladin/aasimar_paladin_playable.scn"
         "unknown_sea_elf_archer":return "res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"
         "unknown_sea_elf":return "res://assets/origin_preview_local/unknown_sea_elf_source.glb"

@@ -20,7 +20,14 @@ func _run()->void:
             var actor=original.instantiate() as Node3D
             if actor==null:_fail("invalid actor "+id);return
             var rig=actor.find_child("Skeleton3D",true,false) as Skeleton3D
-            if rig==null or rig.get_bone_count()!=(51 if actor.has_meta("holds_sword") else 28):_fail("original skeleton mismatch "+id);return
+            if rig==null or rig.get_bone_count()!=(52 if actor.has_meta("holds_sword") else 56 if actor.has_meta("holds_gear") else 28):_fail("original skeleton mismatch "+id);return
+            if actor.has_meta("holds_gear"):
+                # Replacement Tiefling Cleric: mace and shield are in her model, nothing is mounted.
+                for slot in SIGNATURE.ASSIGNMENTS[id]:
+                    if not SIGNATURE.attach(actor,id,str(slot),str(SIGNATURE.ASSIGNMENTS[id][slot])) or actor.find_child("OriginSignature"+str(slot).replace(" ",""),true,false)!=null:_fail("second weapon mounted "+id+":"+str(slot));return
+                passed+=1
+                actor.free()
+                continue
             if actor.has_meta("holds_sword"):
                 # Custom Aasimar Paladin: the sword is in her model, nothing is mounted.
                 if not SIGNATURE.attach(actor,id,"Main Hand",str(SIGNATURE.ASSIGNMENTS[id]["Main Hand"])) or actor.find_child("OriginSignatureMainHand",true,false)!=null:_fail("second sword mounted "+id);return

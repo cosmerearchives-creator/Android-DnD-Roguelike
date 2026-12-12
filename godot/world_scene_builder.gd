@@ -63,7 +63,7 @@ func body(pos: Vector3, asset: String, color: Color, is_goblin := false) -> Char
 			game.origin_source_anim=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 			game.shifter_source_anim=game.origin_source_anim if game._is_shifter_monk() else null
 			var own_rig=model.find_child("Skeleton3D",true,false) as Skeleton3D
-			if own_rig==null or own_rig.get_bone_count()!=(57 if game._is_predefined_gnome() else 28) or game.origin_source_anim==null:
+			if own_rig==null or own_rig.get_bone_count()!=(57 if game._is_predefined_gnome() else 52 if game._origin_visual_id()=="unknown_aasimar" else 56 if game._origin_visual_id()=="unknown_tiefling" else 28) or game.origin_source_anim==null:
 				push_error("STOP: Original predefined character 28-bone rig missing")
 			else:
 				for needed in ["Walking","Running"]:

@@ -25,7 +25,7 @@ const GRASS_SHADER=preload("res://assets/origin_preview_local/origin_grass_atlas
 const GNOME_SITTING_SOURCE=preload("res://assets/origin_preview_local/unknown_gnome_sitting_source.glb")
 const GNOME_SITTING_CLIPS=["Sit_and_Doze_Off","Stand_to_Sit_Transition_M","Sit_to_standTransition_Female_2"]
 const ROSTER := [
-    {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/origin_preview_local/unknown_tiefling_paladin_source.glb"},
+    {"id":"unknown_tiefling","name":"Unknown Tiefling","race":"Tiefling","subrace":"Asmodeus Tiefling","class":"Cleric","subclass":"Light Domain","type":"Light Domain Cleric","model":"res://assets/tiefling_cleric/tiefling_cleric_playable.scn"},
     {"id":"unknown_aasimar","name":"Unknown Aasimar","race":"Aasimar","subrace":"Fallen Aasimar","class":"Paladin","subclass":"Oathbreaker (Level 3)","type":"Fallen Aasimar Paladin","model":"res://assets/aasimar_paladin/aasimar_paladin_playable.scn"},
     {"id":"unknown_sea_elf_archer","name":"Unknown Sea Elf (Male)","race":"Sea Elf","subrace":"Sea Elf","class":"Rogue","subclass":"Assassin (Level 3)","type":"Sea Elf Rogue","model":"res://assets/origin_preview_local/unknown_sea_elf_male_archer_source.glb"},
     {"id":"unknown_gnome","name":"Unknown Gnome","race":"Gnome","type":"Origin character","model":"res://assets/gnome_staff/gnome_playable.scn"},
@@ -393,7 +393,7 @@ func _preview_aasimar_slash()->bool:
     var actor:Node3D=stage_figures[selection]
     var rig:=actor.find_child("Skeleton3D",true,false) as Skeleton3D
     var animator:=actor.find_child("AnimationPlayer",true,false) as AnimationPlayer
-    if rig==null or rig.get_bone_count()!=28 or animator==null or not animator.has_animation("Right_Hand_Sword_Slash"):
+    if rig==null or rig.get_bone_count() not in [28,52] or animator==null or not animator.has_animation("Right_Hand_Sword_Slash"):
         push_error("AASIMAR_ASSET_GATE: Original 28-bone rig or supplied Right_Hand_Sword_Slash missing")
         return false
     if not animator.has_animation("origin_preview/SwordSlashOnce"):
