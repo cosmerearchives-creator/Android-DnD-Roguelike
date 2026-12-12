@@ -117,7 +117,7 @@ func run()->void:
 	for frame in 6000:
 		await process_frame
 		if current_scene!=null:
-			enter=button(current_scene,"Enter Hub")
+			enter=button(current_scene,"Continue")
 			if enter!=null:break
 	check(enter!=null,"compact cached content bootstrap opens menu")
 	if enter==null:quit(1);return
