@@ -482,6 +482,7 @@ const ITEMS = {
     "type": "Tool",
     "icon": 24
   },
+  "healing_berry": {"id":"healing_berry","name":"Healing Berry","weight":0.02,"type":"Supply","icon":0,"heal":[0,1,5],"description":"Eat one as an action to regain 5 hit points."},
   "potion_healing": {
     "id": "potion_healing",
     "name": "Potion of Healing",

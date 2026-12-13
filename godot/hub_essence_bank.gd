@@ -13,7 +13,10 @@ const PRICES_CP={
     "thieves_tools":2500,"tinker_tools":5000,"smith_tools":2000,
     "burglars_pack":1600,"crossbow_bolt":5,"arrow":5,"sling_bullet":1,
     "spellbook":5000,"component_pouch":2500,"arcane_focus":1000,
-    "holy_water":2500,"ink":1000,"quill":2,"pouch":50
+    "holy_water":2500,"ink":1000,"quill":2,"pouch":50,
+    "padded":500,"breastplate":40000,"half_plate":75000,"ring_mail":3000,"splint":20000,"plate":150000,
+    "robe_of_wisdom":50000,"potion_healing":5000,"potion_greater_healing":15000,
+    "potion_superior_healing":50000,"potion_supreme_healing":135000,"healing_berry":500
 }
 static func _blank()->Dictionary:
     return {"schema":1,"essence_cp":0,"starting_grants":{},"portal_loot":[],"unpriced_portal":[],"transactions":[]}

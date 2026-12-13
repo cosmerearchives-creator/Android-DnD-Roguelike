@@ -28,6 +28,10 @@ func setup()->void:
     active_id=ROSTER.active()
     game.INVENTORY.set_active_character(active_id,game._hero_class,
         str(game.player_character.get("race","")),str(game.player_character.get("subrace","")))
+    var from_wilds:int=preload("res://wilds_loot.gd").settle()
+    if from_wilds>0:
+        bank=BANK.read()
+        game._show_combat_notice.call_deferred("Your finds from the Wilds became %.2f Essence" % (float(from_wilds)/100.0))
     var layer:=CanvasLayer.new()
     layer.name="HubPartyInteractionLayer"
     game.add_child(layer)

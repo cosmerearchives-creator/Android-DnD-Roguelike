@@ -127,3 +127,49 @@ func _light(colour:Color,parent:Node,height:float)->OmniLight3D:
 	made.position.y=height
 	parent.add_child(made)
 	return made
+
+## Two toothed iron jaws closed around a leg that runs along the trap's Z axis.
+func _trap()->Node3D:
+	var made:=Node3D.new()
+	made.name="Trap"
+	add_child(made)
+	var iron:=_material(Color(0.30,0.27,0.25))
+	iron.metallic=0.6
+	iron.roughness=0.55
+	var rust:=_material(Color(0.42,0.22,0.12))
+	var radius:=0.12
+	for jaw in 2:
+		var side:=1.0 if jaw==0 else -1.0
+		var depth:=0.022*side
+		for i in 8:
+			var angle:float=-PI/2.0+PI*(i+0.5)/8.0
+			var way:=Vector3(cos(angle)*side,sin(angle),0.0)
+			var bar:=_box(Vector3(0.028,radius*PI/8.0+0.008,0.028),iron,made,way*radius+Vector3(0,0,depth))
+			bar.rotation.z=atan2(way.y,way.x)
+			# A tooth biting inwards.
+			var tooth:=_cylinder(0.0,0.014,0.05,5,rust,made,way*(radius-0.03)+Vector3(0,0,-depth*0.6))
+			tooth.quaternion=Quaternion(Vector3.UP,-way)
+	for side in [-1.0,1.0]:
+		_box(Vector3(0.07,0.05,0.085),rust,made,Vector3(0,side*radius,0))
+	return made
+
+## A short chain from a trap to a peg driven into the ground beside it.
+func _peg_chain(from:Vector3,aside:Vector3)->Node3D:
+	var chain:=Node3D.new()
+	add_child(chain)
+	var iron:=_material(Color(0.22,0.20,0.19))
+	if aside.length()<0.5:aside=Vector3.RIGHT
+	var peg:=from+aside*0.55
+	peg.y=_ground(peg)+0.02
+	for i in 9:
+		var link:=TorusMesh.new()
+		link.inner_radius=0.018
+		link.outer_radius=0.032
+		var along:float=(i+1)/10.0
+		var at:=from.lerp(peg,along)
+		at.y=maxf(_ground(at)+0.02,at.y-0.08*sin(along*PI))
+		var piece:=_mesh(link,iron,chain)
+		piece.position=at
+		piece.rotation=Vector3(0.0,atan2(peg.x-from.x,peg.z-from.z),PI/2.0 if i%2==0 else 0.0)
+	_cylinder(0.025,0.035,0.18,6,iron,chain,peg+Vector3.UP*0.06)
+	return chain

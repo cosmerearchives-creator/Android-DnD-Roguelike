@@ -563,7 +563,9 @@ func _refresh_items()->void:
 		gear_details.text="Select a piece of equipment to see its stats." if stats.is_empty() else str(data.detail(selection).get("name",selection))+"  •  "+stats.replace("\n","  •  ")
 	# A selected potion can be drunk from the bag.
 	var potion:bool=active_tab=="Items" and POTIONS.is_potion(selection) and data.count_of(selection)>0
-	if is_instance_valid(drink_button):drink_button.visible=potion
+	if is_instance_valid(drink_button):
+		drink_button.visible=potion
+		if potion:drink_button.text=POTIONS.verb(selection).strip_edges()
 	if potion and is_instance_valid(gear_details):
 		gear_details.visible=true
 		gear_details.text="%s  •  %s" % [str(data.detail(selection).name),str(data.detail(selection).description)]
@@ -586,7 +588,7 @@ func _refresh_items()->void:
 			var cell:Button=_button(item_grid,"InventoryItem%d"%i,"",Vector2.ZERO,Vector2(86,85),_item_clicked.bind(id,variant,enhancement),15)
 			cell.custom_minimum_size=Vector2(86,85)
 			cell.tooltip_text="%s (x%d) — click to select; right-click to equip" % [name,int(item.get("count",1))]
-			if POTIONS.is_potion(id):cell.tooltip_text="%s (x%d) — click to select, then Drink" % [name,int(item.get("count",1))]
+			if POTIONS.is_potion(id):cell.tooltip_text="%s (x%d) — click to select, then %s" % [name,int(item.get("count",1)),POTIONS.verb(id).strip_edges()]
 			var stats:=str(data.equipment_stats(id,enhancement))
 			if not stats.is_empty():cell.tooltip_text=name+"\n"+stats
 			if active_tab=="Equipment":

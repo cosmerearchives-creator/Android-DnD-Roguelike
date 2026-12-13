@@ -56,10 +56,12 @@ func _grant_signature_starters()->void:
 			if count_of(item)==0:items.append({"id":item,"count":1,"variant":0,"enhancement":0})
 	if count_of("crossbow_bolt")==0:items.append({"id":"crossbow_bolt","count":20,"variant":0,"enhancement":0})
 	if count_of("arrow")==0:items.append({"id":"arrow","count":20,"variant":0,"enhancement":0})
+## Ordinary weapons of the kinds the heroes can hold (see origin_weapons.gd).
+const ORDINARY_WEAPONS:=["mace","greatsword","shortbow","longbow","quarterstaff","light_crossbow","heavy_crossbow","hand_crossbow"]
 func _init() -> void:
 	catalog=ITEM_DATA.ITEMS.duplicate(true)
 	for id in catalog.keys():
-		if (str(catalog[id].get("type",""))=="Weapon" and id!="mindcrystal_staff" and not SIGNATURE.PATHS.has(id)) or id in ["sling_bullet"] or id in RETIRED_FOCUSES:
+		if (str(catalog[id].get("type",""))=="Weapon" and id!="mindcrystal_staff" and not SIGNATURE.PATHS.has(id) and id not in ORDINARY_WEAPONS) or id in ["sling_bullet"] or id in RETIRED_FOCUSES:
 			catalog.erase(id)
 	var imported: Resource=null
 	if ResourceLoader.exists("res://inventory_icons.png"):
@@ -215,7 +217,7 @@ func _save() -> void:
 func add_item(id:String,variant:int=0,enhancement:int=0) -> bool:
 	if not catalog.has(id):return false
 	var selected:=maxi(0,variant)
-	var magic:=clampi(enhancement,0,3) if str(detail(id).get("type",""))=="Weapon" else 0
+	var magic:=clampi(enhancement,0,3) if str(detail(id).get("type","")) in ["Weapon","Shield"] else 0
 	for stack in items:
 		if str(stack.id)==id and int(stack.get("variant",0))==selected and int(stack.get("enhancement",0))==magic:
 			stack.count=int(stack.count)+1

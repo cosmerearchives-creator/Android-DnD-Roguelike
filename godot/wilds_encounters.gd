@@ -10,6 +10,11 @@ const DATA:=preload("res://procedural_expedition_data.gd")
 const RARITIES:={"common":70,"uncommon":22,"rare":7,"very rare":1}
 const EVENTS:=[
 	{"id":"rune_circle","rarity":"common","skill":"Arcana","icon":"rune","script":"res://encounter_rune_circle.gd"},
+	{"id":"trapped_traveller","rarity":"common","skill":"Survival","icon":"trap","script":"res://encounter_trapped.gd"},
+	{"id":"wanderer","rarity":"common","skill":"Persuasion","icon":"talk","script":"res://encounter_persuade.gd"},
+	{"id":"pickpocket","rarity":"common","skill":"Sleight of Hand","icon":"purse","script":"res://encounter_pickpocket.gd"},
+	{"id":"trapped_wolf","rarity":"common","skill":"Animal Handling","icon":"paw","script":"res://encounter_wolf.gd"},
+	{"id":"healing_plant","rarity":"common","skill":"Nature","icon":"leaf","script":"res://encounter_berries.gd"},
 	{"id":"corrupted_shrine","rarity":"rare","skill":"Religion","icon":"shrine","script":"res://encounter_shrine.gd"},
 ]
 ## Tests set this to get only the events they name.
@@ -98,6 +103,8 @@ static func populate(game:Node3D,rng:RandomNumberGenerator=null)->Array[Node3D]:
 	if dice==null:
 		dice=RandomNumberGenerator.new()
 		dice.randomize()
+	# Whatever is in the bag now is all that comes home as items.
+	preload("res://wilds_loot.gd").depart()
 	var made:Array[Node3D]=[]
 	var taken:Array=[]
 	for i in PER_VISIT:

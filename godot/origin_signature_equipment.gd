@@ -76,8 +76,10 @@ static func attach(model:Node3D,origin:String,slot:String,item:String)->bool:
         old.get_parent().remove_child(old)
         old.queue_free()
     if item=="":return true
-    # Unrelated equipment retains the original character visual without a signature prop.
-    if str(items_for(origin).get(slot,""))!=item:return true
+    # An ordinary weapon or shield has no model of its own: the hero keeps their usual one in hand.
+    var usual:String=str(items_for(origin).get(slot,""))
+    if usual=="":return true
+    item=usual
     var path:String=str(PATHS.get(item,""))
     if path=="" or not ResourceLoader.exists(path):return false
     var rig:=model.find_child("Skeleton3D",true,false) as Skeleton3D

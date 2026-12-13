@@ -59,6 +59,35 @@ func _symbol(at:Vector2,kind:String)->void:
 		for i in 8:star.append(at+Vector2.from_angle(TAU*i/8.0-PI/2.0)*(8.0 if i%2==0 else 2.5))
 		draw_colored_polygon(star,Color(1.0,0.88,0.5))
 		return
+	if kind=="trap":
+		# Two toothed jaws.
+		var iron:=Color(0.95,0.62,0.35)
+		for flip in [-1.0,1.0]:
+			var teeth:=PackedVector2Array()
+			for i in 5:teeth.append(at+Vector2(-7.0+3.5*i,flip*(1.5 if i%2==1 else 5.5)))
+			draw_polyline(teeth,iron,2.0,true)
+		return
+	if kind=="talk":
+		# A speech bubble.
+		var ink:=Color(0.7,0.95,0.6)
+		draw_polyline(PackedVector2Array([at+Vector2(-6,-5),at+Vector2(6,-5),at+Vector2(6,3),at+Vector2(0,3),at+Vector2(-4,7),at+Vector2(-3,3),at+Vector2(-6,3),at+Vector2(-6,-5)]),ink,2.0,true)
+		return
+	if kind=="purse":
+		# A tied coin purse.
+		var leather:=Color(0.9,0.78,0.45)
+		draw_circle(at+Vector2(0,2),5.5,leather)
+		draw_colored_polygon(PackedVector2Array([at+Vector2(-4,-7),at+Vector2(4,-7),at+Vector2(1.5,-2),at+Vector2(-1.5,-2)]),leather)
+		return
+	if kind=="paw":
+		var fur:=Color(0.88,0.88,0.92)
+		draw_circle(at+Vector2(0,3),3.8,fur)
+		for toe in [Vector2(-5,-1),Vector2(-2,-5),Vector2(2,-5),Vector2(5,-1)]:draw_circle(at+toe,1.9,fur)
+		return
+	if kind=="leaf":
+		var green:=Color(0.45,0.9,0.4)
+		draw_colored_polygon(PackedVector2Array([at+Vector2(0,-8),at+Vector2(5,-2),at+Vector2(3,4),at+Vector2(0,6),at+Vector2(-3,4),at+Vector2(-5,-2)]),green)
+		draw_line(at+Vector2(0,8),at+Vector2(0,-4),DARK,1.5,true)
+		return
 	if kind=="rune":
 		draw_line(at+Vector2(0,-7),at+Vector2(0,7),RUNE,2.0,true)
 		draw_line(at+Vector2(0,-6),at+Vector2(5,-2),RUNE,2.0,true)

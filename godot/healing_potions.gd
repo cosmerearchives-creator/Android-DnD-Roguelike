@@ -7,6 +7,14 @@ const PREFIX:="Drink "
 const CHEST_ODDS:=[["potion_healing",70],["potion_greater_healing",22],["potion_superior_healing",7],["potion_supreme_healing",1]]
 const CHEST_MIN:=2
 const CHEST_MAX:=4
+## Everything that can be swallowed for hit points.
+const USABLE:=["potion_healing","potion_greater_healing","potion_superior_healing","potion_supreme_healing","healing_berry"]
+
+static func verb(id:String)->String:
+	return "Eat " if id=="healing_berry" else PREFIX
+
+static func is_action(action:String)->bool:
+	return id_for_action(action)!=""
 
 static func is_potion(id:String)->bool:
 	return ITEMS.ITEMS.get(id,{}).has("heal")
@@ -48,11 +56,11 @@ static func drink(game:Node,id:String)->bool:
 static func actions(game:Node)->Array[String]:
 	var bag=game.INVENTORY.new()
 	var out:Array[String]=[]
-	for row in CHEST_ODDS:
-		if bag.count_of(row[0])>0:out.append(PREFIX+str(ITEMS.ITEMS[row[0]].name))
+	for id in USABLE:
+		if bag.count_of(id)>0:out.append(verb(id)+str(ITEMS.ITEMS[id].name))
 	return out
 
 static func id_for_action(action:String)->String:
-	for row in CHEST_ODDS:
-		if action==PREFIX+str(ITEMS.ITEMS[row[0]].name):return row[0]
+	for id in USABLE:
+		if action==verb(id)+str(ITEMS.ITEMS[id].name):return id
 	return ""

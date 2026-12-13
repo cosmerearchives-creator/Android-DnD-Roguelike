@@ -35,7 +35,7 @@ func _nearby_sleeper()->CharacterBody3D:
 	return null
 
 func _general_ability_available(name:String)->bool:
-	if name.begins_with(POTIONS.PREFIX):return POTIONS.can_drink(game,POTIONS.id_for_action(name))
+	if POTIONS.is_action(name):return POTIONS.can_drink(game,POTIONS.id_for_action(name))
 	if name=="Sustain Witch Bolt":return game._witch_bolt_connected() and game.ACTIONS.available(game.player_actions,game.player_conditions)
 	if name=="Retreat Dash":return game.class_effect_active("Expeditious Retreat") and game.ACTIONS.available(game.player_actions,game.player_conditions,"bonus")
 	if name=="Inspect Magical Auras":return game.class_effect_active("Detect Magic") and game.ACTIONS.available(game.player_actions,game.player_conditions)
@@ -131,7 +131,7 @@ func _open_general_abilities()->void:
 	for name in abilities:
 		var item=Button.new()
 		item.text=name if name!="Second Wind" else "Second Wind (%d/1)" % _second_wind_uses()
-		if name.begins_with(POTIONS.PREFIX):item.text+=" (%d)" % game.INVENTORY.new().count_of(POTIONS.id_for_action(name))
+		if POTIONS.is_action(name):item.text+=" (%d)" % game.INVENTORY.new().count_of(POTIONS.id_for_action(name))
 		if name=="Lay on Hands":item.text+=" (%d HP)" % game.CLASS_CASTING.remaining(game.rest_state,game.LAY_ON_HANDS)
 		if name=="Divine Sense":item.text+=" (%d uses)" % game.CLASS_CASTING.remaining(game.rest_state,game.DIVINE_SENSE)
 		if name in ["Turn Undead","Radiance of the Dawn"]:item.text+=" (Channel Divinity %d/1)" % game.CLASS_CASTING.remaining(game.rest_state,game.CLASS_CASTING.CHANNEL_DIVINITY)
@@ -287,7 +287,7 @@ func _use_general_ability(name:String)->void:
 	if not _general_ability_available(name):
 		game._show_combat_notice(name+" unavailable")
 		return
-	if name.begins_with(POTIONS.PREFIX):
+	if POTIONS.is_action(name):
 		POTIONS.drink(game,POTIONS.id_for_action(name))
 		return
 	match name:
