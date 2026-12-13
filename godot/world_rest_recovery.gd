@@ -158,6 +158,21 @@ func _begin_rest(kind:String)->void:
 	game._update_combat_hud()
 	_refresh_rest_menu(report)
 
+## A short rest given by an event: its recovery and Hit Dice, with no time passing.
+func grant_short_rest(message:String)->void:
+	REST.finish_short(rest_state)
+	_short_rest_in_progress=true
+	_rope_rest=true
+	if game._is_shifter():
+		game.shifter_shift["uses"]=int(rest_state.get("resources",{}).get(game.SHIFTER_MONK.SHIFT_RESOURCE,{}).get("remaining",1))
+		game._update_shifter_status()
+	game._save_combat_status()
+	_persist_rest_state()
+	game._update_combat_hud()
+	_refresh_rest_menu(message)
+	_rest_popup.popup_centered()
+	game._sync_pc_mouse_mode()
+
 func _show_rest_preparation()->void:
 	if not PICKER.can_prepare(game) or not _can_prepare():
 		_refresh_rest_menu("Spells can be prepared again after a long rest.")

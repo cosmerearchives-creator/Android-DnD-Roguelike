@@ -2,6 +2,9 @@ extends Control
 ## Forests of Hell minimal PC inventory, authored against the 2026-12-04 reference.
 ## Uses the existing saved item catalogue and user-supplied character meshes.
 signal closed
+signal use_requested(item_id:String)
+const POTIONS:=preload("res://healing_potions.gd")
+var drink_button:Button
 signal equipment_changed(slot: String, item_id: String)
 signal action_selected(id:String)
 signal shortcut_assigned(id:String,digit:int)
@@ -228,6 +231,8 @@ func _build()->void:
 	gear_details=_label(right,"",Vector2(32,502),Vector2(944,70),17)
 	gear_details.name="EquipmentStats"
 	gear_details.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	drink_button=_button(right,"DrinkPotion","Drink",Vector2(786,504),Vector2(190,66),func():use_requested.emit(selection),26,true)
+	drink_button.hide()
 	actions_panel=ACTIONS_PANEL.new()
 	actions_panel.name="CombatActionsPanel"
 	actions_panel.touch_friendly=not preload("res://platform_layout.gd").is_pc()
@@ -556,6 +561,13 @@ func _refresh_items()->void:
 		gear_details.visible=active_tab=="Equipment"
 		var stats:=str(data.equipment_stats(selection,data.selected_enhancement))
 		gear_details.text="Select a piece of equipment to see its stats." if stats.is_empty() else str(data.detail(selection).get("name",selection))+"  •  "+stats.replace("\n","  •  ")
+	# A selected potion can be drunk from the bag.
+	var potion:bool=active_tab=="Items" and POTIONS.is_potion(selection) and data.count_of(selection)>0
+	if is_instance_valid(drink_button):drink_button.visible=potion
+	if potion and is_instance_valid(gear_details):
+		gear_details.visible=true
+		gear_details.text="%s  •  %s" % [str(data.detail(selection).name),str(data.detail(selection).description)]
+		gear_details.size.x=740.0
 	var entries:Array[Dictionary]=[]
 	if not testing_branch_room:
 		for stack in data.items:
@@ -574,6 +586,7 @@ func _refresh_items()->void:
 			var cell:Button=_button(item_grid,"InventoryItem%d"%i,"",Vector2.ZERO,Vector2(86,85),_item_clicked.bind(id,variant,enhancement),15)
 			cell.custom_minimum_size=Vector2(86,85)
 			cell.tooltip_text="%s (x%d) — click to select; right-click to equip" % [name,int(item.get("count",1))]
+			if POTIONS.is_potion(id):cell.tooltip_text="%s (x%d) — click to select, then Drink" % [name,int(item.get("count",1))]
 			var stats:=str(data.equipment_stats(id,enhancement))
 			if not stats.is_empty():cell.tooltip_text=name+"\n"+stats
 			if active_tab=="Equipment":

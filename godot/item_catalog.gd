@@ -482,6 +482,42 @@ const ITEMS = {
     "type": "Tool",
     "icon": 24
   },
+  "potion_healing": {
+    "id": "potion_healing",
+    "name": "Potion of Healing",
+    "weight": 0.5,
+    "type": "Supply",
+    "icon": 0,
+    "heal": [2, 4, 2],
+    "description": "Drink it as an action to regain 2d4+2 hit points."
+  },
+  "potion_greater_healing": {
+    "id": "potion_greater_healing",
+    "name": "Potion of Greater Healing",
+    "weight": 0.5,
+    "type": "Supply",
+    "icon": 0,
+    "heal": [4, 4, 4],
+    "description": "Drink it as an action to regain 4d4+4 hit points."
+  },
+  "potion_superior_healing": {
+    "id": "potion_superior_healing",
+    "name": "Potion of Superior Healing",
+    "weight": 0.5,
+    "type": "Supply",
+    "icon": 0,
+    "heal": [8, 4, 8],
+    "description": "Drink it as an action to regain 8d4+8 hit points."
+  },
+  "potion_supreme_healing": {
+    "id": "potion_supreme_healing",
+    "name": "Potion of Supreme Healing",
+    "weight": 0.5,
+    "type": "Supply",
+    "icon": 0,
+    "heal": [10, 4, 20],
+    "description": "Drink it as an action to regain 10d4+20 hit points."
+  },
   "oil": {
     "id": "oil",
     "name": "Oil Flask",

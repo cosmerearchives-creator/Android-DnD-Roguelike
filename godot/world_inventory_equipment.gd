@@ -135,6 +135,10 @@ func toggle_inventory(tab: String = "") -> void:
 	game.hud.get_parent().add_child(overlay)
 	overlay.set_hud_state(game.hud)
 	overlay.equipment_changed.connect(_on_equipment_changed)
+	# Drinking closes the bag so the result can be seen.
+	overlay.use_requested.connect(func(id:String):
+		_inventory_closed()
+		if not preload("res://healing_potions.gd").drink(game,id):game._show_combat_notice("You can't drink that now"))
 	# Resolve the current hub hero, never the stale hero.cfg snapshot.
 	overlay.set_model(str(game.player_character.get("origin_id",game._origin_visual_id())))
 	overlay.set_goblin_kills(game.quest_goblin_kills)

@@ -97,6 +97,7 @@ func sync_fps_visibility()->void:
 
 func interact()->bool:
     if transitioning or not is_instance_valid(game.player):return false
+    if preload("res://wilds_encounters.gd").interact(game):return true
     var pos:Vector3=game.player.global_position
     if Vector2(pos.x,pos.z).length()>8.5:return false
     game._show_combat_notice("The portal is open to the hub. Walk through it to return.")
