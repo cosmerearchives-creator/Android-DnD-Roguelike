@@ -124,6 +124,8 @@ static func spawn_wilds_ogres(enemies:Node3D)->int:
 		var body:=spawn(enemies,str(row[0]),Vector3(float(row[1]),ground+0.3,float(row[2])),i)
 		if body!=null:
 			body.rotation.y=atan2(-float(row[1]),9.5-float(row[2]))+PI
+			# Keeps to its post, and is still there when the player comes back.
+			enemies.mobs.back()["stays"]=true
 			made+=1
 	return made
 
@@ -177,7 +179,7 @@ static func spawn(enemies:Node3D,kind:String,at:Vector3,slot:int)->CharacterBody
 	collision.position.y=capsule.height/2.0
 	body.add_child(collision)
 	var hp:=int(stats.hp)
-	# "native_bounty" gives guard behaviour: no wandering and no despawning.
+	# "native_bounty" gives guard behaviour: it stays about its post and does not despawn.
 	enemies.mobs.append({"body":body,"animator":anim,"layered":null,"kind":kind,
 		"native_bounty":true,"sewer_clips":CLIPS[kind],"race":kind,"subrace":"",
 		"racial_profile":{},"weapon":"","stats":stats,"hp":hp,"max_hp":hp,"base_max_hp":hp,

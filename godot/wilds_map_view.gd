@@ -83,6 +83,21 @@ func _symbol(at:Vector2,kind:String)->void:
 		draw_circle(at+Vector2(0,3),3.8,fur)
 		for toe in [Vector2(-5,-1),Vector2(-2,-5),Vector2(2,-5),Vector2(5,-1)]:draw_circle(at+toe,1.9,fur)
 		return
+	if kind=="goblin":
+		var skin:=Color(0.5,0.85,0.35)
+		for side in [-1.0,1.0]:
+			draw_colored_polygon(PackedVector2Array([at+Vector2(side*4,-2),at+Vector2(side*10,-6),at+Vector2(side*5,2)]),skin)
+		draw_circle(at,5.0,skin)
+		for side in [-1.0,1.0]:draw_circle(at+Vector2(side*2,-1),1.2,DARK)
+		return
+	if kind=="book":
+		var page:=Color(0.95,0.88,0.66)
+		draw_rect(Rect2(at+Vector2(-7,-5),Vector2(14,10)),page)
+		draw_line(at+Vector2(0,-5),at+Vector2(0,5),DARK,1.5)
+		for y in [-2.0,1.0]:
+			draw_line(at+Vector2(-5,y),at+Vector2(-2,y),DARK,1.0)
+			draw_line(at+Vector2(2,y),at+Vector2(5,y),DARK,1.0)
+		return
 	if kind=="leaf":
 		var green:=Color(0.45,0.9,0.4)
 		draw_colored_polygon(PackedVector2Array([at+Vector2(0,-8),at+Vector2(5,-2),at+Vector2(3,4),at+Vector2(0,6),at+Vector2(-3,4),at+Vector2(-5,-2)]),green)

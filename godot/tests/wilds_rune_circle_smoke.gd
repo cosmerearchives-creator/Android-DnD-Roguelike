@@ -116,6 +116,7 @@ func shrine_checks(w:Node3D,original:Dictionary)->void:
 	w.player_character=original.duplicate(true)
 
 func run()->void:
+	root.set_disable_input(true)
 	root.size=Vector2i(1280,720)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=7
@@ -130,8 +131,8 @@ func run()->void:
 	for i in 2000:
 		var id:String=WILDS.roll(rng).id
 		rolled[id]=int(rolled.get(id,0))+1
-	check(rolled.size()==7 and int(rolled.corrupted_shrine)>80 and int(rolled.corrupted_shrine)<300,"six common events share the rolls and the shrine is rare: %s" % rolled)
-	WILDS.only=["rune_circle"]
+	check(rolled.size()==9 and int(rolled.corrupted_shrine)>80 and int(rolled.corrupted_shrine)<300,"seven common events share the rolls and the shrine is rare: %s" % rolled)
+	Engine.set_meta("wilds_only",["rune_circle"])
 	for id in ["rune_circle","corrupted_shrine"]:
 		STORY.mark(MAP.known_key(id),false)
 		STORY.mark(MAP.saved_key(id),false)

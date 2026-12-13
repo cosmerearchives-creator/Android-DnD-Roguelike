@@ -10,6 +10,9 @@ const LOOT=preload("res://wilds_loot.gd")
 const WOLF=preload("res://encounter_wolf.gd")
 const BERRIES=preload("res://encounter_berries.gd")
 const POTIONS=preload("res://healing_potions.gd")
+const CHEST=preload("res://encounter_old_chest.gd")
+const CAMP=preload("res://encounter_goblin_camp.gd")
+const OGRES=preload("res://sewer_enemies.gd")
 const DATA=preload("res://procedural_expedition_data.gd")
 const STORY=preload("res://story_progress.gd")
 const MAP=preload("res://wilds_map.gd")
@@ -25,7 +28,7 @@ func shot(name:String)->void:
 	root.get_texture().get_image().save_png(OS.get_environment("CHOICE_SHOTS")+"/"+name+".png")
 
 func make(w:Node3D,who:String,at:Vector3)->Node3D:
-	TRAP.forced=who
+	Engine.set_meta("wilds_person",who)
 	var event:=Node3D.new()
 	event.set_script(TRAP)
 	event.name="WildsEncounter9"
@@ -62,7 +65,7 @@ func persuade_checks(w:Node3D,at:Vector3,original:Dictionary)->void:
 		["clergyman",["Persuasion"],11,false],["clergyman",["Persuasion"],12,true],
 		["female_archer",["Persuasion"],15,false],["female_archer",["Persuasion"],16,true]]
 	for row in cases:
-		PERSUADE.forced=row[0]
+		Engine.set_meta("wilds_person",row[0])
 		var event:=Node3D.new()
 		event.set_script(PERSUADE)
 		event.name="WildsEncounter9"
@@ -117,7 +120,7 @@ func pickpocket_checks(w:Node3D,at:Vector3,original:Dictionary)->void:
 	var before:float=BANK.amount()
 	var expected:=0
 	for row in cases:
-		PICK.forced=row[0]
+		Engine.set_meta("wilds_person",row[0])
 		var event:=Node3D.new()
 		event.set_script(PICK)
 		event.name="WildsEncounter9"
@@ -241,7 +244,162 @@ func berry_checks(w:Node3D,at:Vector3,original:Dictionary)->void:
 	check(again.count_of("mace")==1 and again.count_of("longbow")==1,"and are still there after reloading")
 	check("AC" in again.equipment_stats("shield",1),"the shield shows its armour")
 
+func chest_checks(w:Node3D,at:Vector3,original:Dictionary)->void:
+	# The berry plant still holds the event name.
+	for old in w.get_children():
+		if str(old.name).begins_with("WildsEncounter"):
+			old.name="Old"
+			old.free()
+	for row in [[0,10],[1,12],[2,16]]:
+		Engine.set_meta("wilds_chest",row[0])
+		var chest:=_event(w,CHEST,"old_chest",at)
+		await look_at_event(w,chest)
+		await shot("chest_%d" % row[0])
+		# Untrained, then one point short.
+		for hero in [_bare(original,["Arcana"],{"INT":20}),_bare(original,["History"],{"INT":row[1]-1})]:
+			if row[0]==0 and "History" in hero.class_skills:continue
+			w.player_character=hero
+			w.expedition_controller.interact()
+			var shut=w.get_node("TalkBox")
+			check((shut.answers.get_child(0) as Button).disabled,"chest %d stays shut" % row[0])
+			shut.pick(1)
+			await process_frame
+		w.player_character=_bare(original,["History"],{"INT":row[1]})
+		var before:=LOOT.counts(w.INVENTORY.new())
+		w.expedition_controller.interact()
+		var box=w.get_node("TalkBox")
+		box.pick(0)
+		await shot("chest_%d_recall" % row[0])
+		box.pick(0)
+		var now:=LOOT.counts(w.INVENTORY.new())
+		var got:=""
+		for key:String in now:
+			if int(now[key])>int(before.get(key,0)):got=key
+		check(chest.state=="done" and got!="","chest %d gives %s" % [row[0],got])
+		var id:=got.get_slice("+",0)
+		if row[0]==0:check(id.begins_with("potion"),"the plain chest holds a potion")
+		if row[0]==2:check(got.ends_with("+1") or id=="robe_of_wisdom","the gilded chest holds magic")
+		box.pick(0)
+		await process_frame
+		chest.name="Old%d" % row[0]
+		chest.free()
+	Engine.set_meta("wilds_chest",-1)
+
+## A spot on the far side of a monster from the landing, so moving there never crosses the return portal.
+func beyond(monster:Node3D,away:float)->Vector3:
+	var from:Vector3=monster.global_position
+	var way:=(Vector2(from.x,from.z)-Vector2(0.0,9.5)).normalized()*away
+	var x:=from.x+way.x
+	var z:=from.z+way.y
+	return Vector3(x,DATA.height_at(x,z)+0.5,z)
+
+func camp_checks(w:Node3D,original:Dictionary)->void:
+	for old in w.get_children():
+		if str(old.name).begins_with("WildsEncounter"):
+			old.name="Old"
+			old.free()
+	if WILDS.camps(w).is_empty():OGRES.spawn_wilds_ogres(w.enemies)
+	check(WILDS.camps(w).size()==2,"two monsters to camp beside")
+	var dice:=RandomNumberGenerator.new()
+	dice.seed=7
+	var spot:=WILDS.camp_spot(w,dice)
+	check(spot!=Vector3.INF,"there is room for a camp")
+	var clear:=true
+	for mob:Dictionary in WILDS.camps(w):
+		var post:Vector3=mob.get("home",mob.body.global_position)
+		if Vector2(spot.x-post.x,spot.z-post.z).length()<float(mob.stats.notice_m)+w.enemies.WANDER_M+0.9:clear=false
+	check(clear,"the camp is outside every monster\u0027s notice")
+	var camp:=_event(w,CAMP,"goblin_camp",spot)
+	await look_at_event(w,camp)
+	for i in 30:await process_frame
+	await shot("camp")
+	for row in [[8,1],[10,1],[13,1],[14,2],[16,2],[18,3],[20,3]]:
+		w.player_character=_bare(original,["Deception"],{"CHA":row[0]})
+		check(camp.willing()==row[1],"Charisma %d brings %d" % [row[0],camp.willing()])
+	w.player_character=_bare(original,["Arcana"],{"CHA":20})
+	w.expedition_controller.interact()
+	var box=w.get_node("TalkBox")
+	check((box.answers.get_child(0) as Button).disabled,"the camp needs one of the three skills")
+	box.pick(box.answers.get_child_count()-1)
+	await process_frame
+	w.player_character=_bare(original,["Performance"],{"CHA":18})
+	w.expedition_controller.interact()
+	box=w.get_node("TalkBox")
+	box.pick(0)
+	await shot("camp_agreed")
+	box.pick(0)
+	await process_frame
+	check(camp.joined==3 and camp.goblins.filter(func(g):return g.joined).size()==3 and camp.state=="done","three goblins join")
+	var targets:Array=camp.monsters()
+	check(not targets.is_empty(),"they know which monsters")
+	var mob:Dictionary=w.enemies.mob_for_target(targets[0])
+	var full:int=mob.hp
+	for i in 90:
+		await process_frame
+		w._gameplay_active=true
+	check(int(mob.hp)==full and camp.goblins[0]._foe()==null,"they wait for the fight to start")
+	check(camp.goblins[0] in w.enemies.decoys and camp.goblins[0].hp==7 and camp.goblins[0].ac==15,"recruits can be attacked, with a Goblin Warrior\u0027s hit points and AC")
+	# Start it, and bring the goblins to the monster so the test stays short.
+	mob["provoked"]=true
+	w.player_hp=999; w._gameplay_active=true
+	for i in 3:camp.goblins[i].global_position=targets[0].global_position+Vector3(2.5+i*0.4,0,i-1)
+	var struck:=false
+	for i in 5400:
+		await physics_frame
+		w.player_hp=999; w._gameplay_active=true
+		if not struck and int(mob.hp)<full:
+			struck=true
+			w.player.global_position=beyond(targets[0],6.0)
+			for j in 20:await physics_frame
+			w.player_camera.update_camera()
+			await shot("camp_fight")
+		if struck:break
+	check(struck,"the goblins wound the monster (%d of %d)" % [mob.hp,full])
+	mob["hp"]=999
+	var hurt:=false
+	# Far from the player, so the goblins are the only ones in reach.
+	w.player.global_position=beyond(targets[0],15.6)
+	for i in 5400:
+		await physics_frame
+		w.player_hp=999; w._gameplay_active=true
+		hurt=camp.goblins.any(func(g):return g.joined and g.hp<g.max_hp)
+		if hurt:break
+	check(hurt,"the ogre hits back at the goblins")
+	for i in 120:await process_frame
+	await shot("camp_losses")
+	mob["hp"]=1
+	for i in 5400:
+		await physics_frame
+		w.player_hp=999; w._gameplay_active=true
+		if not is_instance_valid(targets[0]) or not w.enemies.target_is_alive(targets[0]):break
+	check(not is_instance_valid(targets[0]) or not w.enemies.target_is_alive(targets[0]),"and can finish it off")
+
+func camera_checks(w:Node3D)->void:
+	var keep_pc:bool=w.pc_mode
+	w.pc_mode=true
+	w.first_person=false
+	w.pc_camera_distance=15.0
+	var lowest:=INF
+	for pitch in [-75,-50,-25,0,40]:
+		for turn in 8:
+			w.camera_pitch=deg_to_rad(pitch)
+			w.camera_yaw=TAU*turn/8.0
+			w.player_camera.update_camera()
+			var at:Vector3=w.camera.position
+			lowest=minf(lowest,at.y-DATA.height_at(at.x,at.z))
+	check(lowest>=0.25,"the camera stays above the ground (%.2f m)" % lowest)
+	w.camera_pitch=deg_to_rad(-70)
+	w.player_camera.update_camera()
+	await shot("camera_low")
+	w.camera_pitch=deg_to_rad(42)
+	w.player_camera.update_camera()
+	var open:float=w.camera.position.distance_to(w.player.position)
+	check(open>13.0,"and keeps its distance when there is room (%.1f m)" % open)
+	w.pc_mode=keep_pc
+
 func run()->void:
+	# A window is opened for screenshots; a stray click or key must not reach the game.
+	root.set_disable_input(true)
 	root.size=Vector2i(1280,720)
 	var hero=ConfigFile.new()
 	SHIFTER.write(hero)
@@ -249,7 +407,7 @@ func run()->void:
 	hero.save("user://hero.cfg")
 	STORY.mark(MAP.saved_key("trapped_traveller"),false)
 	STORY.mark(MAP.known_key("trapped_traveller"),false)
-	WILDS.only=["rune_circle"]
+	Engine.set_meta("wilds_only",["rune_circle"])
 	change_scene_to_file("res://procedural_expedition.tscn")
 	var w:Node3D=null
 	for i in 3600:
@@ -317,6 +475,9 @@ func run()->void:
 	await pickpocket_checks(w,at,original)
 	await wolf_checks(w,at,original)
 	await berry_checks(w,at,original)
+	await chest_checks(w,at,original)
+	await camp_checks(w,original)
+	await camera_checks(w)
 	w.player_character=original
 	print("TRAP_SMOKE ","OK" if failures.is_empty() else "FAILED "+str(failures))
 	quit(0 if failures.is_empty() else 1)

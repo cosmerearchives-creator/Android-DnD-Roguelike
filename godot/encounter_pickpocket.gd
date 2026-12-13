@@ -32,8 +32,11 @@ static func weapon_pool()->Array[String]:
 
 ## [item, how many pluses]
 func roll_loot()->Array:
-	var shifter:bool=str(game.player_character.get("race",""))=="Shifter"
-	match kind():
+	return loot_for(kind(),str(game.player_character.get("race",""))=="Shifter",rng)
+
+## The three steps of reward, shared with the old chest.
+static func loot_for(step:String,shifter:bool,rng:RandomNumberGenerator)->Array:
+	match step:
 		"commoner":
 			var pick:=rng.randi_range(1,100)
 			for row in POTIONS.CHEST_ODDS:

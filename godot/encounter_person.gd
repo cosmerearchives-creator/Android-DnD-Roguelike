@@ -16,8 +16,8 @@ const PEOPLE:={
 	"recurring_gob":{"name":"Goblin Woman","kind":"adventurer"}}
 const WALK_SPEED:=1.4
 const LEAVE_M:=9.0
-## Tests set this to choose who is met.
-static var forced:=""
+## Tests choose who is met with Engine.set_meta("wilds_person",name). Keep static variables out
+## of these event scripts: with them, Godot 4.5.1 could crash while quitting.
 var who:=""
 var model:Node3D
 var anim:AnimationPlayer
@@ -37,7 +37,8 @@ func can_use()->bool:
 
 ## Puts someone here playing `clip`, with `words` over their head.
 func _person(clip:String,words:String,label_height:float)->void:
-	who=forced if forced!="" else _someone()
+	who=str(Engine.get_meta("wilds_person",""))
+	if who=="":who=_someone()
 	model=(load(FOLDER+who+"_playable.scn") as PackedScene).instantiate()
 	model.name="Person"
 	model.rotation.y=rng.randf()*TAU

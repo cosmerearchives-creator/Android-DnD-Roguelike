@@ -327,10 +327,10 @@ func _build_scene():
 		game.enemies.player=game.player
 		game.enemies.initial_population=true
 	elif game.procedural_expedition_mode:
-		# This first realm is a graphics benchmark, not a new combat balance.
-		# Original player abilities work; mobs/quests remain in their scenes.
-		game.enemies.set_process(false)
-		game.enemies.set_physics_process(false)
+		# Only the placed encounters fight here: nothing spawns at random.
+		game.enemies.encounter_only=true
+		game.enemies.player=game.player
+		game.enemies.initial_population=true
 	elif game.hub_mode:
 		# No forest mob spawning in the safe hub; retain object for all existing
 		# combat/HUD/targeting APIs, and do not rewrite those systems.

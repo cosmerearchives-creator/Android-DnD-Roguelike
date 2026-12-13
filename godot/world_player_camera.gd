@@ -113,6 +113,39 @@ func _first_person_body_mesh(original: ArrayMesh) -> ArrayMesh:
 		result.surface_set_material(surface,original.surface_get_material(surface))
 	return result
 
+## Room kept between the camera and the ground.
+const GROUND_CLEAR:=0.3
+
+## Where the camera can be without going under the ground: if the line from the character to
+## where it wants to be dips below, it stops short on that same line, so the aim is unchanged.
+func above_ground(focus:Vector3,wanted:Vector3)->Vector3:
+	if game.procedural_expedition_mode:
+		# The Wilds' terrain height is known everywhere.
+		var last:=0.0
+		for i in range(1,41):
+			var along:=i/40.0
+			if _under(focus.lerp(wanted,along)):
+				var low:=last
+				var high:=along
+				for step in 7:
+					var middle:=(low+high)*0.5
+					if _under(focus.lerp(wanted,middle)):high=middle
+					else:low=middle
+				return focus.lerp(wanted,low)
+			last=along
+		return wanted
+	# Elsewhere, ask the physics floor. Walls are left alone.
+	if not game.is_inside_tree():return wanted
+	var query:=PhysicsRayQueryParameters3D.create(game.to_global(focus),game.to_global(wanted+Vector3.DOWN*GROUND_CLEAR),1)
+	if game.player is CollisionObject3D:query.exclude=[game.player.get_rid()]
+	var hit:Dictionary=game.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or (hit.normal as Vector3).y<0.6:return wanted
+	var floor_at:Vector3=game.to_local(hit.position)
+	return floor_at.lerp(focus,0.05)+Vector3.UP*GROUND_CLEAR
+
+func _under(at:Vector3)->bool:
+	return at.y<preload("res://procedural_expedition_data.gd").height_at(at.x,at.z)+GROUND_CLEAR
+
 func update_camera()->void:
 	if game.pc_mode or game.first_person:
 		game.camera.v_offset = 0.0
@@ -129,6 +162,8 @@ func update_camera()->void:
 		var pitch= deg_to_rad(game.camera_angle)
 		game.camera.position = game.player.position + Vector3(0,20*sin(pitch),20*cos(pitch)).rotated(Vector3.UP,game.yaw)
 		game.camera.rotation = Vector3(-pitch,game.yaw,0)
+	if not game.first_person:
+		game.camera.position=above_ground(game.player.position+Vector3.UP*game._camera_third_person_focus_height(),game.camera.position)
 	# Landscape gameplay stays centered, like desktop. The translucent mobile
 	# controls occupy only the bottom edge rather than a portrait-height footer.
 	if not game.pc_mode:

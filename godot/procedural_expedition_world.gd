@@ -228,7 +228,9 @@ func _make_blade_mesh()->ArrayMesh:
     var verts:=PackedVector3Array()
     var norms:=PackedVector3Array()
     var uvs:=PackedVector2Array()
-    var cols:=PackedColorArray()
+    # The blade's shade goes in UV2, not the vertex colour: the grass MultiMesh carries
+    # custom data, and the Compatibility renderer then garbles COLOR (white blades).
+    var shades:=PackedVector2Array()
     for petal in 3:
         var angle:float=float(petal)*TAU/3.0
         var d:=Vector3(cos(angle),0.0,sin(angle))
@@ -239,13 +241,13 @@ func _make_blade_mesh()->ArrayMesh:
             verts.append(point)
             norms.append(Vector3(d.z,0.45,-d.x).normalized())
             uvs.append(Vector2(0.25 if point==left else 0.75 if point==right else 0.5,1.0 if point==tip else 0.0))
-            cols.append(Color(0.4+float(petal)*0.22,0,0))
+            shades.append(Vector2(0.4+float(petal)*0.22,0))
     var arrays:Array=[]
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX]=verts
     arrays[Mesh.ARRAY_NORMAL]=norms
     arrays[Mesh.ARRAY_TEX_UV]=uvs
-    arrays[Mesh.ARRAY_COLOR]=cols
+    arrays[Mesh.ARRAY_TEX_UV2]=shades
     var mesh:=ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
     return mesh

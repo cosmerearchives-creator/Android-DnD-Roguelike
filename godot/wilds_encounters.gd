@@ -15,17 +15,20 @@ const EVENTS:=[
 	{"id":"pickpocket","rarity":"common","skill":"Sleight of Hand","icon":"purse","script":"res://encounter_pickpocket.gd"},
 	{"id":"trapped_wolf","rarity":"common","skill":"Animal Handling","icon":"paw","script":"res://encounter_wolf.gd"},
 	{"id":"healing_plant","rarity":"common","skill":"Nature","icon":"leaf","script":"res://encounter_berries.gd"},
+	{"id":"old_chest","rarity":"common","skill":"History","icon":"book","script":"res://encounter_old_chest.gd"},
+	{"id":"goblin_camp","rarity":"uncommon","skill":"Deception, Performance or Intimidation","icon":"goblin","camp":true,"script":"res://encounter_goblin_camp.gd"},
 	{"id":"corrupted_shrine","rarity":"rare","skill":"Religion","icon":"shrine","script":"res://encounter_shrine.gd"},
 ]
-## Tests set this to get only the events they name.
-static var only:Array=[]
+## Tests get only the events they name with Engine.set_meta("wilds_only",ids). Not a static
+## variable: with those in the event scripts, Godot 4.5.1 could crash while quitting.
 const PER_VISIT:=3
 
 const LANDING:=Vector2(0.0,9.5)
 ## Trees only grow 35 m or more from the middle, so inside this ring the spot stays open.
 const NEAR_M:=18.0
 const FAR_M:=33.0
-const OGRE_GAP_M:=13.0
+## How far beyond an ogre's notice an event stands, so that even a strolling one leaves it be.
+const OGRE_GAP_M:=7.0
 ## Where the other events of a visit can be.
 const WIDE_NEAR_M:=60.0
 const WIDE_FAR_M:=240.0
@@ -47,6 +50,7 @@ static func roll(rng:RandomNumberGenerator)->Dictionary:
 	return {}
 
 static func of_rarity(rarity:String)->Array:
+	var only:Array=Engine.get_meta("wilds_only",[])
 	return EVENTS.filter(func(event:Dictionary)->bool:return event.rarity==rarity and (only.is_empty() or event.id in only))
 
 static func icon(id:String)->String:
@@ -68,7 +72,7 @@ static func spot(rng:RandomNumberGenerator,wide:=false,world:Node=null,taken:Arr
 		if at.distance_to(LANDING)<14.0 or DATA.is_water(at.x,at.y) or DATA.slope_at(at.x,at.y)>0.35:continue
 		var clear:=true
 		for row in ogres:
-			if at.distance_to(Vector2(float(row[1]),float(row[2])))<OGRE_GAP_M:clear=false
+			if at.distance_to(Vector2(float(row[1]),float(row[2])))<float(preload("res://creature_combat_stats.gd").get_monster(str(row[0])).notice_m)+OGRE_GAP_M:clear=false
 		for other in taken:
 			if at.distance_to(other)<APART_M:clear=false
 		if clear and world!=null and _blocked(world,at):clear=false
@@ -97,6 +101,27 @@ static func _blocked(world:Node,at:Vector2)->bool:
 				if at.distance_to(origin+Vector2(centre.x,centre.z))<RING_CLEAR_M+girth:return true
 	return false
 
+## The monsters a camp can stand beside: the ones that have spawned.
+static func camps(game:Node3D)->Array:
+	if not is_instance_valid(game.enemies):return []
+	var names:Array=preload("res://sewer_enemies.gd").WILDS_OGRES.map(func(row:Array)->String:return str(row[0]))
+	return game.enemies.mobs.filter(func(mob:Dictionary)->bool:return str(mob.kind) in names and int(mob.hp)>0 and is_instance_valid(mob.body))
+
+## Near one of them, but beyond the reach of any monster's notice, even when it strolls. Vector3.INF when there is
+## nowhere to put it.
+static func camp_spot(game:Node3D,rng:RandomNumberGenerator)->Vector3:
+	var near:=camps(game)
+	if near.is_empty():return Vector3.INF
+	for attempt in 300:
+		var mob:Dictionary=near[rng.randi_range(0,near.size()-1)]
+		var from:Vector3=mob.get("home",mob.body.global_position)
+		var at:=Vector2(from.x,from.z)+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(18.0,34.0)
+		if at.distance_to(LANDING)<14.0 or DATA.is_water(at.x,at.y) or DATA.slope_at(at.x,at.y)>0.35:continue
+		if near.any(func(other:Dictionary)->bool:return at.distance_to(Vector2(other.get("home",other.body.global_position).x,other.get("home",other.body.global_position).z))<float(other.stats.notice_m)+game.enemies.WANDER_M+1.0):continue
+		if _blocked(game.procedural_expedition,at):continue
+		return Vector3(at.x,DATA.height_at(at.x,at.y),at.y)
+	return Vector3.INF
+
 ## Puts this visit's events into the world, with the map, and returns the events.
 static func populate(game:Node3D,rng:RandomNumberGenerator=null)->Array[Node3D]:
 	var dice:=rng
@@ -107,14 +132,23 @@ static func populate(game:Node3D,rng:RandomNumberGenerator=null)->Array[Node3D]:
 	preload("res://wilds_loot.gd").depart()
 	var made:Array[Node3D]=[]
 	var taken:Array=[]
+	var camped:=false
 	for i in PER_VISIT:
 		var event:=roll(dice)
-		if event.is_empty():break
+		var at:=Vector3.INF
+		# A camp event needs monsters to stand beside, and there is only one camp.
+		for again in 20:
+			if event.is_empty() or not event.get("camp",false):break
+			if not camped and load(event.script).available():at=camp_spot(game,dice)
+			if at!=Vector3.INF:break
+			event=roll(dice)
+		if event.is_empty() or (event.get("camp",false) and at==Vector3.INF):continue
+		if event.get("camp",false):camped=true
 		var node:=Node3D.new()
 		node.set_script(load(event.script))
 		node.name="WildsEncounter%d" % i
 		node.set_meta("event",str(event.id))
-		node.position=spot(dice,i>0,game.procedural_expedition,taken)
+		node.position=at if at!=Vector3.INF else spot(dice,i>0,game.procedural_expedition,taken)
 		taken.append(Vector2(node.position.x,node.position.z))
 		game.add_child(node)
 		node.setup(game)

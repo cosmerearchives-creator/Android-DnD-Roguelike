@@ -50,6 +50,8 @@ const VISUAL_FORWARD_OFFSETS := {
 	"Twig Blight": PI
 }
 const MAX_RANGE := 37.0
+## How far from where it started an idle monster strolls.
+const WANDER_M := 6.0
 # Keep enemies and their full behavior; distant visual rigs need not animate.
 const MOBILE_ANIMATION_RANGE := 19.0
 const MOBILE_ANIMATION_WAKE_RANGE := 22.0
@@ -209,6 +211,28 @@ func random_hostile_weapon() -> Dictionary:
 	if choices.is_empty(): return {"id":HOSTILE_WEAPON,"variant":0,"enhancement":WEAPON_STATS.roll_enhancement(rng)}
 	var id: String = choices[rng.randi_range(0,choices.size()-1)]
 	return {"id":id,"variant":rng.randi_range(0,WEAPONS.variants(id).size()-1),"enhancement":WEAPON_STATS.roll_enhancement(rng)}
+
+## The idle stroll: around the spot the monster started at, and back to it after a chase.
+func _wander(mob:Dictionary,body:CharacterBody3D)->Vector3:
+	if not mob.has("home"):mob["home"]=body.global_position
+	var back:Vector3=mob.home-body.global_position
+	back.y=0.0
+	if back.length()>WANDER_M:return back.normalized()
+	var way:Vector3=mob.direction
+	if way!=Vector3.ZERO and not _floor_ahead(body,way):
+		mob.direction=Vector3.ZERO
+		return Vector3.ZERO
+	return way
+
+## Strolling never steps off a ledge, a bridge or into a channel.
+func _floor_ahead(body:CharacterBody3D,way:Vector3)->bool:
+	# The Wilds is open terrain, and has no collision far from the player.
+	if world_lighting!=null and world_lighting.get("procedural_expedition_mode")==true:return true
+	if not body.is_on_floor():return true
+	var at:Vector3=body.global_position+way*0.9
+	var query:=PhysicsRayQueryParameters3D.create(at+Vector3.UP,at+Vector3.DOWN,body.collision_mask)
+	query.exclude=[body.get_rid()]
+	return not body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _detour_if_blocked_by_scenery(mob:Dictionary,body:CharacterBody3D,direction:Vector3,prior:Vector3,intended:float)->void:
 	# Enemies walk straight at their goal. Glancing contacts already slide
@@ -634,6 +658,24 @@ func damage_target(target: CharacterBody3D, attack_stats: Dictionary) -> Diction
 	var result:Dictionary=_damage_target_inner(target,attack_stats)
 	if is_instance_valid(player):preload("res://combat_sound.gd").outcome(player,result,attack_stats)
 	return result
+
+## A blow from a friendly creature: a plain attack roll and damage, without the player's own
+## conditions, range or class features.
+func ally_strike(target:CharacterBody3D,profile:Dictionary)->int:
+	for index in mobs.size():
+		var mob:Dictionary=mobs[index]
+		if mob.body!=target or int(mob.hp)<=0:continue
+		mob["provoked"]=true
+		var roll:Dictionary=COMBAT.attack_roll(rng,int(profile.attack_bonus),int(mob.stats.ac))
+		if not bool(roll.hit):return 0
+		var damage:int=COMBAT.damage_roll(rng,profile,bool(roll.critical))
+		mob["hp"]=maxi(0,int(mob.hp)-damage)
+		if damage>0:
+			mob["conditions"]=CONDITIONS.remove_condition(mob.get("conditions",[]),"unconscious","Sleep")
+			MORE.on_damaged(self,mob)
+		if int(mob.hp)==0:_defeat_index(index)
+		return damage
+	return 0
 
 func _damage_target_inner(target: CharacterBody3D, attack_stats: Dictionary) -> Dictionary:
 	var outcome := {"valid":false, "hit":false, "damage":0, "defeated":false}
@@ -1266,6 +1308,7 @@ func _decoy_engaged(mob:Dictionary,player_distance:float)->bool:
 	var reach:float=float(stats.reach_ft)*FOOT*0.90
 	var in_range:bool=distance<=reach or (thrown and distance<=float(stats.thrown_range_ft)*FOOT)
 	mob["decoy_dir"]=Vector3.ZERO if in_range else toward.normalized()
+	mob["decoy_face"]=toward.normalized()
 	if in_range and float(mob.attack_cooldown)<=0.0 and ACTIONS.available(mob.get("actions",{}),mob.get("conditions",[])) and CONDITIONS.can_act(mob.get("conditions",[])):
 		var attack:Dictionary=stats
 		if thrown and distance>reach:
@@ -1437,7 +1480,7 @@ func _physics_process(delta: float) -> void:
 					anim_tree.advance(float(mob.get("mobile_anim_elapsed",0.0)))
 					mob.mobile_anim_elapsed=0.0
 					anim_tree.process_callback=AnimationTree.ANIMATION_PROCESS_IDLE
-		if distance > MAX_RANGE and not bool(mob.get("native_bounty",false)):
+		if distance > MAX_RANGE and not bool(mob.get("native_bounty",false)) and not mob.has("stays"):
 			body.queue_free()
 			mobs.remove_at(index)
 			continue
@@ -1475,7 +1518,7 @@ func _physics_process(delta: float) -> void:
 		if float(mob.timer)<=0.0:
 			mob.timer = rng.randf_range(1.5,4.0)
 			var move_angle := rng.randf_range(0.0,TAU)
-			mob.direction = Vector3(cos(move_angle),0,sin(move_angle)) if rng.randf()>0.18 else Vector3.ZERO
+			mob.direction = Vector3(cos(move_angle),0,sin(move_angle)) if rng.randf()>0.5 else Vector3.ZERO
 		var stats: Dictionary = mob.stats
 		var hostile:bool=(bool(stats.aggressive) or bool(mob.provoked)) and distance<=float(stats.notice_m)
 		# A ranged hit pulls only the struck bounty guard; untouched guards stay put.
@@ -1501,7 +1544,8 @@ func _physics_process(delta: float) -> void:
 		if float(mob.awareness_timer)<=0.0 and not hostile:
 			mob["awareness"]="unaware"
 			mob["noticed_player"]=false
-		var direction: Vector3 = Vector3.ZERO if bool(mob.get("native_bounty",false)) else mob.direction
+		var direction: Vector3 = _wander(mob,body)
+		mob.erase("decoy_face")
 		var command:=str(mob.get("command_active","")) if mob.has("command_left") else ""
 		if command!="":
 			var approach:=player.global_position-body.global_position
@@ -1509,7 +1553,8 @@ func _physics_process(delta: float) -> void:
 			direction=Vector3.ZERO
 			if command=="Approach" and distance>5.0*FOOT:direction=approach.normalized()
 			if command=="Flee":direction=-approach.normalized()
-		elif hostile and _decoy_engaged(mob,distance):
+		elif (hostile or (bool(mob.provoked) and not mob.has("pacified"))) and _decoy_engaged(mob,distance if hostile else float(stats.notice_m)):
+			# A companion or ally is nearer than the player, or the only one in reach.
 			direction=mob.get("decoy_dir",Vector3.ZERO)
 		elif hostile:
 			direction = player.global_position-body.global_position
@@ -1544,10 +1589,6 @@ func _physics_process(delta: float) -> void:
 				if mob_raw_can_see_player(mob) and is_instance_valid(world_lighting) and bool(world_lighting.player_hidden) and STEALTH.notice_hidden(int(world_lighting.player_stealth_total),int(die.total)):
 					mob["player_detected"]=true
 					mob["awareness"]="detected"
-		elif distance > 24.0 and not bool(mob.get("native_bounty",false)):
-			direction = player.global_position-body.global_position
-			direction.y=0.0
-			direction=direction.normalized()
 		if str(mob.get("awareness",""))=="searching" and not bool(mob.get("hidden",false)) and distance<10.0 and float(mob.get("search_cooldown",0.0))<=0.0 and rng.randf()<0.04:
 			mob_hide(mob)
 		var condition_state:Array=mob.get("conditions",[])
@@ -1580,12 +1621,19 @@ func _physics_process(delta: float) -> void:
 		body.velocity.y = -0.5 if body.is_on_floor() else body.velocity.y-9.8*tick_delta
 		var prior_position:Vector3=body.global_position
 		body.move_and_slide()
+		if mob.has("stays"):
+			# Far from the player the Wilds has no ground collision yet.
+			var ground:float=preload("res://procedural_expedition_data.gd").height_at(body.global_position.x,body.global_position.z)
+			if world_lighting!=null and world_lighting.get("procedural_expedition_mode")==true and body.global_position.y<ground:
+				body.global_position.y=ground
+				body.velocity.y=0.0
 		_detour_if_blocked_by_scenery(mob,body,direction,prior_position,float(mob.speed)*walking_factor*tick_delta)
 		if on_player_opportunity.is_valid() and not CONDITIONS.has_condition(mob.get("conditions",[]),"invisible") and float((mob.get("actions",{}) as Dictionary).get("disengage",0.0))<=0.0:
 			var player_reach:float=5.0*FOOT
 			if flat_distance(prior_position,player.global_position)<=player_reach and flat_distance(body.global_position,player.global_position)>player_reach:
 				on_player_opportunity.call(body)
 		var facing: Vector3 = direction
+		if mob.has("decoy_face") and facing.length_squared()<0.05:facing=mob.decoy_face
 		if hostile and facing.length_squared()<0.05:
 			facing=player.global_position-body.global_position
 			facing.y=0.0
