@@ -1,0 +1,51 @@
+name: Temporary signing key recovery
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Encrypt the stored keystore to the owner's public key
+        env:
+          KEYSTORE: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE"
+          cat > "$RUNNER_TEMP/recipient.pem" <<'PEM'
+          -----BEGIN CERTIFICATE-----
+          MIIE9jCCAt6gAwIBAgIUE0wuBkS+jcNy4RUmA26XRKYaFwcwDQYJKoZIhvcNAQEL
+          BQAwGzEZMBcGA1UEAwwQZm9oLWtleS1yZWNvdmVyeTAeFw0yNjEyMTMwMjA0MDJa
+          Fw0yNjEyMTUwMjA0MDJaMBsxGTAXBgNVBAMMEGZvaC1rZXktcmVjb3ZlcnkwggIi
+          MA0GCSqGSIb3DQEBAQUAA4ICDwAwggIKAoICAQDD5kkjOw6ajDoeM21s1VfduLVv
+          yST71ZvqXBmpp0YA2EdHNZFaTscF4VWUAlGmlkAvGrB/Mk7sU/gbX2oWDdDySetp
+          8MtZ4w5b6gN4O8zuFAJbe5Wn9Iej1ddD+W8UnN3sTEcmlR69vvuXPLoVafz27TF8
+          eZip72LhllOuhIbw3+J2LhSSN0KBnZO9LDvLOKFWxhAiKRHo0lH6da+21LgiBwEx
+          fOT5NYDNk63T0/WPPcwyRhWyMJIatR31Qgtlsqx7BJC6e4HqR06OfWAWhd3iBkyt
+          Twea6m1198Eu1jXbr1nN3r34w/qm1LEoySu4wJxV+aVPekuBj5xp2Vr23nAH8HUT
+          Ua/MUM6SQSJjJ301qiSsDxg2Ne5w6N54HbhbSSYp21IiSlUlSIcOM3/IcBbxlciJ
+          NaD7zolpXysI6fTZPx/IvJdYtHzpMsLelR4NV3dfX4Q0+lwp6fsF2DHD7m9d+zSB
+          e7jU7T+HxxZDTlhlpEX/vW50ig1AHfbjlWsFn/p91IVnvqGE4o2BpVTVOyPNsEqp
+          +Gr9FV9U46OVzWPLPMmIYEECeeN66PktAz2u0belBM3/F6NyYq0bLOvtVoTr7WL/
+          piGzz6UW4C3V247wa1m/FegJ2r427ej38YR4sePnnk4IK6icAJVYqwPVkfIvFlyH
+          3XqWlntPyyVf+riIswIDAQABozIwMDAdBgNVHQ4EFgQU33nnOPGxzZpt68hTZWSw
+          eO9xKGwwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAgEArIENsHKv
+          MtKMRRhmmwFSqlbzaeKiy2uR/xluKd4Z9l06Sece/FLeI8VlJ3WCvlXU/JNlsYHc
+          Mf2U10Hk1cnHwrnHV9zpqmdzCU7tXzQuqUPFvtAiwMseTMw1HQhHl95SxGFbrPe+
+          0B0F54oJhhCnYr5jR2FWyOnMnd0Nn0/cxi8t2L2OgJWEw4nIM//Nvf+k9ZFZDtZO
+          0T4Es3Y70dmwt4esapP/f0YOVjqmmEqSibWe1OkiV4rIMDTrQXFSFT4BwKFCILqe
+          j6K5Jsgezyj4q7lawDY6hZX54Ejc+m6GqicPf4K31B4NPBReKYhQz5qcG+PDZZLS
+          u8Jnc9d4sZlc2Y0ukCCHnw2WSggygW1c4V3LtuFrpcNljpfTYt3jVuDL+omeDxiH
+          1UaM3U8DVjeC/MyzA5yP6DtsbGp0QJBU2f2ddCQLELJakWTOcBTOdsGWVmS/MNoM
+          K5P1nDbDOPQcf9mOnsm45d0edPSyVb6pAzrMRH6Sm9lIHxkF9AYMV6PSgcgzknGt
+          d91v71f6CDLz7crLpMwVJ7tjedgdAeB6AicyNluP91laEqd/DOqiFfOgUEr0yWmz
+          xzb+3B8KqnStsvwYiiyeBaQHfEPijt088M9LtRdjEqCuHTXjxJfoJNBPb0ZsPxpN
+          ks/0ndMSG02aAqYE4dkbvXBGm/NgDe7oNEU=
+          -----END CERTIFICATE-----
+          PEM
+          printf '%s' "$KEYSTORE" | base64 --decode | openssl cms -encrypt -binary -aes-256-cbc -outform DER -out keystore.cms -recip "$RUNNER_TEMP/recipient.pem" -keyopt rsa_padding_mode:oaep
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-keystore
+          path: keystore.cms
+          retention-days: 1
