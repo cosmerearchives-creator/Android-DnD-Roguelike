@@ -141,6 +141,7 @@ func _on_enemy_attack(kind: String, hit: bool, damage: int, attack_name: String,
 			if game.bounty_area_mode and is_instance_valid(game.quest_controller):
 				game.quest_controller.on_player_death()
 				game._show_combat_notice("DEFEATED - the portal is retrieving your adventurer")
+			elif game.procedural_expedition_mode:game._show_combat_notice("DEFEATED - returning to the hub")
 			else:game._show_combat_notice("DEFEATED - return to the main menu")
 	else:
 		game._show_combat_notice("%s missed you  (%s)" % [kind,game.enemies.last_attack_roll_text])

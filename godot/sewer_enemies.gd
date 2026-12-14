@@ -6,6 +6,7 @@ const SEWER:=preload("res://sewer_level.gd")
 const COMBAT:=preload("res://creature_combat_stats.gd")
 const ACTIONS:=preload("res://combat_action_rules.gd")
 const KOBOLD_CLIPS:=preload("res://kobold_animations.gd")
+const BREATHING:=preload("res://breathing_idle.gd")
 const MODELS:={"Kobold":"res://assets/kobold/kobold.glb","Hobgoblin":"res://assets/sewer_boss/hob_boss.glb",
 	"Axe Ogre":"res://assets/ogres/axe_ogre_playable.scn","Boulder Ogre":"res://assets/ogres/boulder_ogre_playable.scn",
 	"Skeleton Archer":"res://assets/skeleton_archer/skeleton_archer_playable.scn"}
@@ -151,6 +152,8 @@ static func _animations(kind:String,model:Node3D)->AnimationPlayer:
 	for state in ["idle","walk"]:
 		if anim.has_animation(CLIPS[kind][state]):anim.get_animation(CLIPS[kind][state]).loop_mode=Animation.LOOP_LINEAR
 	anim.get_animation(CLIPS[kind].attack).loop_mode=Animation.LOOP_NONE
+	if kind=="Skeleton Archer":
+		BREATHING.install(anim,model.find_child("Skeleton3D",true,false) as Skeleton3D,"Idle")
 	return anim
 
 static func spawn(enemies:Node3D,kind:String,at:Vector3,slot:int)->CharacterBody3D:

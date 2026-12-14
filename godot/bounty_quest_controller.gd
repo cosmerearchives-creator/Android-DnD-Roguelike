@@ -257,14 +257,19 @@ func _check_portal_crossing()->void:
 
 func enter_generated_world()->void:
 	if transitioning:return
-	transitioning=true
-	close_destinations()
-	game.get_tree().paused=false
 	# Independent visual test realm. Do not mark a bounty accepted or change
-	# portal loot, Essence, character progression, or story-quest markers.
+	# portal loot, Essence, or story-quest markers.
 	game._persist_world_clock()
 	game._persist_rest_state()
 	game._save_combat_status()
+	# Dying out there puts the character back as they were at the portal.
+	if not STORY.snapshot_entry(game._combat_owner_key()):
+		game._show_combat_notice("Portal entry blocked: could not preserve pre-quest character state.")
+		return
+	transitioning=true
+	PROGRESSION.start_mission(game._combat_owner_key())
+	close_destinations()
+	game.get_tree().paused=false
 	# Look up the registered loading-screen autoload at runtime. This script
 	# is also compiled as a stand-alone preload in story regression tests.
 	var loading:Node=game.get_node_or_null("/root/ForestLoading")

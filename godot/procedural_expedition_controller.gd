@@ -1,6 +1,11 @@
 extends Node
 ## Optional procedural graphics sandbox. Never mutates bounty/Essence state.
 const HUB:="res://world_hub.tscn"
+const STORY:=preload("res://story_progress.gd")
+const PROGRESSION:=preload("res://progression_rules.gd")
+## How long a fallen adventurer lies there before being brought home.
+const DEATH_SECONDS:=3.0
+var death_left:float=-1.0
 const FPS_SETTINGS=preload("res://fps_counter_settings.gd")
 var game:Node3D
 var overlay:CanvasLayer
@@ -139,14 +144,41 @@ func return_to_hub()->void:
     game.get_tree().paused=false
     game.stick=Vector2.ZERO
     game._persist_world_clock()
-    game._persist_rest_state()
-    game._save_combat_status()
+    if game.player_hp<=0:_recover_fallen()
+    else:
+        game._persist_rest_state()
+        game._save_combat_status()
+        STORY.clear_entry_snapshot()
     ForestLoading.transition_to_scene(HUB,"Returning from Eclipsed Wilds")
     if not ForestLoading.loading_scene_target==HUB:
         transitioning=false
 
+## Death undoes the trip for the character: health and spell uses go back to what they were at
+## the portal, as in the other dungeons.
+func _recover_fallen()->void:
+    var owner:String=game._combat_owner_key()
+    var healthy:int=STORY.snapshot_health(owner)
+    if healthy>0 and STORY.restore_entry(owner):
+        # Reload what was restored, so nothing saved on the way out overwrites it.
+        game._load_combat_status()
+        game.rest_state=game.REST.load_state(owner,game._hero_class,1,game.REST.SAVE_PATH,game.world_clock.elapsed)
+        PROGRESSION.fit_rest_state(game.rest_state,game._hero_class,int(game.player_character.get("level",1)))
+        game.player_hp=PROGRESSION.carry_hp(game,healthy,PROGRESSION.entry_level(owner))
+    else:
+        game.player_hp=game._effective_player_max_hp()
+    game._saved_player_hp=game.player_hp
+    game._save_combat_status()
+    game._persist_rest_state()
+    STORY.clear_entry_snapshot()
+
 func _process(delta:float)->void:
     if not is_instance_valid(game.player):return
+    if not transitioning and game.player_hp<=0:
+        if death_left<0.0:death_left=DEATH_SECONDS
+        death_left=maxf(0.0,death_left-delta)
+        info_label.text="Defeated - returning to the hub in %d" % ceili(death_left)
+        if death_left==0.0:return_to_hub()
+        return
     if not transitioning:_check_portal_crossing()
     exit_button.disabled=transitioning
     tour_button.disabled=transitioning

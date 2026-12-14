@@ -3,6 +3,7 @@ extends RefCounted
 const MODELS=["res://assets/quest_creatures/ironclaw_queen.glb","res://assets/quest_creatures/razorclaw.glb"]
 const NAMES=["Ironclaw Goblin Queen","Goblin Razorclaw"]
 const COMBAT=preload("res://creature_combat_stats.gd")
+const BREATHING=preload("res://breathing_idle.gd")
 const ACTIONS=preload("res://combat_action_rules.gd")
 static func spawn(enemies:Node3D,variant:int,at:Vector3,slot:int)->CharacterBody3D:
 	var model:Node3D=(load(MODELS[variant]) as PackedScene).instantiate()
@@ -55,6 +56,7 @@ static func spawn(enemies:Node3D,variant:int,at:Vector3,slot:int)->CharacterBody
 		"awareness":"unaware","awareness_timer":0.0,"last_known":at,"search_cooldown":0.0,
 		"visual_rest_position":model.position,"mobile_anim_sleeping":false,"mobile_anim_elapsed":0.0,
 		"last_anim_state":"","direction":Vector3.ZERO,"timer":1.0,"speed":30.0*0.3048/6.0})
+	BREATHING.install(anim,rig,"Walking",0.0,true)
 	animate(enemies.mobs.back(),"idle")
 	return body
 
@@ -66,9 +68,4 @@ static func animate(mob:Dictionary,state:String)->void:
 		anim.play("Triple_Combo_Attack")
 	elif state=="walk":
 		anim.play("Walking",0.15)
-	else:
-		# No idle clip was supplied. Hold an authored walking pose without adding
-		# or substituting any skeleton/animation from a different character.
-		anim.play("Walking")
-		anim.seek(0.0,true)
-		anim.pause()
+	else:anim.play("Idle",0.2)

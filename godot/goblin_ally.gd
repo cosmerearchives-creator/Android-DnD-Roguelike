@@ -41,6 +41,7 @@ func setup(owner_game:Node3D)->void:
 		model.scale*=HEIGHT/(bounds.y-bounds.x)
 		model.position.y=-bounds.x*model.scale.y
 	anim=SHARED.attach(model,true,false)
+	preload("res://breathing_idle.gd").install(anim,model.find_child("Skeleton3D",true,false) as Skeleton3D,"Walking",0.0,true)
 	speed=float(COMBAT.get_monster("Goblin Warrior").speed_ft)*0.3048/6.0
 	home=global_position
 	_play(IDLE)

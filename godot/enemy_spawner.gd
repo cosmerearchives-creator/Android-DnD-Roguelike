@@ -26,6 +26,7 @@ const LIGHTING = preload("res://world_illumination.gd")
 const STEALTH = preload("res://stealth_rules.gd")
 const BEETLE = "res://assets/fire_beetle.glb"
 const TWIG_BLIGHT = "res://assets/twig_blight.glb"
+const BREATHING = preload("res://breathing_idle.gd")
 const HOSTILE_MODEL = "res://assets/female_no_race_base.glb"
 const FOOTSTEPS=preload("res://footsteps.gd")
 const VOICES=preload("res://creature_voices.gd")
@@ -37,6 +38,8 @@ const CORPSE_LIMIT_DESKTOP := 10
 const LOOT_RANGE := 2.6
 const SPAWNTEST_KINDS := ["Fire Beetle"]
 const MAX_ENEMIES := 18
+## On phones, how far off a walking creature is still animated.
+const MOVING_ANIMATION_RANGE := 45.0
 const SPAWN_INTERVAL := 4.0
 const STARTING_POPULATION := 9
 const INITIAL_SPAWN_INTERVAL := 0.18
@@ -371,6 +374,8 @@ func _spawn(path: String, kind: String) -> void:
 		tag.position.y = desired_height + 0.22
 		body.add_child(tag)
 	var animator: AnimationPlayer = _animator(mesh) if kind == "Fire Beetle" else SHARED.attach(mesh,true,kind==HOSTILE_KIND)
+	# Its supplied idle is a single still pose.
+	if kind=="Twig Blight":BREATHING.install(animator,mesh.find_child("Skeleton3D",true,false) as Skeleton3D,"Idle")
 	var layered:AnimationTree=null
 	var carried:Dictionary = random_hostile_weapon() if kind==HOSTILE_KIND else {}
 	if kind==HOSTILE_KIND:
@@ -1446,6 +1451,9 @@ func _physics_process(delta: float) -> void:
 		if OS.has_feature("android") or OS.get_environment("FOH_TEST_MOBILE_STARTUP") == "1":
 			var sleeping: bool = bool(mob.get("mobile_anim_sleeping",false))
 			var should_sleep: bool = distance > (mobile_visual_wake_range if sleeping else mobile_visual_range)
+			# A creature on the move keeps its walk within sight, or it slides.
+			if should_sleep and distance<=MOVING_ANIMATION_RANGE and Vector2(body.velocity.x,body.velocity.z).length_squared()>0.01:
+				should_sleep=false
 			# Always clear legacy visual sleep hiding, even when a creature
 			# was already sleeping before this frame. Only animation is throttled.
 			var visual := body.get_node_or_null("CharacterVisual") as Node3D

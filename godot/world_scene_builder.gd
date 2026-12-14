@@ -303,6 +303,11 @@ func _build_scene():
 			game._persist_rest_state()
 			PROGRESSION.set_applied_level(game._combat_owner_key(),level)
 	if game.CONDITIONS.exhaustion_level(game.player_conditions)>=6:game.player_hp=0
+	# Nobody stands in town at 0 hit points: a hero saved that way is put back on their feet.
+	if game.hub_mode and game.player_hp<=0:
+		game.player_hp=game._effective_player_max_hp()
+		game._saved_player_hp=game.player_hp
+		game._save_combat_status()
 	game.model_index = 0 if game.testing_branch_room else clampi(int(profile.get_value("hero","model",0)),0,game.MODELS.size()-1)
 	game.player_weapon_item=game.INVENTORY.new().equipped_id("Main Hand")
 	var hero_asset= game._player_asset()
