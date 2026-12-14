@@ -15,6 +15,8 @@ var active_id:String=""
 var companions:Dictionary={}
 var moving_home:Dictionary={}
 var _elapsed:float=0.0
+## The companion whose model is being read in the background, on phones.
+var _loading_id:String=""
 var hint:Button
 var friend_outline:MeshInstance3D
 var _highlighted_id:String=""
@@ -272,8 +274,24 @@ func switch_to(id:String)->bool:
     game._show_combat_notice("Now controlling "+str(ROSTER.entry(id).name))
     print("HUB_PARTY_SWITCH ",old_id," -> ",id)
     return true
+## Reading a hero model takes about a second, which froze the game when done in one go. It is read
+## in the background and placed once it is ready.
+func _finish_loading()->void:
+    var paths:Array[String]=[str(ROSTER.entry(_loading_id).asset),IDLE_REFERENCE]
+    for path in paths:
+        if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+    # Held until the companion is placed, so _spawn finds them already loaded.
+    var held:Array=[]
+    for path in paths:
+        if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_LOADED:held.append(ResourceLoader.load_threaded_get(path))
+    var id:String=_loading_id
+    _loading_id=""
+    if game.player.global_position.distance_to(LAYOUT.hero(id).origin)<=MOBILE_RELEASE_RADIUS:_spawn(id)
 func _update_mobile_streaming()->void:
     if not is_instance_valid(game.player):return
+    if _loading_id!="":
+        _finish_loading()
+        return
     for row in ROSTER.ENTRIES:
         var id:String=str(row.id)
         if id==active_id:continue
@@ -285,7 +303,9 @@ func _update_mobile_streaming()->void:
                 companions.erase(id)
                 return
             if dist<=MOBILE_LOAD_RADIUS and not companions.has(id):
-                _spawn(id)
+                ResourceLoader.load_threaded_request(str(row.asset))
+                ResourceLoader.load_threaded_request(IDLE_REFERENCE)
+                _loading_id=id
                 return
         elif not companions.has(id):
             _spawn(id)
@@ -311,6 +331,12 @@ func _process(delta:float)->void:
     _elapsed+=delta
     if _elapsed<0.35:return
     _elapsed=0.0
+    # However a hero got there, nobody is left standing in town at 0 hit points.
+    if game.player_hp<=0:
+        game.player_hp=game._effective_player_max_hp()
+        game._saved_player_hp=game.player_hp
+        game._save_combat_status()
+        game._update_combat_hud()
     _update_mobile_streaming()
     var essence_ui:=game.get_node_or_null("HubPartyInteractionLayer/SharedEssenceBalance") as Label
     if is_instance_valid(essence_ui):essence_ui.text=_status_line()

@@ -82,5 +82,12 @@ func _run()->void:
 			await physics_frame
 			hub._gameplay_active=true
 		check(hub.player.global_position.distance_to(before)>0.3,"and can walk")
+	# Health that drops to 0 after the town has loaded is put right as well.
+	if hub!=null:
+		hub.player_hp=0
+		for i in 120:
+			await process_frame
+			paused=false
+		check(hub.player_hp>0,"nobody is left at 0 health in town (%d)" % hub.player_hp)
 	print("DEATH_SMOKE ","OK" if failures==0 else "FAILED %d" % failures)
 	quit(failures)
